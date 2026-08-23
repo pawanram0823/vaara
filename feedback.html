@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaara — quick feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C1917;--ink-soft:#57534E;--ink-faint:#A8A29E;
+    --accent:#5C7A29;--accent-light:#EEF3E2;--accent-dark:#425A16;
+    --border:#E7E2D8;--cream:#FBF9F4;--white:#FFFFFF;
+    --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 60px;}
+  .wrap{max-width:520px;margin:0 auto;}
+  .logo{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:2px;}
+  .tagline{font-size:13px;color:var(--ink-faint);margin-bottom:28px;}
+  h1{font-family:var(--font-display);font-size:21px;font-weight:600;margin:0 0 6px;}
+  .sub{font-size:13px;color:var(--ink-soft);line-height:1.5;margin-bottom:24px;}
+  .fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px;}
+  input[type=text],input[type=email],textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--ink);background:var(--white);outline:none;transition:border-color .2s;}
+  input:focus,textarea:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:64px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;}
+  .chip{padding:8px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;cursor:pointer;background:var(--white);color:var(--ink-soft);transition:all .15s;user-select:none;}
+  .chip.on{background:var(--accent-light);border-color:var(--accent);color:var(--accent-dark);font-weight:600;}
+  .btn{width:100%;margin-top:28px;padding:14px 16px;background:var(--accent);color:white;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .done{text-align:center;padding:60px 20px;}
+  .done .logo{margin-bottom:16px;}
+  .hint{font-size:12px;color:var(--ink-faint);margin-top:6px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="form-wrap">
+  <div class="logo">vaara</div>
+  <div class="tagline">a couple of minutes, that's all</div>
+  <h1>Quick feedback from Pawan</h1>
+  <p class="sub">No wrong answers here — the more honest, the more useful. Takes a minute or two.</p>
+
+  <label class="fl">Your email (so I know who's who)</label>
+  <input type="email" id="email" placeholder="you@example.com">
+
+  <label class="fl">How do you currently plan meals, day to day?</label>
+  <textarea id="currentPlanning" placeholder="e.g. I wing it every morning, or my cook decides, or..."></textarea>
+
+  <label class="fl">What's worked well in Vaara so far?</label>
+  <textarea id="worked"></textarea>
+
+  <label class="fl">What's been annoying or confusing?</label>
+  <textarea id="annoying"></textarea>
+
+  <label class="fl">What do you wish it did, that it doesn't?</label>
+  <textarea id="missing"></textarea>
+
+  <label class="fl">Honestly, what do you think about the price?</label>
+  <textarea id="priceThought" placeholder="Too much, too little, haven't thought about it..."></textarea>
+
+  <label class="fl">Open to a quick call sometime?</label>
+  <div class="chips" id="callChips">
+    <div class="chip" data-v="Yes, happy to">Yes, happy to</div>
+    <div class="chip" data-v="Maybe, depends when">Maybe, depends when</div>
+    <div class="chip" data-v="Prefer not to">Prefer not to</div>
+  </div>
+
+  <button class="btn" id="submitBtn" onclick="submitFeedback()">Send it over</button>
+  <p class="hint">This goes straight to Pawan. Nothing public, nothing sold, nothing spammy.</p>
+</div>
+
+<div class="wrap done" id="done-wrap" style="display:none">
+  <div class="logo">vaara</div>
+  <h1>Thank you, genuinely.</h1>
+  <p class="sub">This actually helps more than you'd think. Talk soon.</p>
+</div>
+
+<script>
+let callAvailable = "";
+document.querySelectorAll("#callChips .chip").forEach(c=>{
+  c.onclick = () => {
+    document.querySelectorAll("#callChips .chip").forEach(x=>x.classList.remove("on"));
+    c.classList.add("on");
+    callAvailable = c.dataset.v;
+  };
+});
+
+async function submitFeedback(){
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+  const payload = {
+    email: document.getElementById("email").value.trim(),
+    currentPlanning: document.getElementById("currentPlanning").value.trim(),
+    worked: document.getElementById("worked").value.trim(),
+    annoying: document.getElementById("annoying").value.trim(),
+    missing: document.getElementById("missing").value.trim(),
+    priceThought: document.getElementById("priceThought").value.trim(),
+    callAvailable,
+  };
+  try{
+    await fetch("/.netlify/functions/feedback", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+  }catch(e){ /* still show thanks — don't strand the user on a network blip */ }
+  document.getElementById("form-wrap").style.display = "none";
+  document.getElementById("done-wrap").style.display = "block";
+}
+</script>
+</body>
+</html>

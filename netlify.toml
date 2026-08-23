@@ -1,0 +1,20 @@
+[build]
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/tell"
+  to = "https://docs.google.com/forms/d/e/1FAIpQLSejlAf5VY5f--MyKLtNZhhWlusHkjgbv5GjBWLYK1VrCwiBDA/viewform?usp=publish-editor"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/check"
+  to = "https://docs.google.com/forms/d/e/1FAIpQLScX8m0u2GYEIFNyCupx2r8h-B_WEv6RiyMjw0xlQylxE4kVCQ/viewform?usp=publish-editor"
+  status = 301
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
