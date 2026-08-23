@@ -987,6 +987,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div class="cook-sub">Planning for a crowd? Tell Vaara the occasion and get a full menu with quantities scaled to your headcount.</div>
 
       <div id="festival-banner" style="display:none"></div>
+      <div id="payasam-card" style="display:none"></div>
 
       <label class="fl">What's the occasion?</label>
       <div class="chips" style="margin-bottom:12px">
@@ -6562,6 +6563,82 @@ function selOccasion(el) {
   });
   el.classList.add("on");
   selectedOccasion = el.dataset.val;
+  renderPayasamCard();
+}
+
+const PAYASAMS = [
+  {key:"pal-ada", name:"Pal Ada Pradhaman", desc:"Milk, jaggery/sugar, rice ada", perPerson:"100ml", hint:"Simmer rice ada in milk and sugar/jaggery until thick, finish with ghee-fried cashews and raisins."},
+  {key:"paruppu", name:"Paruppu Pradhaman", desc:"Moong dal, jaggery, coconut milk", perPerson:"100ml", hint:"Cook moong dal soft, mix with jaggery syrup and coconut milk, finish with ghee-fried coconut bits."},
+  {key:"chakka", name:"Chakka Pradhaman", desc:"Jackfruit, jaggery, coconut milk", perPerson:"100ml", hint:"Cook ripe jackfruit down with jaggery until thick, then stir in coconut milk off the heat."},
+];
+let payasamPurpose = "own";
+let payasamPicked = ["pal-ada","chakka"];
+
+function togglePayasamPurpose(p){
+  payasamPurpose = p;
+  renderPayasamCard();
+}
+function togglePayasamPick(key){
+  const i = payasamPicked.indexOf(key);
+  if(i === -1) payasamPicked.push(key); else payasamPicked.splice(i,1);
+  renderPayasamCard();
+}
+function renderPayasamCard(){
+  const el = document.getElementById("payasam-card");
+  if(!el) return;
+  if(selectedOccasion !== "onam-sadya"){ el.style.display = "none"; el.innerHTML = ""; return; }
+  el.style.display = "block";
+  const isShare = payasamPurpose === "share";
+  el.innerHTML = `
+    <div class="cook-card" style="margin-bottom:14px">
+      <div class="cook-title">🍯 Just Making Payasam?</div>
+      <div class="cook-sub">A lot of people skip the full Sadya but never skip this. What's it for?</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <div class="chip ${!isShare?'on':''}" style="flex:1;text-align:center;padding:10px" onclick="togglePayasamPurpose('own')">🏠 For our table</div>
+        <div class="chip ${isShare?'on':''}" style="flex:1;text-align:center;padding:10px" onclick="togglePayasamPurpose('share')">🎁 To share with neighbours</div>
+      </div>
+      <label class="fl">Which payasam?</label>
+      <div class="chips" style="margin-bottom:12px">
+        ${PAYASAMS.map(p => `<div class="chip ${payasamPicked.includes(p.key)?'on':''}" onclick="togglePayasamPick('${p.key}')">${p.name}</div>`).join("")}
+      </div>
+      <label class="fl">${isShare ? "How many bowls / homes?" : "How many people?"}</label>
+      <div class="input-row" style="margin-bottom:12px">
+        <input type="number" id="payasam-count" value="${isShare?5:10}" min="1" max="200" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:16px;font-family:inherit;font-weight:700">
+      </div>
+      <button class="gen-btn" style="margin-bottom:0" onclick="genPayasam()">Get Quantities</button>
+      <div id="payasam-result"></div>
+    </div>`;
+}
+function genPayasam(){
+  const count = parseInt(document.getElementById("payasam-count").value) || (payasamPurpose==="share"?5:10);
+  const picks = PAYASAMS.filter(p => payasamPicked.includes(p.key));
+  const resEl = document.getElementById("payasam-result");
+  if(!picks.length){ resEl.innerHTML = '<div class="empty" style="margin-top:10px"><p>Pick at least one payasam above.</p></div>'; return; }
+  const isShare = payasamPurpose === "share";
+  let html = `<div style="margin-top:12px">`;
+  picks.forEach(p => {
+    const qText = scaleQuantity(p.perPerson, count);
+    html += `<div class="card" style="margin-bottom:8px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:14px;font-weight:600">${p.name}</div>
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px">${p.desc}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;margin-left:12px">
+          <div style="font-size:10px;color:var(--ink-faint)">${isShare?'per bowl':'per person'}</div>
+          <div style="font-size:12px;color:var(--ink-soft)">${p.perPerson}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--accent)">Total: ${qText}</div>
+        </div>
+      </div>
+    </div>`;
+  });
+  if(isShare){
+    const names = picks.map(p=>p.name).join(" & ");
+    const msg = `Happy Onam! 🌼 Made some ${names} today and wanted to share a bowl with you — will drop it by! 🍛`;
+    html += `<button class="gen-btn" style="margin-top:4px" onclick="window.open('https://wa.me/?text='+encodeURIComponent(${JSON.stringify(msg)}),'_blank')">💬 Send "Bringing You Payasam" Message</button>`;
+  }
+  html += `</div>`;
+  resEl.innerHTML = html;
 }
 
 const OCCASION_MENUS = {
@@ -6632,24 +6709,24 @@ const OCCASION_MENUS = {
       {
         name: "Traditional Onam Sadya",
         courses: [
-          {course:"Rice", dish:"Rice + Ghee", perPerson:"250g"},
-          {course:"Paruppu", dish:"Paruppu (Moong Dal)", perPerson:"60ml"},
-          {course:"Sambar", dish:"Sambar", perPerson:"100ml"},
-          {course:"Rasam", dish:"Tomato Rasam", perPerson:"80ml"},
-          {course:"Curry", dish:"Aviyal", perPerson:"60g"},
-          {course:"Curry", dish:"Olan", perPerson:"50g"},
-          {course:"Curry", dish:"Kalan", perPerson:"50g"},
-          {course:"Thoran", dish:"Thoran (veg stir-fry)", perPerson:"50g"},
-          {course:"Kootu", dish:"Kootu Curry", perPerson:"50g"},
-          {course:"Pachadi", dish:"Pineapple Pachadi", perPerson:"40g"},
-          {course:"Pickle", dish:"Puli Inji + Mixed Pickle", perPerson:"1 tbsp"},
-          {course:"Papadam", dish:"Pappadam", perPerson:"2 pieces"},
-          {course:"Chips", dish:"Sweet & Salted Banana Chips (Nentharakkai)", perPerson:"20g each"},
-          {course:"Payasam", dish:"Pal Ada Pradhaman", perPerson:"100ml"},
-          {course:"Payasam", dish:"Paruppu Pradhaman", perPerson:"100ml"},
-          {course:"Payasam", dish:"Chakka Pradhaman (Jackfruit)", perPerson:"100ml"},
-          {course:"Drink", dish:"Buttermilk", perPerson:"150ml"},
-          {course:"Fruit", dish:"Pazham (Banana)", perPerson:"1"},
+          {course:"Rice", dish:"Rice + Ghee", perPerson:"250g", hint:"Cook rice soft, mound it on the leaf, top with a spoon of ghee."},
+          {course:"Paruppu", dish:"Paruppu (Moong Dal)", perPerson:"60ml", hint:"Pressure-cook moong dal soft, mash lightly, season with turmeric and ghee."},
+          {course:"Sambar", dish:"Sambar", perPerson:"100ml", hint:"Cook toor dal with tamarind, sambar powder, and mixed vegetables like drumstick and pumpkin."},
+          {course:"Rasam", dish:"Tomato Rasam", perPerson:"80ml", hint:"Simmer tomato, tamarind, and rasam powder; temper with mustard, cumin, and curry leaves."},
+          {course:"Curry", dish:"Aviyal", perPerson:"60g", hint:"Coarsely mash mixed vegetables with coconut-cumin paste and a dollop of coconut oil, no overcooking."},
+          {course:"Curry", dish:"Olan", perPerson:"50g", hint:"Simmer ash gourd and black-eyed peas in coconut milk with a touch of coconut oil, no turmeric."},
+          {course:"Curry", dish:"Kalan", perPerson:"50g", hint:"Cook raw banana and yam in a sour curd-coconut gravy, thickened slightly."},
+          {course:"Thoran", dish:"Thoran (veg stir-fry)", perPerson:"50g", hint:"Stir-fry chopped cabbage or beans with grated coconut, mustard, and curry leaves."},
+          {course:"Kootu", dish:"Kootu Curry", perPerson:"50g", hint:"Cook chickpeas and yam with coconut-cumin paste, top with a coconut-jaggery garnish."},
+          {course:"Pachadi", dish:"Pineapple Pachadi", perPerson:"40g", hint:"Cook pineapple soft in jaggery, mix into whisked curd with a coconut-mustard tempering."},
+          {course:"Pickle", dish:"Puli Inji + Mixed Pickle", perPerson:"1 tbsp", hint:"Simmer tamarind, ginger, and jaggery into a thick sweet-sour paste; store-bought pickle works fine too."},
+          {course:"Papadam", dish:"Pappadam", perPerson:"2 pieces", hint:"Deep fry or roast directly over a flame until crisp."},
+          {course:"Chips", dish:"Sweet & Salted Banana Chips (Nentharakkai)", perPerson:"20g each", hint:"Thin-slice raw banana, fry twice for crispness — once plain, once with a jaggery glaze."},
+          {course:"Payasam", dish:"Pal Ada Pradhaman", perPerson:"100ml", hint:"Simmer rice ada in milk and sugar/jaggery until thick, finish with ghee-fried cashews and raisins."},
+          {course:"Payasam", dish:"Paruppu Pradhaman", perPerson:"100ml", hint:"Cook moong dal soft, mix with jaggery syrup and coconut milk, finish with ghee-fried coconut bits."},
+          {course:"Payasam", dish:"Chakka Pradhaman (Jackfruit)", perPerson:"100ml", hint:"Cook ripe jackfruit down with jaggery until thick, then stir in coconut milk off the heat."},
+          {course:"Drink", dish:"Buttermilk", perPerson:"150ml", hint:"Whisk curd with water, a pinch of salt, and curry leaves or ginger."},
+          {course:"Fruit", dish:"Pazham (Banana)", perPerson:"1", hint:"Just ripe Kerala bananas (nendran/palayankodan), served whole."},
         ]
       }
     ]
@@ -6866,8 +6943,133 @@ function genOccasion() {
     <button class="copy-btn" onclick="copyOccasionPlan()">📋 Copy Shopping List</button>
   </div>`;
 
+  if(occ === "onam-sadya"){
+    lastOnamCourses = m.courses;
+    lastOnamCount = count;
+    potluckDishAssignment = {};
+    html += renderPotluckCard();
+  }
+
   document.getElementById("occ-result").innerHTML = html;
   document.getElementById("occ-result").scrollIntoView({behavior:"smooth"});
+  if(occ === "onam-sadya") renderPotluckDishes();
+}
+
+// ═══════ SADYA POTLUCK ═══════
+let lastOnamCourses = null;
+let lastOnamCount = 10;
+let potluckParticipants = []; // [{name, phone}]
+let potluckDishAssignment = {}; // dishIndex -> participantIndex
+
+function renderPotluckCard(){
+  return `<div class="cook-card" style="margin-top:12px">
+    <div class="cook-title">🥭 Organize a Sadya Potluck</div>
+    <div class="cook-sub">No one needs to make the entire Sadya alone. Sharing the load is caring — and fun :) Add who's joining, then mark who's bringing what as people volunteer.</div>
+    <label class="fl">Who's joining?</label>
+    <div id="potluck-pills" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:6px">
+      <input type="text" id="potluck-name-input" placeholder="Name" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('potluck-phone-input').focus();}">
+      <input type="text" id="potluck-phone-input" placeholder="WhatsApp number (optional)" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit" onkeydown="if(event.key==='Enter'){event.preventDefault();addPotluckParticipant();}">
+    </div>
+    <div style="font-size:11px;color:var(--ink-faint);margin-bottom:10px">No number? Leave it blank — Send will just open WhatsApp's picker for you to choose them manually.</div>
+    <button class="copy-btn" style="margin:0 0 16px;width:100%" onclick="addPotluckParticipant()">Add</button>
+    <label class="fl">Who's bringing what?</label>
+    <div id="potluck-dishes"></div>
+  </div>`;
+}
+
+function renderPotluckPills(){
+  const el = document.getElementById("potluck-pills");
+  if(!el) return;
+  if(!potluckParticipants.length){ el.innerHTML = '<div style="font-size:12px;color:var(--ink-faint)">No one added yet.</div>'; return; }
+  el.innerHTML = potluckParticipants.map((p,i) =>
+    `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--accent-light);color:var(--accent-dark);border-radius:20px;padding:5px 10px 5px 14px;font-size:13px;font-weight:600;margin:0 6px 6px 0">${p.name}${p.phone ? ' 📱' : ''} <span style="cursor:pointer;font-weight:900" onclick="removePotluckParticipant(${i})">✕</span></span>`
+  ).join("");
+}
+
+function addPotluckParticipant(){
+  const nameInput = document.getElementById("potluck-name-input");
+  const phoneInput = document.getElementById("potluck-phone-input");
+  const name = (nameInput.value || "").trim();
+  const phone = (phoneInput.value || "").trim();
+  if(!name) return;
+  potluckParticipants.push({name, phone});
+  nameInput.value = "";
+  phoneInput.value = "";
+  nameInput.focus();
+  renderPotluckPills();
+  renderPotluckDishes();
+}
+
+function removePotluckParticipant(i){
+  potluckParticipants.splice(i,1);
+  // Fix up existing assignments: drop any pointing at the removed person,
+  // shift down any pointing at someone after them.
+  const updated = {};
+  Object.keys(potluckDishAssignment).forEach(dishIdx => {
+    const p = potluckDishAssignment[dishIdx];
+    if(p === i) return; // unassign
+    updated[dishIdx] = p > i ? p - 1 : p;
+  });
+  potluckDishAssignment = updated;
+  renderPotluckPills();
+  renderPotluckDishes();
+}
+
+function assignPotluckDish(dishIdx, participantIdx){
+  if(potluckDishAssignment[dishIdx] === participantIdx){
+    delete potluckDishAssignment[dishIdx]; // tap again to unassign
+  } else {
+    potluckDishAssignment[dishIdx] = participantIdx;
+  }
+  renderPotluckDishes();
+}
+
+function renderPotluckDishes(){
+  const el = document.getElementById("potluck-dishes");
+  if(!el || !lastOnamCourses) return;
+  el.innerHTML = lastOnamCourses.map((c, i) => {
+    const qText = scaleQuantity(c.perPerson, lastOnamCount);
+    const assignedIdx = potluckDishAssignment.hasOwnProperty(i) ? potluckDishAssignment[i] : null;
+    const chips = potluckParticipants.map((p, pi) =>
+      `<div class="chip ${assignedIdx===pi?'on':''}" style="padding:5px 11px;font-size:12px" onclick="assignPotluckDish(${i},${pi})">${p.name}</div>`
+    ).join("");
+    const assignedName = assignedIdx !== null ? potluckParticipants[assignedIdx].name : null;
+    return `<div class="card" style="margin-bottom:8px;padding:12px 14px">
+      <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${c.course}</div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:8px">${c.dish} <span style="font-size:11.5px;color:var(--ink-soft);font-weight:400">· ${qText} total</span></div>
+      ${potluckParticipants.length ? `<div class="chips" style="margin-bottom:8px">${chips}</div>` : `<div style="font-size:11.5px;color:var(--ink-faint);margin-bottom:8px">Add people above to assign this dish.</div>`}
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;color:var(--ink-faint)">${assignedName ? "Assigned to "+assignedName : "Not claimed yet"}</span>
+        <button style="background:${assignedIdx!==null?'#25D366':'var(--border)'};color:${assignedIdx!==null?'#fff':'var(--ink-faint)'};border:none;border-radius:18px;padding:7px 12px;font-size:11px;font-weight:700;cursor:${assignedIdx!==null?'pointer':'default'}" ${assignedIdx!==null?`onclick="sendPotluckDishWA(${i})"`:'disabled'}>💬 Send</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function normalizeIndianPhone(phone){
+  const digits = (phone || "").replace(/[^0-9]/g, "");
+  if(!digits) return null;
+  if(digits.length === 10) return "91" + digits;
+  if(digits.length === 11 && digits.startsWith("0")) return "91" + digits.slice(1);
+  if(digits.length >= 11) return digits; // assume country code already included
+  return null;
+}
+
+function sendPotluckDishWA(dishIdx){
+  const participantIdx = potluckDishAssignment[dishIdx];
+  if(participantIdx === undefined) return;
+  const person = potluckParticipants[participantIdx];
+  const dish = lastOnamCourses[dishIdx];
+  if(!person || !dish) return;
+  trackEvent("potluck_dish_sent", { featureName: "onam-sadya" });
+  const qText = scaleQuantity(dish.perPerson, lastOnamCount);
+  const msg = `Hey ${person.name}! For our Onam Sadya (~${lastOnamCount} people), could you bring:\n\n• ${dish.dish} — ${qText}\n  ${dish.hint || ""}\n\nThanks so much! 🌼`;
+  const number = normalizeIndianPhone(person.phone);
+  const url = number
+    ? `https://wa.me/${number}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, "_blank");
 }
 
 function scaleQuantity(perPerson, count) {
