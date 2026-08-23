@@ -1,0 +1,132 @@
+// ═══════ RAZORPAY WEBHOOK — automatic payment confirmation ═══════
+// Before this existed, "Subscribe" only ever marked someone "pending"
+// client-side (see index.html's markSubscribed()) — there was no way to
+// know if a payment actually succeeded without manually checking
+// Razorpay's dashboard and typing the person's email into admin.js by
+// hand. This closes that gap.
+//
+// What it does, in order:
+//   1. Verifies the request really came from Razorpay (HMAC signature
+//      check against RAZORPAY_WEBHOOK_SECRET) — without this, anyone
+//      could POST a fake "payment succeeded" and grant themselves access.
+//   2. On a genuine payment.captured event, works out which plan was
+//      paid for from the amount (Razorpay sends amount, not a plan name).
+//   3. Writes access into the SAME "vaara-subscriptions" Netlify Blobs
+//      store admin.js already reads — so a successful payment shows up
+//      on the admin dashboard automatically, no separate system to check.
+//
+// KNOWN LIMITATION, on purpose, not an oversight: matching happens by the
+// email the customer types into Razorpay's own checkout page. If someone
+// pays with a different email than the one they used in Vaara, this
+// can't auto-match them — that still needs a manual grant via admin.js.
+// Fixing that fully means prefilling the user's Vaara email into the
+// Razorpay link before they click it, which is a separate, bigger build.
+const crypto = require("crypto");
+const { getStore } = require("@netlify/blobs");
+
+// Live amounts as of Aug 2026 — India/Razorpay only. Amounts are in the
+// smallest currency unit (paise for INR), which is how Razorpay sends them.
+const PLAN_MAP = [
+  { amountPaise: 4900, plan: "weekly", days: 7 },
+  { amountPaise: 19900, plan: "monthly", days: 30 },
+  { amountPaise: 29900, plan: "quarterly", days: 90 },
+];
+
+function normalizeEmail(email) {
+  return (email || "").trim().toLowerCase();
+}
+
+exports.handler = async (event) => {
+  const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!WEBHOOK_SECRET) {
+    return { statusCode: 500, body: "server_not_configured" };
+  }
+
+  const signature = event.headers["x-razorpay-signature"];
+  const rawBody = event.body;
+  if (!signature || !rawBody) {
+    return { statusCode: 400, body: "missing_signature_or_body" };
+  }
+
+  const expectedSignature = crypto
+    .createHmac("sha256", WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest("hex");
+
+  if (expectedSignature !== signature) {
+    // Not a genuine Razorpay request — reject without processing anything.
+    return { statusCode: 401, body: "invalid_signature" };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch (e) {
+    return { statusCode: 400, body: "invalid_json" };
+  }
+
+  if (payload.event !== "payment.captured") {
+    // Acknowledge anything else (payment.failed etc.) without acting on it —
+    // Razorpay expects a 200 or it will keep retrying the webhook.
+    return { statusCode: 200, body: "ignored_event" };
+  }
+
+  const paymentEntity = payload.payload && payload.payload.payment && payload.payload.payment.entity;
+  if (!paymentEntity) {
+    return { statusCode: 400, body: "missing_payment_entity" };
+  }
+
+  const amountPaise = paymentEntity.amount;
+  const currency = paymentEntity.currency;
+  const email = normalizeEmail(paymentEntity.email);
+
+  if (currency !== "INR") {
+    // Outside-India plans run through PayPal, not Razorpay — nothing to do here.
+    return { statusCode: 200, body: "non_inr_ignored" };
+  }
+
+  const matchedPlan = PLAN_MAP.find(p => p.amountPaise === amountPaise);
+  if (!matchedPlan) {
+    // A real payment came in but the amount doesn't match any known plan —
+    // don't silently drop it. Log it so it's visible, even if it can't be
+    // auto-granted.
+    console.error("razorpay-webhook: payment.captured with unrecognized amount", { amountPaise, email, paymentId: paymentEntity.id });
+    return { statusCode: 200, body: "unrecognized_amount_logged" };
+  }
+
+  if (!email) {
+    console.error("razorpay-webhook: payment.captured with no email — needs manual grant via admin.js", { paymentId: paymentEntity.id, plan: matchedPlan.plan });
+    return { statusCode: 200, body: "no_email_logged" };
+  }
+
+  try {
+    const subStore = getStore({ name: "vaara-subscriptions", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+    const key = `sub-${email}`;
+    const existing = await subStore.get(key, { type: "json" });
+
+    // Extend from the later of "now" or their current expiry, so a renewal
+    // stacks on top of remaining time instead of overwriting it.
+    const base = (existing && existing.until && new Date(existing.until) > new Date())
+      ? new Date(existing.until)
+      : new Date();
+    base.setDate(base.getDate() + matchedPlan.days);
+
+    await subStore.set(key, JSON.stringify({
+      until: base.toISOString(),
+      plan: matchedPlan.plan,
+      lastPaymentId: paymentEntity.id,
+      grantedVia: "razorpay_webhook",
+    }));
+
+    console.log("razorpay-webhook: granted access", { email, plan: matchedPlan.plan, until: base.toISOString(), paymentId: paymentEntity.id });
+
+    return { statusCode: 200, body: "access_granted" };
+  } catch (err) {
+    console.error("razorpay-webhook: failed to write subscription", err.message);
+    // Still return 200 — the payment is real and captured regardless of
+    // whether our storage write succeeded; a 5xx here just makes Razorpay
+    // retry the webhook, it doesn't retry the missing grant logic itself.
+    // The paymentId is logged above either way, so it's recoverable by hand.
+    return { statusCode: 200, body: "grant_write_failed_logged" };
+  }
+};

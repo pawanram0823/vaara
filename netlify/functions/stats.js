@@ -1,0 +1,170 @@
+// Simple funnel dashboard. Visit:
+// https://vaaram.netlify.app/.netlify/functions/stats?key=YOUR_ADMIN_KEY
+// Set ADMIN_KEY in Netlify: Site settings > Environment variables.
+//
+// Optional: add &days=N or &hours=N for a rolling "last N days/hours,
+// ending now" window (e.g. &days=7 for the last week, &hours=48 for the
+// last 48 hours) — shows total events and unique users (by email) for
+// that window, in addition to the fixed "yesterday" card below. Without
+// either param, only the yesterday/funnel/recent-activity sections show,
+// same as before.
+const { getStore } = require("@netlify/blobs");
+
+exports.handler = async function (event, context) {
+  const key = (event.queryStringParameters || {}).key;
+  const ADMIN_KEY = process.env.ADMIN_KEY;
+  if (!ADMIN_KEY || key !== ADMIN_KEY) {
+    return { statusCode: 403, body: "Forbidden. Add ?key=YOUR_ADMIN_KEY (set in Netlify env vars)." };
+  }
+
+  const store = getStore({
+    name: "vaara-events",
+    siteID: process.env.NETLIFY_SITE_ID,
+    token: process.env.NETLIFY_TOKEN,
+  });
+  const counters = (await store.get("counters", { type: "json" })) || {};
+  const days = (await store.get("day-index", { type: "json" })) || [];
+
+  // "Yesterday" means yesterday in India time (IST, UTC+5:30) — not UTC,
+  // since that's what Pawan actually means by it. Events are stored bucketed
+  // by their UTC calendar day, which doesn't line up with IST day boundaries,
+  // so we compute the real IST-yesterday window as UTC instants and filter
+  // by each event's actual timestamp, rather than trusting the UTC bucket
+  // alone (which could include a few hours of the wrong IST day, or miss
+  // a few hours of the right one).
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const nowUTC = new Date();
+  const nowIST = new Date(nowUTC.getTime() + IST_OFFSET_MS);
+  const istTodayMidnight = new Date(Date.UTC(nowIST.getUTCFullYear(), nowIST.getUTCMonth(), nowIST.getUTCDate()));
+  const istYesterdayStartUTC = new Date(istTodayMidnight.getTime() - 24 * 60 * 60 * 1000 - IST_OFFSET_MS);
+  const istYesterdayEndUTC = new Date(istTodayMidnight.getTime() - IST_OFFSET_MS);
+  const istYesterdayLabel = new Date(istYesterdayStartUTC.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+  // Fetch every UTC day-bucket that could possibly overlap this IST window
+  // (usually 2 UTC dates, sometimes touches a 3rd near midnight edge cases).
+  const bucketsToCheck = new Set();
+  for (let t = istYesterdayStartUTC.getTime(); t <= istYesterdayEndUTC.getTime(); t += 6 * 60 * 60 * 1000) {
+    bucketsToCheck.add(new Date(t).toISOString().slice(0, 10));
+  }
+  let yesterdayEvents = [];
+  for (const day of bucketsToCheck) {
+    const dayEvents = (await store.get(`events-${day}`, { type: "json" })) || [];
+    yesterdayEvents = yesterdayEvents.concat(dayEvents.filter(e => {
+      const t = new Date(e.ts).getTime();
+      return t >= istYesterdayStartUTC.getTime() && t < istYesterdayEndUTC.getTime();
+    }));
+  }
+  yesterdayEvents.sort((a, b) => (a.ts < b.ts ? 1 : -1));
+  const yesterdayCounts = {};
+  for (const e of yesterdayEvents) yesterdayCounts[e.event] = (yesterdayCounts[e.event] || 0) + 1;
+
+  // Optional rolling window: &days=N or &hours=N, ending now (not a
+  // calendar-day bucket like "yesterday" above). Used for things like
+  // "how many people were active in the last 48 hours / last week."
+  const q = event.queryStringParameters || {};
+  let rangeHours = null;
+  if (q.hours && isFinite(parseFloat(q.hours)) && parseFloat(q.hours) > 0) {
+    rangeHours = parseFloat(q.hours);
+  } else if (q.days && isFinite(parseFloat(q.days)) && parseFloat(q.days) > 0) {
+    rangeHours = parseFloat(q.days) * 24;
+  }
+
+  let customRange = null;
+  if (rangeHours) {
+    const rangeEndMs = nowUTC.getTime();
+    const rangeStartMs = rangeEndMs - rangeHours * 60 * 60 * 1000;
+    // Day buckets are keyed by the UTC calendar day of each event's
+    // timestamp, so fetch every bucket whose day could overlap the
+    // window (one day of buffer on each side for safety), from the
+    // full day-index — not just the last-14 slice used below, since a
+    // requested range can be longer than that.
+    const bufferedStart = new Date(rangeStartMs - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const bucketsForRange = days.filter(d => d >= bufferedStart);
+    let rangeEvents = [];
+    for (const day of bucketsForRange) {
+      const dayEvents = (await store.get(`events-${day}`, { type: "json" })) || [];
+      rangeEvents = rangeEvents.concat(dayEvents.filter(e => {
+        const t = new Date(e.ts).getTime();
+        return t >= rangeStartMs && t <= rangeEndMs;
+      }));
+    }
+    const rangeCounts = {};
+    const uniqueEmails = new Set();
+    for (const e of rangeEvents) {
+      rangeCounts[e.event] = (rangeCounts[e.event] || 0) + 1;
+      if (e.email) uniqueEmails.add(String(e.email).trim().toLowerCase());
+    }
+    const label = rangeHours % 24 === 0
+      ? `${rangeHours / 24} day${rangeHours / 24 === 1 ? "" : "s"}`
+      : `${rangeHours} hours`;
+    customRange = { label, totalEvents: rangeEvents.length, uniqueUsers: uniqueEmails.size, counts: rangeCounts };
+  }
+
+  // Pull last 14 days of raw events for the "recent activity" list
+  const recentDays = days.slice(-14);
+  let allEvents = [];
+  for (const day of recentDays) {
+    const dayEvents = (await store.get(`events-${day}`, { type: "json" })) || [];
+    allEvents = allEvents.concat(dayEvents);
+  }
+  allEvents.sort((a, b) => (a.ts < b.ts ? 1 : -1)); // newest first
+
+  const funnel = {
+    "1. Onboarding completed / trial started": counters["signup"] || 0,
+    "2. Hit the paywall (trial ended)": counters["paywall_hit"] || 0,
+    "3. Clicked to pay (intent)": counters["subscribe_intent"] || 0,
+    "4. Reopened the app (returning users)": counters["app_reopened"] || 0,
+    "5. Restored plan by email (new device, pre-Google)": counters["restored_by_email"] || 0,
+    "6. Restored plan via Google sign-in (new device)": counters["restored_by_google"] || 0,
+    "7. New signup via Google (no prior profile found)": counters["google_signup_new"] || 0,
+    "8. Existing users who added email retroactively": counters["email_added_retroactively"] || 0,
+    "9. Share button tapped (existing user inviting someone)": counters["share_tapped"] || 0,
+  };
+
+  const rows = allEvents.slice(0, 100).map(e =>
+    `<tr><td>${e.ts}</td><td>${e.event}</td><td>${e.email || ""}</td><td>${e.city || ""}</td><td>${e.plan || e.featureName || ""}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
+  ).join("");
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+  <meta http-equiv="refresh" content="20">
+  <title>Vaara — Funnel Stats (Live)</title>
+  <style>
+    body{font-family:-apple-system,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1C1917}
+    h1{font-size:22px} h2{font-size:16px;margin-top:32px;color:#57534E}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+    td,th{padding:6px 10px;border-bottom:1px solid #E7E5E4;text-align:left}
+    .big{font-size:28px;font-weight:800;color:#C2410C}
+    .card{background:#FAFAF8;border:1px solid #E7E5E4;border-radius:10px;padding:16px;margin-bottom:10px}
+    .live-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#166534;background:#DCFCE7;padding:4px 10px;border-radius:20px;margin-left:10px}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#166534;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  </style></head><body>
+  <h1>🥘 Vaara — Funnel Stats <span class="live-badge"><span class="live-dot"></span>Live — refreshes every 20s</span></h1>
+  <p style="color:#78716C;font-size:13px">All-time counts. Recent activity shows last 14 days, most recent first. Last loaded: ${new Date().toLocaleTimeString()}.</p>
+
+  <h2>Yesterday (${istYesterdayLabel}, India time)</h2>
+  <div class="card">
+    <div style="font-size:13px;color:#78716C;margin-bottom:6px">Total events yesterday</div>
+    <div class="big">${yesterdayEvents.length}</div>
+    ${Object.keys(yesterdayCounts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(yesterdayCounts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${evt}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity yesterday</div>`}
+  </div>
+
+  ${customRange ? `
+  <h2>Last ${customRange.label} (rolling window ending now)</h2>
+  <div class="card">
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <div><div style="font-size:13px;color:#78716C">Total events</div><div class="big">${customRange.totalEvents}</div></div>
+      <div><div style="font-size:13px;color:#78716C">Unique users active (by email)</div><div class="big">${customRange.uniqueUsers}</div></div>
+    </div>
+    <div style="font-size:11px;color:#A8A29E;margin-top:8px">Counts anyone with an email on at least one event in this window as active — undercounts anyone active before they'd entered an email.</div>
+    ${Object.keys(customRange.counts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(customRange.counts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${evt}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity in this window</div>`}
+  </div>
+  ` : ""}
+
+  ${Object.entries(funnel).map(([label, count]) => `<div class="card">${label}<div class="big">${count}</div></div>`).join("")}
+  <h2>Recent activity (last ${Math.min(allEvents.length, 100)} events)</h2>
+  <table><tr><th>Time</th><th>Event</th><th>Email</th><th>City</th><th>Detail</th><th>Region</th></tr>${rows}</table>
+  </body></html>`;
+
+  return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
+};
