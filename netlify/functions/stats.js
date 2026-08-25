@@ -10,6 +10,10 @@
 // same as before.
 const { getStore } = require("@netlify/blobs");
 
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
 exports.handler = async function (event, context) {
   const key = (event.queryStringParameters || {}).key;
   const ADMIN_KEY = process.env.ADMIN_KEY;
@@ -122,7 +126,7 @@ exports.handler = async function (event, context) {
   };
 
   const rows = allEvents.slice(0, 100).map(e =>
-    `<tr><td>${e.ts}</td><td>${e.event}</td><td>${e.email || ""}</td><td>${e.city || ""}</td><td>${e.plan || e.featureName || ""}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
+    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}</td><td>${escapeHtml(e.plan || e.featureName)}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
   ).join("");
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -146,7 +150,7 @@ exports.handler = async function (event, context) {
   <div class="card">
     <div style="font-size:13px;color:#78716C;margin-bottom:6px">Total events yesterday</div>
     <div class="big">${yesterdayEvents.length}</div>
-    ${Object.keys(yesterdayCounts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(yesterdayCounts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${evt}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity yesterday</div>`}
+    ${Object.keys(yesterdayCounts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(yesterdayCounts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${escapeHtml(evt)}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity yesterday</div>`}
   </div>
 
   ${customRange ? `
@@ -157,7 +161,7 @@ exports.handler = async function (event, context) {
       <div><div style="font-size:13px;color:#78716C">Unique users active (by email)</div><div class="big">${customRange.uniqueUsers}</div></div>
     </div>
     <div style="font-size:11px;color:#A8A29E;margin-top:8px">Counts anyone with an email on at least one event in this window as active — undercounts anyone active before they'd entered an email.</div>
-    ${Object.keys(customRange.counts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(customRange.counts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${evt}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity in this window</div>`}
+    ${Object.keys(customRange.counts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(customRange.counts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${escapeHtml(evt)}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity in this window</div>`}
   </div>
   ` : ""}
 
