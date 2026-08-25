@@ -2663,7 +2663,7 @@ async function handleGuestUpgradeCredential(response){
   const statusEl = document.getElementById("guest-upgrade-status");
   if(statusEl){ statusEl.style.display = "block"; statusEl.textContent = "Checking..."; }
   try {
-    const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(email));
+    const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(email) + "&idToken=" + encodeURIComponent(response.credential));
     if(res.ok){
       const data = await res.json();
       if(data && data.profile){
@@ -4896,7 +4896,7 @@ async function handleGoogleCredential(response){
   if(btn) btn.style.display = "none";
   showAuthStatus("Checking your account...");
   try {
-    const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(googleAuthEmail));
+    const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(googleAuthEmail) + "&idToken=" + encodeURIComponent(response.credential));
     if(res.ok){
       const data = await res.json();
       if(data && data.profile){
