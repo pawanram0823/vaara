@@ -219,6 +219,17 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 <!-- ═══════ ONBOARDING ═══════ -->
 <div id="onboarding">
 <div class="ob-wrap" id="auth-gate">
+  <div style="margin-bottom:16px">
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+      <img src="real-notebook.jpg" alt="A handwritten weekly meal plan" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border)">
+      <img src="real-biryani.jpg" alt="A pot of homemade biryani mid-serve" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border)">
+    </div>
+    <div style="text-align:center;font-family:'Lora',serif;font-weight:600;font-size:15px;color:var(--ink);margin-top:10px">A good meal doesn't make itself :)</div>
+  </div>
+  <div style="text-align:center;margin-bottom:18px">
+    <div style="font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--ink-soft);line-height:1.5">"Everybody wants to save the world. No one wants to help mom do the dishes."</div>
+    <div style="font-size:12px;color:var(--ink-faint);margin-top:6px;font-weight:600">— P.J. O'Rourke</div>
+  </div>
   <div style="text-align:center;margin-bottom:2px">
     <svg width="140" height="28" viewBox="0 0 140 28" style="display:inline-block" aria-hidden="true">
       <g stroke="var(--olive,#3F4B3B)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -236,6 +247,10 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   <div class="ob-tagline" style="text-align:center;font-size:19px;font-weight:700;color:var(--ink)">Kitchen planning for the time starved.</div>
   <div id="plans-created-counter" style="display:none;text-align:center;font-size:11.5px;color:var(--accent);font-weight:700;margin-top:2px"></div>
   <div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:20px">
+    <div style="text-align:center">
+      <span id="whatyouget-toggle-link" onclick="toggleWhatYouGet()" style="font-size:12px;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">See what's included →</span>
+    </div>
+    <div id="whatyouget-body" style="display:none;margin-top:14px">
     <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;text-align:center">What you get</div>
     <div style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:flex-start;gap:10px">
@@ -267,6 +282,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <span style="font-size:13px;color:var(--ink);line-height:1.4"><b>Protein targets & health-aware picks</b> — diabetes, thyroid, cholesterol, and more.</span>
       </div>
     </div>
+    </div>
   </div>
   <div style="background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px">
     <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-bottom:8px;text-align:center">
@@ -276,6 +292,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <span id="story-toggle-link" onclick="toggleAuthGateStory()" style="font-size:11.5px;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Why I built this →</span>
     </div>
     <div id="story-extra-copy" style="display:none;font-size:12px;color:var(--ink-faint);line-height:1.5;margin-bottom:10px;text-align:center;border-top:1px dashed var(--border);padding-top:10px">
+      <img src="real-floor-spread.jpg" alt="A real festival food spread at home" style="width:100%;max-width:220px;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-bottom:10px">
       Meal planning's an underrated skill — somehow it never makes it onto a CV. I'm not a tech guy, I just talked an AI into building this for me. Thanks for dropping by — hope to be invited to a meal at your home one day :)
     </div>
     <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:44px;align-items:center"></div>
@@ -993,7 +1010,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div class="chip" data-val="festival" onclick="selOccasion(this)">Festival / Puja</div>
         <div class="chip" data-val="onam-sadya" onclick="selOccasion(this)">🌼 Onam Sadya</div>
         <div class="chip" data-val="ganesh-chaturthi" onclick="selOccasion(this)">🐘 Ganesh Chaturthi</div>
-        <div class="chip" data-val="krishnashtami" onclick="selOccasion(this)">🦚 Krishnashtami</div>
+        <div class="chip" data-val="krishnashtami" onclick="selOccasion(this)">🦚 Janmashtami</div>
         <div class="chip" data-val="birthday" onclick="selOccasion(this)">Birthday Party</div>
         <div class="chip" data-val="potluck" onclick="selOccasion(this)">Office Potluck</div>
         <div class="chip" data-val="sunday-lunch" onclick="selOccasion(this)">Sunday Family Lunch</div>
@@ -4828,6 +4845,15 @@ function toggleAuthGateStory(){
   link.textContent = isOpen ? "Why I built this →" : "Show less ↑";
 }
 
+function toggleWhatYouGet(){
+  const body = document.getElementById("whatyouget-body");
+  const link = document.getElementById("whatyouget-toggle-link");
+  if(!body || !link) return;
+  const isOpen = body.style.display === "block";
+  body.style.display = isOpen ? "none" : "block";
+  link.textContent = isOpen ? "See what's included →" : "Show less ↑";
+}
+
 function initGoogleSignIn(){
   if(!window.google || !google.accounts || !google.accounts.id){
     // The Google script loads async — on a slow connection it may not be
@@ -6503,6 +6529,24 @@ const FESTIVALS = [
     shareMsg: "Happy Onam! 🌼 Wishing you a Sadya full of good food and good company. Ashamsakal!",
     inviteMsg: "Happy Onam! 🌼 We're putting together a Sadya and would love for you to join us — full spread on a banana leaf, the works! Let me know if you can make it 😊🍛",
   },
+  {
+    key: "janmashtami-2026",
+    name: "Janmashtami",
+    occasionVal: "krishnashtami", // matches the existing Krishnashtami/Janmashtami chip
+    start: "2026-08-30",
+    end: "2026-09-05",
+    mainDay: "2026-09-04", // Krishna Janmashtami, Bhadrapada Ashtami
+    image: "janmashtami-spread.jpg",
+    imageAlt: "A festive prasad spread with murukku, fruits, and flowers",
+    greeting: "Happy Janmashtami! 🦚",
+    essentials: [
+      "Tulsi leaves and fresh flowers — for decorating the Krishna idol or picture before the midnight puja",
+      "Extra milk, curd, and butter — panchamrit and the neivedyam offering both need more than a normal day",
+      "A banana leaf and a small silver or steel bowl set aside just for the offering, separate from everyday dishes",
+    ],
+    shareMsg: "Happy Janmashtami! 🦚 Wishing you a day full of Krishna's blessings, good food, and good company.",
+    inviteMsg: "Happy Janmashtami! 🦚 We're putting together a small spread, seedai, murukku, payasam, the works, would love for you to join us!",
+  },
 ];
 
 function getActiveFestival(){
@@ -6529,7 +6573,7 @@ function renderFestivalBanner(){
   el.style.display = "block";
   el.innerHTML = `
     <div class="cook-card" style="padding:0;overflow:hidden;margin-bottom:14px;max-width:560px;margin-left:auto;margin-right:auto">
-      <img src="${fest.image}" alt="${fest.imageAlt}" loading="lazy" style="width:100%;display:block;max-height:220px;object-fit:cover;object-position:center">
+      ${fest.image ? `<img src="${fest.image}" alt="${fest.imageAlt || ''}" loading="lazy" style="width:100%;display:block;max-height:220px;object-fit:cover;object-position:center">` : ""}
       <div style="padding:14px 16px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">
           <div style="font-family:var(--font-display);font-size:18px;font-weight:700">${fest.greeting}</div>
@@ -6547,9 +6591,10 @@ function renderFestivalBanner(){
         ` : `
         <button class="gen-btn" style="margin-bottom:6px" onclick="shareFestivalWishes('${fest.key}','wishes')">💬 Send ${fest.name} Wishes</button>
         `}
+        ${fest.credit ? `
         <div style="font-size:10px;color:var(--ink-faint);text-align:center">
           <a href="${fest.credit.photoUrl}" target="_blank" rel="noopener" style="color:inherit">${fest.credit.text}</a>
-        </div>
+        </div>` : ""}
       </div>
     </div>`;
 }
@@ -6788,6 +6833,8 @@ const OCCASION_MENUS = {
           {course:"Sweet", dish:"Peda", perPerson:"2 pieces"},
           {course:"Ritual", dish:"Panchamrit (milk-curd-ghee-honey-jaggery, sipped)", perPerson:"1–2 tsp"},
           {course:"Snack", dish:"Navaneetham / Fresh Butter (South Indian)", perPerson:"20g"},
+          {course:"Sweet", dish:"Nei Appam / Sweet Ghee Appam (Tamil)", perPerson:"2 pieces"},
+          {course:"Snack", dish:"Kai Murukku (hand-shaped, Tamil)", perPerson:"3–4 pieces"},
           {course:"Snack", dish:"Vella Seedai (sweet fried rice-urad balls)", perPerson:"8–10 small pieces"},
           {course:"Snack", dish:"Uppu Seedai (savoury version)", perPerson:"8–10 small pieces"},
           {course:"Snack", dish:"Thenkuzhal Murukku", perPerson:"4–5 pieces"},
@@ -6795,6 +6842,10 @@ const OCCASION_MENUS = {
           {course:"Sweet", dish:"Panchamirtham (Tamil banana-jaggery mix)", perPerson:"30–40g"},
           {course:"Sweet", dish:"Vella Aval (sweet poha)", perPerson:"50g"},
           {course:"Sweet", dish:"Paal Payasam", perPerson:"100ml"},
+          {course:"Sweet", dish:"Panchakajjaya (Udupi/Mangalore jaggery-coconut-roasted gram naivedyam, Karnataka)", perPerson:"30g"},
+          {course:"Snack", dish:"Kodubale (crunchy ring-shaped fried snack, Karnataka)", perPerson:"3–4 pieces"},
+          {course:"Sweet", dish:"Thambittu Unde (roasted rice flour-jaggery ladoo, Karnataka)", perPerson:"2 pieces"},
+          {course:"Sweet", dish:"Gasagase Payasa (poppy seed & coconut milk kheer, Karnataka)", perPerson:"100ml"},
           {course:"Fruit", dish:"Fresh fruits (banana, apple, pomegranate)", perPerson:"50g mixed"},
         ]
       }
