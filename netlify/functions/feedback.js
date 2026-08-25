@@ -5,6 +5,10 @@
 // digging through email.
 const { getStore } = require("@netlify/blobs");
 
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
 exports.handler = async (event) => {
   const store = getStore({ name: "vaara-feedback", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
 
@@ -19,13 +23,13 @@ exports.handler = async (event) => {
     entries.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
     const rows = entries.map(e => `
       <div style="border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:14px;font-family:sans-serif">
-        <div style="font-size:12px;color:#888;margin-bottom:8px">${e.submittedAt} — ${e.email || "no email given"}</div>
-        <p><b>How they currently plan meals:</b> ${e.currentPlanning || "—"}</p>
-        <p><b>What's worked:</b> ${e.worked || "—"}</p>
-        <p><b>What's been annoying:</b> ${e.annoying || "—"}</p>
-        <p><b>What's missing:</b> ${e.missing || "—"}</p>
-        <p><b>Thoughts on price:</b> ${e.priceThought || "—"}</p>
-        <p><b>Open to a quick call:</b> ${e.callAvailable || "—"}</p>
+        <div style="font-size:12px;color:#888;margin-bottom:8px">${escapeHtml(e.submittedAt)} — ${escapeHtml(e.email) || "no email given"}</div>
+        <p><b>How they currently plan meals:</b> ${escapeHtml(e.currentPlanning) || "—"}</p>
+        <p><b>What's worked:</b> ${escapeHtml(e.worked) || "—"}</p>
+        <p><b>What's been annoying:</b> ${escapeHtml(e.annoying) || "—"}</p>
+        <p><b>What's missing:</b> ${escapeHtml(e.missing) || "—"}</p>
+        <p><b>Thoughts on price:</b> ${escapeHtml(e.priceThought) || "—"}</p>
+        <p><b>Open to a quick call:</b> ${escapeHtml(e.callAvailable) || "—"}</p>
       </div>`).join("");
     return {
       statusCode: 200,
