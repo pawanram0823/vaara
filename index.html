@@ -3825,6 +3825,10 @@ async function lookupRecipe(){
       status.textContent = data.error === "not_a_real_dish"
         ? (data.detail || "That doesn't look like a real dish — try a different name.")
         : "Couldn't fetch that recipe right now. Try again in a bit.";
+      // This error type was previously indistinguishable from the UI alone
+      // (api_call_failed and parse_failed showed the identical generic
+      // message) -- now visible in the stats page to actually diagnose it.
+      trackEvent("recipe_lookup_failed", { errorType: data.error, dishName, detail: data.detail, raw: data.raw });
       return;
     }
 
