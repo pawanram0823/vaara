@@ -125,8 +125,26 @@ exports.handler = async function (event, context) {
     "9. Share button tapped (existing user inviting someone)": counters["share_tapped"] || 0,
   };
 
+  // Generic detail extraction -- previously this only ever checked e.plan
+  // and e.featureName, so any new event type with different field names
+  // (errorType, detail, promptGiven, matchedWord, etc.) silently showed an
+  // empty Detail column no matter how much data the client actually sent.
+  // Found this the hard way: js_error and surprise_me_failed events were
+  // firing correctly with real diagnostic data attached, but that data was
+  // invisible on this page, making them useless for the exact debugging
+  // they were built for. Now shows whatever extra fields exist on any
+  // event, so a new event type never needs a matching manual patch here.
+  const KNOWN_COLUMNS = new Set(["ts", "event", "email", "city", "isUS"]);
+  function detailFor(e) {
+    if (e.plan) return e.plan;
+    if (e.featureName) return e.featureName;
+    const extras = Object.keys(e).filter(k => !KNOWN_COLUMNS.has(k) && e[k] !== undefined && e[k] !== null && e[k] !== "");
+    if (!extras.length) return "";
+    return extras.map(k => `${k}: ${String(e[k]).slice(0, 100)}`).join(" | ");
+  }
+
   const rows = allEvents.slice(0, 100).map(e =>
-    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}</td><td>${escapeHtml(e.plan || e.featureName)}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
+    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}</td><td>${escapeHtml(detailFor(e))}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
   ).join("");
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
