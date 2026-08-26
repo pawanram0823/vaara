@@ -5663,6 +5663,30 @@ function pickVeggieSide(veg){
 }
 
 // ═══════ SURPRISE ME — AI PROMPT + PHOTO ═══════
+// Guaranteed fallback for when the AI genuinely can't produce a usable
+// suggestion (bad parse, upstream error, anything) -- pulls from the same
+// diet-safe curated pool getSurprisePool() already uses elsewhere, so this
+// path can never fail the way the AI path can. The whole point of "what can
+// I cook right now" is handling messy real input; a dead-end error message
+// asking someone to retype more carefully defeats that job completely.
+function renderSurpriseFallback(diet, originalPrompt){
+  const pool = getSurprisePool("dinner").filter(name => !dietMismatchInText(name, diet));
+  const el = document.getElementById("surprise-result");
+  const status = document.getElementById("surprise-ai-status");
+  if(status) status.style.display = "none";
+  if(!pool.length || !el) return; // truly nothing to offer -- extremely unlikely, pool is large
+  const dish = pool[Math.floor(Math.random() * pool.length)];
+  el.style.display = "block";
+  el.innerHTML = `<div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
+    <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Couldn't match your exact ingredients, but try this</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">▶ Watch</span></div>
+    <div style="display:flex;gap:6px">
+      <button style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'">Add to this week</button>
+      <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="renderSurpriseFallback('${diet}','${(originalPrompt||"").replace(/'/g,"\\'")}')">Try another</button>
+    </div>
+  </div>`;
+}
+
 async function surpriseMePrompt(){
   const prompt = document.getElementById("surprise-prompt")?.value?.trim();
   if(!prompt){ toast("Type what you have first"); return; }
@@ -5694,13 +5718,12 @@ async function surpriseMePrompt(){
     const data = await response.json();
 
     if(data.error){
-      if(status) status.textContent = data.error === "no_dish_found"
-        ? "Couldn't find a suggestion. Try being more specific."
-        : "Camera service is down right now. Try again in a bit.";
-      // Previously invisible in funnel data — now this failure shows up with
-      // the actual ingredients typed and what the model responded with,
-      // instead of needing a screenshot to diagnose.
+      // Never leave someone with just a "try again, be more specific" wall --
+      // that's the wrong failure mode for a feature whose whole job is
+      // handling messy, random real-fridge input. Fall back to a real,
+      // diet-safe dish from the curated pool instead of a dead end.
       trackEvent("surprise_me_failed", { errorType: data.error, promptGiven: prompt });
+      renderSurpriseFallback(diet, prompt);
       return;
     }
 
@@ -5773,7 +5796,9 @@ async function surpriseMePhoto(input){
     if (!response.ok) {
       let detail = '';
       try { const errBody = await response.json(); detail = errBody.error || ''; } catch(e) {}
-      if(status){ status.textContent = "Photo scan failed" + (detail ? " — " + detail : "") + ". This is a server issue, not your photo."; }
+      console.error("vision.js server error:", detail);
+      trackEvent("surprise_photo_failed", { reason: "server_error", detail });
+      renderSurpriseFallback(profile.diet || "eggetarian", "");
       input.value=""; return;
     }
     const data = await response.json();
@@ -5794,11 +5819,14 @@ async function surpriseMePhoto(input){
       if(status) status.style.display="none";
     } else if(data.raw){
       // The AI actually responded — its output just didn't come back as valid
-      // JSON. That's a real bug worth reporting precisely, not a blurry photo.
-      if(status){ status.textContent="Got a response but couldn't parse it properly — this is a bug on our end, not your photo. Try again, or type what you have."; }
+      // JSON. Real bug worth logging precisely, but the person still needs
+      // something to cook -- same guaranteed fallback as the typed path.
       console.error("vision.js returned unparsed output:", data.raw);
+      trackEvent("surprise_photo_failed", { reason: "unparsed_output" });
+      renderSurpriseFallback(profile.diet || "eggetarian", "");
     } else {
-      if(status){ status.textContent="Couldn't identify anything usable in that photo. Try a clearer shot, or type what you have instead."; }
+      trackEvent("surprise_photo_failed", { reason: "nothing_identified" });
+      renderSurpriseFallback(profile.diet || "eggetarian", "");
     }
   } catch(err){
     if(status){ status.textContent="Photo scan failed: " + err.message; }
