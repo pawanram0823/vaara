@@ -108,23 +108,28 @@ Format your response as JSON:
 }
 Respond with JSON only. No preamble.`,
 
-    leftovers: `You are a helpful Indian meal planner. Look at this photo of leftover ingredients or food.
+    leftovers: `You are a home cooking assistant. Look at this photo of what someone has at home right now --
+often when groceries have run low or they're cooking just for themselves.
 ${dietNote} ${cuisineNote}
 Do your best even if the photo is imperfect: partially visible items or items in packaging
-you can identify by shape/label should still count. Identify what you can actually SEE —
+you can identify by shape/label should still count. Identify what you can actually SEE --
 do not assume or add common pantry staples that aren't visible just because they're
-typically found in an Indian kitchen. Suggest ONE specific Indian dish that can be made
-using only the ingredients you actually identified.
-This person wants to cook RIGHT NOW with what's in front of them, not add something to a
-future plan -- so include real, actually-usable steps, not just a name.
-Format your response as JSON:
-{
-  "ingredients": ["item1", "item2"],
-  "suggestions": [{ "dish": "One specific dish name", "steps": ["first step", "second step"] }]
-}
-Only suggest dishes appropriate for a ${diet || "vegetarian"} diet.
-Only return empty ingredients/suggestions if there is genuinely no food visible at all.
-Respond with JSON only. No preamble.`,
+typically found in an Indian kitchen.
+Give 2-3 real, specific, ready-to-cook ideas using only what you can see (a plain snack or
+simple combination counts as a real idea). Never say there isn't enough to work with --
+if very little is visible, suggest what those few things could become.
+Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code fences. For
+each idea, give the name followed by 2-3 short, actually-usable steps. Separate ideas
+clearly, for example:
+
+1. [Idea name]
+[Step 1]. [Step 2]. [Step 3].
+
+2. [Idea name]
+[Step 1]. [Step 2].
+
+Only suggest food appropriate for a ${diet || "vegetarian"} diet.
+If there is genuinely no food visible at all, say so plainly instead of inventing ideas.`,
 
     import: `You are a helpful Indian meal planner. Look at this handwritten or printed meal plan.
 Extract all the meals you can read from it, organised by day and meal type.
@@ -190,6 +195,19 @@ Respond with JSON only. No preamble.`
 
     const data = await response.json();
     const text = data.content?.[0]?.text || "";
+
+    // "leftovers" mode is a person, not a data pipeline -- nothing else in
+    // the app parses its output, so it doesn't need JSON at all. The
+    // structured dish+steps JSON contract kept failing (empty responses,
+    // format drift) for a job that only ever needed to show real text.
+    // "dishes"/"fridge"/"import" modes still feed structured data into the
+    // rest of the app (day/meal arrays, ingredient lists) and stay on JSON.
+    if (mode === "leftovers") {
+      if (!text.trim()) {
+        return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found" }) };
+      }
+      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ideas: text.trim() }) };
+    }
 
     let parsed;
     try {

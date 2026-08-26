@@ -5727,19 +5727,17 @@ async function surpriseMePrompt(){
       return;
     }
 
-    const dish = data.dish;
-    const why = data.why || "";
-    const time = data.time || "";
-    const steps = data.steps || [];
     const el = document.getElementById("surprise-result");
     if(el){
       el.style.display="block";
+      // Plain text now, not parsed fields — the strict dish/why/steps JSON
+      // shape kept failing (empty responses, format drift) for a job that
+      // never actually needed structure: showing real ideas as text. No
+      // "add to this week" here since these are 2-3 loose ideas, not one
+      // resolved dish name to slot into a plan.
       el.innerHTML=`<div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
-        <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">AI Suggestion</div>
-        <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px">${dish}</div>
-        <div style="font-size:12px;color:var(--ink-soft);margin-bottom:${steps.length?"10px":"8px"}">${why}${time?" · ⏱ "+time:""}</div>
-        ${steps.length ? `<ol style="margin:0 0 12px 18px;padding:0;font-size:13px;color:var(--ink-soft);line-height:1.7">${steps.map(s=>`<li>${s}</li>`).join("")}</ol>` : ""}
-        <div onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'" style="font-size:12px;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;display:inline-block">+ Also add to this week's plan</div>
+        <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Ideas for what you've got</div>
+        <div style="font-size:13px;color:var(--ink);line-height:1.7;white-space:pre-wrap">${escapeHtml(data.ideas)}</div>
       </div>`;
     }
     if(status) status.style.display="none";
@@ -5802,27 +5800,18 @@ async function surpriseMePhoto(input){
       input.value=""; return;
     }
     const data = await response.json();
-    if(data.suggestions && data.suggestions.length){
-      const suggestion = data.suggestions[0];
-      const dish = suggestion.dish || suggestion; // suggestion is an object now; fall back to old string shape just in case
-      const steps = suggestion.steps || [];
+    if(data.ideas){
       const el = document.getElementById("surprise-result");
       if(el){
         el.style.display="block";
         el.innerHTML=`<div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
-          <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">From your photo</div>
-          <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:${steps.length?"10px":"8px"}">${dish}</div>
-          ${steps.length ? `<ol style="margin:0 0 12px 18px;padding:0;font-size:13px;color:var(--ink-soft);line-height:1.7">${steps.map(s=>`<li>${s}</li>`).join("")}</ol>` : ""}
-          <div onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'" style="font-size:12px;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;display:inline-block">+ Also add to this week's plan</div>
+          <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">From your photo</div>
+          <div style="font-size:13px;color:var(--ink);line-height:1.7;white-space:pre-wrap">${escapeHtml(data.ideas)}</div>
         </div>`;
       }
       if(status) status.style.display="none";
-    } else if(data.raw){
-      // The AI actually responded — its output just didn't come back as valid
-      // JSON. Real bug worth logging precisely, but the person still needs
-      // something to cook -- same guaranteed fallback as the typed path.
-      console.error("vision.js returned unparsed output:", data.raw);
-      trackEvent("surprise_photo_failed", { reason: "unparsed_output" });
+    } else if(data.error){
+      trackEvent("surprise_photo_failed", { reason: data.error });
       renderSurpriseFallback(profile.diet || "eggetarian", "");
     } else {
       trackEvent("surprise_photo_failed", { reason: "nothing_identified" });

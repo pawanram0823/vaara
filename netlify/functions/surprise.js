@@ -27,14 +27,18 @@ If the request is ambiguous or oddly worded, make your best guess at what they m
 Only suggest dishes appropriate for a ${safeDiet} diet.
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
 {"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}`
-    : `You are an Indian meal planning assistant. The user has: "${prompt}".
+    : `You are a home cooking assistant. Someone has random leftover ingredients at home -- often when groceries have run low or they're cooking just for themselves -- and needs real ideas for what to make right now.
+They have: "${prompt}".
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
-Suggest ONE specific Indian dish they can make with what they have.
-If any listed item is unclear, misspelled, or a brand name rather than a raw ingredient, do your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question. Base the suggestion on whichever ingredients you can confidently identify, even if you ignore one or two unclear ones.
-This person wants to cook RIGHT NOW with what's on hand, not add something to a future plan -- so include real, actually-usable steps, not just a name.
-Only suggest dishes appropriate for a ${safeDiet} diet.
-Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
-{"dish": "dish name", "why": "one sentence why it works with these ingredients", "time": "cooking time in minutes", "steps": ["first step", "second step", "..."]}`;
+If any item is unclear, misspelled, or a brand name, make your best guess and use whichever ingredients you can identify -- never refuse or ask a clarifying question, and never say there isn't enough to work with.
+Give 2-3 real, specific, ready-to-cook ideas using these ingredients (a plain snack or simple combination counts as a real idea -- it doesn't need to be an elaborate dish). Only suggest food appropriate for a ${safeDiet} diet.
+Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code fences. For each idea, give the name followed by 2-3 short, actually-usable steps. Separate the ideas clearly, for example:
+
+1. [Idea name]
+[Step 1]. [Step 2]. [Step 3].
+
+2. [Idea name]
+[Step 1]. [Step 2].`;
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -62,57 +66,46 @@ Respond with ONLY a JSON object, no other text before or after it, no markdown c
     const data = await response.json();
     const text = data.content?.[0]?.text || "";
 
-    // JSON parsing, not regex field-matching -- the earlier plain-text
-    // DISH:/WHY:/STEPS: format broke the moment STEPS was added: more
-    // required output made partial-match failures more likely, and a
-    // 300-token cap (sized for the old 3-line format) meant longer
-    // responses could get cut off before a match was even possible.
-    // Same JSON-parse pattern already proven reliable in vision.js.
-    let parsed;
-    try {
-      const clean = text.replace(/```json|```/g, "").trim();
-      parsed = JSON.parse(clean);
-    } catch (e) {
-      // Defensive fallback: if the model added any stray text around the
-      // JSON despite instructions not to, try pulling out just the first
-      // {...} block rather than failing outright on the whole response.
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try { parsed = JSON.parse(jsonMatch[0]); } catch (e2) { /* still no good, fall through below */ }
+    // "craving" mode still needs ONE resolved dish name to slot into a
+    // specific weekly-plan meal slot -- that's a genuinely different job
+    // (structured data going into plan[]) from "ingredients" mode, which
+    // just needs to show real text to a person, nothing downstream parses
+    // it. Keeping craving mode on JSON, but ingredients mode now returns
+    // whatever plain text the model wrote, almost impossible to "fail" --
+    // there's no strict shape to violate anymore. The single dish/steps
+    // JSON contract kept breaking (empty responses, stray text, format
+    // drift) because it demanded more structure than this job needs.
+    if (mode === "craving") {
+      let parsed;
+      try {
+        const clean = text.replace(/```json|```/g, "").trim();
+        parsed = JSON.parse(clean);
+      } catch (e) {
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (jsonMatch) { try { parsed = JSON.parse(jsonMatch[0]); } catch (e2) {} }
       }
-      if (!parsed) {
-        // Diagnostic fields pinpointing exactly what came back, since
-        // "no_dish_found" alone doesn't distinguish an empty response from
-        // a malformed one from a genuinely-declined one -- found the hard
-        // way that this distinction matters and was previously invisible.
-        return {
-          statusCode: 200,
-          body: JSON.stringify({
-            error: "no_dish_found",
-            raw: text,
-            promptGiven: prompt,
-            finishReason: data.stop_reason,
-            contentBlockCount: data.content?.length ?? -1,
-            contentBlockType: data.content?.[0]?.type || "none",
-            textLength: text.length
-          })
-        };
+      if (!parsed || !parsed.dish || !String(parsed.dish).trim()) {
+        return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
       }
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dish: String(parsed.dish).trim(),
+          why: parsed.why ? String(parsed.why).trim() : "",
+          time: parsed.time ? String(parsed.time).trim() : ""
+        })
+      };
     }
 
-    if (!parsed.dish || !String(parsed.dish).trim()) {
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt, textLength: text.length }) };
+    if (!text.trim()) {
+      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", promptGiven: prompt, finishReason: data.stop_reason }) };
     }
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        dish: String(parsed.dish).trim(),
-        why: parsed.why ? String(parsed.why).trim() : "",
-        time: parsed.time ? String(parsed.time).trim() : "",
-        steps: Array.isArray(parsed.steps) ? parsed.steps.map(s => String(s).trim()).filter(Boolean) : []
-      })
+      body: JSON.stringify({ ideas: text.trim() })
     };
 
   } catch (err) {
