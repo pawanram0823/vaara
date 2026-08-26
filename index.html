@@ -5679,7 +5679,6 @@ async function surpriseMePrompt(){
         <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px">${why}${time?" · ⏱ "+time:""}</div>
         <div style="display:flex;gap:6px">
           <button onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'" style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer">Add to this week</button>
-          <button onclick="openVideo('${dish.replace(/'/g,"\\'")}','default')" style="padding:7px 10px;background:var(--mustard,#D9A404);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer">▶</button>
         </div>
       </div>`;
     }
@@ -5751,7 +5750,6 @@ async function surpriseMePhoto(input){
           <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish}</div>
           <div style="display:flex;gap:6px">
             <button onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'" style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer">Add to this week</button>
-            <button onclick="openVideo('${dish.replace(/'/g,"\\'")}','default')" style="padding:7px 10px;background:var(--mustard,#D9A404);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer">▶</button>
           </div>
         </div>`;
       }
