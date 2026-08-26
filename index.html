@@ -5660,6 +5660,10 @@ async function surpriseMePrompt(){
       if(status) status.textContent = data.error === "no_dish_found"
         ? "Couldn't find a suggestion. Try being more specific."
         : "Camera service is down right now. Try again in a bit.";
+      // Previously invisible in funnel data — now this failure shows up with
+      // the actual ingredients typed and what the model responded with,
+      // instead of needing a screenshot to diagnose.
+      trackEvent("surprise_me_failed", { errorType: data.error, promptGiven: prompt });
       return;
     }
 

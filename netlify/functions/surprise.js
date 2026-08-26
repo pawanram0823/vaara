@@ -23,7 +23,8 @@ exports.handler = async (event) => {
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
 This could be a cuisine/category (e.g. "continental", "something light"), a rough craving, or an actual dish name already.
 Suggest ONE specific, real, named dish (never a category or cuisine word as the dish name itself) that satisfies this request.
-Reply in exactly this format:
+If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question, and never skip the required format below for any reason.
+Reply in exactly this format, with no other text before or after it:
 DISH: [specific dish name]
 WHY: [one sentence why it fits the request]
 TIME: [cooking time in minutes]
@@ -31,7 +32,8 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`
     : `You are an Indian meal planning assistant. The user has: "${prompt}".
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
 Suggest ONE specific Indian dish they can make with what they have.
-Reply in exactly this format:
+If any listed item is unclear, misspelled, or a brand name rather than a raw ingredient, do your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question, and never skip the required format below for any reason. Base the suggestion on whichever ingredients you can confidently identify, even if you ignore one or two unclear ones.
+Reply in exactly this format, with no other text before or after it:
 DISH: [dish name]
 WHY: [one sentence why it works with these ingredients]
 TIME: [cooking time in minutes]
@@ -63,12 +65,17 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`;
     const data = await response.json();
     const text = data.content?.[0]?.text || "";
 
-    const dishMatch = text.match(/DISH:\s*(.+)/);
-    const whyMatch = text.match(/WHY:\s*(.+)/);
-    const timeMatch = text.match(/TIME:\s*(.+)/);
+    const dishMatch = text.match(/DISH:\s*(.+)/i);
+    const whyMatch = text.match(/WHY:\s*(.+)/i);
+    const timeMatch = text.match(/TIME:\s*(.+)/i);
 
-    if (!dishMatch) {
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text }) };
+    if (!dishMatch || !dishMatch[1].trim()) {
+      // Log the actual raw model response, not just "it failed" — this was
+      // previously invisible: a user hit this exact case (real ingredients,
+      // one ambiguous item) and there was no way to see why without them
+      // sending a screenshot. Now it shows up in the funnel data with the
+      // real model output attached.
+      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
     }
 
     return {
