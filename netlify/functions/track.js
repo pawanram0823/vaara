@@ -23,16 +23,11 @@ exports.handler = async function (event, context) {
     return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON" }) };
   }
 
-  const {
-    event: eventName, city, selfReportedRegion, timezone, timestamp,
-    tncConsent, plan, featureName, isUS, email, phone,
-  } = body;
-
-  const safeEvent = (eventName || "unknown").toString().slice(0, 60);
-  const ts = timestamp || new Date().toISOString();
+  const safeEvent = (body.event || "unknown").toString().slice(0, 60);
+  const ts = body.timestamp || new Date().toISOString();
 
   // Always log for quick tailing in Netlify's live log viewer too
-  console.log(JSON.stringify({ type: "vaara_event", event: safeEvent, city, selfReportedRegion, timezone, ts }));
+  console.log(JSON.stringify({ type: "vaara_event", event: safeEvent, city: body.city, timezone: body.timezone, ts }));
 
   try {
     const store = getStore({
@@ -41,16 +36,30 @@ exports.handler = async function (event, context) {
       token: process.env.NETLIFY_TOKEN,
     });
 
+    // Store the full event body generically instead of a fixed field
+    // whitelist -- found the hard way, mid-debugging-session: every
+    // diagnostic field added today (errorType, detail, promptGiven,
+    // message, screen, step, via, hasEmail, matchedWord...) was being
+    // silently dropped here, because this only ever stored a fixed known
+    // set of fields (city, plan, featureName, isUS, email, phone, etc.).
+    // stats.js's Detail column was already fixed to show any extra field
+    // generically; this is the matching fix on the storage side, without
+    // which that fix could never have shown anything new anyway.
+    // Per-field size cap (500 chars) stops one long raw AI response or
+    // stack trace from making a day's event blob grow unbounded.
+    const record = { event: safeEvent, ts };
+    for (const [k, v] of Object.entries(body)) {
+      if (k === "event" || k === "timestamp") continue; // already normalized above
+      if (v === undefined || v === null || v === "") continue;
+      record[k] = typeof v === "string" ? v.slice(0, 500) : v;
+    }
+
     // 1) Append the raw event to a day-bucketed list (so the store doesn't
     //    grow one giant unbounded key forever)
     const day = ts.slice(0, 10); // YYYY-MM-DD
     const dayKey = `events-${day}`;
     const existing = (await store.get(dayKey, { type: "json" })) || [];
-    existing.push({
-      event: safeEvent, city: city || null, selfReportedRegion: selfReportedRegion || null,
-      timezone: timezone || null, plan: plan || null, featureName: featureName || null,
-      isUS: !!isUS, tncConsent: tncConsent || null, email: email || null, phone: phone || null, ts,
-    });
+    existing.push(record);
     await store.setJSON(dayKey, existing);
 
     // 2) Bump a simple all-time counter per event type, for fast summaries
