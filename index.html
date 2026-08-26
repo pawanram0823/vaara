@@ -3101,6 +3101,54 @@ function matchesAvoidTerm(text, avoidTerm){
   return t.includes(alt);
 }
 
+// Meat keywords, checked against BOTH the dish name and (when present) its
+// tagged `protein` field. Bug found while adding more regional dishes: several
+// real entries use a vernacular name with no English meat word in it at all
+// (Meen Mulakittathu, Macher Jhol, Chingri Malai Curry, Kosha Mangsho,
+// Mangshor Jhol, Kadambuttu + Koli Curry, Bangda Fry) — "meen"/"macher"/
+// "chingri"/"mangsho"/"koli"/"bangda" aren't in the keyword list, so these were
+// silently passing the vegetarian/vegan/jain filter despite being fish/prawn/
+// mutton/chicken. Every REGIONAL_DINNER and REGIONAL_BFAST entry already tags
+// its real protein correctly in the pipe-delimited suffix (e.g. `|fish|20`),
+// so checking that field too closes this without having to rename every
+// vernacular dish name.
+// Hoisted to global scope (was previously local to dietFilter only) so
+// dietMismatchInText() can reuse the exact same list — a second, separately
+// maintained copy would silently drift out of sync the first time someone
+// adds a vernacular meat word to only one of the two places.
+const MEAT_WORDS = ["chicken","mutton","fish","prawn","keema","meat","pork",
+  "duck","sausage","bacon","ham","crab","sorpotel","pandi","beef","clam",
+  // Vernacular names with no English meat word anywhere in the string — the
+  // protein-field check above doesn't help these because REGIONAL_LUNCH
+  // entries carry no protein suffix at all (only breakfast/dinner do).
+  // Confirmed safe against false positives: grepped the full dish database,
+  // "koli" etc. only ever appear inside these actual meat dishes.
+  "meen","macher","maach","chingri","mangsho","koli","bangda"];
+
+// Checks free-text ingredient input (typed into "what can I cook right now")
+// against the person's own set diet, deterministically -- not via the model,
+// which today already proved unreliable at self-policing its own output
+// under a stricter format. Reuses MEAT_WORDS above rather than a second list.
+// Returns the offending word if there's a mismatch, or null if it's fine.
+function dietMismatchInText(text, diet){
+  const lower = (text || "").toLowerCase();
+  const noMeatDiets = ["vegetarian","vegan","jain","eggetarian"];
+  const noEggDiets = ["vegetarian","vegan","jain"];
+  const noDairyDiets = ["vegan"];
+  const DAIRY_WORDS = ["paneer","curd","cheese","milk","ghee","butter","cream","yogurt","dahi"];
+
+  if(noMeatDiets.includes(diet)){
+    const hit = MEAT_WORDS.find(w => lower.includes(w));
+    if(hit) return hit;
+  }
+  if(noEggDiets.includes(diet) && lower.includes("egg")) return "egg";
+  if(noDairyDiets.includes(diet)){
+    const hit = DAIRY_WORDS.find(w => lower.includes(w));
+    if(hit) return hit;
+  }
+  return null;
+}
+
 function dietFilter(dishes, diet) {
   const d = diet || profile.diet || "eggetarian";
   const noEgg = ["vegetarian","vegan","jain"];
@@ -3114,26 +3162,6 @@ function dietFilter(dishes, diet) {
   // as a main OR as a side, which happens often ("Jeera Aloo", "Onion Salad", "Beetroot Curry").
   const jainUnsafe = ["aloo","potato","batata","bataka","onion","pyaz","kanda bhaji","garlic","lehsun",
     "carrot","gajar","beetroot","radish","mooli","yam","colocasia","arbi","sweet potato","suran"];
-
-  // Meat keywords, checked against BOTH the dish name and (when present) its
-  // tagged `protein` field. Bug found while adding more regional dishes: several
-  // real entries use a vernacular name with no English meat word in it at all
-  // (Meen Mulakittathu, Macher Jhol, Chingri Malai Curry, Kosha Mangsho,
-  // Mangshor Jhol, Kadambuttu + Koli Curry, Bangda Fry) — "meen"/"macher"/
-  // "chingri"/"mangsho"/"koli"/"bangda" aren't in the keyword list, so these were
-  // silently passing the vegetarian/vegan/jain filter despite being fish/prawn/
-  // mutton/chicken. Every REGIONAL_DINNER and REGIONAL_BFAST entry already tags
-  // its real protein correctly in the pipe-delimited suffix (e.g. `|fish|20`),
-  // so checking that field too closes this without having to rename every
-  // vernacular dish name.
-  const MEAT_WORDS = ["chicken","mutton","fish","prawn","keema","meat","pork",
-    "duck","sausage","bacon","ham","crab","sorpotel","pandi","beef","clam",
-    // Vernacular names with no English meat word anywhere in the string — the
-    // protein-field check above doesn't help these because REGIONAL_LUNCH
-    // entries carry no protein suffix at all (only breakfast/dinner do).
-    // Confirmed safe against false positives: grepped the full dish database,
-    // "koli" etc. only ever appear inside these actual meat dishes.
-    "meen","macher","maach","chingri","mangsho","koli","bangda"];
 
   return dishes.filter(item => {
     const name = (typeof item === 'string' ? item : item.name || '').toLowerCase();
@@ -5639,6 +5667,15 @@ async function surpriseMePrompt(){
   const prompt = document.getElementById("surprise-prompt")?.value?.trim();
   if(!prompt){ toast("Type what you have first"); return; }
   const status = document.getElementById("surprise-ai-status");
+
+  const diet = profile.diet || "eggetarian";
+  const mismatch = dietMismatchInText(prompt, diet);
+  if(mismatch){
+    if(status){ status.style.display="block"; status.textContent = `This doesn't sound like you — your profile's set to ${diet}, but you typed "${mismatch}". Update your diet in settings if that's changed, or try again.`; }
+    trackEvent("surprise_me_diet_mismatch", { diet, matchedWord: mismatch });
+    return;
+  }
+
   if(status){ status.style.display="block"; status.textContent="Thinking..."; }
 
   try {
