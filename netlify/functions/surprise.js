@@ -23,26 +23,18 @@ exports.handler = async (event) => {
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
 This could be a cuisine/category (e.g. "continental", "something light"), a rough craving, or an actual dish name already.
 Suggest ONE specific, real, named dish (never a category or cuisine word as the dish name itself) that satisfies this request.
-If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question, and never skip the required format below for any reason.
-Reply in exactly this format, with no other text before or after it:
-DISH: [specific dish name]
-WHY: [one sentence why it fits the request]
-TIME: [cooking time in minutes]
-Only suggest dishes appropriate for a ${safeDiet} diet.`
+If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question.
+Only suggest dishes appropriate for a ${safeDiet} diet.
+Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
+{"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}`
     : `You are an Indian meal planning assistant. The user has: "${prompt}".
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
 Suggest ONE specific Indian dish they can make with what they have.
-If any listed item is unclear, misspelled, or a brand name rather than a raw ingredient, do your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question, and never skip the required format below for any reason. Base the suggestion on whichever ingredients you can confidently identify, even if you ignore one or two unclear ones.
+If any listed item is unclear, misspelled, or a brand name rather than a raw ingredient, do your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question. Base the suggestion on whichever ingredients you can confidently identify, even if you ignore one or two unclear ones.
 This person wants to cook RIGHT NOW with what's on hand, not add something to a future plan -- so include real, actually-usable steps, not just a name.
-Reply in exactly this format, with no other text before or after it:
-DISH: [dish name]
-WHY: [one sentence why it works with these ingredients]
-TIME: [cooking time in minutes]
-STEPS:
-1. [first step]
-2. [second step]
-3. [etc -- as many as genuinely needed, keep each step short]
-Only suggest dishes appropriate for a ${safeDiet} diet.`;
+Only suggest dishes appropriate for a ${safeDiet} diet.
+Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
+{"dish": "dish name", "why": "one sentence why it works with these ingredients", "time": "cooking time in minutes", "steps": ["first step", "second step", "..."]}`;
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -54,7 +46,7 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`;
       },
       body: JSON.stringify({
         model: "claude-sonnet-5",
-        max_tokens: 300,
+        max_tokens: 700,
         messages: [{
           role: "user",
           content: promptText
@@ -70,37 +62,32 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`;
     const data = await response.json();
     const text = data.content?.[0]?.text || "";
 
-    const dishMatch = text.match(/DISH:\s*(.+)/i);
-    const whyMatch = text.match(/WHY:\s*(.+)/i);
-    const timeMatch = text.match(/TIME:\s*(.+)/i);
-    const stepsBlock = text.match(/STEPS:\s*([\s\S]*)/i);
-
-    if (!dishMatch || !dishMatch[1].trim()) {
-      // Log the actual raw model response, not just "it failed" — this was
-      // previously invisible: a user hit this exact case (real ingredients,
-      // one ambiguous item) and there was no way to see why without them
-      // sending a screenshot. Now it shows up in the funnel data with the
-      // real model output attached.
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
+    // JSON parsing, not regex field-matching -- the earlier plain-text
+    // DISH:/WHY:/STEPS: format broke the moment STEPS was added: more
+    // required output made partial-match failures more likely, and a
+    // 300-token cap (sized for the old 3-line format) meant longer
+    // responses could get cut off before a match was even possible.
+    // Same JSON-parse pattern already proven reliable in vision.js.
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g, "").trim();
+      parsed = JSON.parse(clean);
+    } catch (e) {
+      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt, finishReason: data.stop_reason }) };
     }
 
-    // Steps are only requested for "ingredients" mode (see promptText above)
-    // -- "craving" mode is placing a dish into a formal weekly plan slot,
-    // where the existing recipe-lookup feature already covers "how do I make
-    // this." Missing steps here just means the model didn't follow format;
-    // don't fail the whole response over it, the dish name is still useful.
-    const steps = stepsBlock
-      ? stepsBlock[1].split("\n").map(l => l.replace(/^\d+\.\s*/, "").trim()).filter(Boolean)
-      : [];
+    if (!parsed.dish || !String(parsed.dish).trim()) {
+      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
+    }
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        dish: dishMatch[1].trim(),
-        why: whyMatch?.[1]?.trim() || "",
-        time: timeMatch?.[1]?.trim() || "",
-        steps
+        dish: String(parsed.dish).trim(),
+        why: parsed.why ? String(parsed.why).trim() : "",
+        time: parsed.time ? String(parsed.time).trim() : "",
+        steps: Array.isArray(parsed.steps) ? parsed.steps.map(s => String(s).trim()).filter(Boolean) : []
       })
     };
 
