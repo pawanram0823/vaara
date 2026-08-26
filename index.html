@@ -7195,7 +7195,7 @@ function genOccasion() {
     <button class="copy-btn" onclick="copyOccasionPlan()">📋 Copy Shopping List</button>
   </div>`;
 
-  if(occ === "onam-sadya"){
+  if(m.courses && m.courses.length){
     lastOnamCourses = m.courses;
     lastOnamCount = count;
     potluckDishAssignment = {};
@@ -7204,7 +7204,7 @@ function genOccasion() {
 
   document.getElementById("occ-result").innerHTML = html;
   document.getElementById("occ-result").scrollIntoView({behavior:"smooth"});
-  if(occ === "onam-sadya") renderPotluckDishes();
+  if(m.courses && m.courses.length) renderPotluckDishes();
 }
 
 // ═══════ SADYA POTLUCK ═══════
@@ -7215,8 +7215,8 @@ let potluckDishAssignment = {}; // dishIndex -> participantIndex
 
 function renderPotluckCard(){
   return `<div class="cook-card" style="margin-top:12px">
-    <div class="cook-title">🥭 Organize a Sadya Potluck</div>
-    <div class="cook-sub">No one needs to make the entire Sadya alone. Sharing the load is caring — and fun :) Add who's joining, then mark who's bringing what as people volunteer.</div>
+    <div class="cook-title">🥭 Organize a Potluck</div>
+    <div class="cook-sub">No one needs to make the whole spread alone. Sharing the load is caring — and fun :) Add who's joining, then mark who's bringing what as people volunteer.</div>
     <label class="fl">Who's joining?</label>
     <div id="potluck-pills" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;margin-bottom:6px">
