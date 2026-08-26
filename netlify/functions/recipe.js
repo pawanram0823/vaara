@@ -33,19 +33,12 @@ exports.handler = async (event) => {
           content: `Give a real, practical home-cook recipe for: "${dishName}".
 Diet context: ${safeDiet} (only mention this if it's genuinely relevant to substitutions).
 Keep it realistic for an Indian home kitchen -- proper ingredient quantities, clear steps.
+If the input names more than one dish (e.g. "X and Y"), just pick the first/primary one rather than trying to cover both -- never refuse or ask which one they meant.
 If the dish name is ambiguous or ridiculous/not a real dish, say so honestly rather than inventing something.
-Respond in exactly this format:
-DISH: [corrected/clean dish name]
-SERVES: [number]
-TIME: [total time in minutes]
-INGREDIENTS:
-- item 1
-- item 2
-STEPS:
-1. step one
-2. step two
+Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
+{"dish": "corrected/clean dish name", "serves": "number", "time": "total time in minutes", "ingredients": ["item 1", "item 2"], "steps": ["step one", "step two"]}
 If this isn't a real, makeable dish, instead respond with:
-ERROR: [one sentence explaining why]`
+{"error": "one sentence explaining why"}`
         }]
       })
     });
@@ -58,32 +51,40 @@ ERROR: [one sentence explaining why]`
     const data = await response.json();
     const text = data.content?.[0]?.text || "";
 
-    if (text.trim().startsWith("ERROR:")) {
-      return { statusCode: 200, body: JSON.stringify({ error: "not_a_real_dish", detail: text.replace("ERROR:", "").trim() }) };
+    // JSON parsing, not regex field-matching -- same fragility already
+    // found and fixed in surprise.js: strict DISH:/SERVES:/INGREDIENTS:/
+    // STEPS: text parsing broke on an unusual combined dish name
+    // ("egg burji and baigan bartha") that the model handled in a way
+    // that didn't exactly match the expected format.
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g, "").trim();
+      parsed = JSON.parse(clean);
+    } catch (e) {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) { try { parsed = JSON.parse(jsonMatch[0]); } catch (e2) {} }
+      if (!parsed) {
+        return { statusCode: 200, body: JSON.stringify({ error: "parse_failed", raw: text, dishNameGiven: dishName }) };
+      }
     }
 
-    const dishMatch = text.match(/DISH:\s*(.+)/);
-    const servesMatch = text.match(/SERVES:\s*(.+)/);
-    const timeMatch = text.match(/TIME:\s*(.+)/);
-    const ingredientsBlock = text.match(/INGREDIENTS:\s*([\s\S]*?)STEPS:/);
-    const stepsBlock = text.match(/STEPS:\s*([\s\S]*)/);
-
-    if (!dishMatch || !ingredientsBlock || !stepsBlock) {
-      return { statusCode: 200, body: JSON.stringify({ error: "parse_failed", raw: text }) };
+    if (parsed.error) {
+      return { statusCode: 200, body: JSON.stringify({ error: "not_a_real_dish", detail: parsed.error }) };
     }
 
-    const ingredients = ingredientsBlock[1].split("\n").map(l => l.replace(/^-\s*/, "").trim()).filter(Boolean);
-    const steps = stepsBlock[1].split("\n").map(l => l.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+    if (!parsed.dish || !String(parsed.dish).trim()) {
+      return { statusCode: 200, body: JSON.stringify({ error: "parse_failed", raw: text, dishNameGiven: dishName }) };
+    }
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        dish: dishMatch[1].trim(),
-        serves: servesMatch?.[1]?.trim() || "",
-        time: timeMatch?.[1]?.trim() || "",
-        ingredients,
-        steps,
+        dish: String(parsed.dish).trim(),
+        serves: parsed.serves ? String(parsed.serves).trim() : "",
+        time: parsed.time ? String(parsed.time).trim() : "",
+        ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients.map(s => String(s).trim()).filter(Boolean) : [],
+        steps: Array.isArray(parsed.steps) ? parsed.steps.map(s => String(s).trim()).filter(Boolean) : [],
       })
     };
 
