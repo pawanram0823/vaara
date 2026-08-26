@@ -49,7 +49,12 @@ If this isn't a real, makeable dish, instead respond with:
     }
 
     const data = await response.json();
-    const text = data.content?.[0]?.text || "";
+    // Same fix as surprise.js/vision.js -- was blindly trusting content[0],
+    // which silently returns empty text if the model ever returns a
+    // non-text block first. This is the likely root cause behind every
+    // single AI feature failing identically today regardless of prompt or
+    // output format.
+    const text = (data.content || []).find(b => b.type === "text")?.text || "";
 
     // JSON parsing, not regex field-matching -- same fragility already
     // found and fixed in surprise.js: strict DISH:/SERVES:/INGREDIENTS:/

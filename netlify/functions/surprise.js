@@ -64,7 +64,15 @@ Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code f
     }
 
     const data = await response.json();
-    const text = data.content?.[0]?.text || "";
+    // Was: data.content?.[0]?.text -- assumed the first content block is
+    // always the text block. If the model ever returns any other block
+    // type first, that silently evaluates to an empty string regardless of
+    // what the model actually said -- and every single AI feature in this
+    // app failed identically today (different files, different prompt
+    // formats, always empty text, always a normal "end_turn" completion),
+    // which is exactly what this specific bug looks like. Now finds the
+    // actual text block wherever it is instead of trusting position 0.
+    const text = (data.content || []).find(b => b.type === "text")?.text || "";
 
     // "craving" mode still needs ONE resolved dish name to slot into a
     // specific weekly-plan meal slot -- that's a genuinely different job

@@ -194,7 +194,10 @@ Respond with JSON only. No preamble.`
     }
 
     const data = await response.json();
-    const text = data.content?.[0]?.text || "";
+    // Same fix as surprise.js/recipe.js -- was blindly trusting content[0],
+    // which silently returns empty text if the model ever returns a
+    // non-text block first.
+    const text = (data.content || []).find(b => b.type === "text")?.text || "";
 
     // "leftovers" mode is a person, not a data pipeline -- nothing else in
     // the app parses its output, so it doesn't need JSON at all. The
