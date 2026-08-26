@@ -115,10 +115,12 @@ you can identify by shape/label should still count. Identify what you can actual
 do not assume or add common pantry staples that aren't visible just because they're
 typically found in an Indian kitchen. Suggest ONE specific Indian dish that can be made
 using only the ingredients you actually identified.
+This person wants to cook RIGHT NOW with what's in front of them, not add something to a
+future plan -- so include real, actually-usable steps, not just a name.
 Format your response as JSON:
 {
   "ingredients": ["item1", "item2"],
-  "suggestions": ["One specific dish name that works with these ingredients"]
+  "suggestions": [{ "dish": "One specific dish name", "steps": ["first step", "second step"] }]
 }
 Only suggest dishes appropriate for a ${diet || "vegetarian"} diet.
 Only return empty ingredients/suggestions if there is genuinely no food visible at all.

@@ -33,10 +33,15 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
 Suggest ONE specific Indian dish they can make with what they have.
 If any listed item is unclear, misspelled, or a brand name rather than a raw ingredient, do your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question, and never skip the required format below for any reason. Base the suggestion on whichever ingredients you can confidently identify, even if you ignore one or two unclear ones.
+This person wants to cook RIGHT NOW with what's on hand, not add something to a future plan -- so include real, actually-usable steps, not just a name.
 Reply in exactly this format, with no other text before or after it:
 DISH: [dish name]
 WHY: [one sentence why it works with these ingredients]
 TIME: [cooking time in minutes]
+STEPS:
+1. [first step]
+2. [second step]
+3. [etc -- as many as genuinely needed, keep each step short]
 Only suggest dishes appropriate for a ${safeDiet} diet.`;
 
   try {
@@ -68,6 +73,7 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`;
     const dishMatch = text.match(/DISH:\s*(.+)/i);
     const whyMatch = text.match(/WHY:\s*(.+)/i);
     const timeMatch = text.match(/TIME:\s*(.+)/i);
+    const stepsBlock = text.match(/STEPS:\s*([\s\S]*)/i);
 
     if (!dishMatch || !dishMatch[1].trim()) {
       // Log the actual raw model response, not just "it failed" — this was
@@ -78,13 +84,23 @@ Only suggest dishes appropriate for a ${safeDiet} diet.`;
       return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
     }
 
+    // Steps are only requested for "ingredients" mode (see promptText above)
+    // -- "craving" mode is placing a dish into a formal weekly plan slot,
+    // where the existing recipe-lookup feature already covers "how do I make
+    // this." Missing steps here just means the model didn't follow format;
+    // don't fail the whole response over it, the dish name is still useful.
+    const steps = stepsBlock
+      ? stepsBlock[1].split("\n").map(l => l.replace(/^\d+\.\s*/, "").trim()).filter(Boolean)
+      : [];
+
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         dish: dishMatch[1].trim(),
         why: whyMatch?.[1]?.trim() || "",
-        time: timeMatch?.[1]?.trim() || ""
+        time: timeMatch?.[1]?.trim() || "",
+        steps
       })
     };
 
