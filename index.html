@@ -6732,9 +6732,18 @@ const FESTIVALS = [
   },
 ];
 
-function getActiveFestival(){
+function getActiveFestival(occasionVal){
   const today = new Date().toISOString().slice(0,10);
-  return FESTIVALS.find(f => today >= f.start && today <= f.end) || null;
+  const active = FESTIVALS.filter(f => today >= f.start && today <= f.end);
+  if(!active.length) return null;
+  // Two festival windows can overlap (Onam and Janmashtami do, Aug 30–Sep 2
+  // 2026) -- previously this just returned the first date match regardless
+  // of which occasion was actually selected, so viewing Krishnashtami during
+  // that overlap silently showed no banner at all, since Onam doesn't match
+  // that occasion. Now prefers whichever active festival actually matches
+  // the occasion being viewed, falling back to the first if none do (e.g.
+  // no occasion selected yet).
+  return active.find(f => f.occasionVal === occasionVal) || active[0];
 }
 
 function daysUntil(dateStr){
@@ -6746,7 +6755,7 @@ function daysUntil(dateStr){
 function renderFestivalBanner(){
   const el = document.getElementById("festival-banner");
   if(!el) return;
-  const fest = getActiveFestival();
+  const fest = getActiveFestival(selectedOccasion);
   if(!fest || fest.occasionVal !== selectedOccasion){ el.style.display = "none"; el.innerHTML = ""; return; }
   const daysLeft = daysUntil(fest.mainDay);
   const dayLine = daysLeft > 1 ? `${daysLeft} days to go`
