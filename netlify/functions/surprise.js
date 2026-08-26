@@ -99,7 +99,18 @@ Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code f
     }
 
     if (!text.trim()) {
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", promptGiven: prompt, finishReason: data.stop_reason }) };
+      return { statusCode: 200, body: JSON.stringify({
+        error: "no_dish_found",
+        promptGiven: prompt,
+        finishReason: data.stop_reason,
+        // Full shape of what actually came back -- if content is a genuinely
+        // empty array, that's an Anthropic-side issue (safety filter, account
+        // problem) rather than anything in this code. If it has a block but
+        // that block isn't type "text" (e.g. "thinking"), the code is
+        // reading the wrong index. Either way, this settles which it is.
+        contentBlocks: JSON.stringify(data.content || []).slice(0, 400),
+        usage: JSON.stringify(data.usage || {})
+      }) };
     }
 
     return {

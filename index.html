@@ -5726,7 +5726,7 @@ async function surpriseMePrompt(){
       // that's the wrong failure mode for a feature whose whole job is
       // handling messy, random real-fridge input. Fall back to a real,
       // diet-safe dish from the curated pool instead of a dead end.
-      trackEvent("surprise_me_failed", { errorType: data.error, promptGiven: prompt, raw: data.raw, finishReason: data.finishReason, contentBlockType: data.contentBlockType, textLength: data.textLength });
+      trackEvent("surprise_me_failed", { errorType: data.error, promptGiven: prompt, finishReason: data.finishReason, contentBlocks: data.contentBlocks, usage: data.usage });
       renderSurpriseFallback(diet, prompt);
       return;
     }
