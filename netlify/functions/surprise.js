@@ -73,11 +73,35 @@ Respond with ONLY a JSON object, no other text before or after it, no markdown c
       const clean = text.replace(/```json|```/g, "").trim();
       parsed = JSON.parse(clean);
     } catch (e) {
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt, finishReason: data.stop_reason }) };
+      // Defensive fallback: if the model added any stray text around the
+      // JSON despite instructions not to, try pulling out just the first
+      // {...} block rather than failing outright on the whole response.
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try { parsed = JSON.parse(jsonMatch[0]); } catch (e2) { /* still no good, fall through below */ }
+      }
+      if (!parsed) {
+        // Diagnostic fields pinpointing exactly what came back, since
+        // "no_dish_found" alone doesn't distinguish an empty response from
+        // a malformed one from a genuinely-declined one -- found the hard
+        // way that this distinction matters and was previously invisible.
+        return {
+          statusCode: 200,
+          body: JSON.stringify({
+            error: "no_dish_found",
+            raw: text,
+            promptGiven: prompt,
+            finishReason: data.stop_reason,
+            contentBlockCount: data.content?.length ?? -1,
+            contentBlockType: data.content?.[0]?.type || "none",
+            textLength: text.length
+          })
+        };
+      }
     }
 
     if (!parsed.dish || !String(parsed.dish).trim()) {
-      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt }) };
+      return { statusCode: 200, body: JSON.stringify({ error: "no_dish_found", raw: text, promptGiven: prompt, textLength: text.length }) };
     }
 
     return {
