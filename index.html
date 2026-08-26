@@ -2331,6 +2331,59 @@ function trackEvent(eventName, extra){
 }
 function isUS(){ return profile.city === "us"; }
 
+// ═══════ DIAGNOSTIC INSTRUMENTATION ═══════
+// Added because milestone events (signup, paywall_hit, reopened) show WHETHER
+// someone dropped off but not WHERE or WHY. Every real user in the funnel so
+// far has churned within days of signup with zero replies to direct outreach —
+// this exists to find the "why" without needing anyone to answer a question.
+
+// Best-effort label for whatever screen is visible right now, so a JS error
+// or a drop-off event carries useful context instead of a bare stack trace.
+function currentScreenLabel(){
+  try {
+    const onboarding = document.getElementById("onboarding-form");
+    if(onboarding && onboarding.style.display !== "none"){
+      const steps = document.querySelectorAll(".ob-step");
+      let activeStep = -1;
+      steps.forEach((s,i) => { if(s.classList.contains("active")) activeStep = i; });
+      return activeStep >= 0 ? `onboarding_s${activeStep}` : "onboarding_unknown_step";
+    }
+    const authGate = document.getElementById("auth-gate");
+    if(authGate && authGate.style.display !== "none") return "auth_gate";
+    const activeTab = document.querySelector(".tab.on");
+    if(activeTab) return "tab_" + (activeTab.dataset.tab || activeTab.textContent.trim().toLowerCase());
+    return "unknown";
+  } catch(e) { return "unknown_error_reading_screen"; }
+}
+
+// Global error catcher — fires once per distinct error message so a loop
+// doesn't spam the log, and never throws itself (a broken error handler is
+// worse than no error handler).
+const _seenErrors = new Set();
+window.onerror = function(message, source, lineno, colno, error){
+  try {
+    const key = message + "|" + lineno;
+    if(_seenErrors.has(key)) return false;
+    _seenErrors.add(key);
+    trackEvent("js_error", {
+      message: String(message).slice(0, 300),
+      source: source ? String(source).split("/").pop() : undefined,
+      lineno, colno,
+      stack: error && error.stack ? String(error.stack).slice(0, 500) : undefined,
+      screen: currentScreenLabel(),
+    });
+  } catch(e) { /* never let the error handler itself throw */ }
+  return false; // false = let the browser also log it normally to console
+};
+window.addEventListener("unhandledrejection", function(event){
+  try {
+    trackEvent("js_error", {
+      message: "Unhandled promise rejection: " + String(event.reason && event.reason.message || event.reason).slice(0, 300),
+      screen: currentScreenLabel(),
+    });
+  } catch(e) {}
+});
+
 // Update the onboarding trial banner's price line to match India vs outside-India pricing
 function updateTrialBannerPricing(outsideIndia){
   const banner=document.getElementById("ob-trial-banner");
@@ -2573,8 +2626,10 @@ function goNext(step){
     if(curr) curr.classList.remove("active");
     if(next) next.classList.add("active");
     if(dot) dot.classList.add("done");
+    trackEvent("onboarding_step_seen", { step: step+1, via: "settings_edit" });
   } catch(e) {
     console.error("goNext error:", e);
+    trackEvent("js_error", { message: "goNext failed: " + String(e && e.message || e).slice(0,300), screen: `onboarding_s${step}` });
     // Force move forward anyway
     const curr=document.getElementById(`s${step}`);
     const next=document.getElementById(`s${step+1}`);
@@ -2638,6 +2693,7 @@ function startGuestFlow(){
   trackEvent("guest_flow_started");
   document.getElementById("auth-gate").style.display = "none";
   document.getElementById("onboarding-form").style.display = "block";
+  trackEvent("onboarding_step_seen", { step: 0, via: "guest" });
   const emailDisplay = document.getElementById("signed-in-email-display");
   if(emailDisplay) emailDisplay.textContent = "Not signed in — you can add this later";
 }
@@ -2800,6 +2856,11 @@ function finish(){
     saveVerified = !!(verify && JSON.parse(verify) && JSON.parse(verify).diet);
   } catch(e) { saveVerified = false; }
   if(!saveVerified){
+    // This was previously silent to the funnel data — someone in this exact
+    // state completes onboarding, gets a browser alert, and then vanishes
+    // from every future event because there's no local profile to reopen
+    // the app with. Logging it here turns a guess into a checkable number.
+    trackEvent("onboarding_storage_failed", { hasEmail: !!profile.email });
     alert("⚠️ Your browser isn't saving data — this can happen in private/incognito mode, or if storage is disabled. Your plan will work for this session, but WILL NOT be saved when you close the app. Please open Vaara in a normal (non-private) browser tab, or add your email now so at least a server backup exists.");
   }
   // Save keyed by name too, so a DIFFERENT person on this SAME device/browser
@@ -4748,6 +4809,7 @@ function editSettings(){
   document.getElementById("onboarding").style.display="flex";
   document.getElementById("auth-gate").style.display="none";
   document.getElementById("onboarding-form").style.display="block";
+  trackEvent("onboarding_step_seen", { step: 0, via: "settings_edit" });
 }
 
 function resetApp(){
@@ -4938,6 +5000,7 @@ async function handleGoogleCredential(response){
   const nameEl = document.getElementById("ob-name");
   if(nameEl && !nameEl.value) nameEl.value = googleAuthName;
   trackEvent("google_signup_new");
+  trackEvent("onboarding_step_seen", { step: 0, via: "google" });
 }
 
 // ═══════ STARTUP ═══════
