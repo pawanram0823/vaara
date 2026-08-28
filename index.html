@@ -875,6 +875,14 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         </div>
         <div class="cook-output" id="cook-output">Your plan will appear here once generated.</div>
         <button class="copy-btn" id="copy-btn" onclick="copyPlan()" style="margin-top:10px">📋 Copy & Send on WhatsApp</button>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)">
+          <div style="font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px">🎙 Got a voice reply from your cook?</div>
+          <div style="font-size:11px;color:var(--ink-soft);margin-bottom:8px">Upload their voice note (Hindi, Kannada, Tamil, or any Indian language) — we'll translate it to English. Clips longer than 30 seconds won't work yet.</div>
+          <input type="file" id="cook-voice-input" accept="audio/*" style="display:none" onchange="translateCookVoice(this)">
+          <button onclick="document.getElementById('cook-voice-input').click()" style="width:100%;padding:8px;background:var(--white);border:1px solid var(--accent);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--accent)">📎 Upload voice note</button>
+          <div id="cook-voice-status" style="font-size:12px;color:var(--ink-soft);margin-top:8px"></div>
+          <div id="cook-voice-result" style="display:none;margin-top:8px;background:var(--accent-light);border-radius:8px;padding:10px;font-size:13px;color:var(--ink);line-height:1.5"></div>
+        </div>
       </div>
     </div>
     <!-- US: Batch Cook -->
@@ -5737,6 +5745,72 @@ function startVoiceInput(){
     if(micBtn){ micBtn.textContent = "🎤"; micBtn.disabled = false; }
   };
   recognition.start();
+}
+
+// Voice reply from the cook -- separate feature from the mic-input above.
+// This translates an uploaded voice note (any of Sarvam's 11 supported
+// Indian languages) into English text, via cook-voice-translate.js.
+async function translateCookVoice(input){
+  const file = input.files[0];
+  if(!file) return;
+  const status = document.getElementById("cook-voice-status");
+  const result = document.getElementById("cook-voice-result");
+  if(result) result.style.display = "none";
+  if(status) status.textContent = "Translating...";
+
+  // Best-effort duration check via HTML5 audio metadata -- not reliable for
+  // every container format, so this is a heads-up, not a hard gate. Sarvam's
+  // quick-response endpoint caps at 30s; longer needs their separate Batch
+  // API, a bigger build not attempted here.
+  try {
+    const duration = await new Promise((resolve) => {
+      const audioEl = document.createElement("audio");
+      audioEl.preload = "metadata";
+      audioEl.onloadedmetadata = () => resolve(audioEl.duration);
+      audioEl.onerror = () => resolve(null);
+      audioEl.src = URL.createObjectURL(file);
+    });
+    if(duration && duration > 30){
+      if(status) status.textContent = "That's over 30 seconds -- quick translate only handles short clips right now. A shorter note works best.";
+      trackEvent("cook_voice_too_long", { durationSeconds: Math.round(duration) });
+      input.value = "";
+      return;
+    }
+  } catch(e) { /* best-effort only, proceed regardless of whether this worked */ }
+
+  try {
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const response = await fetch("/.netlify/functions/cook-voice-translate", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ audioBase64: base64, mimeType: file.type })
+    });
+    const data = await response.json();
+
+    if(data.error){
+      if(status) status.textContent = "Couldn't translate that voice note. Try again?";
+      trackEvent("cook_voice_failed", { errorType: data.error, detail: data.detail, raw: data.raw });
+      input.value = "";
+      return;
+    }
+
+    if(result){
+      result.style.display = "block";
+      result.innerHTML = `<div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Translated</div>${escapeHtml(data.transcript)}`;
+    }
+    if(status) status.textContent = "";
+    trackEvent("cook_voice_translated");
+  } catch(err){
+    if(status) status.textContent = "Something went wrong. Try again.";
+    trackEvent("cook_voice_failed", { errorType: "client_exception", detail: err.message });
+  }
+  input.value = "";
 }
 
 async function surpriseMePrompt(){
