@@ -1,12 +1,19 @@
-// Minimal service worker. Two jobs only: (1) satisfy the browser's
+// Minimal service worker. Three jobs: (1) satisfy the browser's
 // installability requirement so "Add to Home Screen" actually offers itself,
-// and (2) receive and display push notifications sent from send-push.js.
-// Deliberately NOT doing offline caching here — that's a separate, riskier
-// project (stale cached plans, cache-invalidation bugs) and isn't needed for
-// either goal above. Add it later as its own deliberate piece of work, not
-// bundled into this one.
+// (2) receive and display push notifications sent from send-push.js, and
+// (3) show a friendly offline page instead of a blank/broken screen if a
+// page load fails with no connection.
+// Deliberately NOT caching the app itself or its data -- that's a separate,
+// riskier project (stale cached plans, cache-invalidation bugs). The one
+// static offline.html page is the only thing ever cached, and it's never
+// shown unless the network request itself genuinely fails.
+
+const OFFLINE_CACHE = "vaara-offline-v1";
 
 self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(OFFLINE_CACHE).then((cache) => cache.add("/offline.html"))
+  );
   self.skipWaiting();
 });
 
@@ -14,11 +21,18 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-// No-op fetch handler — required by some browsers' installability checks,
-// but intentionally just passes every request straight through to the
-// network rather than caching anything.
+// Only intercepts page navigations (loading a URL directly, e.g. opening the
+// installed app) -- API calls, images, and everything else still pass
+// straight through to the network untouched, exactly as before. This
+// matters specifically for the installed-app / TWA case: losing signal
+// there previously showed a blank native error screen instead of anything
+// from this app at all, which reads as broken rather than offline.
 self.addEventListener("fetch", (event) => {
-  // Intentionally not calling event.respondWith() — default network behavior.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match("/offline.html"))
+    );
+  }
 });
 
 self.addEventListener("push", (event) => {
