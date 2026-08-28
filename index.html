@@ -795,6 +795,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Shopping's not done and you've just got whatever's in the fridge — tell me what you have, or snap a photo.</div>
       <div style="display:flex;gap:6px;margin-bottom:6px">
         <input type="text" id="surprise-prompt" placeholder="e.g. cauliflower, capsicum, paneer..." style="flex:1;padding:9px 11px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')surpriseMePrompt()">
+        <button id="surprise-mic-btn" onclick="startVoiceInput()" style="padding:9px 12px;background:var(--white);border:1px solid var(--accent);border-radius:8px;font-size:15px;cursor:pointer" title="Speak your ingredients instead of typing">🎤</button>
         <button onclick="surpriseMePrompt()" style="padding:9px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Go</button>
       </div>
       <div style="display:flex;gap:6px">
@@ -5689,6 +5690,53 @@ function renderSurpriseFallback(diet, originalPrompt){
       <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="renderSurpriseFallback('${diet}','${(originalPrompt||"").replace(/'/g,"\\'")}')">Try another</button>
     </div>
   </div>`;
+}
+
+// ═══════ VOICE INPUT ═══════
+// Native browser SpeechRecognition -- no API key, no cost, no dependency on
+// anything server-side. This is deliberately separate from the bigger
+// Sarvam-based voice-note-with-translation idea (a cook sending a voice
+// note in Hindi/Kannada/Tamil, translated for the person reading it) --
+// that needs a real API key and a server function neither of which exist
+// yet. This is the part that's genuinely buildable today: speak your
+// ingredients instead of typing them, straight into the same input the
+// text version already uses.
+function startVoiceInput(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById("surprise-mic-btn");
+  if(!SpeechRecognition){
+    toast("Voice input isn't supported on this browser -- try typing instead.");
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  // 'en-IN' picks up Indian-English pronunciation and mixed-language
+  // ingredient names (paneer, dal, etc.) far more reliably than plain 'en-US'.
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  if(micBtn){ micBtn.textContent = "🔴"; micBtn.disabled = true; }
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    const input = document.getElementById("surprise-prompt");
+    if(input){ input.value = transcript; }
+    trackEvent("voice_input_used", { feature: "surprise_me" });
+    // Deliberately NOT auto-submitting -- speech recognition sometimes
+    // mishears a word, and the ingredients box feeds straight into an AI
+    // call. Letting the person glance at the transcribed text and hit Go
+    // themselves catches a bad transcription before it wastes a call.
+  };
+  recognition.onerror = (event) => {
+    if(event.error !== "no-speech" && event.error !== "aborted"){
+      trackEvent("voice_input_failed", { error: event.error });
+      toast("Couldn't catch that -- try again or type it.");
+    }
+  };
+  recognition.onend = () => {
+    if(micBtn){ micBtn.textContent = "🎤"; micBtn.disabled = false; }
+  };
+  recognition.start();
 }
 
 async function surpriseMePrompt(){
