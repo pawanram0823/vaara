@@ -731,6 +731,19 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
             <input type="text" id="community-name-input" placeholder="Your name or nickname" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box">
             <button onclick="submitCommunityDish()" style="background:var(--accent,#5C7A29);color:#fff;border:none;padding:9px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Share</button>
           </div>
+          <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:10px">
+            <div onclick="toggleSweetCardMaker()" style="font-size:12px;color:var(--accent,#5C7A29);font-weight:600;cursor:pointer;text-align:center">🎁 Or send this dish to one person, as a card</div>
+            <div id="sweet-card-maker" style="display:none;margin-top:10px">
+              <input type="text" id="sweet-card-dish" placeholder="Dish name, e.g. Mysore Pak" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;margin-bottom:6px">
+              <input type="text" id="sweet-card-note" placeholder="Short note, e.g. Happy Diwali!" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;margin-bottom:8px">
+              <button onclick="generateSweetCard()" style="width:100%;background:var(--accent,#5C7A29);color:#fff;border:none;padding:9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Create card</button>
+              <canvas id="sweet-card-canvas" width="1080" height="1080" style="display:none;width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--border)"></canvas>
+              <div id="sweet-card-actions" style="display:none;gap:8px;margin-top:8px">
+                <button onclick="shareSweetCard()" style="flex:1;background:var(--accent,#5C7A29);color:#fff;border:none;padding:9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Share</button>
+                <button onclick="downloadSweetCard()" style="flex:1;background:var(--white);border:1px solid var(--accent);color:var(--accent);padding:9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Download</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -4150,7 +4163,116 @@ async function submitCommunityDish(){
   }
 }
 
-// ═══════ COOKING COMPANIONS — quick-dial for help or company ═══════
+// ═══════ SEND A SWEET — a 1:1 card, separate from the area-wide exchange ═══════
+// The community exchange above broadcasts to everyone nearby. This is the
+// opposite: a personal "I'm sending you this specific dish" gesture to one
+// person, rendered as a small branded card via Canvas (drawn client-side --
+// no server round-trip, no new function needed) and shared straight to
+// WhatsApp/Instagram DM via the native share sheet where available.
+function toggleSweetCardMaker(){
+  const el = document.getElementById("sweet-card-maker");
+  if(el) el.style.display = el.style.display==="none" ? "block" : "none";
+}
+
+let sweetCardBlob = null; // holds the last-rendered PNG for share/download
+
+function generateSweetCard(){
+  const dish = document.getElementById("sweet-card-dish")?.value?.trim();
+  const note = document.getElementById("sweet-card-note")?.value?.trim();
+  if(!dish){ toast("Add a dish name first"); return; }
+
+  const canvas = document.getElementById("sweet-card-canvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+
+  // Background, matching the app's actual brand colors (same as manifest.json
+  // theme_color / background_color), not arbitrary new ones.
+  ctx.fillStyle = "#F7F5EF";
+  ctx.fillRect(0, 0, W, H);
+
+  // Wordmark
+  ctx.fillStyle = "#5C7A29";
+  ctx.font = "bold 90px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("vaara.", W/2, 180);
+
+  // Dish name -- wrapped manually since canvas has no built-in text wrapping.
+  ctx.fillStyle = "#2b2b23";
+  ctx.font = "bold 64px sans-serif";
+  wrapCanvasText(ctx, dish, W/2, 480, W - 160, 76);
+
+  // Note, only if provided
+  if(note){
+    ctx.fillStyle = "#5a5a4f";
+    ctx.font = "36px sans-serif";
+    wrapCanvasText(ctx, note, W/2, 680, W - 200, 46);
+  }
+
+  // Footer link
+  ctx.fillStyle = "#5C7A29";
+  ctx.font = "600 32px sans-serif";
+  ctx.fillText("vaaram.netlify.app", W/2, H - 80);
+
+  canvas.style.display = "block";
+  canvas.toBlob((blob) => {
+    sweetCardBlob = blob;
+    document.getElementById("sweet-card-actions").style.display = "flex";
+  }, "image/png");
+
+  trackEvent("sweet_card_generated");
+}
+
+// Small manual word-wrap helper for canvas text -- canvas has no native
+// equivalent to CSS's white-space wrapping.
+function wrapCanvasText(ctx, text, x, startY, maxWidth, lineHeight){
+  const words = text.split(" ");
+  let line = "";
+  let y = startY;
+  for(const word of words){
+    const testLine = line ? line + " " + word : word;
+    if(ctx.measureText(testLine).width > maxWidth && line){
+      ctx.fillText(line, x, y);
+      line = word;
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  if(line) ctx.fillText(line, x, y);
+}
+
+async function shareSweetCard(){
+  if(!sweetCardBlob){ toast("Create the card first"); return; }
+  const file = new File([sweetCardBlob], "vaara-sweet-card.png", { type: "image/png" });
+  // Web Share API with files -- supported on most mobile browsers (Chrome
+  // Android, Safari iOS 15+), not universally on desktop. Feature-detect
+  // via canShare rather than assuming, and fall back to download, which
+  // always works everywhere.
+  if(navigator.canShare && navigator.canShare({ files: [file] })){
+    try {
+      await navigator.share({ files: [file], title: "vaara.", text: "Sending you this from Vaara" });
+      trackEvent("sweet_card_shared", { method: "native_share" });
+    } catch(e) {
+      // User cancelled the share sheet -- not an error, don't show a toast.
+    }
+  } else {
+    toast("Sharing isn't supported on this browser — downloading instead.");
+    downloadSweetCard();
+    trackEvent("sweet_card_shared", { method: "download_fallback" });
+  }
+}
+
+function downloadSweetCard(){
+  if(!sweetCardBlob){ toast("Create the card first"); return; }
+  const url = URL.createObjectURL(sweetCardBlob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "vaara-sweet-card.png";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
 // profile.companions = [{name, label, phone}]. Phone stored digits-only
 // (country code included, no + or spaces) since that's what wa.me needs.
 function toggleCompanionsPanel(){
