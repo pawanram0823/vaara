@@ -1183,6 +1183,23 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
 <div class="toast" id="toast"></div>
 
+<!-- Add-to-Home-Screen banner — hidden by default, shown only after the
+     person has actually returned to the app (see showInstallBannerIfDue()),
+     never on a first-ever load. -->
+<div id="install-banner" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:var(--white);border:1.5px solid var(--accent,#5C7A29);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.15)">
+  <div style="display:flex;align-items:center;gap:12px">
+    <img src="/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex-shrink:0">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:14px;font-weight:700;color:var(--ink)">Add Vaara to your home screen</div>
+      <div id="install-banner-sub" style="font-size:12px;color:var(--ink-soft);margin-top:2px">One tap to open, no browser bar.</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button onclick="dismissInstallBanner()" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--white);color:var(--ink-soft);font-weight:600;font-size:13px">Not now</button>
+    <button id="install-banner-action" onclick="handleInstallBannerAction()" style="flex:1;padding:10px;border-radius:8px;border:none;background:var(--accent,#5C7A29);color:#fff;font-weight:700;font-size:13px">Add</button>
+  </div>
+</div>
+
 <script>
 // ═══════ DATA ═══════
 const SEASONAL={
@@ -2601,6 +2618,121 @@ function initPlan(){
   generatePlan();
 }
 
+// ═══════ ADD TO HOME SCREEN ═══════
+// Hypothesis being tested: Vaara doesn't feel like a "real app," so people
+// don't reach for it in a moment of need. This does NOT wrap Vaara in a
+// native shell — it tests the cheap version first: does deliberately
+// prompting "Add to Home Screen" change return behaviour at all? If people
+// who add it still don't come back, a native APK wouldn't have fixed that
+// either, and this answers the question before spending real build time.
+//
+// Deliberately NOT shown on someone's very first-ever launch — only once
+// they've come back at least once (see launchApp()'s call to
+// trackInstallLaunch()), so the ask lands after they've already gotten
+// some value, not before they've seen anything.
+let deferredInstallPrompt = null;
+let installBannerShownThisSession = false;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); // stop Chrome's own mini-infobar; we show our own banner
+  deferredInstallPrompt = e;
+});
+
+window.addEventListener("appinstalled", () => {
+  try { localStorage.setItem("vaara_install_done", "true"); } catch(e){}
+  trackEvent("install_app_installed");
+  hideInstallBanner();
+});
+
+function isStandaloneDisplay(){
+  try {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  } catch(e){ return false; }
+}
+function isIOSSafari(){
+  try {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    return isIOS && isSafari;
+  } catch(e){ return false; }
+}
+
+// Called once per app launch (from launchApp()). Increments a launch
+// counter and, from the SECOND launch onward, considers showing the
+// install banner — never on the very first load.
+function trackInstallLaunch(){
+  const displayMode = isStandaloneDisplay() ? "standalone" : "browser";
+  let launchCount = 1;
+  try {
+    launchCount = parseInt(localStorage.getItem("vaara_launch_count")||"0", 10) + 1;
+    localStorage.setItem("vaara_launch_count", String(launchCount));
+  } catch(e){}
+  trackEvent("app_opened", { displayMode, launchCount });
+
+  if(displayMode === "standalone") return; // already installed, nothing to prompt
+  if(launchCount < 2) return; // don't show on the very first-ever load
+
+  try {
+    if(localStorage.getItem("vaara_install_done") === "true") return;
+    const dismissedAt = localStorage.getItem("vaara_install_dismissed_at");
+    if(dismissedAt && (Date.now() - parseInt(dismissedAt,10)) < 14*24*60*60*1000) return; // 14-day snooze
+  } catch(e){}
+
+  // Give the screen a moment to render before interrupting with a banner
+  setTimeout(showInstallBannerIfDue, 2500);
+}
+
+function showInstallBannerIfDue(){
+  if(installBannerShownThisSession) return;
+  if(isStandaloneDisplay()) return;
+  const canNativePrompt = !!deferredInstallPrompt;
+  const iosFallback = isIOSSafari();
+  if(!canNativePrompt && !iosFallback) return; // nothing we can offer on this browser
+
+  installBannerShownThisSession = true;
+  const sub = document.getElementById("install-banner-sub");
+  const actionBtn = document.getElementById("install-banner-action");
+  if(iosFallback && !canNativePrompt){
+    sub.textContent = "Tap the Share icon, then \"Add to Home Screen.\"";
+    actionBtn.textContent = "Got it";
+  } else {
+    sub.textContent = "One tap to open, no browser bar.";
+    actionBtn.textContent = "Add";
+  }
+  document.getElementById("install-banner").style.display = "block";
+  trackEvent("install_prompt_shown", { platform: iosFallback ? "ios_safari" : "other" });
+}
+
+function hideInstallBanner(){
+  const el = document.getElementById("install-banner");
+  if(el) el.style.display = "none";
+}
+
+function dismissInstallBanner(){
+  try { localStorage.setItem("vaara_install_dismissed_at", String(Date.now())); } catch(e){}
+  trackEvent("install_prompt_dismissed");
+  hideInstallBanner();
+}
+
+async function handleInstallBannerAction(){
+  if(deferredInstallPrompt){
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      trackEvent("install_prompt_native_result", { outcome: choice && choice.outcome });
+      deferredInstallPrompt = null;
+    } catch(e){
+      trackEvent("js_error", { message: "install prompt failed: " + String(e && e.message || e).slice(0,300) });
+    }
+  } else {
+    // iOS fallback — there's no native prompt, so this is just acknowledging
+    // the instructions shown above the button.
+    trackEvent("install_prompt_ios_instructions_ack");
+  }
+  hideInstallBanner();
+}
+
 // ═══════ PAWAN'S DEFAULT PROFILE (pre-filled for your device) ═══════
 const PAWAN_PROFILE = {
   name:"Pawan",
@@ -3020,6 +3152,7 @@ function launchApp(){
   }
 
   initPlan();renderPlan();renderShopping();renderCook();renderLF();
+  trackInstallLaunch();
 }
 
 function loadSavedProfile(){
