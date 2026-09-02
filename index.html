@@ -808,7 +808,14 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Shopping's not done and you've just got whatever's in the fridge — tell me what you have, or snap a photo.</div>
       <div style="display:flex;gap:6px;margin-bottom:6px">
         <input type="text" id="surprise-prompt" placeholder="e.g. cauliflower, capsicum, paneer..." style="flex:1;padding:9px 11px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')surpriseMePrompt()">
-        <button id="surprise-mic-btn" onclick="startVoiceInput()" style="padding:9px 12px;background:var(--white);border:1px solid var(--accent);border-radius:8px;font-size:15px;cursor:pointer" title="Speak your ingredients instead of typing">🎤</button>
+        <button id="surprise-mic-btn" onclick="startVoiceInput()" style="padding:9px 12px;background:var(--white);border:1px solid var(--accent);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Speak your ingredients instead of typing">
+          <svg id="surprise-mic-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3" fill="var(--accent,#5C7A29)"/>
+            <path d="M5 11a7 7 0 0 0 14 0" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <line x1="12" y1="18" x2="12" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="8" y1="22" x2="16" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
         <button onclick="surpriseMePrompt()" style="padding:9px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Go</button>
       </div>
       <div style="display:flex;gap:6px">
@@ -1477,6 +1484,38 @@ const LUNCH_BASE=[
   // Biryani / pulao meals
   "Tomato Biryani + Onion Raita + Papad",
   "Vegetable Pulao + Dal Tadka + Raita",
+  // One-pot rice meals -- added from a reader-shared Instant Pot Indian rice
+  // roundup. Skipped what's already covered above (Vegetable Pulao, Tomato
+  // Biryani, Lemon Rice, Tomato Rice, Coconut Rice), skipped the dessert
+  // rices (Zarda, Sweet Pongal, Rice Kheer -- no dessert pool exists yet to
+  // put them in), and skipped the non-Indian ones from that same roundup
+  // (Mexican Rice, Cilantro Lime Rice, Thai Basil Fried Rice) since they're
+  // outside what Vaara actually covers.
+  "Bisi Bele Bath + Onion Raita + Boondi",
+  "Vegetable Khichdi + Curd + Papad",
+  "Ghee Rice + Mixed Vegetable Kurma + Papad",
+  "Beetroot Pulao + Onion Raita + Papad",
+  "Mushroom Biryani + Onion Raita + Papad",
+  "Masale Bhaat + Curd + Papad",
+  "Kala Chana Pulao + Onion Raita + Papad",
+  "Palak Rice + Curd + Papad",
+  "Coconut Milk Pulao + Onion Raita + Papad",
+  "Palak Biryani + Onion Raita + Papad",
+  "Chana Biryani + Onion Raita + Papad",
+  "Peas Pulao + Curd + Papad",
+  "Paneer Biryani + Onion Raita + Papad",
+  "Soya Chunks Biryani + Onion Raita + Papad",
+  "Cauliflower Pulao + Curd + Papad",
+  "Mint Pulao + Onion Raita + Papad",
+  "Cabbage Rice + Curd + Papad",
+  "Methi Pulao + Onion Raita + Papad",
+  "Potato Biryani + Onion Raita + Papad",
+  "Turmeric Rice + Peanut Raita + Papad",
+  "Mughlai Pulao + Fried Bread + Raita",
+  "Chana Dal Tehri + Curd + Pickle",
+  "Masoor Dal Khichdi + Curd + Papad",
+  "Vegetable Coriander Bhaat + Raita + Papad",
+  "Lauki Pulao + Curd + Papad",
   // Continental / Indo-Chinese
   "Hakka Noodles + Manchurian Gravy + Spring Onion",
   "Fried Rice + Veg Manchurian + Sliced Cucumber",
@@ -5978,7 +6017,11 @@ function startVoiceInput(){
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
-  if(micBtn){ micBtn.textContent = "🔴"; micBtn.disabled = true; }
+  const micIcon = document.getElementById("surprise-mic-icon");
+  if(micBtn){
+    micBtn.disabled = true;
+    if(micIcon) micIcon.innerHTML = `<circle cx="12" cy="12" r="6" fill="#D64545"><animate attributeName="opacity" values="1;0.35;1" dur="1s" repeatCount="indefinite"/></circle>`;
+  }
 
   recognition.onresult = (event) => {
     const transcript = event.results[0][0].transcript;
@@ -5997,7 +6040,8 @@ function startVoiceInput(){
     }
   };
   recognition.onend = () => {
-    if(micBtn){ micBtn.textContent = "🎤"; micBtn.disabled = false; }
+    if(micBtn){ micBtn.disabled = false; }
+    if(micIcon) micIcon.innerHTML = `<rect x="9" y="2" width="6" height="12" rx="3" fill="var(--accent,#5C7A29)"/><path d="M5 11a7 7 0 0 0 14 0" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round" fill="none"/><line x1="12" y1="18" x2="12" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="22" x2="16" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>`;
   };
   recognition.start();
 }
