@@ -7657,11 +7657,9 @@ function renderPotluckCard(){
     <div class="cook-sub">No one needs to make the whole spread alone. Add who's joining, then for each item mark who's cooking it -- or that it's simply being ordered in.</div>
     <label class="fl">Who's joining?</label>
     <div id="potluck-pills" style="margin-bottom:10px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:6px">
-      <input type="text" id="potluck-name-input" placeholder="Name" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('potluck-phone-input').focus();}">
-      <input type="text" id="potluck-phone-input" placeholder="WhatsApp number (optional)" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit" onkeydown="if(event.key==='Enter'){event.preventDefault();addPotluckParticipant();}">
-    </div>
-    <div style="font-size:11px;color:var(--ink-faint);margin-bottom:10px">No number? Leave it blank — Send will just open WhatsApp's picker for you to choose them manually.</div>
+    <input type="text" id="potluck-name-input" placeholder="Name" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box;margin-bottom:6px" onkeydown="if(event.key==='Enter'){event.preventDefault();addPotluckParticipant();}">
+    <div id="potluck-phone-toggle" onclick="togglePotluckPhoneField()" style="font-size:12px;color:var(--accent,#5C7A29);font-weight:600;cursor:pointer;margin-bottom:10px">+ Add their WhatsApp number (optional -- you can just pick them from your contacts later instead)</div>
+    <input type="text" id="potluck-phone-input" placeholder="WhatsApp number" style="display:none;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box;margin-bottom:10px" onkeydown="if(event.key==='Enter'){event.preventDefault();addPotluckParticipant();}">
     <button class="copy-btn" style="margin:0 0 16px;width:100%" onclick="addPotluckParticipant()">Add</button>
     <label class="fl">Who's handling what?</label>
     <div id="potluck-dishes"></div>
@@ -7677,15 +7675,28 @@ function renderPotluckPills(){
   ).join("");
 }
 
+function togglePotluckPhoneField(){
+  const input = document.getElementById("potluck-phone-input");
+  const toggle = document.getElementById("potluck-phone-toggle");
+  if(!input) return;
+  const showing = input.style.display !== "none";
+  input.style.display = showing ? "none" : "block";
+  if(toggle) toggle.style.display = showing ? "block" : "none";
+  if(!showing) input.focus();
+}
+
 function addPotluckParticipant(){
   const nameInput = document.getElementById("potluck-name-input");
   const phoneInput = document.getElementById("potluck-phone-input");
+  const toggle = document.getElementById("potluck-phone-toggle");
   const name = (nameInput.value || "").trim();
   const phone = (phoneInput.value || "").trim();
   if(!name) return;
   potluckParticipants.push({name, phone});
   nameInput.value = "";
   phoneInput.value = "";
+  phoneInput.style.display = "none"; // reset to the simple name-only state for the next add
+  if(toggle) toggle.style.display = "block";
   nameInput.focus();
   renderPotluckPills();
   renderPotluckDishes();
