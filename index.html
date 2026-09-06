@@ -7777,9 +7777,15 @@ function sendPotluckDishWA(dishIdx){
   const person = potluckParticipants[participantIdx];
   const dish = lastOnamCourses[dishIdx];
   if(!person || !dish) return;
-  trackEvent("potluck_dish_sent", { featureName: "onam-sadya" });
+  trackEvent("potluck_dish_sent", { featureName: selectedOccasion || "unknown" });
   const qText = scaleQuantity(dish.perPerson, lastOnamCount);
-  const msg = `Hey ${person.name}! For our Onam Sadya (~${lastOnamCount} people), could you bring:\n\n• ${dish.dish} — ${qText}\n  ${dish.hint || ""}\n\nThanks so much! 🌼`;
+  // Was hardcoded "Onam Sadya" regardless of which occasion was actually
+  // selected -- since this potluck card now works for any occasion (not
+  // just Onam), someone assigned a Krishnashtami dish would have gotten a
+  // message about "our Onam Sadya," which is just wrong. Pulls the real
+  // occasion label instead, with a generic fallback if it's ever missing.
+  const occasionLabel = (OCCASION_MENUS[selectedOccasion] && OCCASION_MENUS[selectedOccasion].label) || "our get-together";
+  const msg = `Hey ${person.name}! For ${occasionLabel} (~${lastOnamCount} people), could you bring:\n\n• ${dish.dish} — ${qText}\n  ${dish.hint || ""}\n\nThanks so much! 🌼`;
   const number = normalizeIndianPhone(person.phone);
   const url = number
     ? `https://wa.me/${number}?text=${encodeURIComponent(msg)}`
