@@ -7641,12 +7641,20 @@ function genOccasion() {
 let lastOnamCourses = null;
 let lastOnamCount = 10;
 let potluckParticipants = []; // [{name, phone}]
-let potluckDishAssignment = {}; // dishIndex -> participantIndex
+let potluckDishAssignment = {}; // dishIndex -> participantIndex (number) OR "order:<AppName>" (string)
+
+// Same India/US split already used for the shopping list's delivery links --
+// deliberately not hardcoding Blinkit/Zepto for everyone, which would break
+// this identically for a US-based user the same way the shopping list once
+// would have without this check.
+function getOrderApps(){
+  return isUS() ? ["Weee!", "Walmart+", "Amazon Fresh"] : ["BigBasket", "Blinkit", "Zepto"];
+}
 
 function renderPotluckCard(){
   return `<div class="cook-card" style="margin-top:12px">
-    <div class="cook-title">🥭 Organize a Potluck</div>
-    <div class="cook-sub">No one needs to make the whole spread alone. Sharing the load is caring — and fun :) Add who's joining, then mark who's bringing what as people volunteer.</div>
+    <div class="cook-title">🥭 Share the Duties</div>
+    <div class="cook-sub">No one needs to make the whole spread alone. Add who's joining, then for each item mark who's cooking it -- or that it's simply being ordered in.</div>
     <label class="fl">Who's joining?</label>
     <div id="potluck-pills" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;margin-bottom:6px">
@@ -7655,7 +7663,7 @@ function renderPotluckCard(){
     </div>
     <div style="font-size:11px;color:var(--ink-faint);margin-bottom:10px">No number? Leave it blank — Send will just open WhatsApp's picker for you to choose them manually.</div>
     <button class="copy-btn" style="margin:0 0 16px;width:100%" onclick="addPotluckParticipant()">Add</button>
-    <label class="fl">Who's bringing what?</label>
+    <label class="fl">Who's handling what?</label>
     <div id="potluck-dishes"></div>
   </div>`;
 }
@@ -7686,10 +7694,15 @@ function addPotluckParticipant(){
 function removePotluckParticipant(i){
   potluckParticipants.splice(i,1);
   // Fix up existing assignments: drop any pointing at the removed person,
-  // shift down any pointing at someone after them.
+  // shift down any pointing at someone after them. Assignments can now also
+  // be a string ("order:Blinkit") for items marked as ordered in rather than
+  // cooked by someone -- those are untouched by person-index changes, so
+  // skip them here rather than let a string/number comparison silently do
+  // the wrong thing.
   const updated = {};
   Object.keys(potluckDishAssignment).forEach(dishIdx => {
     const p = potluckDishAssignment[dishIdx];
+    if(typeof p === "string"){ updated[dishIdx] = p; return; } // "order:X" -- unaffected by person removal
     if(p === i) return; // unassign
     updated[dishIdx] = p > i ? p - 1 : p;
   });
@@ -7707,22 +7720,42 @@ function assignPotluckDish(dishIdx, participantIdx){
   renderPotluckDishes();
 }
 
+function assignPotluckOrder(dishIdx, appName){
+  const key = "order:" + appName;
+  if(potluckDishAssignment[dishIdx] === key){
+    delete potluckDishAssignment[dishIdx]; // tap again to unassign
+  } else {
+    potluckDishAssignment[dishIdx] = key; // overwrites any prior person assignment too
+  }
+  renderPotluckDishes();
+}
+
 function renderPotluckDishes(){
   const el = document.getElementById("potluck-dishes");
   if(!el || !lastOnamCourses) return;
+  const orderApps = getOrderApps();
   el.innerHTML = lastOnamCourses.map((c, i) => {
     const qText = scaleQuantity(c.perPerson, lastOnamCount);
-    const assignedIdx = potluckDishAssignment.hasOwnProperty(i) ? potluckDishAssignment[i] : null;
-    const chips = potluckParticipants.map((p, pi) =>
+    const raw = potluckDishAssignment.hasOwnProperty(i) ? potluckDishAssignment[i] : null;
+    const assignedIdx = typeof raw === "number" ? raw : null;
+    const orderedVia = typeof raw === "string" && raw.startsWith("order:") ? raw.slice(6) : null;
+    const personChips = potluckParticipants.map((p, pi) =>
       `<div class="chip ${assignedIdx===pi?'on':''}" style="padding:5px 11px;font-size:12px" onclick="assignPotluckDish(${i},${pi})">${p.name}</div>`
     ).join("");
+    const orderChips = orderApps.map(app =>
+      `<div class="chip ${orderedVia===app?'on':''}" style="padding:5px 11px;font-size:12px" onclick="assignPotluckOrder(${i},'${app.replace(/'/g,"\\'")}')">🛒 ${app}</div>`
+    ).join("");
     const assignedName = assignedIdx !== null ? potluckParticipants[assignedIdx].name : null;
+    let statusText = "Not claimed yet";
+    if(assignedName) statusText = "Assigned to " + assignedName;
+    else if(orderedVia) statusText = "Ordering via " + orderedVia;
     return `<div class="card" style="margin-bottom:8px;padding:12px 14px">
       <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${c.course}</div>
       <div style="font-size:14px;font-weight:600;margin-bottom:8px">${c.dish} <span style="font-size:11.5px;color:var(--ink-soft);font-weight:400">· ${qText} total</span></div>
-      ${potluckParticipants.length ? `<div class="chips" style="margin-bottom:8px">${chips}</div>` : `<div style="font-size:11.5px;color:var(--ink-faint);margin-bottom:8px">Add people above to assign this dish.</div>`}
+      ${potluckParticipants.length ? `<div class="chips" style="margin-bottom:6px">${personChips}</div>` : `<div style="font-size:11.5px;color:var(--ink-faint);margin-bottom:6px">Add people above to assign this dish to someone.</div>`}
+      <div class="chips" style="margin-bottom:8px">${orderChips}</div>
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-size:11px;color:var(--ink-faint)">${assignedName ? "Assigned to "+assignedName : "Not claimed yet"}</span>
+        <span style="font-size:11px;color:var(--ink-faint)">${statusText}</span>
         <button style="background:${assignedIdx!==null?'#25D366':'var(--border)'};color:${assignedIdx!==null?'#fff':'var(--ink-faint)'};border:none;border-radius:18px;padding:7px 12px;font-size:11px;font-weight:700;cursor:${assignedIdx!==null?'pointer':'default'}" ${assignedIdx!==null?`onclick="sendPotluckDishWA(${i})"`:'disabled'}>💬 Send</button>
       </div>
     </div>`;
