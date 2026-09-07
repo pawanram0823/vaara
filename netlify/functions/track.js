@@ -4,6 +4,12 @@
 // so the stats function doesn't have to re-read every event every time.
 const { getStore } = require("@netlify/blobs");
 
+// Kept in sync with index.html's OWNER_EMAILS (used there for feature
+// gating, not stats -- two separate files, no shared import between a
+// client-side script and a serverless function, so this is duplicated
+// deliberately rather than silently drifting out of sync unnoticed.
+const OWNER_EMAILS = ["pawanram0823@gmail.com"];
+
 exports.handler = async function (event, context) {
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Method Not Allowed" };
@@ -66,6 +72,22 @@ exports.handler = async function (event, context) {
     const counters = (await store.get("counters", { type: "json" })) || {};
     counters[safeEvent] = (counters[safeEvent] || 0) + 1;
     await store.setJSON("counters", counters);
+
+    // 2b) Also track owner-only counts separately -- own testing was
+    // inflating the funnel numbers, making them misleading. Can't
+    // retroactively know how much of the existing "counters" total came
+    // from the owner (no per-email breakdown was ever kept there), but
+    // from this point on, stats.js can subtract ownerCounters from
+    // counters to show a clean going-forward number. The raw per-day event
+    // log below still records owner events too (kept for real debugging
+    // visibility), but stats.js filters those out of the actual displayed
+    // views, since real historical per-event data does exist there.
+    const emailNorm = (record.email || "").toString().trim().toLowerCase();
+    if (emailNorm && OWNER_EMAILS.includes(emailNorm)) {
+      const ownerCounters = (await store.get("owner-counters", { type: "json" })) || {};
+      ownerCounters[safeEvent] = (ownerCounters[safeEvent] || 0) + 1;
+      await store.setJSON("owner-counters", ownerCounters);
+    }
 
     // 3) Keep a running index of which day-buckets exist, so stats.js
     //    knows what to fetch without listing (listing blobs is slower)

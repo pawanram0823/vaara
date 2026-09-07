@@ -10,6 +10,14 @@
 // same as before.
 const { getStore } = require("@netlify/blobs");
 
+// Kept in sync with index.html's OWNER_EMAILS and track.js's copy -- see
+// track.js for why this is duplicated rather than shared.
+const OWNER_EMAILS = ["pawanram0823@gmail.com"];
+function isOwnerEvent(e) {
+  const email = (e.email || "").toString().trim().toLowerCase();
+  return email && OWNER_EMAILS.includes(email);
+}
+
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
@@ -27,6 +35,18 @@ exports.handler = async function (event, context) {
     token: process.env.NETLIFY_TOKEN,
   });
   const counters = (await store.get("counters", { type: "json" })) || {};
+  // Own testing has been inflating these all-time counts. track.js now
+  // tracks owner-only counts separately going forward (owner-counters) --
+  // subtracting them here gives an accurate number from here on, but
+  // can't retroactively correct however much of the existing total came
+  // from the owner before this fix shipped, since no per-email breakdown
+  // was ever kept for these running counters (unlike the sections above,
+  // which read real per-event data and are fully corrected, past and
+  // future).
+  const ownerCounters = (await store.get("owner-counters", { type: "json" })) || {};
+  function ownerAdjusted(key) {
+    return Math.max(0, (counters[key] || 0) - (ownerCounters[key] || 0));
+  }
   const days = (await store.get("day-index", { type: "json" })) || [];
 
   // "Yesterday" means yesterday in India time (IST, UTC+5:30) — not UTC,
@@ -58,6 +78,10 @@ exports.handler = async function (event, context) {
       return t >= istYesterdayStartUTC.getTime() && t < istYesterdayEndUTC.getTime();
     }));
   }
+  // Own testing was inflating these numbers -- filtered out here since
+  // real per-event email data exists for this bounded window, unlike the
+  // all-time funnel counters below (see owner-counters handling there).
+  yesterdayEvents = yesterdayEvents.filter(e => !isOwnerEvent(e));
   yesterdayEvents.sort((a, b) => (a.ts < b.ts ? 1 : -1));
   const yesterdayCounts = {};
   for (const e of yesterdayEvents) yesterdayCounts[e.event] = (yesterdayCounts[e.event] || 0) + 1;
@@ -92,6 +116,7 @@ exports.handler = async function (event, context) {
         return t >= rangeStartMs && t <= rangeEndMs;
       }));
     }
+    rangeEvents = rangeEvents.filter(e => !isOwnerEvent(e));
     const rangeCounts = {};
     const uniqueEmails = new Set();
     for (const e of rangeEvents) {
@@ -111,18 +136,19 @@ exports.handler = async function (event, context) {
     const dayEvents = (await store.get(`events-${day}`, { type: "json" })) || [];
     allEvents = allEvents.concat(dayEvents);
   }
+  allEvents = allEvents.filter(e => !isOwnerEvent(e));
   allEvents.sort((a, b) => (a.ts < b.ts ? 1 : -1)); // newest first
 
   const funnel = {
-    "1. Onboarding completed / trial started": counters["signup"] || 0,
-    "2. Hit the paywall (trial ended)": counters["paywall_hit"] || 0,
-    "3. Clicked to pay (intent)": counters["subscribe_intent"] || 0,
-    "4. Reopened the app (returning users)": counters["app_reopened"] || 0,
-    "5. Restored plan by email (new device, pre-Google)": counters["restored_by_email"] || 0,
-    "6. Restored plan via Google sign-in (new device)": counters["restored_by_google"] || 0,
-    "7. New signup via Google (no prior profile found)": counters["google_signup_new"] || 0,
-    "8. Existing users who added email retroactively": counters["email_added_retroactively"] || 0,
-    "9. Share button tapped (existing user inviting someone)": counters["share_tapped"] || 0,
+    "1. Onboarding completed / trial started": ownerAdjusted("signup"),
+    "2. Hit the paywall (trial ended)": ownerAdjusted("paywall_hit"),
+    "3. Clicked to pay (intent)": ownerAdjusted("subscribe_intent"),
+    "4. Reopened the app (returning users)": ownerAdjusted("app_reopened"),
+    "5. Restored plan by email (new device, pre-Google)": ownerAdjusted("restored_by_email"),
+    "6. Restored plan via Google sign-in (new device)": ownerAdjusted("restored_by_google"),
+    "7. New signup via Google (no prior profile found)": ownerAdjusted("google_signup_new"),
+    "8. Existing users who added email retroactively": ownerAdjusted("email_added_retroactively"),
+    "9. Share button tapped (existing user inviting someone)": ownerAdjusted("share_tapped"),
   };
 
   // Generic detail extraction -- previously this only ever checked e.plan
