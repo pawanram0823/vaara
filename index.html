@@ -220,7 +220,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
 <!-- ═══════ ONBOARDING ═══════ -->
 <div id="onboarding">
-<div class="ob-wrap" id="auth-gate">
+<div class="ob-wrap" id="auth-gate" style="display:none">
   <div style="margin-bottom:16px">
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
       <img src="real-notebook.jpg" alt="A handwritten weekly meal plan" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border)">
@@ -308,14 +308,16 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <span onclick="showRestoreByEmail()" style="font-size:12px;color:var(--ink-faint);text-decoration:underline;cursor:pointer">Used Vaara before Google sign-in? Restore the old way</span>
   </div>
   <div style="text-align:center;margin-top:10px">
-    <span onclick="startGuestFlow()" style="font-size:13px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer">See a real plan first, no sign-in needed →</span>
+    <span onclick="continueAsGuestDirect()" style="font-size:13px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer">Continue without signing in →</span>
   </div>
 </div>
-<!-- ═══════ REAL PLAN PREVIEW — shown before any onboarding fields, so
-     someone sees what Vaara actually does before being asked anything.
-     "startGuestFlow" used to skip straight into the same 5-field form as
-     Google sign-in; it just said "see a plan first" without doing it. ═══════ -->
-<div class="ob-wrap" id="plan-preview" style="display:none">
+<!-- ═══════ REAL PLAN PREVIEW — now the first thing anyone sees, before
+     sign-in or any input. Previously this sat behind a link on auth-gate;
+     auth-gate was the default screen and this was opt-in. Reordered so a
+     first-time visitor sees the actual product before being asked
+     anything -- returning users with a saved profile never see this at
+     all, since init() below already sends them straight to launchApp(). ═══════ -->
+<div class="ob-wrap" id="plan-preview">
   <div style="text-align:center;margin-bottom:4px">
     <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
   </div>
@@ -335,10 +337,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     </div>
   </div>
   <div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-bottom:18px">Plus a matched shopping list, protein tracking, and a plan you can send straight to your cook.</div>
-  <button onclick="continueToOnboardingFromPreview()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:13px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">Build my own week like this →</button>
-  <div style="text-align:center">
-    <span onclick="document.getElementById('plan-preview').style.display='none';document.getElementById('auth-gate').style.display='block';" style="font-size:12px;color:var(--ink-faint);text-decoration:underline;cursor:pointer">Back</span>
-  </div>
+  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:13px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">Build my own week like this →</button>
 </div>
 <div class="ob-wrap" id="onboarding-form" style="display:none">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
@@ -2969,19 +2968,21 @@ function parseDishes(txt){return txt?txt.split(/[\n,]+/).map(s=>s.trim()).filter
 // deferred to the moment they actually need them, via the in-app "Save
 // your plan" prompt in launchApp(), not demanded up front.
 let isGuestFlow = false;
-function startGuestFlow(){
-  // Was: jumped straight into the same 5-field onboarding form as Google
-  // sign-in, despite the link saying "see a real plan first." Now actually
-  // shows a real sample week before asking anything.
-  trackEvent("guest_preview_shown");
-  document.getElementById("auth-gate").style.display = "none";
-  document.getElementById("plan-preview").style.display = "block";
+function showAuthGate(){
+  // Preview is now the entry point, not an opt-in detour -- this just
+  // moves to the sign-in/guest choice once someone's seen a real plan.
+  trackEvent("preview_to_auth_gate");
+  document.getElementById("plan-preview").style.display = "none";
+  document.getElementById("auth-gate").style.display = "block";
 }
 
-function continueToOnboardingFromPreview(){
+function continueAsGuestDirect(){
+  // The "see a plan first" job is already done by the preview screen
+  // that comes before this one now -- this is the original direct-to-form
+  // guest path, just reached one screen later than it used to be.
   isGuestFlow = true;
-  trackEvent("guest_flow_started", { via: "preview" });
-  document.getElementById("plan-preview").style.display = "none";
+  trackEvent("guest_flow_started", { via: "auth_gate" });
+  document.getElementById("auth-gate").style.display = "none";
   document.getElementById("onboarding-form").style.display = "block";
   trackEvent("onboarding_step_seen", { step: 0, via: "guest" });
   const emailDisplay = document.getElementById("signed-in-email-display");
@@ -3079,7 +3080,7 @@ function finish(){
   const tncEl = document.getElementById("ob-tnc");
   // Email normally comes from the verified Google sign-in at the top of
   // onboarding — see handleGoogleCredential(). Guests skip that step
-  // entirely (see startGuestFlow() above), so finish() only enforces the
+  // entirely (see continueAsGuestDirect() above), so finish() only enforces the
   // email requirement for the non-guest path; a guest profile is saved
   // with no email until they choose to sign in later.
   const emailVal = googleAuthEmail;
