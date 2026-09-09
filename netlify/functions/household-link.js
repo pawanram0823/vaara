@@ -131,11 +131,14 @@ exports.handler = async function (event, context) {
       return { statusCode: 200, body: JSON.stringify({ linked }) };
     }
 
-    if (action === "diet") {
+    if (action === "info") {
       // The one authorization-critical path in this file. Refuses unless
       // an ACCEPTED link genuinely exists between these two specific
       // emails -- see tests/householdLink.test.js for the case this
       // protects against directly (an unlinked email must never get this).
+      // Returns name + diet only -- still deliberately narrow, not the
+      // full profile (see file header). Name is needed alongside diet so
+      // a linked person shows as "Amma (Jain)" rather than a bare email.
       const forEmail = normalizeEmail(params.forEmail);
       const requestingEmail = normalizeEmail(params.requestingEmail);
       if (!forEmail || !requestingEmail) {
@@ -147,7 +150,8 @@ exports.handler = async function (event, context) {
       }
       const profileRecord = await profileStore.get(`profile-${forEmail}`, { type: "json" });
       const diet = (profileRecord && profileRecord.profile && profileRecord.profile.diet) || null;
-      return { statusCode: 200, body: JSON.stringify({ diet }) };
+      const name = (profileRecord && profileRecord.profile && profileRecord.profile.name) || null;
+      return { statusCode: 200, body: JSON.stringify({ name, diet }) };
     }
 
     return { statusCode: 400, body: JSON.stringify({ error: "Unknown action" }) };

@@ -677,6 +677,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:600;border:1px solid var(--accent);padding:4px 10px;border-radius:8px" onclick="shareVaara()" title="Share Vaara with a friend">📤 Share</div>
       <div style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:600;border:1px solid var(--accent);padding:4px 10px;border-radius:8px" onclick="showRestoreLink()" title="Get a link to restore your profile on another device">🔗 Save</div>
       <div id="guest-signin-nudge" style="display:none;font-size:12px;color:var(--accent);cursor:pointer;font-weight:600;border:1px solid var(--accent);padding:4px 10px;border-radius:8px" onclick="openGuestUpgradeModal()" title="Sign in with Google to save across devices">👤 Sign in</div>
+      <div style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:600;border:1px solid var(--accent);padding:4px 10px;border-radius:8px" onclick="openHouseholdPanel()" title="Link a family member so Vaara knows their diet automatically">👪</div>
       <div style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:600;border:1px solid var(--accent);padding:4px 10px;border-radius:8px" onclick="requestPushPermission()" title="Get a reminder when it's time to plan your week">🔔</div>
       <div class="app-user" id="user-greet" onclick="editSettings()" style="cursor:pointer;display:flex;align-items:center;gap:6px" title="Edit your diet, cuisine, and preferences"></div>
     </div>
@@ -3207,6 +3208,7 @@ function launchApp(){
   if(guestNudge){
     guestNudge.style.display = profile.isGuest ? "inline-block" : "none";
   }
+  checkForPendingInviteAccept();
 
   // US-specific UI customization
   if(isUS()){
@@ -6459,6 +6461,128 @@ function saveEditedDishes() {
   document.getElementById("edit-modal").remove();
   regenAll();
   toast(profile.onlyCustomDishes ? "Saved — sticking to your dishes only ✓" : "Dishes saved and plan updated ✓");
+}
+
+// ═══════ HOUSEHOLD LINKING — the network-effect UI ═══════
+// A deliberate one-time setup, not a per-task field. Link once, and a
+// household member's diet is known everywhere in the app from then on --
+// starting with Share the Duties, without asking anyone to re-explain
+// who's Jain or who's vegan every single time a task list gets made.
+async function openHouseholdPanel(){
+  if(!profile || !profile.email){
+    toast("Sign in with Google first to link household members.");
+    return;
+  }
+  const modal = document.createElement("div");
+  modal.id = "household-modal";
+  modal.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:flex-end;justify-content:center";
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:600px;max-height:80vh;overflow-y:auto">
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">👪 Household</div>
+      <div style="font-size:13px;color:var(--ink-soft);margin-bottom:16px">Link a family member once, and Vaara knows their diet automatically everywhere -- starting with Share the Duties.</div>
+      <div id="household-linked-list" style="margin-bottom:16px">Loading…</div>
+      <div style="border-top:1px solid var(--border);padding-top:14px">
+        <label style="font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px">Invite someone</label>
+        <div style="display:flex;gap:8px">
+          <input type="email" id="household-invite-email" placeholder="their.email@gmail.com" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit">
+          <button onclick="sendHouseholdInvite()" style="background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Invite</button>
+        </div>
+        <div id="household-invite-result" style="margin-top:10px"></div>
+      </div>
+      <button style="width:100%;margin-top:18px;padding:10px;background:var(--white);border:1px solid var(--border);border-radius:10px;font-size:13px;cursor:pointer" onclick="document.getElementById('household-modal').remove()">Close</button>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener("click", e => { if(e.target === modal) modal.remove(); });
+  loadHouseholdLinkedList();
+}
+
+async function loadHouseholdLinkedList(){
+  const el = document.getElementById("household-linked-list");
+  if(!el) return;
+  try {
+    const listRes = await fetch("/.netlify/functions/household-link?action=list&email=" + encodeURIComponent(profile.email));
+    const listData = await listRes.json();
+    const linked = listData.linked || [];
+    if(!linked.length){
+      el.innerHTML = `<div style="font-size:12px;color:var(--ink-faint)">No one linked yet.</div>`;
+      return;
+    }
+    const infoResults = await Promise.all(linked.map(email =>
+      fetch("/.netlify/functions/household-link?action=info&forEmail=" + encodeURIComponent(email) + "&requestingEmail=" + encodeURIComponent(profile.email))
+        .then(r => r.json()).catch(() => ({}))
+    ));
+    el.innerHTML = linked.map((email, i) => {
+      const info = infoResults[i] || {};
+      const displayName = info.name || email;
+      const dietBadge = info.diet ? `<span style="font-size:11px;color:var(--accent);font-weight:600">${info.diet}</span>` : "";
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:13px;color:var(--ink)">${displayName}</span>
+        ${dietBadge}
+      </div>`;
+    }).join("");
+  } catch(e) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--ink-faint)">Couldn't load linked members right now.</div>`;
+  }
+}
+
+async function sendHouseholdInvite(){
+  const emailInput = document.getElementById("household-invite-email");
+  const resultEl = document.getElementById("household-invite-result");
+  const toEmail = (emailInput.value || "").trim();
+  if(!toEmail || !toEmail.includes("@")){
+    toast("Enter a valid email first");
+    return;
+  }
+  try {
+    const res = await fetch("/.netlify/functions/household-link", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ action: "invite", fromEmail: profile.email, toEmail })
+    });
+    const data = await res.json();
+    if(!data.ok){
+      if(resultEl) resultEl.innerHTML = `<div style="font-size:12px;color:#a35a3d">${data.error || "Couldn't send invite"}</div>`;
+      return;
+    }
+    const acceptUrl = `${location.origin}${location.pathname}?acceptInvite=${encodeURIComponent(data.token)}`;
+    const waMsg = `Hey! I'd like to link our Vaara accounts so meal planning knows your diet automatically. Tap this to accept: ${acceptUrl}`;
+    if(resultEl){
+      resultEl.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);margin-bottom:6px">Invite created. Send it to them:</div>
+        <a href="https://wa.me/?text=${encodeURIComponent(waMsg)}" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:9px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">Send via WhatsApp</a>`;
+    }
+    emailInput.value = "";
+    trackEvent("household_invite_sent");
+  } catch(e) {
+    if(resultEl) resultEl.innerHTML = `<div style="font-size:12px;color:#a35a3d">Something went wrong. Try again.</div>`;
+  }
+}
+
+// Runs once on load: if this page was opened via an invite link
+// (?acceptInvite=TOKEN), and the person is signed in, accept it
+// automatically and confirm. If they're not signed in yet, the token
+// stays in the URL and this same check runs again after sign-in
+// completes, since profile.email won't be set until then.
+async function checkForPendingInviteAccept(){
+  const params = new URLSearchParams(location.search);
+  const token = params.get("acceptInvite");
+  if(!token || !profile || !profile.email) return;
+  try {
+    const res = await fetch("/.netlify/functions/household-link", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ action: "accept", token, acceptingEmail: profile.email })
+    });
+    const data = await res.json();
+    if(data.ok){
+      toast(`Linked with ${data.linkedWith} ✓`);
+      trackEvent("household_invite_accepted");
+      // Clean the token out of the URL so re-loading the page doesn't
+      // try to re-accept an already-used invite.
+      params.delete("acceptInvite");
+      const cleanUrl = location.pathname + (params.toString() ? "?" + params.toString() : "");
+      history.replaceState({}, "", cleanUrl);
+    }
+  } catch(e) {}
 }
 
 // ═══════ HOUSEHOLD DIET ═══════

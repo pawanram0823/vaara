@@ -48,7 +48,7 @@ test("rejects requests from a disallowed origin", async () => {
 
 test("THE CRITICAL CASE: an unlinked email must never get another account's diet", async () => {
   // No invite, no accept -- these two accounts have zero relationship.
-  const res = await get("diet", { forEmail: "private@example.com", requestingEmail: "stranger@example.com" });
+  const res = await get("info", { forEmail: "private@example.com", requestingEmail: "stranger@example.com" });
   assert.strictEqual(res.statusCode, 403);
   const body = JSON.parse(res.body);
   assert.ok(!body.diet);
@@ -57,7 +57,7 @@ test("THE CRITICAL CASE: an unlinked email must never get another account's diet
 test("a PENDING (not yet accepted) invite must not expose diet either", async () => {
   await post({ action: "invite", fromEmail: "amma@example.com", toEmail: "child@example.com" });
   // Deliberately not accepting it -- still pending.
-  const res = await get("diet", { forEmail: "amma@example.com", requestingEmail: "child@example.com" });
+  const res = await get("info", { forEmail: "amma@example.com", requestingEmail: "child@example.com" });
   assert.strictEqual(res.statusCode, 403);
 });
 
@@ -78,10 +78,26 @@ test("full invite -> accept -> diet flow works end to end", async () => {
   fakeStores["vaara-profiles"] = fakeStores["vaara-profiles"] || {};
   fakeStores["vaara-profiles"][`profile-${fromEmail}`] = { email: fromEmail, profile: { diet: "jain" } };
 
-  const dietRes = await get("diet", { forEmail: fromEmail, requestingEmail: toEmail });
+  const dietRes = await get("info", { forEmail: fromEmail, requestingEmail: toEmail });
   assert.strictEqual(dietRes.statusCode, 200);
   const dietBody = JSON.parse(dietRes.body);
   assert.strictEqual(dietBody.diet, "jain");
+});
+
+test("info also returns the linked person's name, not just diet -- a bare email isn't useful in a UI chip", async () => {
+  const fromEmail = "namedparent@example.com";
+  const toEmail = "namedchild@example.com";
+  const inviteRes = await post({ action: "invite", fromEmail, toEmail });
+  const { token } = JSON.parse(inviteRes.body);
+  await post({ action: "accept", token, acceptingEmail: toEmail });
+
+  fakeStores["vaara-profiles"] = fakeStores["vaara-profiles"] || {};
+  fakeStores["vaara-profiles"][`profile-${fromEmail}`] = { email: fromEmail, profile: { diet: "vegetarian", name: "Amma" } };
+
+  const res = await get("info", { forEmail: fromEmail, requestingEmail: toEmail });
+  const body = JSON.parse(res.body);
+  assert.strictEqual(body.name, "Amma");
+  assert.strictEqual(body.diet, "vegetarian");
 });
 
 test("a token can't be accepted by a different email than it was addressed to", async () => {
@@ -104,7 +120,7 @@ test("linking is bidirectional -- once accepted, diet works in both directions",
   // The person who was INVITED can also look up the INVITER's linked
   // relationship in reverse -- checking the child's diet is visible to
   // the parent, not just the other way around.
-  const res = await get("diet", { forEmail: toEmail, requestingEmail: fromEmail });
+  const res = await get("info", { forEmail: toEmail, requestingEmail: fromEmail });
   assert.strictEqual(res.statusCode, 200);
   assert.strictEqual(JSON.parse(res.body).diet, "vegan");
 });
