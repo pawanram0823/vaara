@@ -2404,6 +2404,7 @@ const SINGLE_DISH_TRANSLATIONS={
 };
 
 function sendDishToCook(dishName, btn){
+  recordHouseholdSignal(dishName, "sent_to_cook");
   const videoUrl = getVideoUrl(dishName, (profile.cuisine||[])[0]);
   const fn = SINGLE_DISH_TRANSLATIONS[cookLang] || SINGLE_DISH_TRANSLATIONS.english;
   const msg = fn(dishName, videoUrl);
@@ -4275,6 +4276,7 @@ async function placeWeekNoteDish(dayIdx,field){
   toast("Finding a dish for that…");
   let dishName=text; // fallback if the API call fails
   try{
+    const householdContext = await fetchHouseholdContext();
     const res=await fetch("/.netlify/functions/surprise",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
@@ -4282,7 +4284,8 @@ async function placeWeekNoteDish(dayIdx,field){
         prompt:text,
         diet:profile.diet||"eggetarian",
         cuisine:(profile.cuisine&&profile.cuisine[0])||"south indian",
-        mode:"craving"
+        mode:"craving",
+        householdContext
       })
     });
     const data=await res.json();
@@ -4807,11 +4810,39 @@ function regenDay(i){
   plan[i]=day;renderPlan();renderShopping();renderCook();savePlanState();
 }
 function toggleLock(i){plan[i].locked=!plan[i].locked;renderPlan();savePlanState();}
+// ═══════ HOUSEHOLD MEMORY — signal recording ═══════
+// Fire-and-forget: never blocks the UI, never surfaces an error to the
+// user if it fails (this is a background enrichment signal, not a
+// critical action -- losing one signal occasionally is a non-event; a
+// failed dish edit or a stuck UI because of a tracking call would not
+// be). Only fires for identified users (real email) -- a guest with no
+// email has no stable identity to attach memory to, and building memory
+// under a throwaway/anonymous key isn't worth the complexity for what
+// it would return.
+function recordHouseholdSignal(dish, signal){
+  if(!profile || !profile.email || !dish) return;
+  try {
+    fetch("/.netlify/functions/household-memory", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ email: profile.email, dish: dish.trim(), signal })
+    }).catch(()=>{});
+  } catch(e) {}
+}
+
 function startEdit(di,field){editingCell={d:di,f:field};renderPlan();const ei=document.getElementById("ei");if(ei){ei.focus();ei.select();}}
 function saveEdit(){
   if(!editingCell)return;
   const ei=document.getElementById("ei");
+  const oldValue = plan[editingCell.d][editingCell.f];
   if(ei)plan[editingCell.d][editingCell.f]=ei.value;
+  const newValue = plan[editingCell.d][editingCell.f];
+  // A real edit, not just re-saving the same text unchanged -- the old
+  // suggestion was specifically rejected in favor of something else,
+  // which is exactly the "avoid this" signal worth remembering.
+  if(oldValue && newValue && oldValue.trim() !== newValue.trim()){
+    recordHouseholdSignal(oldValue, "swapped");
+  }
   if(editingCell.f==="dinner"){plan[editingCell.d].totalProtein=estimateProtein(plan[editingCell.d]);}
   editingCell=null;renderPlan();renderShopping();renderCook();savePlanState();
 }
@@ -6151,6 +6182,22 @@ async function translateCookVoice(input){
   input.value = "";
 }
 
+// Fetches this household's accumulated memory (favorites, avoided dishes,
+// things they order in rather than cook) to bias AI suggestions toward
+// this specific family instead of a generic profile match. Silently
+// returns null on any failure or for unidentified (no-email) users --
+// this is an enrichment, not a requirement; every AI feature must keep
+// working exactly as before if this fails or returns nothing.
+async function fetchHouseholdContext(){
+  if(!profile || !profile.email) return null;
+  try {
+    const res = await fetch("/.netlify/functions/household-memory?email=" + encodeURIComponent(profile.email));
+    if(!res.ok) return null;
+    const data = await res.json();
+    return data.hasHistory ? data : null;
+  } catch(e) { return null; }
+}
+
 async function surpriseMePrompt(){
   const prompt = document.getElementById("surprise-prompt")?.value?.trim();
   if(!prompt){ toast("Type what you have first"); return; }
@@ -6169,6 +6216,7 @@ async function surpriseMePrompt(){
   try {
     const diet = profile.diet || "eggetarian";
     const cuisine = (profile.cuisine&&profile.cuisine[0]) || "south indian";
+    const householdContext = await fetchHouseholdContext();
     // FIXED: this used to call api.anthropic.com directly from the browser with
     // no API key and no server in between -- it could never have worked (no
     // auth header, and browsers block this kind of direct cross-origin call
@@ -6177,7 +6225,7 @@ async function surpriseMePrompt(){
     const response = await fetch("/.netlify/functions/surprise", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ prompt, diet, cuisine })
+      body: JSON.stringify({ prompt, diet, cuisine, householdContext })
     });
     const data = await response.json();
 
@@ -7776,6 +7824,9 @@ function assignPotluckOrder(dishIdx, appName){
     delete potluckDishAssignment[dishIdx]; // tap again to unassign
   } else {
     potluckDishAssignment[dishIdx] = key; // overwrites any prior person assignment too
+    if(lastOnamCourses && lastOnamCourses[dishIdx]){
+      recordHouseholdSignal(lastOnamCourses[dishIdx].dish, "ordered_in");
+    }
   }
   renderPotluckDishes();
 }

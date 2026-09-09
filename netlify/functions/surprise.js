@@ -5,13 +5,35 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: JSON.stringify({ error: "API key not configured on server" }) };
   }
 
-  const { prompt, diet, cuisine, mode } = JSON.parse(event.body || "{}");
+  const { prompt, diet, cuisine, mode, householdContext } = JSON.parse(event.body || "{}");
   if (!prompt || !prompt.trim()) {
     return { statusCode: 400, body: JSON.stringify({ error: "No ingredients provided" }) };
   }
 
   const safeDiet = diet || "eggetarian";
   const safeCuisine = cuisine || "south indian";
+
+  // The compounding context layer: a short, factual summary of what THIS
+  // household actually keeps, swaps, and repeats over time (see
+  // household-memory.js), injected into the prompt so suggestions get
+  // better at this specific family the longer Vaara is used -- not just
+  // "an eggetarian South Indian household" in the abstract, which is all
+  // the prompt had to go on before this existed. Empty string if there's
+  // no history yet (new user, or the fetch failed) -- the prompt reads
+  // fine either way.
+  let householdContextLine = "";
+  if (householdContext) {
+    const parts = [];
+    if (householdContext.favorites && householdContext.favorites.length) {
+      parts.push(`This household has consistently kept and enjoyed: ${householdContext.favorites.join(", ")}. Lean toward similar dishes when relevant.`);
+    }
+    if (householdContext.avoid && householdContext.avoid.length) {
+      parts.push(`This household has repeatedly swapped out: ${householdContext.avoid.join(", ")}. Avoid suggesting these or very similar dishes.`);
+    }
+    if (parts.length) {
+      householdContextLine = `\n\nWhat you know about this specific household from past behavior: ${parts.join(" ")}`;
+    }
+  }
 
   // mode "craving": user typed a free-text want (e.g. "continental", "something
   // light", "biryani") into the weekly note and is placing it into an actual
@@ -26,7 +48,7 @@ Suggest ONE specific, real, named dish (never a category or cuisine word as the 
 If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question.
 Only suggest dishes appropriate for a ${safeDiet} diet.
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
-{"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}`
+{"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}${householdContextLine}`
     : `You are a home cooking assistant. Someone has random leftover ingredients at home -- often when groceries have run low or they're cooking just for themselves -- and needs real ideas for what to make right now.
 They have: "${prompt}".
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
@@ -38,7 +60,7 @@ Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code f
 [Step 1]. [Step 2]. [Step 3].
 
 2. [Idea name]
-[Step 1]. [Step 2].`;
+[Step 1]. [Step 2].${householdContextLine}`;
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
