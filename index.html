@@ -922,6 +922,9 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
           <div class="lang-btn" data-lang="kannada" onclick="selLang(this)">ಕನ್ನಡ</div>
           <div class="lang-btn" data-lang="tamil" onclick="selLang(this)">தமிழ்</div>
         </div>
+        <div style="margin:10px 0;padding:10px;background:var(--border-soft,#F3F1EA);border-radius:8px">
+          <input type="text" id="cook-name-input" placeholder="Your cook's name (optional, remembers language too)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;box-sizing:border-box" onchange="saveCookDetails(this.value)">
+        </div>
         <div class="cook-output" id="cook-output">Your plan will appear here once generated.</div>
         <button class="copy-btn" id="copy-btn" onclick="copyPlan()" style="margin-top:10px">📋 Copy & Send on WhatsApp</button>
         <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)">
@@ -3209,6 +3212,7 @@ function launchApp(){
     guestNudge.style.display = profile.isGuest ? "inline-block" : "none";
   }
   checkForPendingInviteAccept();
+  loadCookDetails();
 
   // US-specific UI customization
   if(isUS()){
@@ -4668,8 +4672,40 @@ function toggleShopItem(key,label){
 // ═══════ COOK TAB ═══════
 function selLang(el){
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.remove("on"));
-  el.classList.add("on");cookLang=el.dataset.lang;renderCook();
+  el.classList.add("on");cookLang=el.dataset.lang;
+  saveCookDetails(); // language is part of the standing cook relationship too, not just name
+  renderCook();
 }
+
+// ═══════ COOK AS A STANDING RELATIONSHIP ═══════
+// Before this, cookLang reset to "english" on every single page load --
+// no memory of who the cook is or what language they speak, so the
+// language had to be reselected every single time before sending
+// anything. This is the fix: name + language now live in profile.cook,
+// persisted the same way as the rest of the profile (localStorage +
+// existing server sync) -- set once, remembered from then on.
+// Deliberately NOT added to onboarding -- optional, lives only here in
+// the Send to Cook tab, exactly where it's relevant, never a mandatory
+// field blocking anyone from finishing signup.
+function saveCookDetails(nameOverride){
+  if(!profile.cook) profile.cook = {};
+  if(nameOverride !== undefined) profile.cook.name = nameOverride.trim();
+  profile.cook.language = cookLang;
+  try { localStorage.setItem("vaara_profile", JSON.stringify(profile)); } catch(e) {}
+}
+
+function loadCookDetails(){
+  if(!profile.cook) return;
+  const nameEl = document.getElementById("cook-name-input");
+  if(nameEl && profile.cook.name) nameEl.value = profile.cook.name;
+  if(profile.cook.language){
+    cookLang = profile.cook.language;
+    document.querySelectorAll(".lang-btn").forEach(b=>{
+      b.classList.toggle("on", b.dataset.lang === cookLang);
+    });
+  }
+}
+
 function renderCook(){
   if(!plan.length){
     document.getElementById("cook-output").innerHTML=`<div style="text-align:center;padding:24px 12px">
