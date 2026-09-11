@@ -393,6 +393,11 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <input type="text" id="city-other-input" placeholder="e.g. Darjeeling, Kanpur, Nagpur..." oninput="obState.city=this.value.trim().toLowerCase()||'other'" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px">
     </div>
 
+    <label class="fl" style="margin-top:16px">Tell me about your household</label>
+    <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Describe it in your own words — "I'm vegetarian, my husband eats egg, we love South Indian food" — and I'll fill in the details below. You can still check/adjust anything before finishing.</div>
+    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:8px"></textarea>
+    <button type="button" onclick="fillHouseholdFromDescription()" id="ob-household-fill-btn" style="width:100%;padding:10px;background:var(--white);border:1px solid var(--accent);color:var(--accent);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:16px">✨ Fill this in for me</button>
+
     <label class="fl" style="margin-top:16px">What does your household eat?</label>
     <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Tick everyone's diet. You can select more than one.</div>
     <div style="display:grid;gap:8px;margin-top:4px;margin-bottom:16px">
@@ -459,7 +464,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     </div>
 
     <label class="fl">What cuisines do you cook at home?</label>
-    <div class="chips">
+    <div class="chips" id="cuisine-chips">
       <div class="chip" data-val="kerala" onclick="selChip(this,'cuisine',true)">Kerala</div>
       <div class="chip" data-val="tamil" onclick="selChip(this,'cuisine',true)">Tamil</div>
       <div class="chip" data-val="karnataka" onclick="selChip(this,'cuisine',true)">Karnataka</div>
@@ -6517,6 +6522,60 @@ let householdDiets = ["vegetarian"];
 
 const DIET_IDS = ["veg","egg","nonveg","vegan","jain"];
 const DIET_MAP = {veg:"vegetarian", egg:"eggetarian", nonveg:"non-veg", vegan:"vegan", jain:"jain"};
+
+// ═══════ HOUSEHOLD DESCRIPTION -- "let preferences reach past the rule
+// book" (Julie Zhuo) -- pre-fills the diet checkboxes and cuisine chips
+// from a free-text description, instead of making someone hunt through
+// them manually. Never applies anything silently: diet is the single
+// most safety-critical field in the whole app, so this only CHECKS the
+// same visible boxes a person would click themselves -- they still see
+// exactly what got selected and can correct it before finishing.
+async function fillHouseholdFromDescription(){
+  const textarea = document.getElementById("ob-household-description");
+  const btn = document.getElementById("ob-household-fill-btn");
+  const description = (textarea?.value || "").trim();
+  if(!description){ toast("Describe your household first"); return; }
+
+  const originalBtnText = btn.textContent;
+  btn.textContent = "Reading...";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/.netlify/functions/parse-household", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ description })
+    });
+    const data = await res.json();
+
+    if(data.diet && data.diet.length){
+      data.diet.forEach(d => {
+        const chk = document.getElementById("diet-"+d);
+        if(chk) chk.checked = true;
+      });
+      updateHouseholdDiet(); // reuses the exact same logic a manual click would trigger
+    }
+
+    if(data.cuisine && data.cuisine.length){
+      data.cuisine.forEach(c => {
+        const chip = document.querySelector(`#cuisine-chips .chip[data-val="${c}"]`);
+        if(chip && !chip.classList.contains("on")) chip.click(); // reuses selChip() exactly, no separate state logic
+      });
+    }
+
+    if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length)){
+      toast("Couldn't quite catch that — go ahead and select manually below");
+    } else {
+      toast("Filled in below — check it's right, then continue ✓");
+    }
+    trackEvent("household_description_parsed", { dietCount: (data.diet||[]).length, cuisineCount: (data.cuisine||[]).length });
+  } catch(e){
+    toast("Couldn't reach the assistant — select manually below instead");
+  }
+
+  btn.textContent = originalBtnText;
+  btn.disabled = false;
+}
 
 function updateHouseholdDiet() {
   householdDiets = [];
