@@ -8939,14 +8939,34 @@ function assignPotluckOrder(dishIdx, appName){
   const key = "order:" + appName;
   if(potluckDishAssignment[dishIdx] === key){
     delete potluckDishAssignment[dishIdx]; // tap again to unassign
+    delete potluckOrderConfirmed[dishIdx]; // clear any confirmation too
   } else {
     potluckDishAssignment[dishIdx] = key; // overwrites any prior person assignment too
-    if(lastOnamCourses && lastOnamCourses[dishIdx]){
-      recordHouseholdSignal(lastOnamCourses[dishIdx].dish, "ordered_in");
-    }
+    delete potluckOrderConfirmed[dishIdx]; // new assignment starts unconfirmed
+    // NOTE: no household-memory signal fires here anymore. Tapping this
+    // only marks intent ("I'm going to order this") -- Vaara previously
+    // recorded that as if it were a completed outcome, which meant every
+    // signal in the "ordered_in" bucket was actually just a click, not
+    // proof anyone followed through. See confirmPotluckOrder() below for
+    // where the real signal now fires -- on actual confirmation, not intent.
   }
   renderPotluckDishes();
 }
+
+// Closes the gap between "tapped an order link" and "actually ordered it."
+// A small, honest step toward Vaara knowing more of what really happened
+// after someone leaves for Zepto/Blinkit -- not cart integration (blocked,
+// no API access exists for that), just accurate outcome tracking instead
+// of mistaking a click for a completed purchase.
+function confirmPotluckOrder(dishIdx){
+  potluckOrderConfirmed[dishIdx] = true;
+  if(lastOnamCourses && lastOnamCourses[dishIdx]){
+    recordHouseholdSignal(lastOnamCourses[dishIdx].dish, "ordered_in");
+  }
+  renderPotluckDishes();
+}
+
+let potluckOrderConfirmed = {}; // dishIndex -> true, once actually confirmed ordered
 
 function renderPotluckDishes(){
   const el = document.getElementById("potluck-dishes");
@@ -8957,6 +8977,7 @@ function renderPotluckDishes(){
     const raw = potluckDishAssignment.hasOwnProperty(i) ? potluckDishAssignment[i] : null;
     const assignedIdx = typeof raw === "number" ? raw : null;
     const orderedVia = typeof raw === "string" && raw.startsWith("order:") ? raw.slice(6) : null;
+    const orderConfirmed = !!potluckOrderConfirmed[i];
     const personChips = potluckParticipants.map((p, pi) =>
       `<div class="chip ${assignedIdx===pi?'on':''}" style="padding:5px 11px;font-size:12px" onclick="assignPotluckDish(${i},${pi})">${p.name}</div>`
     ).join("");
@@ -8966,7 +8987,11 @@ function renderPotluckDishes(){
     const assignedName = assignedIdx !== null ? potluckParticipants[assignedIdx].name : null;
     let statusText = "Not claimed yet";
     if(assignedName) statusText = "Assigned to " + assignedName;
-    else if(orderedVia) statusText = "Ordering via " + orderedVia;
+    else if(orderedVia && orderConfirmed) statusText = "✓ Ordered via " + orderedVia;
+    else if(orderedVia) statusText = "Ordering via " + orderedVia + " — not confirmed yet";
+    const confirmButton = (orderedVia && !orderConfirmed)
+      ? `<button style="background:#5C7A29;color:#fff;border:none;border-radius:18px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer" onclick="confirmPotluckOrder(${i})">✓ Actually ordered it</button>`
+      : `<button style="background:${assignedIdx!==null?'#25D366':'var(--border)'};color:${assignedIdx!==null?'#fff':'var(--ink-faint)'};border:none;border-radius:18px;padding:7px 12px;font-size:11px;font-weight:700;cursor:${assignedIdx!==null?'pointer':'default'}" ${assignedIdx!==null?`onclick="sendPotluckDishWA(${i})"`:'disabled'}>💬 Send</button>`;
     return `<div class="card" style="margin-bottom:8px;padding:12px 14px">
       <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${c.course}</div>
       <div style="font-size:14px;font-weight:600;margin-bottom:8px">${c.dish} <span style="font-size:11.5px;color:var(--ink-soft);font-weight:400">· ${qText} total</span></div>
@@ -8974,7 +8999,7 @@ function renderPotluckDishes(){
       <div class="chips" style="margin-bottom:8px">${orderChips}</div>
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="font-size:11px;color:var(--ink-faint)">${statusText}</span>
-        <button style="background:${assignedIdx!==null?'#25D366':'var(--border)'};color:${assignedIdx!==null?'#fff':'var(--ink-faint)'};border:none;border-radius:18px;padding:7px 12px;font-size:11px;font-weight:700;cursor:${assignedIdx!==null?'pointer':'default'}" ${assignedIdx!==null?`onclick="sendPotluckDishWA(${i})"`:'disabled'}>💬 Send</button>
+        ${confirmButton}
       </div>
     </div>`;
   }).join("");
