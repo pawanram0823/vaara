@@ -220,6 +220,44 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
 <!-- ═══════ ONBOARDING ═══════ -->
 <div id="onboarding">
+<!-- ═══════ FOUNDER STORY -- the actual first thing anyone sees now.
+     Photos are placeholders until real ones are added (3 phone photos of
+     Vidya's handwritten meal plan) -- swap the src/background once
+     provided. Real WhatsApp number confirmed from the existing bug-report
+     link elsewhere in this file (919886811216). ═══════ -->
+<div class="ob-wrap" id="founder-story">
+  <div style="text-align:center;margin-bottom:4px">
+    <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
+  </div>
+  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:20px">Kitchen planning for the time starved.</div>
+
+  <div style="font-size:12px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;text-align:center;margin-bottom:8px">How Vidya plans the week</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:20px">
+    <div id="founder-photo-1" style="aspect-ratio:3/4;background:var(--border-soft,#F3F1EA);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:11px;text-align:center;padding:6px">Photo coming</div>
+    <div id="founder-photo-2" style="aspect-ratio:3/4;background:var(--border-soft,#F3F1EA);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:11px;text-align:center;padding:6px">Photo coming</div>
+    <div id="founder-photo-3" style="aspect-ratio:3/4;background:var(--border-soft,#F3F1EA);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:11px;text-align:center;padding:6px">Photo coming</div>
+  </div>
+
+  <div style="font-size:14px;color:var(--ink);line-height:1.7;margin-bottom:20px">
+    <p>I can't even understand my own handwriting, leave alone writing a meal plan.</p>
+    <p>We're at the stage in life that can best be described in one word: chaotic. My wife Vidya and I both work. Our parents are ageing. Getting through the week requires a reward of its own.</p>
+    <p>I joke to my wife that every day is like walking on a tightrope. One thing goes awry — the cook calls and says "bimar hai didi," the nanny calls saying "akka odambe sari ille" — and we're screwed.</p>
+    <p>Meal planning is at the heart of all of this. Are we getting our protein fix? Is there variety? What to do with leftovers? How much to make for a festival?</p>
+    <p>Every Sunday, my wife makes a meal plan and asks me what to make for the week. After many such instances, I got an idea for Vaara.</p>
+    <p>In Kannada, vaara means a week. This is the first version, and it might grow into something more.</p>
+    <p>This is an increasingly crowded space — which means it's a problem worth solving. I'm not a tech bro with VCs lined up. I'm like you, trying to make parts of my life simpler. I don't speak or understand tech.</p>
+    <p>I'm an AI enthusiast, but not a "let's automate life and die of boredom" fan. Vaara is a labour of love — much like how you plan your meals and run your home.</p>
+    <p style="font-weight:700">Hop in, and let's simplify our lives, together.</p>
+  </div>
+
+  <button onclick="document.getElementById('founder-story').style.display='none';document.getElementById('plan-preview').style.display='block';" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px">Try Vaara →</button>
+
+  <div style="display:flex;gap:8px">
+    <a href="https://wa.me/919886811216?text=Hi%20Pawan!%20I%20checked%20out%20Vaara%20and%20wanted%20to%20get%20in%20touch." target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none">💬 WhatsApp me</a>
+    <a href="mailto:pawanram0823@gmail.com" style="flex:1;text-align:center;background:var(--white);border:1px solid var(--accent);color:var(--accent);padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none">✉️ Email</a>
+  </div>
+</div>
+
 <div class="ob-wrap" id="auth-gate" style="display:none">
   <div style="margin-bottom:16px">
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
