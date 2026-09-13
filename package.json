@@ -2,10 +2,14 @@
   "name": "vaara",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "e2e-check": "node scripts/e2e-check.js"
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",
     "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
   }
 }
