@@ -10,7 +10,7 @@ const allowedOrigins = ["https://vaaram.netlify.app"];
 // Same client ID as the GOOGLE_CLIENT_ID constant near the top of index.html's
 // GOOGLE SIGN-IN script section — not a secret (OAuth client IDs are meant to
 // be public), but keep these two in sync if the app's client ID ever changes.
-const GOOGLE_CLIENT_ID = "1037387759603-mj0hdhjcafnegti0ogfokbl501ldin2c.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "230728664964-f1auoh4qa615ecfv3daeo3hhap590u5v.apps.googleusercontent.com";
 
 function normalizeEmail(email) {
   return (email || "").trim().toLowerCase();
