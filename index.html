@@ -3429,7 +3429,13 @@ function matchesAvoidTerm(text, avoidTerm){
 // maintained copy would silently drift out of sync the first time someone
 // adds a vernacular meat word to only one of the two places.
 const MEAT_WORDS = ["chicken","mutton","fish","prawn","keema","meat","pork",
-  "duck","sausage","bacon","ham","crab","sorpotel","pandi","beef","clam",
+  "duck","sausage","bacon","crab","sorpotel","pandi","beef","clam",
+  // NOTE: "ham" was tried here and removed -- it's a substring of "Kuzhambu"
+  // (a whole category of Tamil dishes), "Khaman," and "Panchamrit" (a dairy-
+  // based festival ritual item, no meat at all), causing false positives
+  // across dozens of real vegetarian/vegan dishes. Confirmed against the
+  // full database: no dish actually needs "ham" to catch real ham -- it
+  // never appears as an actual standalone meat word anywhere in this data.
   // Vernacular names with no English meat word anywhere in the string — the
   // protein-field check above doesn't help these because REGIONAL_LUNCH
   // entries carry no protein suffix at all (only breakfast/dinner do).
@@ -3447,7 +3453,7 @@ function dietMismatchInText(text, diet){
   const noMeatDiets = ["vegetarian","vegan","jain","eggetarian"];
   const noEggDiets = ["vegetarian","vegan","jain"];
   const noDairyDiets = ["vegan"];
-  const DAIRY_WORDS = ["paneer","curd","cheese","milk","ghee","butter","cream","yogurt","dahi"];
+  const DAIRY_WORDS = ["paneer","curd","cheese","milk","ghee","butter","cream","yogurt","dahi","honey"];
 
   if(noMeatDiets.includes(diet)){
     const hit = MEAT_WORDS.find(w => lower.includes(w));
@@ -8867,13 +8873,23 @@ function genOccasion() {
   }
 
   const m = menu.menus[0]; // Use first menu for now
-  
+  const userDiet = profile.diet || "eggetarian";
+  // Occasion/festival menus previously bypassed diet filtering entirely --
+  // a vegan user could be shown Panchamrit (milk-curd-ghee-honey) with zero
+  // warning. Reuses the same dietMismatchInText() already tested for the
+  // regular meal-plan flow, rather than building separate, untested logic.
+  // Filtering (not just flagging) matches the same safety-first rule used
+  // everywhere else: vegetarian/vegan/jain never see a disallowed dish.
+  const filteredCourses = m.courses.filter(c => !dietMismatchInText(c.dish, userDiet));
+  const excludedCount = m.courses.length - filteredCourses.length;
+
   let html = `<div class="cook-card" style="margin-top:12px">
     <div class="cook-title">${menu.label} for ${count} people</div>
     <div class="cook-sub">${menu.note}</div>
+    ${excludedCount > 0 ? `<div style="font-size:12px;color:var(--ink-faint);margin-bottom:8px">${excludedCount} item${excludedCount>1?'s':''} hidden -- not suitable for your ${userDiet} diet.</div>` : ''}
     <div style="margin-bottom:12px">`;
 
-  m.courses.forEach(c => {
+  filteredCourses.forEach(c => {
     // Scale quantities
     const qText = scaleQuantity(c.perPerson, count);
     html += `<div class="card" style="margin-bottom:8px;padding:12px 14px">
@@ -8897,7 +8913,7 @@ function genOccasion() {
   </div>`;
 
   if(m.courses && m.courses.length){
-    lastOnamCourses = m.courses;
+    lastOnamCourses = filteredCourses;
     lastOnamCount = count;
     potluckDishAssignment = {};
     html += renderPotluckCard();
