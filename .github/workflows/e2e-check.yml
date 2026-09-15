@@ -30,6 +30,34 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run the live site check
+        id: run_check
         run: npm run e2e-check
         env:
           VAARA_CHECK_URL: https://getvaara.com
+
+      # Sends a real email with the actual pass/fail details, not just
+      # GitHub's generic "workflow failed" notice. Requires two secrets
+      # to be added under Settings -> Secrets and variables -> Actions
+      # in the GitHub repo: EMAIL_USERNAME (a Gmail address) and
+      # EMAIL_PASSWORD (a Gmail App Password, NOT your normal Gmail
+      # password -- generate one at myaccount.google.com/apppasswords,
+      # requires 2-Step Verification to be turned on first). Without
+      # these two secrets added, this step will fail silently skipped;
+      # it cannot send email without real credentials, same as any
+      # other email-sending service.
+      - name: Email the result
+        if: always()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: ${{ steps.run_check.outcome == 'success' && '✅ Vaara check — all clear' || '⚠️ Vaara check — issue found' }}
+          to: pawanram0823@gmail.com
+          from: Vaara Health Check
+          body: |
+            Vaara live site check ran at ${{ github.event.repository.updated_at }}.
+            Result: ${{ steps.run_check.outcome }}
+
+            Full logs: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
