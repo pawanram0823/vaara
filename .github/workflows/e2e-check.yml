@@ -1,0 +1,34 @@
+name: Vaara live site check
+
+# This is the actual "agent" -- runs automatically, on its own schedule,
+# without anyone needing to remember to check the site manually. GitHub
+# runs this on GitHub's own servers, not locally, so it works even if
+# nobody opens a laptop that day.
+on:
+  schedule:
+    # Every day at 6:00 AM UTC (11:30 AM IST) -- once a day is enough for
+    # a project at this stage; increase frequency later if it ever
+    # matters to catch an outage within minutes rather than within a day.
+    - cron: "0 6 * * *"
+  workflow_dispatch: {} # lets you trigger it manually from the Actions tab too
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the live site check
+        run: npm run e2e-check
+        env:
+          VAARA_CHECK_URL: https://getvaara.com
