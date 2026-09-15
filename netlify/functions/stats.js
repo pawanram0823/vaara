@@ -150,7 +150,8 @@ exports.handler = async function (event, context) {
 
     const LOGIN_EVENTS = ["app_opened", "app_reopened", "google_signup_new", "restored_by_google", "restored_by_email"];
     const ERROR_EVENTS = ["js_error", "onboarding_storage_failed", "recipe_lookup_failed",
-      "surprise_me_failed", "surprise_photo_failed", "cook_voice_failed", "voice_input_failed"];
+      "surprise_me_failed", "surprise_photo_failed", "cook_voice_failed", "voice_input_failed",
+      "payment_failed"]; // added so a real failed payment surfaces in the daily digest, not just silently logged
 
     const logins = last24h.filter(e => LOGIN_EVENTS.includes(e.event)).length;
     const plansGenerated = last24h.filter(e => e.event === "plan_generated").length;

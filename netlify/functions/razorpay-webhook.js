@@ -65,9 +65,46 @@ exports.handler = async (event) => {
     return { statusCode: 400, body: "invalid_json" };
   }
 
+  if (payload.event === "payment.failed") {
+    // Real gap found while going through the checklist: failed payments
+    // were being acknowledged and completely ignored -- no record, no
+    // notification, nothing. A full customer-facing dunning email system
+    // is disproportionate at zero paying users; what actually matters at
+    // this stage is that a real, in-progress payment failure gets NOTICED
+    // so it can be followed up personally. Writing it into the same event
+    // store track.js uses, so it surfaces automatically in both the stats
+    // page and the daily usage digest's issue list -- no separate
+    // notification system needed, reuses what already exists.
+    try {
+      const failedPayment = payload.payload && payload.payload.payment && payload.payload.payment.entity;
+      const store = getStore({
+        name: "vaara-events",
+        siteID: process.env.NETLIFY_SITE_ID,
+        token: process.env.NETLIFY_TOKEN,
+      });
+      const ts = new Date().toISOString();
+      const day = ts.slice(0, 10);
+      const dayKey = `events-${day}`;
+      const existing = (await store.get(dayKey, { type: "json" })) || [];
+      existing.push({
+        event: "payment_failed",
+        ts,
+        email: failedPayment && failedPayment.email,
+        amount: failedPayment && failedPayment.amount,
+        errorReason: failedPayment && failedPayment.error_reason,
+        message: (failedPayment && failedPayment.error_description) || "Payment failed",
+      });
+      await store.setJSON(dayKey, existing);
+    } catch (e) {
+      // Even if recording the failure fails, don't let that break the
+      // webhook response -- Razorpay still needs its 200 either way.
+    }
+    return { statusCode: 200, body: "payment_failed_recorded" };
+  }
+
   if (payload.event !== "payment.captured") {
-    // Acknowledge anything else (payment.failed etc.) without acting on it —
-    // Razorpay expects a 200 or it will keep retrying the webhook.
+    // Acknowledge anything else without acting on it -- Razorpay expects
+    // a 200 or it will keep retrying the webhook.
     return { statusCode: 200, body: "ignored_event" };
   }
 

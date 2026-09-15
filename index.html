@@ -4952,7 +4952,13 @@ async function submitSecureEmail(){
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({ email: trimmed, profile: profile }),
     });
-  } catch(e) {}
+  } catch(e) {
+    // Not user-blocking -- localStorage already saved above, so their
+    // data isn't lost, just not yet synced to the backend. But this was
+    // silently swallowing real failures with zero visibility, which is
+    // exactly the kind of gap the daily usage digest is supposed to catch.
+    trackEvent("js_error", { message: "Profile sync failed: " + String(e && e.message || e).slice(0,300), screen: "secure_email" });
+  }
   trackEvent("email_added_retroactively");
   const modal = document.getElementById("secure-email-modal");
   if(modal) modal.style.display = "none";
