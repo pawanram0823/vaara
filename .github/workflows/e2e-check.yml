@@ -6,11 +6,13 @@ name: Vaara live site check
 # nobody opens a laptop that day.
 on:
   schedule:
-    # Runs 3x/day at 6am, 12pm, and 6pm IST. GitHub Actions cron always
-    # runs in UTC, so each IST time is converted here (IST = UTC+5:30):
+    # Once a day at 6am IST (00:30 UTC). Was 3x/day, scaled back to
+    # once -- the camera check makes a real, metered Claude vision-API
+    # call on every run, so 3x/day meant 3x the ongoing cost, every day,
+    # forever. A broken camera feature is very unlikely to only be
+    # broken during one specific time slot, so once a day still catches
+    # it, at a third of the recurring cost.
     - cron: "30 0 * * *"   # 6:00 AM IST
-    - cron: "30 6 * * *"   # 12:00 PM IST
-    - cron: "30 12 * * *"  # 6:00 PM IST
   workflow_dispatch: {} # lets you trigger it manually from the Actions tab too
 
 jobs:
