@@ -6,10 +6,11 @@ name: Vaara live site check
 # nobody opens a laptop that day.
 on:
   schedule:
-    # Every day at 6:00 AM UTC (11:30 AM IST) -- once a day is enough for
-    # a project at this stage; increase frequency later if it ever
-    # matters to catch an outage within minutes rather than within a day.
-    - cron: "0 6 * * *"
+    # Runs 3x/day at 6am, 12pm, and 6pm IST. GitHub Actions cron always
+    # runs in UTC, so each IST time is converted here (IST = UTC+5:30):
+    - cron: "30 0 * * *"   # 6:00 AM IST
+    - cron: "30 6 * * *"   # 12:00 PM IST
+    - cron: "30 12 * * *"  # 6:00 PM IST
   workflow_dispatch: {} # lets you trigger it manually from the Actions tab too
 
 jobs:
