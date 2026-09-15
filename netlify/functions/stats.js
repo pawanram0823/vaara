@@ -170,7 +170,7 @@ exports.handler = async function (event, context) {
   }
 
   const rows = allEvents.slice(0, 100).map(e =>
-    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}</td><td>${escapeHtml(detailFor(e))}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
+    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}${e.locationMismatch ? ' <span title="City is likely just the untouched default -- timezone suggests they are not actually in India">⚠️</span>' : ''}</td><td>${escapeHtml(detailFor(e))}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
   ).join("");
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">

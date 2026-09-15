@@ -2498,16 +2498,33 @@ function sendDishToCook(dishName, btn){
 // Fire-and-forget funnel event tracker — never blocks or errors the UI
 function trackEvent(eventName, extra){
   try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const city = (profile && profile.city) || undefined;
+    // "bangalore" is the pre-selected DEFAULT city chip -- someone who
+    // never touches the city selector still has city="bangalore" even
+    // if they're nowhere near India. Flag when the profile's city
+    // suggests India but the browser's actual live timezone doesn't,
+    // so stats readers don't have to manually cross-reference every row
+    // by eye to spot this (found by inspecting real data: two events
+    // showed city="bangalore" alongside America/Los_Angeles and
+    // America/New_York timezones).
+    const INDIA_CITIES = ["bangalore","chennai","mumbai","delhi","hyderabad",
+      "kolkata","pune","kochi","ahmedabad","jaipur","lucknow","coimbatore"];
+    const cityImpliesIndia = INDIA_CITIES.includes(city);
+    const tzImpliesIndia = tz === "Asia/Kolkata" || tz === "Asia/Calcutta";
+    const locationMismatch = cityImpliesIndia && !tzImpliesIndia;
+
     fetch("/.netlify/functions/track", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
         event: eventName,
-        city: (profile && profile.city) || undefined,
+        city: city,
+        locationMismatch: locationMismatch || undefined, // only sent when true, keeps normal events unchanged
         selfReportedRegion: (profile && profile.selfReportedRegion) || undefined,
         email: (profile && profile.email) || undefined,
         phone: (profile && profile.phone) || undefined,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: tz,
         timestamp: new Date().toISOString(),
         isUS: typeof isUS === 'function' ? isUS() : false,
         ...(extra||{}),
