@@ -63,3 +63,25 @@ jobs:
             Result: ${{ steps.run_check.outcome }}
 
             Full logs: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      # Separate from the technical health check above -- this reports on
+      # REAL people: logins, real plans generated, real feature usage, and
+      # real errors real users hit. Pulled from stats.js's ?format=digest
+      # mode, which reads the same tracking data already being recorded.
+      - name: Fetch usage digest
+        id: digest
+        if: always()
+        run: node scripts/daily-digest.js
+
+      - name: Email the usage digest
+        if: always()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: "📊 Vaara daily usage — ${{ steps.digest.outputs.summary }}"
+          to: pawanram0823@gmail.com
+          from: Vaara Daily Digest
+          body: file://digest-email-body.txt

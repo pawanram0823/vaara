@@ -139,6 +139,51 @@ exports.handler = async function (event, context) {
   allEvents = allEvents.filter(e => !isOwnerEvent(e));
   allEvents.sort((a, b) => (a.ts < b.ts ? 1 : -1)); // newest first
 
+  // ═══ DAILY DIGEST MODE ═══
+  // A clean, structured summary for the once-daily email report -- logins,
+  // plans generated, feature usage, and real user-facing issues. Separate
+  // from the HTML page below (which is for you clicking around manually);
+  // this is meant to be fetched by a script and turned into an email body.
+  if (q.format === "digest") {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const last24h = allEvents.filter(e => e.ts >= cutoff);
+
+    const LOGIN_EVENTS = ["app_opened", "app_reopened", "google_signup_new", "restored_by_google", "restored_by_email"];
+    const ERROR_EVENTS = ["js_error", "onboarding_storage_failed", "recipe_lookup_failed",
+      "surprise_me_failed", "surprise_photo_failed", "cook_voice_failed", "voice_input_failed"];
+
+    const logins = last24h.filter(e => LOGIN_EVENTS.includes(e.event)).length;
+    const plansGenerated = last24h.filter(e => e.event === "plan_generated").length;
+
+    const featureCounts = {};
+    for (const e of last24h) {
+      if (LOGIN_EVENTS.includes(e.event) || e.event === "plan_generated") continue;
+      featureCounts[e.event] = (featureCounts[e.event] || 0) + 1;
+    }
+
+    const issues = last24h
+      .filter(e => ERROR_EVENTS.includes(e.event) || e.locationMismatch)
+      .map(e => ({
+        time: e.ts,
+        type: e.event,
+        detail: e.message || e.screen || (e.locationMismatch ? "city/timezone mismatch" : "") || null,
+      }));
+
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        period: "last 24 hours",
+        generatedAt: new Date().toISOString(),
+        logins,
+        plansGenerated,
+        featureUsage: featureCounts,
+        issueCount: issues.length,
+        issues,
+      }),
+    };
+  }
+
   const funnel = {
     "1. Onboarding completed / trial started": ownerAdjusted("signup"),
     "2. Hit the paywall (trial ended)": ownerAdjusted("paywall_hit"),

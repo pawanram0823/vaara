@@ -4070,6 +4070,7 @@ function generatePlan(){
   saveDishHistory("lunch", weekKey, np.map(d=>d.lunch).filter(Boolean));
   saveDishHistory("dinner", weekKey, np.map(d=>d.dinner).filter(n=>n&&n!=="Out / Flexible"));
   savePlanState();
+  trackEvent("plan_generated", { days: np.length }); // was never tracked before -- the actual core action of the app had zero usage data
 
 }
 
