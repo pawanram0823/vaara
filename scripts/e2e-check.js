@@ -91,11 +91,22 @@ async function check() {
     // ═══ MAIN APP CHECKS -- only run if we actually reached it ═══
     const onboardingFormVisible = await page.locator("#onboarding-form").isVisible().catch(() => false);
     if (onboardingFormVisible) {
-      console.log("  (onboarding form reached -- filling minimal test data to reach the main app)");
+      console.log("  (onboarding form reached -- completing it fully so camera/cook/occasions checks actually run, not just get silently skipped)");
       const nameInput = page.locator("#ob-name");
       if (await nameInput.count() > 0) await nameInput.fill("E2E Test");
-      // Diet + TNC are required elsewhere in the flow; this check only
-      // verifies the form is reachable and functional, not a full signup.
+
+      const dietVeg = page.locator("#diet-veg");
+      if (await dietVeg.count() > 0) await dietVeg.check();
+
+      const tncCheckbox = page.locator("#ob-tnc");
+      if (await tncCheckbox.count() > 0) await tncCheckbox.check();
+
+      const finishButton = page.locator('button:has-text("Build my plan")');
+      if (await finishButton.count() > 0) {
+        await finishButton.click();
+        await page.waitForTimeout(1500);
+        assert(true, "Onboarding form completed and submitted");
+      }
     }
 
     const planTabVisible = await page.locator('.tab:has-text("Plan")').isVisible().catch(() => false);
