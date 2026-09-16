@@ -7,7 +7,7 @@ exports.handler = async function (event, context) {
   // foolproof defense (headers can be spoofed by a determined attacker), but it
   // stops casual/scripted abuse from anyone who finds this URL directly and
   // hammers it, which would otherwise run up the real Anthropic API bill.
-  const allowedOrigins = ["https://vaaram.netlify.app", "https://getvaara.com"];
+  const allowedOrigins = require("./_allowed-origins");
   const origin = event.headers.origin || event.headers.referer || "";
   const isAllowed = allowedOrigins.some(o => origin.startsWith(o));
   if (!isAllowed) {

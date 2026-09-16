@@ -22,7 +22,7 @@
 const { getStore } = require("@netlify/blobs");
 const crypto = require("crypto");
 
-const allowedOrigins = ["https://vaaram.netlify.app", "https://getvaara.com"];
+const allowedOrigins = require("./_allowed-origins");
 
 function normalizeEmail(email) {
   return (email || "").trim().toLowerCase();

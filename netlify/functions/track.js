@@ -15,7 +15,7 @@ exports.handler = async function (event, context) {
     return { statusCode: 405, body: "Method Not Allowed" };
   }
 
-  const allowedOrigins = ["https://vaaram.netlify.app", "https://getvaara.com"];
+  const allowedOrigins = require("./_allowed-origins");
   const origin = event.headers.origin || event.headers.referer || "";
   const isAllowed = allowedOrigins.some(o => origin.startsWith(o));
   if (!isAllowed) {
