@@ -13,7 +13,7 @@
 // auditable -- the opposite of a black box.
 const { getStore } = require("@netlify/blobs");
 
-const allowedOrigins = ["https://vaaram.netlify.app"];
+const allowedOrigins = ["https://vaaram.netlify.app", "https://getvaara.com"];
 const VALID_SIGNALS = ["kept", "swapped", "sent_to_cook", "ordered_in", "cooked"];
 
 function normalizeEmail(email) {

@@ -5,7 +5,7 @@
 // inactivity — see ADMIN NOTE at bottom).
 const { getStore } = require("@netlify/blobs");
 
-const allowedOrigins = ["https://vaaram.netlify.app"];
+const allowedOrigins = ["https://vaaram.netlify.app", "https://getvaara.com"];
 
 // Same client ID as the GOOGLE_CLIENT_ID constant near the top of index.html's
 // GOOGLE SIGN-IN script section — not a secret (OAuth client IDs are meant to
