@@ -3161,7 +3161,7 @@ function openGuestUpgradeModal(){
     </div>`;
   document.body.appendChild(modal);
   if(window.google && google.accounts && google.accounts.id){
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGuestUpgradeCredential });
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGuestUpgradeCredential, use_fedcm_for_button: true });
     google.accounts.id.renderButton(document.getElementById("guest-upgrade-btn"), { theme: "outline", size: "large", width: 260, text: "continue_with" });
   }
 }
@@ -5426,6 +5426,12 @@ function initGoogleSignIn(){
   google.accounts.id.initialize({
     client_id: GOOGLE_CLIENT_ID,
     callback: handleGoogleCredential,
+    // Chrome's ongoing third-party-cookie deprecation is a well-documented
+    // cause of "Couldn't check your account" -- Google Identity Services
+    // needs this explicitly set to use the modern FedCM API instead of
+    // relying on third-party cookies that are increasingly blocked by
+    // default.
+    use_fedcm_for_button: true,
   });
   const btn = document.getElementById("google-signin-btn");
   if(btn){
