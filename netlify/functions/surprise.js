@@ -50,11 +50,13 @@ Only suggest dishes appropriate for a ${safeDiet} diet.
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
 {"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}${householdContextLine}`
     : `You are a home cooking assistant. Someone has random leftover ingredients at home -- often when groceries have run low or they're cooking just for themselves -- and needs real ideas for what to make right now.
-They have: "${prompt}".
+They typed: "${prompt}".
 Their diet: ${safeDiet}. Their cuisine preference: ${safeCuisine}.
+This text may contain just ingredients (e.g. "cauliflower, capsicum, paneer"), or it may also name a dish type, category or craving alongside the ingredients (e.g. "cabbage, carrot -- want a salad", "beans and onion, sambar ideas", "leftover rice, something for breakfast"). Read it both ways: first pull out every ingredient mentioned, then check separately whether a dish type/category was also named.
+If a dish type or category was named, every idea you give back MUST be that type of dish (e.g. if they said "salad", give salads; if they said "sambar", give sambar variations) -- do not substitute a different kind of dish just because it's more familiar. If no dish type was named, use your own judgment on what best fits the ingredients, as before.
 If any item is unclear, misspelled, or a brand name, make your best guess and use whichever ingredients you can identify -- never refuse or ask a clarifying question, and never say there isn't enough to work with.
 Give 2-3 real, specific, ready-to-cook ideas using these ingredients (a plain snack or simple combination counts as a real idea -- it doesn't need to be an elaborate dish). Only suggest food appropriate for a ${safeDiet} diet.
-Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code fences. For each idea, give the name followed by 2-3 short, actually-usable steps. Separate the ideas clearly, for example:
+Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code fences. For each idea, give the name followed by 2-3 short, actually-usable steps. Keep each idea's steps tight (aim for under 60 words per idea) so that all 2-3 complete ideas comfortably fit -- a finished shorter idea is always better than a longer one cut off mid-sentence. Separate the ideas clearly, for example:
 
 1. [Idea name]
 [Step 1]. [Step 2]. [Step 3].
@@ -72,7 +74,12 @@ Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code f
       },
       body: JSON.stringify({
         model: "claude-sonnet-5",
-        max_tokens: 700,
+        // "craving" mode only ever returns one small JSON object
+        // ({dish, why, time}) so 300 tokens is comfortable. "ingredients" mode
+        // returns 2-3 full written-out ideas as prose -- 700 was cutting the
+        // 2nd/3rd idea off mid-sentence (the bug this raise fixes). 1400
+        // gives real headroom even for longer ingredient lists.
+        max_tokens: mode === "craving" ? 300 : 1400,
         messages: [{
           role: "user",
           content: promptText
