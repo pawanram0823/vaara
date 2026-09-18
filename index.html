@@ -4366,6 +4366,7 @@ function renderPlan(){
         ${d.proteinAddOns&&d.proteinAddOns.length?`<span class="ptag" style="background:#EFF6FF;color:#1D4ED8">includes top-up</span>`:""}
         ${pct>=80?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:""}
       </div>
+      <div style="font-size:10px;color:var(--ink-faint);margin-top:-6px;margin-bottom:8px">Protein, carbs and fibre are estimates based on dish type, not lab-tested values.</div>
       <div class="pbar">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
           <div class="pbar-label">${d.totalProtein||0}g of ${effectiveTarget}g${profile.meals.length<3?" (these meals)":""} protein</div>
