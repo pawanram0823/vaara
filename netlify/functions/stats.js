@@ -48,6 +48,10 @@ exports.handler = async function (event, context) {
     return Math.max(0, (counters[key] || 0) - (ownerCounters[key] || 0));
   }
   const days = (await store.get("day-index", { type: "json" })) || [];
+  // All-time list for the live HTML dashboard below (small dataset by
+  // nature -- pilot applications, not daily event volume -- so no
+  // day-bucketing or pruning needed the way the main event log has).
+  const conciergeApplicationsAll = (await store.get("concierge-applications", { type: "json" })) || [];
 
   // "Yesterday" means yesterday in India time (IST, UTC+5:30) — not UTC,
   // since that's what Pawan actually means by it. Events are stored bucketed
@@ -148,6 +152,14 @@ exports.handler = async function (event, context) {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const last24h = allEvents.filter(e => e.ts >= cutoff);
 
+    // Concierge pilot applications -- stored separately from the day-bucketed
+    // event log (one growing list, not bucketed by day, since applications
+    // are rare enough that this never needs pruning the way daily events do).
+    // Surfaced in the digest so an application is seen the same day it comes
+    // in, without a separate place to remember to check.
+    const conciergeApplications = (await store.get("concierge-applications", { type: "json" })) || [];
+    const conciergeLast24h = conciergeApplications.filter(a => a.ts >= cutoff);
+
     const LOGIN_EVENTS = ["app_opened", "app_reopened", "google_signup_new", "restored_by_google", "restored_by_email"];
     const ERROR_EVENTS = ["js_error", "onboarding_storage_failed", "recipe_lookup_failed",
       "surprise_me_failed", "surprise_photo_failed", "cook_voice_failed", "voice_input_failed",
@@ -181,6 +193,8 @@ exports.handler = async function (event, context) {
         featureUsage: featureCounts,
         issueCount: issues.length,
         issues,
+        conciergeApplicationCount: conciergeLast24h.length,
+        conciergeApplications: conciergeLast24h,
       }),
     };
   }
@@ -254,6 +268,11 @@ exports.handler = async function (event, context) {
     ${Object.keys(customRange.counts).length ? `<div style="margin-top:10px;font-size:13px">${Object.entries(customRange.counts).map(([evt, c]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #E7E5E4">${escapeHtml(evt)}<b>${c}</b></div>`).join("")}</div>` : `<div style="color:#A8A29E;font-size:13px;margin-top:6px">No activity in this window</div>`}
   </div>
   ` : ""}
+
+  <h2>🎯 Concierge pilot applications (${conciergeApplicationsAll.length} total, all-time)</h2>
+  <div class="card">
+    ${conciergeApplicationsAll.length ? `<table><tr><th>Time</th><th>Name</th><th>Phone</th><th>City</th><th>Household</th><th>Diet</th><th>Cook WhatsApp</th><th>Biggest pain</th></tr>${conciergeApplicationsAll.slice().reverse().map(a => `<tr><td>${escapeHtml(a.ts)}</td><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.phone)}</td><td>${escapeHtml(a.city)}</td><td>${escapeHtml(a.householdSize)}</td><td>${escapeHtml(a.diet)}</td><td>${escapeHtml(a.cookWhatsapp)}</td><td>${escapeHtml(a.biggestPain)}</td></tr>`).join("")}</table>` : `<div style="color:#A8A29E;font-size:13px">No applications yet.</div>`}
+  </div>
 
   ${Object.entries(funnel).map(([label, count]) => `<div class="card">${label}<div class="big">${count}</div></div>`).join("")}
   <h2>Recent activity (last ${Math.min(allEvents.length, 100)} events)</h2>

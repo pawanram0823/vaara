@@ -43,6 +43,15 @@ async function run() {
   } else {
     lines.push("  None in this period.");
   }
+  lines.push("");
+
+  lines.push(`🎯 Concierge pilot applications: ${data.conciergeApplicationCount || 0}`);
+  if (data.conciergeApplicationCount > 0) {
+    for (const app of data.conciergeApplications) {
+      lines.push(`  - [${app.ts}] ${app.name} (${app.phone}) -- ${app.city || "city not given"}, household of ${app.householdSize || "?"}, diet: ${app.diet || "not given"}`);
+      if (app.biggestPain) lines.push(`      pain point: ${app.biggestPain}`);
+    }
+  }
 
   const body = lines.join("\n");
   console.log(body);
@@ -53,9 +62,10 @@ async function run() {
   fs.writeFileSync("digest-email-body.txt", body);
 
   // Also set a short subject-line summary as a step output
+  const conciergeNote = data.conciergeApplicationCount > 0 ? `, ${data.conciergeApplicationCount} concierge app(s)` : "";
   const subjectSummary = data.issueCount > 0
-    ? `${data.logins} logins, ${data.plansGenerated} plans, ${data.issueCount} issue(s)`
-    : `${data.logins} logins, ${data.plansGenerated} plans, all clear`;
+    ? `${data.logins} logins, ${data.plansGenerated} plans, ${data.issueCount} issue(s)${conciergeNote}`
+    : `${data.logins} logins, ${data.plansGenerated} plans, all clear${conciergeNote}`;
   fs.appendFileSync(process.env.GITHUB_OUTPUT || "/dev/null", `summary=${subjectSummary}\n`);
 }
 

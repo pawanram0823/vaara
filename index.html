@@ -1183,6 +1183,31 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div id="trial-status" style="margin-top:8px"></div>
     </div>
 
+    <!-- VAARA CONCIERGE -- premium, outcome-based pilot tier, separate from
+    the self-serve weekly/monthly/quarterly plans below. Deliberately NOT
+    wired to a payment link yet: this is a hand-run pilot with a small
+    number of real households while demand for the "fully handled" outcome
+    gets tested, not a fourth self-serve SKU. Applications land in
+    concierge-intake.js -> Netlify Blobs -> surfaced in stats.js's live
+    dashboard and the daily digest email, so every application gets a real
+    human follow-up from Pawan, not an automated checkout flow. -->
+    <div class="card" style="border:2px solid #92400E;background:linear-gradient(135deg,#FEF9E7,#FFF7ED);padding:18px;margin-bottom:16px;position:relative">
+      <div style="position:absolute;top:-10px;right:16px;background:#92400E;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px;letter-spacing:.04em">PILOT — LIMITED SPOTS</div>
+      <div style="font-family:var(--font-dish);font-size:19px;font-weight:800;color:#92400E;margin-bottom:4px">🎯 Vaara Concierge</div>
+      <div style="font-size:13px;color:#78350F;margin-bottom:10px;line-height:1.6">Your kitchen, fully handled. Not another plan you have to check — we build the week, brief your cook on WhatsApp ourselves, and tell you exactly what to order and when. You just eat well.</div>
+      <ul style="margin:0 0 12px;padding-left:18px;font-size:12px;color:#78350F;line-height:1.8">
+        <li>A weekly plan built around your household's real patterns, not generic suggestions</li>
+        <li>We message your cook directly every week — you're not the go-between</li>
+        <li>We tell you exactly what to order and when (Blinkit/Zepto/Instamart)</li>
+        <li>A weekly check-in to catch what isn't working</li>
+      </ul>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:11px;color:#92400E">Pilot pricing — first 10 households</div>
+        <div style="text-align:right"><span style="font-size:22px;font-weight:800;color:#92400E">₹999</span><span style="font-size:11px;color:#92400E"> /month</span></div>
+      </div>
+      <button onclick="showConciergeModal()" style="width:100%;background:#92400E;color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">Apply for the pilot →</button>
+    </div>
+
     <div id="subscribe-india-cards" style="display:grid;gap:12px;margin-bottom:16px">
       <div class="card" style="border:2px solid var(--border);padding:18px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
@@ -5198,6 +5223,78 @@ function showPaywall(featureName){
     </div>`;
   document.body.appendChild(modal);
   return true; // blocked
+}
+
+// ── VAARA CONCIERGE intake ──
+// Deliberately a lead-capture form, not a checkout -- see the comment above
+// the Concierge card in the Subscribe tab for why. Pawan closes each pilot
+// household personally (call/WhatsApp + a manually-sent payment link) once
+// he's seen the application, rather than this being self-serve.
+function showConciergeModal(){
+  trackEvent("concierge_apply_opened");
+  const modal = document.createElement("div");
+  modal.id = "concierge-modal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto";
+  modal.innerHTML = `
+    <div style="background:var(--white);border-radius:16px;padding:22px;max-width:380px;width:100%">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;color:#92400E">🎯 Apply for the Concierge pilot</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:16px">A few details so we can actually run your kitchen, not just guess at it. Pawan will personally reach out within 24 hours.</div>
+      <input type="text" id="cc-name" placeholder="Your name" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <input type="tel" id="cc-phone" placeholder="WhatsApp number" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <input type="text" id="cc-city" placeholder="City" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <input type="text" id="cc-household" placeholder="Household size (e.g. 4 adults, 2 kids)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <input type="text" id="cc-diet" placeholder="Diet (e.g. vegetarian, eggetarian)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <input type="tel" id="cc-cook-whatsapp" placeholder="Your cook's WhatsApp number (optional)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px">
+      <textarea id="cc-pain" placeholder="What's the most annoying part of feeding your family right now?" rows="3" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:12px;resize:vertical"></textarea>
+      <div id="cc-status" style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;display:none"></div>
+      <button onclick="submitConciergeApplication()" style="width:100%;background:#92400E;color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px">Submit application</button>
+      <button onclick="document.getElementById('concierge-modal').remove()" style="width:100%;background:transparent;color:var(--ink-faint);border:none;padding:8px;font-size:13px;cursor:pointer">Not now</button>
+    </div>`;
+  document.body.appendChild(modal);
+}
+
+async function submitConciergeApplication(){
+  const name = document.getElementById("cc-name")?.value?.trim();
+  const phone = document.getElementById("cc-phone")?.value?.trim();
+  const status = document.getElementById("cc-status");
+  if(!name || !phone){
+    if(status){ status.style.display="block"; status.style.color="#DC2626"; status.textContent="Name and WhatsApp number are required."; }
+    return;
+  }
+  if(status){ status.style.display="block"; status.style.color="var(--ink-soft)"; status.textContent="Submitting..."; }
+  try {
+    const response = await fetch("/.netlify/functions/concierge-intake", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        name, phone,
+        city: document.getElementById("cc-city")?.value?.trim() || "",
+        householdSize: document.getElementById("cc-household")?.value?.trim() || "",
+        diet: document.getElementById("cc-diet")?.value?.trim() || "",
+        cookWhatsapp: document.getElementById("cc-cook-whatsapp")?.value?.trim() || "",
+        biggestPain: document.getElementById("cc-pain")?.value?.trim() || "",
+        email: (profile && profile.email) || "",
+      }),
+    });
+    const data = await response.json();
+    if(!response.ok || data.error){
+      if(status){ status.style.color="#DC2626"; status.textContent="Something went wrong — please try again or message Pawan directly."; }
+      return;
+    }
+    trackEvent("concierge_apply_submitted");
+    const modalBody = document.querySelector("#concierge-modal > div");
+    if(modalBody){
+      modalBody.innerHTML = `
+        <div style="text-align:center;padding:8px 0">
+          <div style="font-size:32px;margin-bottom:8px">✅</div>
+          <div style="font-size:15px;font-weight:800;margin-bottom:6px">You're on the list</div>
+          <div style="font-size:13px;color:var(--ink-soft);margin-bottom:16px">Pawan will reach out on WhatsApp within 24 hours to get you set up.</div>
+          <button onclick="document.getElementById('concierge-modal').remove()" style="width:100%;background:#92400E;color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">Done</button>
+        </div>`;
+    }
+  } catch(err){
+    if(status){ status.style.color="#DC2626"; status.textContent="Couldn't reach the server — please try again."; }
+  }
 }
 
 // ── Subscription state (tracked locally, billing managed manually via Razorpay links) ──
