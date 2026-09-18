@@ -8276,8 +8276,31 @@ function getVideoUrl(dishName, cuisine) {
 }
 
 function openVideo(dishName, cuisine) {
-  const url = getVideoUrl(dishName, cuisine);
-  if (url) window.open(url, '_blank');
+  // Falls back to today's exact behavior (a search-results link) the instant
+  // anything about the real lookup isn't ready or doesn't find a trusted
+  // match -- no key configured yet, network hiccup, API quota exhausted, or
+  // genuinely no good video exists for this dish. The person never sees an
+  // error state; worst case they get exactly what they got before this
+  // existed.
+  const fallbackUrl = getVideoUrl(dishName, cuisine);
+  const opened = window.open("", "_blank");
+  fetch("/.netlify/functions/find-video", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ dishName, cuisine }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      const url = (data && data.found && data.videoId)
+        ? `https://www.youtube.com/watch?v=${data.videoId}`
+        : fallbackUrl;
+      if (opened && !opened.closed) opened.location = url;
+      else window.open(url, "_blank");
+    })
+    .catch(() => {
+      if (opened && !opened.closed) opened.location = fallbackUrl;
+      else window.open(fallbackUrl, "_blank");
+    });
 }
 
 // ═══════ DISH DESCRIPTIONS ═══════
