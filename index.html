@@ -2617,6 +2617,16 @@ function trackEvent(eventName, extra){
     // profile or a step the person has actually seen.
     const locationMismatch = !__skipLocationCheck && cityImpliesIndia && !tzImpliesIndia;
 
+    // Excluding owner testing from stats by email (see stats.js/track.js
+    // OWNER_EMAILS) only catches events where profile.email is already set
+    // -- but plan_generated, and most of the funnel, can fire in the guest
+    // flow before anyone has signed in with an email at all. Testing that
+    // way would silently count as a real user despite the email-based
+    // exclusion. This flag is independent of email: once set on a device
+    // (see markThisDeviceAsOwner() below), every event from that device
+    // carries it, signed in or not.
+    const ownerDevice = (typeof localStorage !== "undefined" && localStorage.getItem("vaara_owner_device") === "1") || undefined;
+
     fetch("/.netlify/functions/track", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -2630,6 +2640,7 @@ function trackEvent(eventName, extra){
         timezone: tz,
         timestamp: new Date().toISOString(),
         isUS: typeof isUS === 'function' ? isUS() : false,
+        ownerDevice: ownerDevice,
         ...restExtra,
       }),
     }).catch(()=>{});
@@ -3404,6 +3415,7 @@ function launchApp(){
     guestNudge.style.display = profile.isGuest ? "inline-block" : "none";
   }
   checkForPendingInviteAccept();
+  markThisDeviceAsOwnerIfRequested();
   loadCookDetails();
 
   // US-specific UI customization
@@ -6787,6 +6799,28 @@ async function sendHouseholdInvite(){
   } catch(e) {
     if(resultEl) resultEl.innerHTML = `<div style="font-size:12px;color:#a35a3d">Something went wrong. Try again.</div>`;
   }
+}
+
+// Runs once on load: if opened with ?ownerdevice=1, marks THIS device
+// (localStorage, not tied to any account or email) as Pawan's own testing
+// device. From then on every event trackEvent() sends from this device
+// carries ownerDevice:true, and stats.js/track.js exclude it from all
+// counts -- regardless of whether the person is signed in, mid-guest-flow,
+// or hasn't entered an email at all yet. This exists because the earlier
+// OWNER_EMAILS exclusion only catches events that already have
+// pawanram0823@gmail.com attached, but plan_generated (and most of the
+// funnel) can fire before sign-in ever happens, so testing as a guest was
+// silently counting as a real user despite that email-based filter.
+// Visit the site once per device with ?ownerdevice=1 in the URL (bookmark
+// it) to mark that device; it persists until the person clears site data.
+function markThisDeviceAsOwnerIfRequested(){
+  try {
+    const params = new URLSearchParams(location.search);
+    if(params.get("ownerdevice") === "1"){
+      localStorage.setItem("vaara_owner_device", "1");
+      toast("This device won't count in usage stats anymore");
+    }
+  } catch(e) { /* localStorage unavailable -- silently skip, not critical */ }
 }
 
 // Runs once on load: if this page was opened via an invite link

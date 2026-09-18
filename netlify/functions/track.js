@@ -82,8 +82,12 @@ exports.handler = async function (event, context) {
     // log below still records owner events too (kept for real debugging
     // visibility), but stats.js filters those out of the actual displayed
     // views, since real historical per-event data does exist there.
+    // ownerDevice (set client-side once, independent of email) catches
+    // guest-flow testing before any sign-in -- the email check alone can't
+    // see events from before profile.email exists.
     const emailNorm = (record.email || "").toString().trim().toLowerCase();
-    if (emailNorm && OWNER_EMAILS.includes(emailNorm)) {
+    const isOwner = (emailNorm && OWNER_EMAILS.includes(emailNorm)) || record.ownerDevice === true;
+    if (isOwner) {
       const ownerCounters = (await store.get("owner-counters", { type: "json" })) || {};
       ownerCounters[safeEvent] = (ownerCounters[safeEvent] || 0) + 1;
       await store.setJSON("owner-counters", ownerCounters);

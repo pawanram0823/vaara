@@ -15,7 +15,13 @@ const { getStore } = require("@netlify/blobs");
 const OWNER_EMAILS = ["pawanram0823@gmail.com"];
 function isOwnerEvent(e) {
   const email = (e.email || "").toString().trim().toLowerCase();
-  return email && OWNER_EMAILS.includes(email);
+  if (email && OWNER_EMAILS.includes(email)) return true;
+  // ownerDevice is set client-side (see markThisDeviceAsOwnerIfRequested in
+  // index.html) and doesn't depend on an email being attached -- catches
+  // guest-flow testing (e.g. plan_generated) that happens before any
+  // sign-in, which the email check above can't see since profile.email
+  // simply doesn't exist yet at that point.
+  return e.ownerDevice === true || e.ownerDevice === "true";
 }
 
 function escapeHtml(s) {
