@@ -1344,6 +1344,66 @@ const PROTEIN_EST={
   "rava":4,"semiya":4,"potato":3,"custom":8,"mixed veg":5,"curd":5,"besan":8
 };
 
+// CARB/FIBRE ESTIMATES -- approximate, category-level values, not lab-tested
+// nutrition data. Same honest-estimate spirit as PROTEIN_EST above: rather
+// than hand-tagging exact grams onto every one of the thousands of curated
+// combo strings in this file (which would just be invented precision dressed
+// up as fact), this scans the dish's own name/text for food-group keywords
+// and sums a typical contribution per group -- a combo like "Rice + Sambar +
+// Poriyal" correctly picks up rice's carb load, sambar's fibre-rich lentils,
+// and the vegetable side's fibre, rather than being treated as one opaque
+// blob or needing per-dish manual entry. Values are deliberately rounded,
+// mid-range home-cooking estimates -- shown to the person with "~" and an
+// explicit "estimate" label in the UI, never as precise fact.
+const CARB_FIBRE_KEYWORDS = [
+  [/\brice\b|biryani|pulao|khichdi|pongal|bisi\s*bele/, 45, 2],
+  [/roti|chapati|paratha|naan|phulka|kulcha/, 30, 4],
+  [/idli|dosa|uttapam|appam|paniyaram/, 30, 2],
+  [/poha|upma/, 35, 3],
+  [/\boats?\b/, 27, 5],
+  [/bread|toast|sandwich|pav\b/, 25, 2],
+  [/\bdal\b|sambar|rasam|kootu|rajma|ch[ae]nna|moong|lentil|kadhi/, 15, 5],
+  [/sabzi|curry|poriyal|thoran|palya|vepudu|\bfry\b|masala|bharta|kadai/, 8, 3],
+  [/fruit|banana|apple|orange|papaya|mango|guava|pomegranate|watermelon|pear|sapota|lychee|jackfruit/, 15, 3],
+  [/peanut|nuts|makhana|chaat|trail mix/, 8, 2],
+  [/curd|yogurt|raita|chaas/, 5, 0],
+  [/paneer|\begg|chicken|fish|soya|mushroom/, 3, 0],
+];
+
+// Scans dish text for every matching food-group keyword and sums the
+// contributions (a real plate is rarely just one food group). Falls back to
+// a moderate default rather than zero for genuinely unrecognized dish names,
+// since "no data" reading as "0g" would be more misleading than a rough
+// average, exactly like PROTEIN_EST's own 6-8g defaults above.
+function estimateCarbFibre(text){
+  if(!text) return {carb:0, fibre:0};
+  const t = String(text).toLowerCase();
+  let carb=0, fibre=0, matched=false;
+  for(const [pattern, c, f] of CARB_FIBRE_KEYWORDS){
+    if(pattern.test(t)){ carb+=c; fibre+=f; matched=true; }
+  }
+  if(!matched){ carb=20; fibre=2; }
+  return {carb, fibre};
+}
+
+// Mirrors estimateProtein()'s shape exactly: per-meal fields stored on the
+// day object (so renderPlan can show a B/L/D/S breakdown the same way it
+// already does for protein), then totalled.
+function estimateDayCarbFibre(day){
+  let bfastC=0,bfastF=0,lunchC=0,lunchF=0,dinnerC=0,dinnerF=0,snackC=0,snackF=0;
+  if(day.bfastName){ const e=estimateCarbFibre(day.bfastName); bfastC=e.carb; bfastF=e.fibre; }
+  if(day.lunch && day.lunch.length){ const e=estimateCarbFibre(Array.isArray(day.lunch)?day.lunch.join(" + "):day.lunch); lunchC=e.carb; lunchF=e.fibre; }
+  if(day.dinner){ const e=estimateCarbFibre(day.dinner); dinnerC=e.carb; dinnerF=e.fibre; }
+  if(day.snack){ const e=estimateCarbFibre(day.snack); snackC=e.carb; snackF=e.fibre; }
+  day.bfastCarbG=bfastC; day.bfastFibreG=bfastF;
+  day.lunchCarbG=lunchC; day.lunchFibreG=lunchF;
+  day.dinnerCarbG=dinnerC; day.dinnerFibreG=dinnerF;
+  day.snackCarbG=snackC; day.snackFibreG=snackF;
+  day.totalCarb=bfastC+lunchC+dinnerC+snackC;
+  day.totalFibre=bfastF+lunchF+dinnerF+snackF;
+  return {carb:day.totalCarb, fibre:day.totalFibre};
+}
+
 // EGG DISH TEMPLATES
 function eggDish(style,count,mealType){
   const c=count||"3";
@@ -4086,6 +4146,7 @@ function generatePlan(){
     }
 
     day.totalProtein=estimateProtein(day);
+    estimateDayCarbFibre(day);
 
     // If base meals still fall short of the daily target, layer on a diet-appropriate add-on
     const dailyTargetFull=getEffectiveProteinTarget();
@@ -4275,6 +4336,11 @@ function renderPlan(){
     const effectiveTarget=getEffectiveProteinTarget();
     const pct=Math.min(100,Math.round((d.totalProtein||0)/effectiveTarget*100));
     const pcolor=pct>=80?"var(--green)":pct>=50?"#D97706":"var(--accent)";
+    // Snack is always built as "<fruit> + <other snack>" (see regenAll/generatePlan),
+    // so the fruit is reliably the first segment -- surfaced here as its own tag
+    // instead of staying folded silently inside the Snack cell, since "there's
+    // nothing for fruits" was a real, fair reading of how invisible it was.
+    const fruitToday = d.snack ? d.snack.split(" + ")[0] : null;
     html+=`<div class="card${d.locked?" locked":""}" id="card-${i}">
       <div class="card-top">
         <div><span class="day-name">${dates[i].day}</span><span class="day-dt">${dates[i].date} ${dates[i].month}</span></div>
@@ -4294,6 +4360,9 @@ function renderPlan(){
         ${d.bfastProtein?`<span class="ptag">${d.bfastProtein}</span>`:""}
         ${d.dinnerProtein?`<span class="ptag">${d.dinnerProtein}</span>`:""}
         <span class="ptag" style="background:#EFF6FF;color:#1D4ED8">~${d.totalProtein||0}g protein</span>
+        <span class="ptag" style="background:#FEF3C7;color:#92400E" title="Estimate based on dish type, not lab-tested nutrition data">~${d.totalCarb||0}g carbs</span>
+        <span class="ptag" style="background:#F3E8FF;color:#6B21A8" title="Estimate based on dish type, not lab-tested nutrition data">~${d.totalFibre||0}g fibre</span>
+        ${fruitToday?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">🍊 ${fruitToday}</span>`:""}
         ${d.proteinAddOns&&d.proteinAddOns.length?`<span class="ptag" style="background:#EFF6FF;color:#1D4ED8">includes top-up</span>`:""}
         ${pct>=80?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:""}
       </div>
@@ -4308,6 +4377,12 @@ function renderPlan(){
           ${profile.meals.includes("lunch")&&d.lunch?`<span>L <b style="color:var(--ink-soft)">${d.lunchG||0}g</b></span>`:""}
           ${profile.meals.includes("dinner")&&d.dinner?`<span>D <b style="color:var(--ink-soft)">${d.dinnerG||0}g</b></span>`:""}
           ${profile.meals.includes("snack")&&d.snack?`<span>S <b style="color:var(--ink-soft)">${d.snackG||0}g</b></span>`:""}
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:3px;font-size:10px;color:var(--ink-faint)" title="Carbs · Fibre estimates, by meal">
+          ${profile.meals.includes("breakfast")&&d.bfastName?`<span>B <b style="color:#92400E">${d.bfastCarbG||0}c</b>/<b style="color:#6B21A8">${d.bfastFibreG||0}f</b></span>`:""}
+          ${profile.meals.includes("lunch")&&d.lunch?`<span>L <b style="color:#92400E">${d.lunchCarbG||0}c</b>/<b style="color:#6B21A8">${d.lunchFibreG||0}f</b></span>`:""}
+          ${profile.meals.includes("dinner")&&d.dinner?`<span>D <b style="color:#92400E">${d.dinnerCarbG||0}c</b>/<b style="color:#6B21A8">${d.dinnerFibreG||0}f</b></span>`:""}
+          ${profile.meals.includes("snack")&&d.snack?`<span>S <b style="color:#92400E">${d.snackCarbG||0}c</b>/<b style="color:#6B21A8">${d.snackFibreG||0}f</b></span>`:""}
         </div>
       </div>
     </div>`;
@@ -4377,6 +4452,7 @@ function applyCopy(targetIdx){
   else if(field==="dinner"){ target.dinner=src.dinner; target.dinnerProtein=src.dinnerProtein; target.dinnerProteinG=src.dinnerProteinG; }
   else if(field==="snack"){ target.snack=src.snack; }
   target.totalProtein=estimateProtein(target);
+  estimateDayCarbFibre(target);
   copyingCell=null;
   renderPlan();renderShopping();renderCook();savePlanState();
   const dt=getWeekDates()[targetIdx];
@@ -4442,6 +4518,7 @@ async function placeWeekNoteDish(dayIdx,field){
   else if(field==="lunch"){ plan[dayIdx].lunch=dishName; }
   else if(field==="dinner"){ plan[dayIdx].dinner=dishName; plan[dayIdx].dinnerProtein="custom"; plan[dayIdx].dinnerProteinG=8; }
   plan[dayIdx].totalProtein=estimateProtein(plan[dayIdx]);
+  estimateDayCarbFibre(plan[dayIdx]);
   if(row) row.style.display="none";
   renderPlan();renderShopping();renderCook();savePlanState();
   const dt=getWeekDates()[dayIdx];
@@ -4806,6 +4883,7 @@ function regenMeal(di, field){
   if(field==="dinner"){ plan[di].dinnerProtein=chosen.protein; plan[di].dinnerProteinG=chosen.proteinG; plan[di].dinnerIsLeftover=false; }
   if(field==="bfastName"){ plan[di].bfastProtein=chosen.protein; }
   plan[di].totalProtein=estimateProtein(plan[di]);
+  estimateDayCarbFibre(plan[di]);
   renderPlan();renderShopping();renderCook();savePlanState();
 }
 
@@ -4862,6 +4940,7 @@ function regenDay(i){
   }
 
   day.totalProtein=estimateProtein(day);
+  estimateDayCarbFibre(day);
 
   const dailyTargetFull=getEffectiveProteinTarget();
   const finalGap = dailyTargetFull - day.totalProtein;
@@ -4910,7 +4989,7 @@ function saveEdit(){
   if(oldValue && newValue && oldValue.trim() !== newValue.trim()){
     recordHouseholdSignal(oldValue, "swapped");
   }
-  if(editingCell.f==="dinner"){plan[editingCell.d].totalProtein=estimateProtein(plan[editingCell.d]);}
+  if(editingCell.f==="dinner"){plan[editingCell.d].totalProtein=estimateProtein(plan[editingCell.d]);estimateDayCarbFibre(plan[editingCell.d]);}
   editingCell=null;renderPlan();renderShopping();renderCook();savePlanState();
 }
 function changeWeek(days){startDate=new Date(startDate);startDate.setDate(startDate.getDate()+days);plan=[];weekNote="";generatePlan();renderPlan();renderShopping();renderCook();}
@@ -5993,6 +6072,7 @@ function importPlan() {
       }
 
       day.totalProtein = estimateProtein(day);
+      estimateDayCarbFibre(day);
 
       const dailyTargetFull2=getEffectiveProteinTarget();
       const finalGap2 = dailyTargetFull2 - day.totalProtein;
@@ -6564,6 +6644,7 @@ function addSurpriseToDay(meal, dish) {
       else if (meal === "lunch") plan[i].lunch = dish;
       else if (meal === "dinner") { plan[i].dinner = dish; plan[i].dinnerProtein = "custom"; plan[i].dinnerProteinG = 8; }
       plan[i].totalProtein = estimateProtein(plan[i]);
+      estimateDayCarbFibre(plan[i]);
       break;
     }
   }
