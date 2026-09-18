@@ -462,8 +462,9 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
     <label class="fl" style="margin-top:16px">Tell me about your household</label>
     <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Describe it in your own words — "I'm vegetarian, my husband eats egg, we love South Indian food" — and I'll fill in the details below. You can still check/adjust anything before finishing.</div>
-    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:8px"></textarea>
-    <button type="button" onclick="fillHouseholdFromDescription()" id="ob-household-fill-btn" style="width:100%;padding:10px;background:var(--white);border:1px solid var(--accent);color:var(--accent);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:16px">✨ Fill this in for me</button>
+    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" oninput="resetHouseholdFillStatus()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:8px"></textarea>
+    <button type="button" onclick="fillHouseholdFromDescription()" id="ob-household-fill-btn" style="width:100%;padding:10px;background:var(--white);border:1px solid var(--accent);color:var(--accent);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:4px">✨ Fill this in for me</button>
+    <div id="ob-household-fill-status" style="display:none;font-size:12px;font-weight:600;margin-bottom:12px;padding:8px 10px;border-radius:8px"></div>
 
     <label class="fl" style="margin-top:16px">What does your household eat?</label>
     <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Tick everyone's diet. You can select more than one.</div>
@@ -6832,12 +6833,14 @@ const DIET_MAP = {veg:"vegetarian", egg:"eggetarian", nonveg:"non-veg", vegan:"v
 async function fillHouseholdFromDescription(){
   const textarea = document.getElementById("ob-household-description");
   const btn = document.getElementById("ob-household-fill-btn");
+  const status = document.getElementById("ob-household-fill-status");
   const description = (textarea?.value || "").trim();
   if(!description){ toast("Describe your household first"); return; }
 
   const originalBtnText = btn.textContent;
   btn.textContent = "Reading...";
   btn.disabled = true;
+  if(status) status.style.display = "none";
 
   try {
     const res = await fetch("/.netlify/functions/parse-household", {
@@ -6862,18 +6865,48 @@ async function fillHouseholdFromDescription(){
       });
     }
 
+    // A toast alone disappears in ~2.5s and is easy to miss entirely if you're
+    // not looking right then -- this was the actual source of the "did it
+    // even do anything?" confusion. The status line below stays on screen
+    // until the person edits their description again, so there's always a
+    // lasting, visible answer to that question, not just a message you had
+    // to catch in time.
     if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length)){
       toast("Couldn't quite catch that — go ahead and select manually below");
+      if(status){
+        status.textContent = "⚠️ Couldn't quite catch that — go ahead and tick diet/cuisine manually below";
+        status.style.background = "#FEF3C7"; status.style.color = "#92400E";
+        status.style.display = "block";
+      }
     } else {
       toast("Filled in below — check it's right, then continue ✓");
+      if(status){
+        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo.";
+        status.style.background = "var(--green-bg)"; status.style.color = "var(--green)";
+        status.style.display = "block";
+      }
     }
     trackEvent("household_description_parsed", { dietCount: (data.diet||[]).length, cuisineCount: (data.cuisine||[]).length });
   } catch(e){
     toast("Couldn't reach the assistant — select manually below instead");
+    if(status){
+      status.textContent = "⚠️ Couldn't reach the assistant — select manually below instead";
+      status.style.background = "#FEF3C7"; status.style.color = "#92400E";
+      status.style.display = "block";
+    }
   }
 
   btn.textContent = originalBtnText;
   btn.disabled = false;
+}
+
+// Editing the description after a fill invalidates whatever was applied
+// from the previous text, so the persistent status clears -- otherwise a
+// stale "✓ Applied" could sit there describing a paragraph that no longer
+// matches what's in the box.
+function resetHouseholdFillStatus(){
+  const status = document.getElementById("ob-household-fill-status");
+  if(status) status.style.display = "none";
 }
 
 function updateHouseholdDiet() {
