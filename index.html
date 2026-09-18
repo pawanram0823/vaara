@@ -2498,6 +2498,11 @@ function sendDishToCook(dishName, btn){
 // Fire-and-forget funnel event tracker — never blocks or errors the UI
 function trackEvent(eventName, extra){
   try {
+    // __skipLocationCheck lets specific callers opt out of the mismatch
+    // check below without it leaking into the stored event as a stray
+    // Detail-column field (see call sites for why: at those specific
+    // points profile.city is still the untouched onboarding default).
+    const { __skipLocationCheck, ...restExtra } = extra || {};
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const city = (profile && profile.city) || undefined;
     // "bangalore" is the pre-selected DEFAULT city chip -- someone who
@@ -2512,7 +2517,19 @@ function trackEvent(eventName, extra){
       "kolkata","pune","kochi","ahmedabad","jaipur","lucknow","coimbatore"];
     const cityImpliesIndia = INDIA_CITIES.includes(city);
     const tzImpliesIndia = tz === "Asia/Kolkata" || tz === "Asia/Calcutta";
-    const locationMismatch = cityImpliesIndia && !tzImpliesIndia;
+    // FIXED: preview_to_auth_gate, guest_flow_started, and the first
+    // onboarding_step_seen fire before the city step has ever been shown
+    // to the person -- profile.city is still the untouched "bangalore"
+    // default at that exact moment, for every single guest, everywhere in
+    // the world. That made this check misfire as a guaranteed false
+    // positive on those three events for every non-IST visitor, which is
+    // exactly what flooded "Issues real users hit" in the daily digest
+    // with 6 identical "city/timezone mismatch" entries and zero real
+    // signal. Those call sites now pass __skipLocationCheck; every other
+    // caller (settings edit, later onboarding steps) still gets the real
+    // check, since by then the city either reflects an actual saved
+    // profile or a step the person has actually seen.
+    const locationMismatch = !__skipLocationCheck && cityImpliesIndia && !tzImpliesIndia;
 
     fetch("/.netlify/functions/track", {
       method: "POST",
@@ -2527,7 +2544,7 @@ function trackEvent(eventName, extra){
         timezone: tz,
         timestamp: new Date().toISOString(),
         isUS: typeof isUS === 'function' ? isUS() : false,
-        ...(extra||{}),
+        ...restExtra,
       }),
     }).catch(()=>{});
   } catch(e) {}
@@ -3065,7 +3082,7 @@ let isGuestFlow = false;
 function showAuthGate(){
   // Preview is now the entry point, not an opt-in detour -- this just
   // moves to the sign-in/guest choice once someone's seen a real plan.
-  trackEvent("preview_to_auth_gate");
+  trackEvent("preview_to_auth_gate", { __skipLocationCheck: true });
   document.getElementById("plan-preview").style.display = "none";
   document.getElementById("auth-gate").style.display = "block";
 }
@@ -3075,10 +3092,10 @@ function continueAsGuestDirect(){
   // that comes before this one now -- this is the original direct-to-form
   // guest path, just reached one screen later than it used to be.
   isGuestFlow = true;
-  trackEvent("guest_flow_started", { via: "auth_gate" });
+  trackEvent("guest_flow_started", { via: "auth_gate", __skipLocationCheck: true });
   document.getElementById("auth-gate").style.display = "none";
   document.getElementById("onboarding-form").style.display = "block";
-  trackEvent("onboarding_step_seen", { step: 0, via: "guest" });
+  trackEvent("onboarding_step_seen", { step: 0, via: "guest", __skipLocationCheck: true });
   const emailDisplay = document.getElementById("signed-in-email-display");
   if(emailDisplay) emailDisplay.textContent = "Not signed in — you can add this later";
 }
@@ -5500,8 +5517,8 @@ async function handleGoogleCredential(response){
   if(emailDisplay) emailDisplay.textContent = googleAuthEmail;
   const nameEl = document.getElementById("ob-name");
   if(nameEl && !nameEl.value) nameEl.value = googleAuthName;
-  trackEvent("google_signup_new");
-  trackEvent("onboarding_step_seen", { step: 0, via: "google" });
+  trackEvent("google_signup_new", { __skipLocationCheck: true });
+  trackEvent("onboarding_step_seen", { step: 0, via: "google", __skipLocationCheck: true });
 }
 
 // ═══════ STARTUP ═══════
