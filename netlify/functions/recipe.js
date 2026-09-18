@@ -35,8 +35,9 @@ Diet context: ${safeDiet} (only mention this if it's genuinely relevant to subst
 Keep it realistic for an Indian home kitchen -- proper ingredient quantities, clear steps.
 If the input names more than one dish (e.g. "X and Y"), just pick the first/primary one rather than trying to cover both -- never refuse or ask which one they meant.
 If the dish name is ambiguous or ridiculous/not a real dish, say so honestly rather than inventing something.
+If the input is a bare generic category word rather than a specific dish (e.g. "Poriyal", "Sambar", "Dal", "Sabzi", "Palya", "Vepudu", "Thoran", "Kootu" with no vegetable or main ingredient named) -- these are TYPES of dish, not dishes themselves -- pick one common, real, specific variety of that category (e.g. "Poriyal" -> "Beans Poriyal") and give the recipe for that, rather than inventing a generic recipe or asking which vegetable they meant. Always return the specific name you picked, never the bare category word, in "dish" below.
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
-{"dish": "corrected/clean dish name", "serves": "number", "time": "total time in minutes", "ingredients": ["item 1", "item 2"], "steps": ["step one", "step two"]}
+{"dish": "corrected/clean, specific dish name", "serves": "number", "time": "total time in minutes", "ingredients": ["item 1", "item 2"], "steps": ["step one", "step two"]}
 If this isn't a real, makeable dish, instead respond with:
 {"error": "one sentence explaining why"}`
         }]

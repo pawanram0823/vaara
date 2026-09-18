@@ -95,6 +95,10 @@ Then suggest 3 complete Indian meals that can be made right now with what's avai
 Each suggestion should be a complete plate — main + side + starch where possible — but
 every ingredient a suggestion depends on must be something you actually listed above.
 Keep suggestions practical for an Indian home kitchen.
+NEVER name a dish using a bare generic category word -- Poriyal, Sambar, Rasam, Dal, Sabzi,
+Palya, Vepudu, Thoran, and Kootu are all TYPES of dish, not dishes themselves. Always pair
+the category with the specific vegetable or main ingredient you actually saw (e.g. "Beans
+Poriyal", "Moong Dal"), never the bare category word alone.
 Only return empty ingredients/suggestions if there is genuinely no food or ingredient of
 any kind visible in the photo at all (e.g. it's a photo of a person, a wall, a receipt).
 Format your response as JSON:
@@ -118,6 +122,10 @@ typically found in an Indian kitchen.
 Give 2-3 real, specific, ready-to-cook ideas using only what you can see (a plain snack or
 simple combination counts as a real idea). Never say there isn't enough to work with --
 if very little is visible, suggest what those few things could become.
+NEVER name an idea using a bare generic category word -- Poriyal, Sambar, Rasam, Dal, Sabzi,
+Palya, Vepudu, Thoran, and Kootu are all TYPES of dish, not dishes themselves. Always pair
+the category with the specific vegetable or main ingredient you actually saw (e.g. "Beans
+Poriyal", "Moong Dal"), never the bare category word alone.
 Write it as plain, easy-to-read text -- NOT JSON, no markdown symbols, no code fences. For
 each idea, give the name followed by 2-3 short, actually-usable steps. Separate ideas
 clearly, for example:
