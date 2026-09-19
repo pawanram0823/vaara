@@ -17,21 +17,41 @@ const VALID_DIETS = ["veg", "egg", "nonveg", "vegan", "jain"];
 const VALID_CUISINES = ["kerala", "tamil", "karnataka", "andhra", "north-indian",
   "maharashtrian", "gujarati", "bengali", "continental", "goan", "northeast", "coorgi", "mangalorean"];
 
+// This endpoint has no origin check (unlike track.js/concierge-intake.js) and
+// only ever returns a validated diet/cuisine array -- no user data goes out,
+// nothing gets written anywhere from this call. So CORS is opened wide
+// (Access-Control-Allow-Origin: *) rather than restricted to the app's own
+// domains: restricting it would have blocked the exact kind of legitimate
+// testing tool that surfaced this gap, for no real security benefit, since
+// there's nothing sensitive in what this returns.
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
 exports.handler = async (event) => {
-  if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method not allowed" };
+  // Browsers send an OPTIONS preflight before any POST with a JSON body,
+  // cross-origin -- without this branch, the preflight itself gets a 405
+  // (falls through to the method check below) and the real POST never
+  // even gets sent, regardless of what headers that POST's response has.
+  if (event.httpMethod === "OPTIONS") {
+    return { statusCode: 204, headers: CORS_HEADERS, body: "" };
+  }
+  if (event.httpMethod !== "POST") return { statusCode: 405, headers: CORS_HEADERS, body: "Method not allowed" };
 
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
   if (!ANTHROPIC_API_KEY) {
-    return { statusCode: 500, body: JSON.stringify({ error: "ANTHROPIC_API_KEY not configured" }) };
+    return { statusCode: 500, headers: CORS_HEADERS, body: JSON.stringify({ error: "ANTHROPIC_API_KEY not configured" }) };
   }
 
   let body;
   try { body = JSON.parse(event.body); }
-  catch (e) { return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON" }) }; }
+  catch (e) { return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: "Invalid JSON" }) }; }
 
   const description = (body.description || "").trim();
   if (!description) {
-    return { statusCode: 400, body: JSON.stringify({ error: "No description provided" }) };
+    return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: "No description provided" }) };
   }
 
   const prompt = `Someone described their household for a meal-planning app. Extract their diet(s) and regional cuisine preference(s).
@@ -69,7 +89,7 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
 
     if (!response.ok) {
       const err = await response.text();
-      return { statusCode: 502, body: JSON.stringify({ error: "api_call_failed", detail: err.slice(0, 500) }) };
+      return { statusCode: 502, headers: CORS_HEADERS, body: JSON.stringify({ error: "api_call_failed", detail: err.slice(0, 500) }) };
     }
 
     const data = await response.json();
@@ -87,7 +107,7 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
     }
 
     if (!parsed) {
-      return { statusCode: 200, body: JSON.stringify({ diet: [], cuisine: [], error: "could_not_parse" }) };
+      return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ diet: [], cuisine: [], error: "could_not_parse" }) };
     }
 
     // Validate against known values -- never trust the model's output
@@ -97,10 +117,10 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
 
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
       body: JSON.stringify({ diet, cuisine }),
     };
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: "server_exception", detail: err.message }) };
+    return { statusCode: 500, headers: CORS_HEADERS, body: JSON.stringify({ error: "server_exception", detail: err.message }) };
   }
 };
