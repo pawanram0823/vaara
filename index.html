@@ -462,7 +462,8 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
     <label class="fl" style="margin-top:16px">Tell me about your household</label>
     <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Describe it in your own words — "I'm vegetarian, my husband eats egg, we love South Indian food" — and I'll fill in the details below. You can still check/adjust anything before finishing.</div>
-    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" oninput="resetHouseholdFillStatus()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:8px"></textarea>
+    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" oninput="resetHouseholdFillStatus();updateHouseholdTypingIndicator()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:4px"></textarea>
+    <div id="ob-household-typing-indicator" style="font-size:11px;color:var(--ink-faint);margin-bottom:8px;min-height:14px"></div>
     <button type="button" onclick="fillHouseholdFromDescription()" id="ob-household-fill-btn" style="width:100%;padding:10px;background:var(--white);border:1px solid var(--accent);color:var(--accent);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:4px">Yes, that's about it for now (you can edit this later)</button>
     <div id="ob-household-fill-status" style="display:none;font-size:12px;font-weight:600;margin-bottom:12px;padding:8px 10px;border-radius:8px"></div>
 
@@ -4439,7 +4440,7 @@ function mCell(label,di,field,val){
   const cuisine=(profile.cuisine&&profile.cuisine[0])||"default";
   const showVideo=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible";
   const safeVal=val.replace(/'/g,"_").replace(/"/g,"_");
-  const videoBtn=showVideo?('<span onclick="event.stopPropagation();openVideo(\''+safeVal+'\',\''+cuisine+'\');return false;" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;white-space:nowrap">▶ Watch</span>'+(getIngredientKey(val)?' <span onclick="event.stopPropagation();addRecipeToGroceryList(\''+safeVal+'\',this);return false;" style="font-size:11px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:700;white-space:nowrap">🛒 Add</span>':'')):"";
+  const videoBtn=showVideo?('<span onclick="event.stopPropagation();openVideo(\''+safeVal+'\',\''+cuisine+'\');return false;" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;white-space:nowrap">🎥 Need a video?</span>'+(getIngredientKey(val)?' <span onclick="event.stopPropagation();addRecipeToGroceryList(\''+safeVal+'\',this);return false;" style="font-size:11px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:700;white-space:nowrap">🛒 Add</span>':'')):"";
   const neverBtn=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible"
     ?`<span onclick="event.stopPropagation();neverSuggest('${safeVal}',${di})" style="font-size:10px;color:var(--ink-faint);cursor:pointer;margin-left:4px;flex-shrink:0" title="Never suggest this again">✕</span>`:"";
   const isLocked=plan[di]&&plan[di].locked;
@@ -4861,7 +4862,7 @@ function renderLF(q=""){
   document.getElementById("lf-cards").innerHTML=filtered.map(l=>`
     <div class="lc">
       <div class="lc-ing">${l.i}</div>
-      <div class="lc-dish">${l.d} <span onclick="openVideo('${l.d}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">▶ Watch</span></div>
+      <div class="lc-dish">${l.d} <span onclick="openVideo('${l.d}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
       <div class="lc-meth">${l.m}</div>
       ${l.p?`<span class="lc-protein">~${l.pg}g protein · ${l.p}</span>`:""}
     </div>`).join("");
@@ -5959,7 +5960,7 @@ function renderFridgeResult(data) {
       <div class="lc-dish">${s.meal}</div>
       <div class="lc-meth">Uses: ${(s.uses || []).join(', ')}</div>
       <div style="margin-top:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <a href="${getVideoUrl(s.meal, (profile.cuisine||[])[0])}" target="_blank" style="font-size:12px;color:var(--accent,#5C7A29);text-decoration:none;font-weight:600">▶ Watch recipe on YouTube</a>
+        <a href="${getVideoUrl(s.meal, (profile.cuisine||[])[0])}" target="_blank" style="font-size:12px;color:var(--accent,#5C7A29);text-decoration:none;font-weight:600">🎥 Need a video?</a>
         ${getIngredientKey(s.meal)?`<span onclick="addRecipeToGroceryList('${s.meal.replace(/'/g,"\\'")}',this)" style="font-size:12px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:600">🛒 Add ingredients</span>`:''}
         <span onclick="sendDishToCook('${s.meal.replace(/'/g,"\\'")}',this)" style="font-size:12px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:600">📋 Send to Cook</span>
       </div>
@@ -6276,7 +6277,7 @@ function pickVeggieSide(veg){
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">${side.dish}</div>
     <div style="font-size:12px;color:var(--ink-soft);margin-bottom:12px">⏱ ~${side.time} mins · Pairs well with: ${side.pairs.join(", ")}</div>
     <div style="display:flex;gap:8px">
-      <button onclick="openVideo('${side.dish}','default');this.closest('[style*=fixed]').remove()" style="flex:1;padding:10px;background:var(--mustard,#D9A404);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">▶ Watch recipe</button>
+      <button onclick="openVideo('${side.dish}','default');this.closest('[style*=fixed]').remove()" style="flex:1;padding:10px;background:var(--mustard,#D9A404);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🎥 Need a video?</button>
       <button onclick="this.closest('[style*=fixed]').remove()" style="padding:10px 16px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer">Close</button>
     </div>
   </div>`;
@@ -6301,7 +6302,7 @@ function renderSurpriseFallback(diet, originalPrompt){
   el.style.display = "block";
   el.innerHTML = `<div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
     <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Couldn't match your exact ingredients, but try this</div>
-    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">▶ Watch</span></div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
     <div style="display:flex;gap:6px">
       <button style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'">Add to this week</button>
       <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="renderSurpriseFallback('${diet}','${(originalPrompt||"").replace(/'/g,"\\'")}')">Try another</button>
@@ -6642,7 +6643,7 @@ function surpriseMe(meal) {
   el.innerHTML = `
     <div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
       <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">${mealLabel} surprise</div>
-      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">▶ Watch</span></div>
+      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
       <div style="display:flex;gap:6px">
         <button style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="addSurpriseToDay('${meal}','${dish.replace(/'/g,"\\'")}')">Add to this week</button>
         <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="surpriseMe('${meal}')">Try another</button>
@@ -6932,6 +6933,19 @@ async function fillHouseholdFromDescription(){
 
   btn.textContent = originalBtnText;
   btn.disabled = false;
+}
+
+// Fires on every keystroke, not just after clicking the button -- confirms
+// in real time that typing is actually registering, since "I'm typing but
+// not sure it's taking the info" was a real reported worry. Deliberately
+// separate from the persistent post-click status line below the button,
+// which confirms something different (that the AI read and applied it).
+function updateHouseholdTypingIndicator(){
+  const textarea = document.getElementById("ob-household-description");
+  const indicator = document.getElementById("ob-household-typing-indicator");
+  if(!textarea || !indicator) return;
+  const len = textarea.value.length;
+  indicator.textContent = len > 0 ? `${len} character${len === 1 ? "" : "s"} — tap the button below when ready` : "";
 }
 
 // Editing the description after a fill invalidates whatever was applied
@@ -8686,7 +8700,7 @@ function genBatchCook(){
           <div style="font-size:11px;font-weight:600">${d.freezer}</div>
         </div>
       </div>
-      <span onclick="openVideo('${d.name}','default')" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">▶ Watch recipe</span>
+      <span onclick="openVideo('${d.name}','default')" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
     </div>`;
   });
   const totalTime = picked.reduce((s,d) => s+d.time, 0);
@@ -9220,7 +9234,7 @@ function genOccasion() {
           <div style="font-size:13px;font-weight:700;color:var(--accent)">Total: ${qText}</div>
         </div>
       </div>
-      <span onclick="openVideo('${c.dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">▶ Watch recipe</span>
+      <span onclick="openVideo('${c.dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
     </div>`;
   });
 
