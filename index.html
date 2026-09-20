@@ -229,7 +229,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   <div style="text-align:center;margin-bottom:4px">
     <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
   </div>
-  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:18px">Kitchen planning for the time starved.</div>
+  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:18px">No more “what do we cook today.”</div>
 
   <div style="text-align:center;margin-bottom:18px">
     <div style="font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--ink-soft);line-height:1.5">"Everybody wants to save the world. No one wants to help mom do the dishes."</div>
@@ -312,7 +312,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;justify-content:center">
     <div class="ob-logo" style="margin-bottom:0">vaara.</div>
   </div>
-  <div class="ob-tagline" style="text-align:center;font-size:19px;font-weight:700;color:var(--ink)">Kitchen planning for the time starved.</div>
+  <div class="ob-tagline" style="text-align:center;font-size:19px;font-weight:700;color:var(--ink)">No more “what do we cook today.”</div>
   <div id="plans-created-counter" style="display:none;text-align:center;font-size:11.5px;color:var(--accent);font-weight:700;margin-top:2px"></div>
   <div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:20px">
     <div style="text-align:center">
@@ -411,7 +411,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <img src="/vaara-favicon.png" alt="Vaara" style="width:36px;height:36px;flex-shrink:0">
     <div class="ob-logo" style="margin-bottom:0">vaara.</div>
   </div>
-  <div class="ob-tagline" style="font-size:19px;font-weight:700;color:var(--ink)">Kitchen planning for the time starved.</div>
+  <div class="ob-tagline" style="font-size:19px;font-weight:700;color:var(--ink)">No more “what do we cook today.”</div>
 
   <div id="ob-trial-banner" style="background:linear-gradient(135deg, #FEF3C7, #FDE68A);border:1.5px solid #D97706;border-radius:12px;padding:12px 14px;margin-bottom:18px;text-align:center">
     <div style="font-size:14px;font-weight:800;color:#92400E">First 5 days completely free</div>
@@ -437,6 +437,10 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div id="named-shortcut-wrap" style="display:none;margin-top:8px"></div>
     <label class="fl">Cooking for how many people?</label>
     <input type="number" id="servings-input" min="1" value="4" placeholder="e.g. 4" oninput="obState.servings=parseInt(this.value)||4" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;margin-bottom:4px">
+    <div class="chips" id="solo-quick-chips" style="margin-top:8px">
+      <div class="chip on" data-val="no" onclick="selChip(this,'soloQuickMode')">Cooking a full meal, as usual</div>
+      <div class="chip" data-val="yes" onclick="selChip(this,'soloQuickMode')">Mostly cooking just for myself — keep it simple &amp; quick</div>
+    </div>
 
     <label class="fl">Your city</label>
     <div class="chips" id="city-chips">
@@ -1417,6 +1421,27 @@ function eggDish(style,count,mealType){
   const d=styles[style]||styles.any;
   return mealType==="breakfast"?d+" + Toast":d+" + Chapati";
 }
+
+// SOLO / QUICK MODE -- genuinely curated, not a keyword filter over the
+// regular pools. Nothing in the existing dish data tracks prep time or
+// step count, so guessing "quick" from a dish's name would be unreliable
+// (e.g. plenty of dishes with no "quick" in the name are actually fast,
+// and some that sound simple aren't). These are real, hand-picked dishes
+// that are genuinely low-effort for one person: minimal ingredients, one
+// pan/pot, under ~15 minutes. Same diet-key structure as BFAST_BASE/
+// DINNER_BASE so it plugs into the existing pipeline directly.
+const SOLO_QUICK_BFAST={
+  eggetarian:["2-Egg Bhurji + Toast|eggs|12","Boiled Eggs + Toast|eggs|12","Curd Rice|curd|5","Vegetable Upma|rava|4","Peanut Butter Toast|peanuts|7","Cornflakes with Milk|milk|6"],
+  vegetarian:["Curd Rice|curd|5","Vegetable Upma|rava|4","Plain Poha|mixed veg|4","Peanut Butter Toast|peanuts|7","Besan Chilla (2 pcs)|besan|8","Cornflakes with Milk|milk|6"],
+  vegan:["Vegetable Poha (no ghee)|mixed veg|5","Oats with Banana|custom|6","Peanut Butter Toast (no butter)|peanuts|7","Ragi Porridge (water-based)|mixed veg|5","Sprouts Chaat|mixed veg|6"],
+  jain:["Curd Rice (no onion)|curd|5","Rava Upma (no onion, no potato)|rava|4","Peanut Butter Toast|peanuts|7","Besan Chilla (no onion)|besan|8","Cornflakes with Milk|milk|6"],
+};
+const SOLO_QUICK_DINNER={
+  eggetarian:["Egg Curry (quick) + Rice|eggs|24","Curd Rice|curd|5","Vegetable Khichdi (one-pot)|mixed dal|10","Masala Maggi + Egg|eggs|10","Vegetable Sandwich|mixed veg|5"],
+  vegetarian:["Vegetable Khichdi (one-pot)|mixed dal|10","Curd Rice|curd|5","Dal Tadka + Rice (pressure cooker)|dal|10","Vegetable Sandwich|mixed veg|5","Masala Maggi|mixed veg|4"],
+  vegan:["Moong Dal Khichdi (no ghee)|moong|11","Vegetable Pulao (one-pot)|mixed veg|5","Sprouts Salad|mixed veg|6","Peanut Chutney Sandwich|peanuts|7"],
+  jain:["Khichdi (no onion, no potato)|mixed dal|10","Curd Rice (no onion)|curd|5","Dal Tadka (no onion) + Rice|dal|10","Vegetable Sandwich (no onion, no potato)|mixed veg|5"],
+};
 
 const BFAST_BASE={
   eggetarian:[
@@ -2805,8 +2830,8 @@ function usName(indiaName){
   for(const k in map){ if(lower.includes(k)) return indiaName.replace(new RegExp(k,"gi"), map[k]); }
   return indiaName;
 }
-let profile={name:"Friend",city:"bangalore",diet:"eggetarian",cuisine:["south-indian"],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",meals:["breakfast","lunch","dinner"],proteinTarget:80,eggStyle:"any",eggCount:"3",customBfast:[],customLunch:[],customDinner:[],avoid:[]};
-let obState={city:"bangalore",diet:"",cuisine:[],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",meals:["breakfast","lunch","dinner"],eggStyle:"any",eggCount:"3",health:[],servings:4};
+let profile={name:"Friend",city:"bangalore",diet:"eggetarian",cuisine:["south-indian"],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",soloQuickMode:"no",meals:["breakfast","lunch","dinner"],proteinTarget:80,eggStyle:"any",eggCount:"3",customBfast:[],customLunch:[],customDinner:[],avoid:[]};
+let obState={city:"bangalore",diet:"",cuisine:[],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",soloQuickMode:"no",meals:["breakfast","lunch","dinner"],eggStyle:"any",eggCount:"3",health:[],servings:4};
 
 // Tracks whether the onboarding form is being walked through as a genuine
 // first-time signup (minimal flow — see continueFromStep0()) or as an
@@ -3325,6 +3350,7 @@ function finish(){
     leftoverAware:obState.leftoverAware||"off",
     pantryStockup:obState.pantryStockup||"no",
     batterPrep:obState.batterPrep||"no",
+    soloQuickMode:obState.soloQuickMode||"no",
     meals:obState.meals.length?obState.meals:["breakfast","lunch","dinner"],
     proteinTarget:parseInt(document.getElementById("protein-range").value)||80,
     eggStyle:obState.eggStyle||"any",
@@ -3471,6 +3497,16 @@ function getBfastPool(){
     if(customPool.length) return customPool;
     // If diet-filtering removes everything (e.g. every custom dish conflicts
     // with the diet), fall through to the normal pool rather than return nothing.
+  }
+  // Solo/quick mode replaces the regional cuisine pool entirely with a small,
+  // genuinely low-effort curated set -- explicit custom dishes above still win
+  // if both are set, since typing your own dishes is a more specific signal
+  // than a general "keep it simple" toggle.
+  if(profile.soloQuickMode==="yes"){
+    let quickPool=(SOLO_QUICK_BFAST[diet]||SOLO_QUICK_BFAST.eggetarian).map(s=>{const[n,p,g]=s.split("|");return{name:n,protein:p,proteinG:parseInt(g)||6,weight:1};});
+    quickPool=dietFilter(quickPool,diet);
+    quickPool=filterUSUnavailable(quickPool);
+    if(quickPool.length) return quickPool;
   }
   const cuisines=profile.cuisine&&profile.cuisine.length?profile.cuisine:["tamil"];
   let pool=[];
@@ -3743,6 +3779,12 @@ function getDinnerPool(){
     let customPool = profile.customDinner.map(n=>({name:completeMeal(n.trim(),"dinner"),protein:"custom",proteinG:8,weight:1}));
     customPool = dietFilter(customPool, diet);
     if(customPool.length) return customPool;
+  }
+  if(profile.soloQuickMode==="yes"){
+    let quickPool=(SOLO_QUICK_DINNER[diet]||SOLO_QUICK_DINNER.eggetarian).map(s=>{const[n,p,g]=s.split("|");return{name:n,protein:p,proteinG:parseInt(g)||6,weight:1};});
+    quickPool=dietFilter(quickPool,diet);
+    quickPool=filterUSUnavailable(quickPool);
+    if(quickPool.length) return quickPool;
   }
   // Build pool from selected regional cuisines
   const cuisines=profile.cuisine&&profile.cuisine.length?profile.cuisine:["tamil"];
