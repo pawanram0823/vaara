@@ -58,16 +58,20 @@ exports.handler = async (event) => {
 
 Their description: "${description}"
 
-Valid diet values (pick ALL that apply across the household -- e.g. if one person eats egg and another is fully vegetarian, include both): ${VALID_DIETS.join(", ")}
-- "veg": no meat, fish, or eggs
+Valid diet values: ${VALID_DIETS.join(", ")}
+- "veg": no meat, fish, or eggs (but dairy is fine)
 - "egg": no meat or fish, eggs are fine
 - "nonveg": eats meat/fish/eggs
-- "vegan": no animal products at all
+- "vegan": no animal products at all, including dairy
 - "jain": no root vegetables, no meat, no egg
 
-Valid cuisine values (pick 1-3 that best match, based on region or stated preference): ${VALID_CUISINES.join(", ")}
+CRITICAL: each person in the household maps to exactly ONE of these values -- never tag one person's diet with more than one value, even though vegan and jain diets technically also satisfy the "veg" definition. A person who said they're vegan is "vegan" only, NEVER also "veg". A person who said they're jain is "jain" only, NEVER also "veg". Someone who just said "vegetarian" with nothing more specific is "veg" only.
+
+Only include MULTIPLE values in the returned array when the household genuinely contains different people with different diets -- e.g. "I'm vegetarian, my husband eats meat" is a real two-person household and should return ["veg","nonveg"]. A single person describing their own single diet, however it's phrased, always returns exactly one value.
 
 If the description doesn't give enough information to confidently pick a value, leave that array empty rather than guessing.
+
+Valid cuisine values (pick 1-3 that best match, based on region or stated preference): ${VALID_CUISINES.join(", ")}
 
 Respond with ONLY a JSON object, no other text, no markdown fences:
 {"diet": ["value1", "value2"], "cuisine": ["value1", "value2"]}`;
@@ -112,8 +116,29 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
 
     // Validate against known values -- never trust the model's output
     // directly, same discipline as every other AI-facing function today.
-    const diet = Array.isArray(parsed.diet) ? parsed.diet.filter(d => VALID_DIETS.includes(d)) : [];
+    let diet = Array.isArray(parsed.diet) ? parsed.diet.filter(d => VALID_DIETS.includes(d)) : [];
     const cuisine = Array.isArray(parsed.cuisine) ? parsed.cuisine.filter(c => VALID_CUISINES.includes(c)) : [];
+
+    // HARD SAFETY NET, not just a prompt instruction: vegan and jain diets
+    // both technically also satisfy "veg"'s definition (no meat/fish/eggs),
+    // so a model can reasonably double-tag someone who said "I'm vegan" as
+    // both "veg" and "vegan" even when told not to -- prompts reduce this,
+    // they don't guarantee it, and this one can't be allowed to fail
+    // silently. Downstream, getEffectiveDiet() resolves multiple ticked
+    // diets by picking the most PERMISSIVE one (the right behavior for a
+    // real mixed household, e.g. vegetarian + meat-eater). But if "veg" is
+    // wrongly sitting alongside "vegan" or "jain" for what was actually one
+    // person's single strict diet, that same resolution logic would pick
+    // "veg" over the stricter one -- silently serving a vegan person dairy,
+    // or a jain person onion/garlic. So: whenever vegan or jain is present,
+    // "veg" is dropped from the array. This never removes a legitimate
+    // mixed-household signal, since a household that's genuinely part
+    // vegetarian and part vegan/jain still correctly ends up on the
+    // stricter, safer diet here -- exactly what "no deviation whatsoever"
+    // requires for a stated vegan/jain/vegetarian preference.
+    if (diet.includes("vegan") || diet.includes("jain")) {
+      diet = diet.filter(d => d !== "veg");
+    }
 
     return {
       statusCode: 200,
