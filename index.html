@@ -439,7 +439,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <input type="number" id="servings-input" min="1" value="4" placeholder="e.g. 4" oninput="obState.servings=parseInt(this.value)||4" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;margin-bottom:4px">
     <div class="chips" id="solo-quick-chips" style="margin-top:8px">
       <div class="chip on" data-val="no" onclick="selChip(this,'soloQuickMode')">Cooking a full meal, as usual</div>
-      <div class="chip" data-val="yes" onclick="selChip(this,'soloQuickMode')">Mostly cooking just for myself — keep it simple &amp; quick</div>
+      <div class="chip" data-val="yes" onclick="selChip(this,'soloQuickMode')">Mostly cooking just for myself, keep it simple &amp; quick</div>
     </div>
 
     <label class="fl">Your city</label>
@@ -1198,17 +1198,17 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     dashboard and the daily digest email, so every application gets a real
     human follow-up from Pawan, not an automated checkout flow. -->
     <div class="card" style="border:2px solid #92400E;background:linear-gradient(135deg,#FEF9E7,#FFF7ED);padding:18px;margin-bottom:16px;position:relative">
-      <div style="position:absolute;top:-10px;right:16px;background:#92400E;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px;letter-spacing:.04em">PILOT — LIMITED SPOTS</div>
+      <div style="position:absolute;top:-10px;right:16px;background:#92400E;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px;letter-spacing:.04em">PILOT · LIMITED SPOTS</div>
       <div style="font-family:var(--font-dish);font-size:19px;font-weight:800;color:#92400E;margin-bottom:4px">🎯 Vaara Concierge</div>
-      <div style="font-size:13px;color:#78350F;margin-bottom:10px;line-height:1.6">Your kitchen, fully handled. Not another plan you have to check — we build the week, brief your cook on WhatsApp ourselves, and tell you exactly what to order and when. You just eat well.</div>
+      <div style="font-size:13px;color:#78350F;margin-bottom:10px;line-height:1.6">Your kitchen, fully handled. Not another plan you have to check. We build the week, brief your cook on WhatsApp ourselves, and tell you exactly what to order and when. You just eat well.</div>
       <ul style="margin:0 0 12px;padding-left:18px;font-size:12px;color:#78350F;line-height:1.8">
         <li>A weekly plan built around your household's real patterns, not generic suggestions</li>
-        <li>We message your cook directly every week — you're not the go-between</li>
+        <li>We message your cook directly every week. You're not the go-between</li>
         <li>We tell you exactly what to order and when (Blinkit/Zepto/Instamart)</li>
         <li>A weekly check-in to catch what isn't working</li>
       </ul>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div style="font-size:11px;color:#92400E">Pilot pricing — first 10 households</div>
+        <div style="font-size:11px;color:#92400E">Pilot pricing, first 10 households</div>
         <div style="text-align:right"><span style="font-size:22px;font-weight:800;color:#92400E">₹999</span><span style="font-size:11px;color:#92400E"> /month</span></div>
       </div>
       <button onclick="showConciergeModal()" style="width:100%;background:#92400E;color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">Apply for the pilot →</button>
@@ -6951,7 +6951,7 @@ async function fillHouseholdFromDescription(){
     if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length)){
       toast("Couldn't quite catch that — go ahead and select manually below");
       if(status){
-        status.textContent = "⚠️ Couldn't quite catch that — go ahead and tick diet/cuisine manually below";
+        status.textContent = "⚠️ Couldn't quite catch that. Go ahead and tick diet/cuisine manually below";
         status.style.background = "#FEF3C7"; status.style.color = "#92400E";
         status.style.display = "block";
       }
@@ -6987,7 +6987,7 @@ function updateHouseholdTypingIndicator(){
   const indicator = document.getElementById("ob-household-typing-indicator");
   if(!textarea || !indicator) return;
   const len = textarea.value.length;
-  indicator.textContent = len > 0 ? `${len} character${len === 1 ? "" : "s"} — tap the button below when ready` : "";
+  indicator.textContent = len > 0 ? `${len} character${len === 1 ? "" : "s"}, tap the button below when ready` : "";
 }
 
 // Editing the description after a fill invalidates whatever was applied
