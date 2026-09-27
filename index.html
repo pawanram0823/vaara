@@ -3218,6 +3218,12 @@ function continueAsGuestDirect(){
   trackEvent("guest_flow_started", { via: "auth_gate", __skipLocationCheck: true });
   document.getElementById("auth-gate").style.display = "none";
   document.getElementById("onboarding-form").style.display = "block";
+  // First-time visitor: they haven't generated a plan yet, so lead with the
+  // form, not the price. The trial/pricing banner reappears once they're an
+  // actual user (see settings-edit path) rather than before they've felt
+  // any value at all.
+  const trialBanner = document.getElementById("ob-trial-banner");
+  if(trialBanner) trialBanner.style.display = "none";
   trackEvent("onboarding_step_seen", { step: 0, via: "guest", __skipLocationCheck: true });
   const emailDisplay = document.getElementById("signed-in-email-display");
   if(emailDisplay) emailDisplay.textContent = "Not signed in — you can add this later";
@@ -5746,6 +5752,10 @@ async function handleGoogleCredential(response){
   hideAuthStatus();
   document.getElementById("auth-gate").style.display = "none";
   document.getElementById("onboarding-form").style.display = "block";
+  // Same reasoning as the guest path: a brand-new signup shouldn't hit the
+  // trial/pricing banner before generating a single plan.
+  const trialBanner = document.getElementById("ob-trial-banner");
+  if(trialBanner) trialBanner.style.display = "none";
   const emailDisplay = document.getElementById("signed-in-email-display");
   if(emailDisplay) emailDisplay.textContent = googleAuthEmail;
   const nameEl = document.getElementById("ob-name");
