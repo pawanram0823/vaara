@@ -183,7 +183,17 @@ async function check() {
     process.exit(0);
   } else {
     console.log(`❌ ${failures.length} check(s) failed:`);
-    failures.forEach(f => console.log(`  - ${f}`));
+    // Also emit each failure as a GitHub Actions "::error::" workflow
+    // command. Plain console.log only shows up in the raw job log, which
+    // needs full log-storage access to read back later (blocked from some
+    // network contexts, including Claude's own sandbox). "::error::" lines
+    // get parsed into real Checks-API annotations attached to the run, so
+    // the actual failure reasons stay retrievable through the API even
+    // when nobody can open the raw logs.
+    failures.forEach(f => {
+      console.log(`  - ${f}`);
+      console.log(`::error::${f}`);
+    });
     process.exit(1);
   }
 }
