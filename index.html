@@ -1395,6 +1395,33 @@ const PROTEIN_EST={
   "rava":4,"semiya":4,"potato":3,"custom":8,"mixed veg":5,"curd":5,"besan":8
 };
 
+// Real bug found 2026-09-29 (live audit, item 7): renderShopping() used to
+// add d.dinnerProtein straight to the shopping list as raw text -- these are
+// internal codes from the dish database (the same keys as PROTEIN_EST
+// above), not shopping-list names. That's how "dal" and "moong dal" (or
+// "soya" and "soya chunks") ended up as two separate lines for the same
+// ingredient, and how "mixed veg" -- Avial's non-purchasable, purely
+// descriptive protein field -- ended up filed under Proteins as if it were
+// something to buy. This maps every real code to the one purchasable name
+// it should render as (or null when it isn't a purchasable item at all --
+// "custom", "mixed veg", "rava"/"semiya" as a protein source, generic
+// "oats"). Compound codes like "eggs/channa" or "paneer/eggs" are split on
+// "/" and each half is looked up separately.
+const PROTEIN_SHOP_NAME={
+  "eggs":"eggs","egg yolk":"eggs","channa":"channa","cheese":"cheese","chicken":"chicken",
+  "curd":null,"custom":null,"dal":"toor dal","dal-based":"toor dal","fish":"fish",
+  "milk":"milk","mixed dal":"mixed dal","mixed veg":null,"moong":"moong dal","nuts":"nuts",
+  "oats":null,"paneer":"paneer","peanuts":"peanuts","ragi":"ragi","rajma":"rajma",
+  "rava":null,"semiya":null,"soya":"soya chunks","tofu":"tofu",
+};
+function addProteinFromCode(code,set){
+  if(!code)return;
+  code.split("/").forEach(part=>{
+    const mapped=PROTEIN_SHOP_NAME.hasOwnProperty(part)?PROTEIN_SHOP_NAME[part]:part;
+    if(mapped)set.add(mapped);
+  });
+}
+
 // CARB/FIBRE ESTIMATES -- approximate, category-level values, not lab-tested
 // nutrition data. Same honest-estimate spirit as PROTEIN_EST above: rather
 // than hand-tagging exact grams onto every one of the thousands of curated
@@ -2510,6 +2537,18 @@ const QTY_BASE={
   "guava":[4,"pcs"],"watermelon":[500,"g"],"papaya":[1,"small"],"pear":[4,"pcs"],
   "ginger":[100,"g"],"garlic":[100,"g"],"green chilies":[100,"g"],"mustard seeds":[100,"g"],
   "cumin seeds":[100,"g"],"turmeric powder":[100,"g"],"red chili powder":[100,"g"],"hing":[50,"g"],
+  // Real bug found 2026-09-29 (live audit, item 7): these are all real,
+  // reachable shopping-list items (seasonal vegetables, fruits, staples and
+  // proteins that show up via SEASONAL/FRUITS/PROTEIN_SHOP_NAME) that had no
+  // entry here at all, so getQty() silently returned "" for them -- no
+  // quantity shown, no error, nothing to notice unless you went looking.
+  "bitter gourd":[250,"g"],"colocasia":[250,"g"],"ivy gourd":[200,"g"],"radish":[3,"pcs"],
+  "raw mango":[2,"pcs"],"ridge gourd":[2,"pcs"],"snake gourd":[1,"medium"],"spinach":[1,"bunch"],
+  "sweet potato":[3,"pcs"],"tinda":[250,"g"],
+  "jackfruit":[500,"g"],"lychee":[250,"g"],"orange":[4,"pcs"],"sapota":[4,"pcs"],
+  "salt":[200,"g"],"oats":[250,"g"],"idli rice":[500,"g"],
+  "peanuts":[150,"g"],"besan":[200,"g"],"mushroom":[200,"g"],"mixed dal":[250,"g"],"toor dal":[250,"g"],
+  "cheese":[200,"g"],"chicken":[500,"g"],"fish":[500,"g"],"tofu":[200,"g"],"ragi":[500,"g"],
 };
 
 function getQty(item) {
@@ -4862,10 +4901,13 @@ function renderShopping(){
   const prot=new Set();const stap=new Set(["oil","salt","curd"]);const frt=new Set(fruits.slice(0,5));
   plan.forEach(d=>{
     if(!d)return;
-    if(d.bfastProtein==="eggs"||d.dinnerProtein==="eggs")prot.add("eggs");
-    if(d.dinnerProtein&&d.dinnerProtein!=="eggs"&&d.dinnerProtein!=="custom")prot.add(d.dinnerProtein);
-    if(d.bfastProtein==="milk"||d.bfastProtein==="oats/milk"){prot.add("milk");stap.add("oats");}
-    if(d.bfastProtein==="peanuts")prot.add("peanuts");
+    // Normalized through PROTEIN_SHOP_NAME (see definition above) instead of
+    // adding the raw internal code -- this is what stops "dal"/"moong dal"
+    // and "soya"/"soya chunks" showing up as separate lines, and keeps
+    // non-purchasable codes ("mixed veg", "custom") out of the list entirely.
+    addProteinFromCode(d.bfastProtein,prot);
+    addProteinFromCode(d.dinnerProtein,prot);
+    if(d.bfastProtein==="oats/milk"||d.bfastProtein==="oats")stap.add("oats");
     const all=((d.lunch||"")+" "+(d.dinner||"")).toLowerCase();
     seasonal.forEach(v=>{if(all.includes(v))vegs.add(v);});
     if(all.includes("rice"))stap.add("rice");
