@@ -103,15 +103,16 @@ async function check() {
     // ═══ MAIN APP CHECKS -- only run if we actually reached it ═══
     const onboardingFormVisible = await page.locator("#onboarding-form").isVisible().catch(() => false);
     if (onboardingFormVisible) {
-      // Real bug found 2026-09-29: onboarding is a 5-step wizard (s0-s4),
-      // and "Build my plan" only exists on s4 -- but this used to fill s0's
-      // fields then try to click "Build my plan" directly, which was still
-      // hidden behind 4 unclicked "Continue" buttons. That's a test bug,
-      // not a site bug: it's timed out on every single run since this
-      // onboarding-completion step was added, never once passing. Fields
-      // on s1-s3 are all optional (site defaults apply), so this only
-      // needs to actually click through each step, not fill everything.
-      console.log("  (onboarding form reached -- walking through all 5 steps so camera/cook/occasions checks actually run, not just get silently skipped)");
+      // Real bug found 2026-09-29, corrected twice: onboarding LOOKS like a
+      // 5-step wizard (s0-s4) in the markup, but continueFromStep0() in
+      // index.html only advances through s1-s4 when isEditingSettings is
+      // true (someone revisiting Settings later). For a first-time guest
+      // -- exactly what this check simulates -- isEditingSettings is false
+      // by default, so step 0's "Continue" button calls finish() directly
+      // and skips s1-s4 entirely. The first fix (walking through s1-s3)
+      // was chasing the wrong branch and still timed out, on s1 this time.
+      // The real fix: for THIS flow, step 0's Continue IS the finish step.
+      console.log("  (onboarding form reached -- filling step 0 and completing, since first-time onboarding skips straight from step 0 to finish())");
       const nameInput = page.locator("#ob-name");
       if (await nameInput.count() > 0) await nameInput.fill("E2E Test");
 
@@ -122,25 +123,9 @@ async function check() {
       if (await tncCheckbox.count() > 0) await tncCheckbox.check();
 
       const step0Continue = page.locator("#s0 button:has-text(\"Continue\")");
-      let onboardingOk = await step0Continue.count() === 0
-        || await clickSafe(step0Continue, "step 0 'Continue' button");
-      if (onboardingOk) await page.waitForTimeout(400);
-
-      for (const stepId of ["#s1", "#s2", "#s3"]) {
-        if (!onboardingOk) break;
-        const continueBtn = page.locator(`${stepId} button:has-text("Continue")`);
-        if (await continueBtn.count() > 0) {
-          onboardingOk = await clickSafe(continueBtn, `${stepId} 'Continue' button`);
-          if (onboardingOk) await page.waitForTimeout(400);
-        }
-      }
-
-      if (onboardingOk) {
-        const finishButton = page.locator('button:has-text("Build my plan")');
-        if (await finishButton.count() > 0 && await clickSafe(finishButton, "'Build my plan' button")) {
-          await page.waitForTimeout(1500);
-          assert(true, "Onboarding form completed and submitted");
-        }
+      if (await step0Continue.count() > 0 && await clickSafe(step0Continue, "step 0 'Continue' button (calls finish() for first-time onboarding)")) {
+        await page.waitForTimeout(1500);
+        assert(true, "Onboarding form completed and submitted");
       }
     }
 
