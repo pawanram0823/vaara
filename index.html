@@ -1020,18 +1020,24 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div id="cook-india">
       <div class="cook-card">
         <div class="cook-title">Send Plan to Your Cook</div>
-        <div class="cook-sub">Pick a language and copy the WhatsApp message. Your cook gets the full week's menu, ready to read.</div>
+        <div class="cook-sub">Pick a language, choose whole week or just today, and copy the message for your cook.</div>
         <div class="lang-grid">
           <div class="lang-btn on" data-lang="english" onclick="selLang(this)">English</div>
           <div class="lang-btn" data-lang="hindi" onclick="selLang(this)">हिन्दी</div>
           <div class="lang-btn" data-lang="kannada" onclick="selLang(this)">ಕನ್ನಡ</div>
           <div class="lang-btn" data-lang="tamil" onclick="selLang(this)">தமிழ்</div>
         </div>
+        <!-- Real gap found 2026-09-29 (live audit): only ever a full-week
+             message, a genuinely long wall of text for a daily send. -->
+        <div class="chips" style="margin-top:8px">
+          <div class="chip on" data-val="week" onclick="selCookFormat(this)">Whole week</div>
+          <div class="chip" data-val="today" onclick="selCookFormat(this)">Just today</div>
+        </div>
         <div style="margin:10px 0;padding:10px;background:var(--border-soft,#F3F1EA);border-radius:8px">
           <input type="text" id="cook-name-input" placeholder="Your cook's name (optional, remembers language too)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;box-sizing:border-box" onchange="saveCookDetails(this.value)">
         </div>
         <div class="cook-output" id="cook-output">Your plan will appear here once generated.</div>
-        <button class="copy-btn" id="copy-btn" onclick="copyPlan()" style="margin-top:10px">📋 Copy & Send on WhatsApp</button>
+        <button class="copy-btn" id="copy-btn" onclick="copyPlan()" style="margin-top:10px">📋 Copy message for cook</button>
         <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)">
           <div style="font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px">🎙 Got a voice reply from your cook?</div>
           <div style="font-size:11px;color:var(--ink-soft);margin-bottom:8px">Upload their voice note (Hindi, Kannada, Tamil, or any Indian language) — we'll translate it to English. Clips longer than 30 seconds won't work yet.</div>
@@ -2554,14 +2560,25 @@ const LEFTOVERS=[
 ];
 
 // COOK TRANSLATIONS
+// Real bug found 2026-09-29 (live audit): every dish in the cook message
+// got a YouTube search link appended unconditionally, including the
+// literal "Out / Flexible" placeholder used when a meal is skipped for
+// the day -- producing a nonsensical search link (e.g. "... out flexible
+// recipe"). This returns "" for that placeholder (and for any missing
+// dish) so all 4 language builders below skip the video line for it,
+// without needing the same check repeated 12 times.
+function cookVideoLine(dishName){
+  if(!dishName || dishName==="Out / Flexible") return "";
+  return `  🎥 ${getVideoUrl(dishName,'default')}\n`;
+}
 const COOK_TRANSLATIONS={
   english:(name,days)=>{
     let msg=`Hi! Here's this week's meal plan.\n\n`;
     days.forEach((d,i)=>{
       msg+=`*${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}*\n`;
-      if(d.bfastName){ msg+=`  Breakfast: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.bfastName,'default')}\n`; }
-      if(d.lunch){ msg+=`  Lunch: ${d.lunch}\n`; const h=getDishHint(d.lunch, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.lunch,'default')}\n`; }
-      if(d.dinner){ msg+=`  Dinner: ${d.dinner}\n`; const h=getDishHint(d.dinner, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.dinner,'default')}\n`; }
+      if(d.bfastName){ msg+=`  Breakfast: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+      if(d.lunch){ msg+=`  Lunch: ${d.lunch}\n`; const h=getDishHint(d.lunch, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+      if(d.dinner){ msg+=`  Dinner: ${d.dinner}\n`; const h=getDishHint(d.dinner, "english"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
       msg+=`\n`;
     });
     msg+=`Thank you 🙏`;
@@ -2572,9 +2589,9 @@ const COOK_TRANSLATIONS={
     const dayNames=['सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार','रविवार'];
     days.forEach((d,i)=>{
       msg+=`*${dayNames[i]}*\n`;
-      if(d.bfastName){ msg+=`  सुबह: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.bfastName,'default')}\n`; }
-      if(d.lunch){ msg+=`  दोपहर: ${d.lunch}\n`; const h=getDishHint(d.lunch, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.lunch,'default')}\n`; }
-      if(d.dinner){ msg+=`  रात: ${d.dinner}\n`; const h=getDishHint(d.dinner, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.dinner,'default')}\n`; }
+      if(d.bfastName){ msg+=`  सुबह: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+      if(d.lunch){ msg+=`  दोपहर: ${d.lunch}\n`; const h=getDishHint(d.lunch, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+      if(d.dinner){ msg+=`  रात: ${d.dinner}\n`; const h=getDishHint(d.dinner, "hindi"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
       msg+=`\n`;
     });
     msg+=`धन्यवाद 🙏`;
@@ -2585,9 +2602,9 @@ const COOK_TRANSLATIONS={
     const dayNames=['ಸೋಮವಾರ','ಮಂಗಳವಾರ','ಬುಧವಾರ','ಗುರುವಾರ','ಶುಕ್ರವಾರ','ಶನಿವಾರ','ಭಾನುವಾರ'];
     days.forEach((d,i)=>{
       msg+=`*${dayNames[i]}*\n`;
-      if(d.bfastName){ msg+=`  ಬೆಳಿಗ್ಗೆ: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.bfastName,'default')}\n`; }
-      if(d.lunch){ msg+=`  ಮಧ್ಯಾಹ್ನ: ${d.lunch}\n`; const h=getDishHint(d.lunch, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.lunch,'default')}\n`; }
-      if(d.dinner){ msg+=`  ರಾತ್ರಿ: ${d.dinner}\n`; const h=getDishHint(d.dinner, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.dinner,'default')}\n`; }
+      if(d.bfastName){ msg+=`  ಬೆಳಿಗ್ಗೆ: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+      if(d.lunch){ msg+=`  ಮಧ್ಯಾಹ್ನ: ${d.lunch}\n`; const h=getDishHint(d.lunch, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+      if(d.dinner){ msg+=`  ರಾತ್ರಿ: ${d.dinner}\n`; const h=getDishHint(d.dinner, "kannada"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
       msg+=`\n`;
     });
     msg+=`ಧನ್ಯವಾದ 🙏`;
@@ -2598,12 +2615,52 @@ const COOK_TRANSLATIONS={
     const dayNames=['திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி','ஞாயிறு'];
     days.forEach((d,i)=>{
       msg+=`*${dayNames[i]}*\n`;
-      if(d.bfastName){ msg+=`  காலை: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.bfastName,'default')}\n`; }
-      if(d.lunch){ msg+=`  மதியம்: ${d.lunch}\n`; const h=getDishHint(d.lunch, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.lunch,'default')}\n`; }
-      if(d.dinner){ msg+=`  இரவு: ${d.dinner}\n`; const h=getDishHint(d.dinner, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=`  🎥 ${getVideoUrl(d.dinner,'default')}\n`; }
+      if(d.bfastName){ msg+=`  காலை: ${d.bfastName}\n`; const h=getDishHint(d.bfastName, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+      if(d.lunch){ msg+=`  மதியம்: ${d.lunch}\n`; const h=getDishHint(d.lunch, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+      if(d.dinner){ msg+=`  இரவு: ${d.dinner}\n`; const h=getDishHint(d.dinner, "tamil"); if(h) msg+=`  📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
       msg+=`\n`;
     });
     msg+=`நன்றி 🙏`;
+    return msg;
+  },
+};
+
+// Real gap found 2026-09-29 (live audit): the only cook message was the
+// full 7-day plan -- fine to set up the week, but a genuinely long wall
+// of text for a daily "what am I cooking today" send. This builds a
+// short, single-day version in the same 4 languages, reusing the same
+// greeting/closing style as COOK_TRANSLATIONS above.
+const COOK_DAILY_TRANSLATIONS={
+  english:(name,d,dayLabel)=>{
+    let msg=`Hi! Today's menu (${dayLabel}):\n\n`;
+    if(d.bfastName){ msg+=`Breakfast: ${d.bfastName}\n`; const h=getDishHint(d.bfastName,"english"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+    if(d.lunch){ msg+=`Lunch: ${d.lunch}\n`; const h=getDishHint(d.lunch,"english"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+    if(d.dinner){ msg+=`Dinner: ${d.dinner}\n`; const h=getDishHint(d.dinner,"english"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
+    msg+=`\nThank you 🙏`;
+    return msg;
+  },
+  hindi:(name,d,dayLabel)=>{
+    let msg=`नमस्ते! आज का खाना (${dayLabel}):\n\n`;
+    if(d.bfastName){ msg+=`सुबह: ${d.bfastName}\n`; const h=getDishHint(d.bfastName,"hindi"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+    if(d.lunch){ msg+=`दोपहर: ${d.lunch}\n`; const h=getDishHint(d.lunch,"hindi"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+    if(d.dinner){ msg+=`रात: ${d.dinner}\n`; const h=getDishHint(d.dinner,"hindi"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
+    msg+=`\nधन्यवाद 🙏`;
+    return msg;
+  },
+  kannada:(name,d,dayLabel)=>{
+    let msg=`ನಮಸ್ಕಾರ! ಇಂದಿನ ಊಟ (${dayLabel}):\n\n`;
+    if(d.bfastName){ msg+=`ಬೆಳಿಗ್ಗೆ: ${d.bfastName}\n`; const h=getDishHint(d.bfastName,"kannada"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+    if(d.lunch){ msg+=`ಮಧ್ಯಾಹ್ನ: ${d.lunch}\n`; const h=getDishHint(d.lunch,"kannada"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+    if(d.dinner){ msg+=`ರಾತ್ರಿ: ${d.dinner}\n`; const h=getDishHint(d.dinner,"kannada"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
+    msg+=`\nಧನ್ಯವಾದ 🙏`;
+    return msg;
+  },
+  tamil:(name,d,dayLabel)=>{
+    let msg=`வணக்கம்! இன்றைய சாப்பாடு (${dayLabel}):\n\n`;
+    if(d.bfastName){ msg+=`காலை: ${d.bfastName}\n`; const h=getDishHint(d.bfastName,"tamil"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.bfastName); }
+    if(d.lunch){ msg+=`மதியம்: ${d.lunch}\n`; const h=getDishHint(d.lunch,"tamil"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.lunch); }
+    if(d.dinner){ msg+=`இரவு: ${d.dinner}\n`; const h=getDishHint(d.dinner,"tamil"); if(h) msg+=`📝 ${h}\n`; msg+=cookVideoLine(d.dinner); }
+    msg+=`\nநன்றி 🙏`;
     return msg;
   },
 };
@@ -2907,6 +2964,7 @@ let copyingCell=null;
 let weekNote="";
 let shopChecked={};
 let cookLang="english";
+let cookFormat="week"; // "week" (default, unchanged) or "today" -- see selCookFormat()
 
 // ═══════ PLAN PERSISTENCE ═══════
 // Previously the plan lived only in the `plan` variable, in memory — every
@@ -4906,6 +4964,15 @@ function selLang(el){
   saveCookDetails(); // language is part of the standing cook relationship too, not just name
   renderCook();
 }
+function selCookFormat(el){
+  // Scoped to el's own .chips row (el.closest), same pattern as selChip()
+  // -- .chip is reused all over the app, a bare querySelectorAll(".chip")
+  // here would wrongly toggle diet/city/occasion chips elsewhere too.
+  el.closest(".chips").querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
+  el.classList.add("on");
+  cookFormat=el.dataset.val;
+  renderCook();
+}
 
 // ═══════ COOK AS A STANDING RELATIONSHIP ═══════
 // Before this, cookLang reset to "english" on every single page load --
@@ -4947,6 +5014,29 @@ function renderCook(){
     </div>`;
     return;
   }
+  if(cookFormat==="today"){
+    // Same 4 day-name lists already used inline inside each
+    // COOK_TRANSLATIONS function above, pulled out here since this needs
+    // just the one day's label rather than looping all 7.
+    const dayNames={
+      english:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+      hindi:['सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार','रविवार'],
+      kannada:['ಸೋಮವಾರ','ಮಂಗಳವಾರ','ಬುಧವಾರ','ಗುರುವಾರ','ಶುಕ್ರವಾರ','ಶನಿವಾರ','ಭಾನುವಾರ'],
+      tamil:['திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி','ஞாயிறு'],
+    }[cookLang]||['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    // If the displayed week isn't the current calendar week (e.g. someone
+    // paged forward/back with changeWeek()), there's no real "today" in
+    // this plan -- falls back to day 0 (Monday) rather than erroring.
+    const diffDays=Math.floor((new Date().setHours(0,0,0,0) - new Date(startDate).setHours(0,0,0,0))/86400000);
+    const idx=(diffDays>=0 && diffDays<=6) ? diffDays : 0;
+    const dayFn=COOK_DAILY_TRANSLATIONS[cookLang]||COOK_DAILY_TRANSLATIONS.english;
+    let msg=dayFn(profile.name, plan[idx], dayNames[idx]);
+    if(weekNote && weekNote.trim()){
+      msg=`📝 ${weekNote.trim()}\n\n`+msg;
+    }
+    document.getElementById("cook-output").textContent=msg;
+    return;
+  }
   const fn=COOK_TRANSLATIONS[cookLang]||COOK_TRANSLATIONS.english;
   let msg=fn(profile.name,plan);
   if(weekNote && weekNote.trim()){
@@ -4960,7 +5050,7 @@ function copyPlan(){
     const btn=document.getElementById("copy-btn");
     btn.textContent="✓ Copied! Open WhatsApp and paste.";
     btn.classList.add("copied");
-    setTimeout(()=>{btn.textContent="📋 Copy & Send on WhatsApp";btn.classList.remove("copied");},3000);
+    setTimeout(()=>{btn.textContent="📋 Copy message for cook";btn.classList.remove("copied");},3000);
   }).catch(()=>toast("Couldn't copy. Select and copy manually."));
 }
 
