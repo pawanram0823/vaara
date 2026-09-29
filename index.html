@@ -834,6 +834,20 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <path d="M24,8 L32,8" stroke="var(--berry,#B33F4E)"/>
       </g>
     </svg>
+    <!-- Real bug found 2026-09-29 (live audit, item 8): a first-time plan is
+    built from unasked-for defaults (see usedOnboardingDefaults in finish())
+    -- same protein target, same generic cuisine guess, no health conditions
+    considered -- with nothing on screen saying so. This states the defaults
+    plainly and gives an obvious way to fix them, rather than presenting a
+    generic plan as if it were personalized. Hidden unless launchApp() shows
+    it; dismissible per-browser via dismissDefaultsBanner(). -->
+    <div id="defaults-banner" style="display:none;background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.5" id="defaults-banner-text"></div>
+        <span onclick="dismissDefaultsBanner()" style="cursor:pointer;color:var(--ink-faint);font-size:14px;line-height:1;flex-shrink:0" title="Dismiss">✕</span>
+      </div>
+      <div onclick="editSettings()" style="margin-top:6px;font-size:12.5px;font-weight:700;color:var(--accent);cursor:pointer">Refine my preferences →</div>
+    </div>
     <div class="week-bar">
       <button class="nav-btn" onclick="changeWeek(-7)" style="font-size:11px">Prev</button>
       <span class="wk-label" id="wk-label"></span>
@@ -3503,6 +3517,17 @@ function finish(){
     eggStyle:obState.eggStyle||"any",
     eggCount:obState.eggCount||"3",
     servings:parseInt(obState.servings)||4,
+    // Real bug found 2026-09-29 (live audit, item 8): continueFromStep0()
+    // calls finish() directly for every first-time visitor (guest or
+    // signed-in) -- steps 1-4 (health conditions, cuisine, protein target,
+    // staples) only run when isEditingSettings is true, i.e. only on a
+    // later ⚙️ Settings edit. So "Takes 2 minutes" was true of a form nobody
+    // actually filled: cuisine defaulted from city, protein target stayed at
+    // the slider's untouched HTML default, health conditions were never
+    // asked. Recording that here lets the plan screen say so honestly
+    // instead of presenting a generic, unasked-for plan as a personalized
+    // one -- see the defaults-banner shown in launchApp().
+    usedOnboardingDefaults:!isEditingSettings,
     customBfast:parseDishes(document.getElementById("ob-bf").value),
     customLunch:parseDishes(document.getElementById("ob-lu").value),
     customDinner:parseDishes(document.getElementById("ob-di").value),
@@ -3566,10 +3591,38 @@ function finish(){
   toast(isGuestFlow ? "Here's your plan — sign in anytime to save it across devices ✓" : "Saved — you can always change this via ⚙️ Settings ✓");
 }
 
+const CUISINE_LABEL={kerala:"Kerala",tamil:"Tamil",karnataka:"Karnataka",andhra:"Andhra/Telangana","north-indian":"North Indian",maharashtrian:"Maharashtrian",gujarati:"Gujarati",bengali:"Bengali",continental:"Experimental",goan:"Goan",northeast:"North East",coorgi:"Coorgi",mangalorean:"Mangalorean"};
+
+// Real bug found 2026-09-29 (live audit, item 8), continued from
+// usedOnboardingDefaults in finish(): shows/hides the plan-screen banner
+// that says plainly this plan was built from defaults, not preferences the
+// person actually gave, and offers a one-tap way to fix that (editSettings()
+// re-opens the exact same steps 1-4 that were skipped, pre-filled). A
+// per-browser dismissal (not per-plan) so it doesn't reappear every reload
+// once someone's already seen and dismissed it once.
+function showDefaultsBannerIfNeeded(){
+  const banner=document.getElementById("defaults-banner");
+  if(!banner)return;
+  let dismissed=false;
+  try{dismissed=localStorage.getItem("vaara_defaults_banner_dismissed")==="1";}catch(e){}
+  if(!profile.usedOnboardingDefaults||dismissed){banner.style.display="none";return;}
+  const cuisineList=(profile.cuisine||[]).map(c=>CUISINE_LABEL[c]||c).join(", ");
+  const cuisineText=cuisineList?`${cuisineList} cuisine (guessed from your city)`:"a cuisine guessed from your city";
+  const textEl=document.getElementById("defaults-banner-text");
+  if(textEl) textEl.textContent=`This first plan used defaults, not your actual preferences: ${cuisineText}, ${profile.proteinTarget||80}g/day protein target, no health conditions considered.`;
+  banner.style.display="block";
+}
+function dismissDefaultsBanner(){
+  try{localStorage.setItem("vaara_defaults_banner_dismissed","1");}catch(e){}
+  const banner=document.getElementById("defaults-banner");
+  if(banner)banner.style.display="none";
+}
+
 function launchApp(){
   document.getElementById("onboarding").style.display="none";
   document.getElementById("app").style.display="block";
   document.getElementById("user-greet").textContent=profile.name+" · ⚙️ Settings";
+  showDefaultsBannerIfNeeded();
   renderTrialStatus();
 
   // Existing users who onboarded before email capture existed never have profile.email set.
