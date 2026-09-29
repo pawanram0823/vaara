@@ -34,6 +34,21 @@ async function check() {
     else console.log(`  ✓ ${message}`);
   }
 
+  // Wraps a click with a short timeout and a specific label, so a failure
+  // says exactly which click broke ("Try Vaara button") instead of one
+  // generic outer catch swallowing all of them into "a click timed out".
+  // Returns true/false instead of throwing, so the caller decides whether
+  // to skip the code that depended on this click succeeding.
+  async function clickSafe(locator, label) {
+    try {
+      await locator.click({ timeout: 10000 });
+      return true;
+    } catch (e) {
+      failures.push(`Click failed on ${label}: ${e.message.split("\n")[0]}`);
+      return false;
+    }
+  }
+
   try {
     console.log(`Checking ${SITE_URL} ...`);
     const response = await page.goto(SITE_URL, { waitUntil: "domcontentloaded", timeout: 20000 });
@@ -45,8 +60,7 @@ async function check() {
     const tryButton = page.locator('button:has-text("Try Vaara")');
     assert(await tryButton.count() > 0, "'Try Vaara' button exists");
 
-    if (await tryButton.count() > 0) {
-      await tryButton.first().click();
+    if (await tryButton.count() > 0 && await clickSafe(tryButton.first(), "'Try Vaara' button")) {
       await page.waitForTimeout(500);
       const planPreviewVisible = await page.locator("#plan-preview").isVisible().catch(() => false);
       assert(planPreviewVisible, "Plan preview becomes visible after tapping 'Try Vaara'");
@@ -54,8 +68,7 @@ async function check() {
       const buildOwnButton = page.locator('button:has-text("Build my own week")');
       assert(await buildOwnButton.count() > 0, "'Build my own week like this' button exists in the preview");
 
-      if (await buildOwnButton.count() > 0) {
-        await buildOwnButton.first().click();
+      if (await buildOwnButton.count() > 0 && await clickSafe(buildOwnButton.first(), "'Build my own week' button")) {
         await page.waitForTimeout(500);
         const authGateVisible = await page.locator("#auth-gate").isVisible().catch(() => false);
         assert(authGateVisible, "Sign-in/guest screen becomes visible after 'Build my own week'");
@@ -81,8 +94,7 @@ async function check() {
 
         // Guest path to reach the main app for the remaining checks
         const guestLink = page.locator('text=/without signing in/i');
-        if (await guestLink.count() > 0) {
-          await guestLink.first().click();
+        if (await guestLink.count() > 0 && await clickSafe(guestLink.first(), "'Continue without signing in' link")) {
           await page.waitForTimeout(500);
         }
       }
@@ -102,8 +114,7 @@ async function check() {
       if (await tncCheckbox.count() > 0) await tncCheckbox.check();
 
       const finishButton = page.locator('button:has-text("Build my plan")');
-      if (await finishButton.count() > 0) {
-        await finishButton.click();
+      if (await finishButton.count() > 0 && await clickSafe(finishButton, "'Build my plan' button")) {
         await page.waitForTimeout(1500);
         assert(true, "Onboarding form completed and submitted");
       }
@@ -113,8 +124,7 @@ async function check() {
     if (planTabVisible) {
       // ═══ CAMERA / SCAN FRIDGE ═══
       const cameraTab = page.locator('.tab:has-text("Camera")');
-      if (await cameraTab.count() > 0) {
-        await cameraTab.click();
+      if (await cameraTab.count() > 0 && await clickSafe(cameraTab, "'Camera' tab")) {
         await page.waitForTimeout(300);
         const fridgeInput = page.locator("#fridge-input");
         if (await fridgeInput.count() > 0) {
@@ -133,12 +143,10 @@ async function check() {
 
       // ═══ COOK MESSAGING -- verify clipboard actually receives real content ═══
       const cookTab = page.locator("#cook-tab");
-      if (await cookTab.count() > 0) {
-        await cookTab.click();
+      if (await cookTab.count() > 0 && await clickSafe(cookTab, "'Cook' tab")) {
         await page.waitForTimeout(300);
         const sendToCookBtn = page.locator('text=/Send to Cook/i').first();
-        if (await sendToCookBtn.count() > 0) {
-          await sendToCookBtn.click();
+        if (await sendToCookBtn.count() > 0 && await clickSafe(sendToCookBtn, "'Send to Cook' button")) {
           await page.waitForTimeout(500);
           const clipboardText = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
           assert(clipboardText && clipboardText.length > 10, "Send to Cook actually writes real message content to clipboard");
@@ -147,12 +155,10 @@ async function check() {
 
       // ═══ FESTIVE OCCASIONS ═══
       const occasionsTab = page.locator('.tab:has-text("Occasions")');
-      if (await occasionsTab.count() > 0) {
-        await occasionsTab.click();
+      if (await occasionsTab.count() > 0 && await clickSafe(occasionsTab, "'Occasions' tab")) {
         await page.waitForTimeout(300);
         const ganeshChip = page.locator('[data-val="ganesh-chaturthi"]');
-        if (await ganeshChip.count() > 0) {
-          await ganeshChip.click();
+        if (await ganeshChip.count() > 0 && await clickSafe(ganeshChip, "Ganesh Chaturthi chip")) {
           await page.waitForTimeout(300);
           const occResultText = await page.locator("#occ-result").textContent().catch(() => "");
           const hasBareGenericName = /\b(Sambar|Poriyal|Dal|Sabzi)\b(?!\s+\w)/.test(occResultText || "");
