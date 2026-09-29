@@ -26,6 +26,18 @@ async function check() {
   const browser = await chromium.launch();
   const context = await browser.newContext();
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Real bug found 2026-09-29: this bot completes a real signup and a real
+  // guest onboarding every time it passes, which fires the exact same
+  // trackEvent() calls a real user's browser would -- so every green run
+  // was showing up in the daily usage digest as a real login and a real
+  // meal plan generated. The site already has a mechanism for exactly this
+  // (vaara_owner_device in localStorage, checked in index.html/track.js/
+  // stats.js), used elsewhere to exclude Pawan's own manual testing -- it
+  // was just never set here. addInitScript runs before any page script, so
+  // this is in place before the very first trackEvent() call fires.
+  await context.addInitScript(() => {
+    try { localStorage.setItem("vaara_owner_device", "1"); } catch (e) {}
+  });
   const page = await context.newPage();
   const failures = [];
 
