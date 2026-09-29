@@ -220,16 +220,58 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
 <!-- ═══════ ONBOARDING ═══════ -->
 <div id="onboarding">
-<!-- ═══════ FOUNDER STORY -- the actual first thing anyone sees now.
-     Photos are placeholders until real ones are added (3 phone photos of
-     Vidya's handwritten meal plan) -- swap the src/background once
-     provided. Real WhatsApp number confirmed from the existing bug-report
-     link elsewhere in this file (919886811216). ═══════ -->
+<!-- ═══════ REAL PLAN PREVIEW -- the actual first thing anyone sees now.
+     Real bug found 2026-09-29 (live audit): this used to sit BELOW the
+     founder story's ~2,400px of narrative and photos, so a first-time
+     visitor had to scroll past all of it before reaching any action.
+     Moved to the top, with a real CTA and a 3-line summary, so the
+     product is the first thing shown -- the founder story (below) is now
+     a "why we built this" section you read after, not a gate before. ═══════ -->
+<div class="ob-wrap" id="plan-preview">
+  <div style="text-align:center;margin-bottom:4px">
+    <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
+  </div>
+  <div class="ob-tagline" style="font-size:19px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:14px">No more “what do we cook today.”</div>
+  <div style="font-size:13.5px;color:var(--ink-soft);line-height:1.6;text-align:center;margin-bottom:18px">
+    Tell it your diet, household size, and cuisine.<br>
+    It plans your whole week and builds the shopping list.<br>
+    Send it straight to your cook, in their language.
+  </div>
+  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:18px">Plan my week free — no sign-up →</button>
+
+  <div style="text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:10px">Here's a real week it made — South Indian, eggetarian, cooking for 4.</div>
+  <div style="display:flex;flex-direction:column;gap:1px;background:var(--border);border-radius:10px;overflow:hidden;margin-bottom:18px">
+    <div style="background:var(--white);padding:12px 14px">
+      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Monday</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Idli + Sambar<br>🌿 Curd Rice + Beans Poriyal<br>🌙 Roti + Dal Tadka</div>
+    </div>
+    <div style="background:var(--white);padding:12px 14px">
+      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Tuesday</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Upma + Coconut Chutney<br>🌿 Jeera Rice + Chana Dal + Cabbage Thoran<br>🌙 Roti + Paneer Masala</div>
+    </div>
+    <div style="background:var(--white);padding:12px 14px">
+      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Wednesday</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Poha<br>🌿 Tomato Rasam + Rice + Carrot Poriyal<br>🌙 Dosa + Coconut Chutney</div>
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-bottom:18px">Plus a matched shopping list, protein tracking, and a plan you can send straight to your cook.</div>
+
+  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:13px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:6px">Build my own week like this →</button>
+  <div style="text-align:center">
+    <span onclick="document.getElementById('founder-story').scrollIntoView({behavior:'smooth'})" style="font-size:12px;color:var(--ink-faint);text-decoration:underline;cursor:pointer">Why we built this ↓</span>
+  </div>
+</div>
+
+<!-- ═══════ FOUNDER STORY -- now below the product, not before it (see
+     comment above). Photos are placeholders until real ones are added (3
+     phone photos of Vidya's handwritten meal plan) -- swap the
+     src/background once provided. Real WhatsApp number confirmed from the
+     existing bug-report link elsewhere in this file (919886811216). ═══════ -->
 <div class="ob-wrap" id="founder-story" style="max-width:600px">
   <div style="text-align:center;margin-bottom:4px">
     <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
   </div>
-  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:18px">No more “what do we cook today.”</div>
+  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:18px">Why we built this</div>
 
   <div style="text-align:center;margin-bottom:18px">
     <div style="font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--ink-soft);line-height:1.5">"Everybody wants to save the world. No one wants to help mom do the dishes."</div>
@@ -282,7 +324,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <p style="font-weight:700">Hop in, and let's simplify our lives, together.</p>
   </div>
 
-  <button onclick="document.getElementById('founder-story').style.display='none';document.getElementById('plan-preview').style.display='block';" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px">Try Vaara →</button>
+  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px">Plan my week free — no sign-up →</button>
 
   <div style="display:flex;gap:8px">
     <a href="https://wa.me/919886811216?text=Hi%20Pawan!%20I%20checked%20out%20Vaara%20and%20wanted%20to%20get%20in%20touch." target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none">💬 WhatsApp me</a>
@@ -352,16 +394,20 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     </div>
     </div>
   </div>
-  <div style="background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px">
-    <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-bottom:8px;text-align:center">
-      Built by a non-tech guy who stares at the ceiling every time his wife asks what's for dinner. Gmail's just so I know whose plan to fix when something breaks — no spam, ever.
-    </div>
-    <div style="text-align:center;margin-bottom:10px">
-      <span id="story-toggle-link" onclick="toggleAuthGateStory()" style="font-size:11.5px;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Why I built this →</span>
-    </div>
-    <div id="story-extra-copy" style="display:none;font-size:12px;color:var(--ink-faint);line-height:1.5;margin-bottom:10px;text-align:center;border-top:1px dashed var(--border);padding-top:10px">
-      <img src="/food-photo-2.jpg" alt="A real festival food spread at home" style="width:100%;max-width:220px;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-bottom:10px">
-      Meal planning's an underrated skill — somehow it never makes it onto a CV. I'm not a tech guy, I just talked an AI into building this for me. Thanks for dropping by — hope to be invited to a meal at your home one day :)
+
+  <!-- Real bug found 2026-09-29 (live audit): guest access used to be a
+       small underlined link at the very bottom, after a full Google
+       sign-in panel -- most first-time visitors never scrolled to it.
+       Guest is now the primary button; Google sign-in is the secondary,
+       clearly-labeled option below it for people who want cross-device
+       save. -->
+  <button onclick="continueAsGuestDirect()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px;margin-bottom:6px">Continue as guest →</button>
+  <div style="text-align:center;font-size:11.5px;color:var(--ink-faint);margin-bottom:16px">No sign-up. Your plan lives in this browser.</div>
+
+  <div style="background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:16px">
+    <div style="font-size:13px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:4px">Sign in with Google to save across devices</div>
+    <div style="font-size:12px;color:var(--ink-soft);line-height:1.5;margin-bottom:12px;text-align:center">
+      Optional. Gmail's just so I know whose plan to fix when something breaks — no spam, ever.
     </div>
     <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:44px;align-items:center"></div>
     <div id="auth-status" style="display:none;text-align:center;font-size:13px;color:var(--ink-soft);margin-top:10px">Checking your account...</div>
@@ -369,42 +415,17 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       <div id="auth-error-msg" style="font-size:12.5px;color:#DC2626;margin-bottom:8px">Something went wrong.</div>
       <button onclick="retryGoogleAuth()" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Try again</button>
     </div>
+    <div style="text-align:center;margin-top:10px">
+      <span id="story-toggle-link" onclick="toggleAuthGateStory()" style="font-size:11.5px;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Why I built this →</span>
+    </div>
+    <div id="story-extra-copy" style="display:none;font-size:12px;color:var(--ink-faint);line-height:1.5;margin-top:10px;text-align:center;border-top:1px dashed var(--border);padding-top:10px">
+      <img src="/food-photo-2.jpg" alt="A real festival food spread at home" style="width:100%;max-width:220px;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-bottom:10px">
+      Meal planning's an underrated skill — somehow it never makes it onto a CV. I'm not a tech guy, I just talked an AI into building this for me. Thanks for dropping by — hope to be invited to a meal at your home one day :)
+    </div>
   </div>
   <div style="text-align:center;margin-top:16px">
     <span onclick="showRestoreByEmail()" style="font-size:12px;color:var(--ink-faint);text-decoration:underline;cursor:pointer">Used Vaara before Google sign-in? Restore the old way</span>
   </div>
-  <div style="text-align:center;margin-top:10px">
-    <span onclick="continueAsGuestDirect()" style="font-size:13px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer">Continue without signing in →</span>
-  </div>
-</div>
-<!-- ═══════ REAL PLAN PREVIEW — now the first thing anyone sees, before
-     sign-in or any input. Previously this sat behind a link on auth-gate;
-     auth-gate was the default screen and this was opt-in. Reordered so a
-     first-time visitor sees the actual product before being asked
-     anything -- returning users with a saved profile never see this at
-     all, since init() below already sends them straight to launchApp(). ═══════ -->
-<div class="ob-wrap" id="plan-preview">
-  <div style="text-align:center;margin-bottom:4px">
-    <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
-  </div>
-  <div style="text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:18px">Here's a real week — South Indian, eggetarian, cooking for 4.</div>
-  <div style="display:flex;flex-direction:column;gap:1px;background:var(--border);border-radius:10px;overflow:hidden;margin-bottom:18px">
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Monday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Idli + Sambar<br>🌿 Curd Rice + Beans Poriyal<br>🌙 Roti + Dal Tadka</div>
-    </div>
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Tuesday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Upma + Coconut Chutney<br>🌿 Jeera Rice + Chana Dal + Cabbage Thoran<br>🌙 Roti + Paneer Masala</div>
-    </div>
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Wednesday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Poha<br>🌿 Tomato Rasam + Rice + Carrot Poriyal<br>🌙 Dosa + Coconut Chutney</div>
-    </div>
-  </div>
-  <div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-bottom:18px">Plus a matched shopping list, protein tracking, and a plan you can send straight to your cook.</div>
-
-  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:13px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">Build my own week like this →</button>
 </div>
 <div class="ob-wrap" id="onboarding-form" style="display:none">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
@@ -3207,6 +3228,11 @@ function showAuthGate(){
   // moves to the sign-in/guest choice once someone's seen a real plan.
   trackEvent("preview_to_auth_gate", { __skipLocationCheck: true });
   document.getElementById("plan-preview").style.display = "none";
+  // Founder story sits below plan-preview now (see markup comment) --
+  // hide it too so the auth screen isn't followed by leftover content the
+  // person never asked to keep reading.
+  const founderStory = document.getElementById("founder-story");
+  if (founderStory) founderStory.style.display = "none";
   document.getElementById("auth-gate").style.display = "block";
 }
 
@@ -5302,7 +5328,11 @@ function debugResetTrial(){
 // their own pitch for the app from scratch (which almost nobody does).
 function shareVaara(){
   trackEvent("share_tapped");
-  const msg = "Hey! Have you tried Vaara yet? It's a meal planning app — tell it your diet, household size, and cuisine, and it plans your whole week, builds the grocery list, and can even send the plan to your cook in Hindi, Kannada, or Tamil. Free to try, no card needed: https://vaaram.netlify.app";
+  // Real bug found 2026-09-29 (live audit): this pointed at the old
+  // vaaram.netlify.app domain and called Vaara an "app" -- it's a mobile
+  // web planner, no install, and every share was quietly sending new
+  // people to a stale URL.
+  const msg = "Hey! Have you tried Vaara yet? It's a mobile web planner — tell it your diet, household size, and cuisine, and it plans your whole week, builds the grocery list, and can even send the plan to your cook in Hindi, Kannada, or Tamil. Free to try, no card needed, no install: https://getvaara.com/";
   window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
 }
 function showRestoreLink(){
@@ -5693,7 +5723,9 @@ function initGoogleSignIn(){
   if(btn){
     btn.innerHTML = "";
     btn.style.display = "flex";
-    google.accounts.id.renderButton(btn, { theme: "outline", size: "large", width: 280, text: "continue_with" });
+    // "medium"/outline, not "large" -- guest is the primary action now
+    // (see auth-gate markup), this is the secondary option below it.
+    google.accounts.id.renderButton(btn, { theme: "outline", size: "medium", width: 240, text: "continue_with" });
   }
 }
 
