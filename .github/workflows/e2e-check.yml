@@ -37,16 +37,26 @@ jobs:
         env:
           VAARA_CHECK_URL: https://getvaara.com
 
+      # Real bug found 2026-09-29: for 10 days straight, the mail steps
+      # below reported "success" in the Actions tab while sending NOTHING,
+      # because EMAIL_USERNAME / EMAIL_PASSWORD were never actually added
+      # as repo secrets, and the mail action doesn't error on empty
+      # credentials -- it just silently no-ops. This step makes that loud
+      # instead of silent: it fails the whole job with a clear message if
+      # either secret is missing, so a broken mail setup is visible in the
+      # Actions tab even on days you don't check your inbox.
+      - name: Verify email secrets are configured
+        if: always()
+        run: |
+          if [ -z "${{ secrets.EMAIL_USERNAME }}" ] || [ -z "${{ secrets.EMAIL_PASSWORD }}" ]; then
+            echo "::error::EMAIL_USERNAME and/or EMAIL_PASSWORD is not set as a repo secret. No email can be sent until both are added under Settings -> Secrets and variables -> Actions. EMAIL_USERNAME is a Gmail address; EMAIL_PASSWORD is a Gmail App Password from myaccount.google.com/apppasswords (not your normal password)."
+            exit 1
+          fi
+          echo "Email secrets are present -- proceeding to send."
+
       # Sends a real email with the actual pass/fail details, not just
-      # GitHub's generic "workflow failed" notice. Requires two secrets
-      # to be added under Settings -> Secrets and variables -> Actions
-      # in the GitHub repo: EMAIL_USERNAME (a Gmail address) and
-      # EMAIL_PASSWORD (a Gmail App Password, NOT your normal Gmail
-      # password -- generate one at myaccount.google.com/apppasswords,
-      # requires 2-Step Verification to be turned on first). Without
-      # these two secrets added, this step will fail silently skipped;
-      # it cannot send email without real credentials, same as any
-      # other email-sending service.
+      # GitHub's generic "workflow failed" notice. Requires the two
+      # secrets verified above.
       - name: Email the result
         if: always()
         uses: dawidd6/action-send-mail@v3
@@ -57,7 +67,7 @@ jobs:
           password: ${{ secrets.EMAIL_PASSWORD }}
           subject: ${{ steps.run_check.outcome == 'success' && '✅ Vaara check — all clear' || '⚠️ Vaara check — issue found' }}
           to: pawanram0823@gmail.com
-          from: Vaara Health Check
+          from: Vaara Health Check <${{ secrets.EMAIL_USERNAME }}>
           body: |
             Vaara live site check ran at ${{ github.event.repository.updated_at }}.
             Result: ${{ steps.run_check.outcome }}
@@ -83,5 +93,5 @@ jobs:
           password: ${{ secrets.EMAIL_PASSWORD }}
           subject: "📊 Vaara daily usage — ${{ steps.digest.outputs.summary }}"
           to: pawanram0823@gmail.com
-          from: Vaara Daily Digest
+          from: Vaara Daily Digest <${{ secrets.EMAIL_USERNAME }}>
           body: file://digest-email-body.txt
