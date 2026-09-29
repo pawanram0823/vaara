@@ -1,6 +1,15 @@
 [build]
   functions = "netlify/functions"
 
+# WhatsApp pilot: sends each opted-in pilot user their synced plan once a
+# day. 30 1 * * * = 7:00 AM IST (01:30 UTC) -- after most people have their
+# morning coffee but before lunch planning starts, and clear of the
+# existing 6am IST e2e-check.yml GitHub Actions run so the two don't
+# collide. Netlify's own scheduling engine (not GitHub Actions) drives this
+# one, since it's a Netlify function, not a repo script.
+[functions."whatsapp-send-daily"]
+  schedule = "30 1 * * *"
+
 [[redirects]]
   from = "/tell"
   to = "https://docs.google.com/forms/d/e/1FAIpQLSejlAf5VY5f--MyKLtNZhhWlusHkjgbv5GjBWLYK1VrCwiBDA/viewform?usp=publish-editor"
