@@ -17,9 +17,20 @@ exports.handler = async (event) => {
   }
   const safeDiet = diet || "eggetarian";
 
+  // Real bug found 2026-09-29 (live audit): this fetch had no timeout, so
+  // a slow model response just hung until Netlify's own platform-level
+  // function timeout eventually killed it (reported: 35-40s before the
+  // browser saw anything, with a generic error that gave no hint it was a
+  // timeout). 18s here is well under Netlify's ceiling, so this returns a
+  // clear, specific "timeout" error on its own terms instead of letting
+  // the platform kill it silently.
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 18000);
+
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         "x-api-key": ANTHROPIC_API_KEY,
@@ -43,6 +54,8 @@ If this isn't a real, makeable dish, instead respond with:
         }]
       })
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       const err = await response.text();
@@ -95,6 +108,10 @@ If this isn't a real, makeable dish, instead respond with:
     };
 
   } catch (err) {
+    clearTimeout(timeoutId);
+    if (err.name === "AbortError") {
+      return { statusCode: 200, body: JSON.stringify({ error: "timeout" }) };
+    }
     return { statusCode: 500, body: JSON.stringify({ error: "server_exception", detail: err.message }) };
   }
 };

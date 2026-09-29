@@ -4358,17 +4358,30 @@ async function lookupRecipe(){
   status.textContent = "Looking that up...";
   resultBox.style.display = "none";
 
+  // Real bug found 2026-09-29 (live audit): no client-side timeout meant
+  // the UI just sat on "Looking that up..." for however long it took the
+  // browser to give up on its own (reported: 35-40s) before showing a
+  // generic error. 20s here matches the server's own 18s timeout (see
+  // recipe.js) with a little headroom, so the person gets a clear,
+  // reasonably-fast answer either way instead of an open-ended spinner.
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
+
   try {
     const response = await fetch("/.netlify/functions/recipe", {
       method: "POST",
+      signal: controller.signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dishName, diet: profile.diet || "eggetarian" })
     });
+    clearTimeout(timeoutId);
     const data = await response.json();
 
     if(data.error){
       status.textContent = data.error === "not_a_real_dish"
         ? (data.detail || "That doesn't look like a real dish — try a different name.")
+        : data.error === "timeout"
+        ? "That's taking too long. Try again, or try a simpler dish name."
         : "Couldn't fetch that recipe right now. Try again in a bit.";
       // This error type was previously indistinguishable from the UI alone
       // (api_call_failed and parse_failed showed the identical generic
@@ -4392,7 +4405,11 @@ async function lookupRecipe(){
     resultBox.style.display = "block";
     status.style.display = "none";
   } catch(err){
-    status.textContent = "Something went wrong. Try again.";
+    clearTimeout(timeoutId);
+    status.textContent = err.name === "AbortError"
+      ? "That's taking too long. Try again, or try a simpler dish name."
+      : "Something went wrong. Try again.";
+    trackEvent("recipe_lookup_failed", { errorType: err.name === "AbortError" ? "client_timeout" : "client_exception", dishName });
   }
 }
 // Shares the exact same storage as addSavedRecipe() in the Camera tab — this
