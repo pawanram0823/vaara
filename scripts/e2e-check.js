@@ -151,11 +151,17 @@ async function check() {
       assert(await micButton.count() >= 0, "Voice input button check completed (existence only -- cannot test actual transcription in this environment)");
 
       // ═══ COOK MESSAGING -- verify clipboard actually receives real content ═══
+      // Real bug found 2026-09-29: #cook-tab's own tab label IS the text
+      // "Send to Cook", so the old text=/Send to Cook/i locator matched the
+      // tab itself (already open) instead of the actual action button
+      // inside the panel, which is #copy-btn ("Copy & Send on WhatsApp").
+      // Re-clicking an already-open tab does nothing, so the clipboard
+      // check always failed -- a test-selector bug, not a real site bug.
       const cookTab = page.locator("#cook-tab");
       if (await cookTab.count() > 0 && await clickSafe(cookTab, "'Cook' tab")) {
         await page.waitForTimeout(300);
-        const sendToCookBtn = page.locator('text=/Send to Cook/i').first();
-        if (await sendToCookBtn.count() > 0 && await clickSafe(sendToCookBtn, "'Send to Cook' button")) {
+        const sendToCookBtn = page.locator("#copy-btn");
+        if (await sendToCookBtn.count() > 0 && await clickSafe(sendToCookBtn, "'Copy & Send on WhatsApp' button")) {
           await page.waitForTimeout(500);
           const clipboardText = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
           assert(clipboardText && clipboardText.length > 10, "Send to Cook actually writes real message content to clipboard");
@@ -163,12 +169,23 @@ async function check() {
       }
 
       // ═══ FESTIVE OCCASIONS ═══
+      // Real bug found 2026-09-29: selecting the occasion chip only calls
+      // selOccasion(), which marks it selected -- it does NOT populate
+      // #occ-result. That needs a separate click on the "Generate Menu +
+      // Quantities" button (genOccasion()). Missing that click meant
+      // #occ-result was always empty, so this always failed -- another
+      // test-selector gap, not a real site bug.
       const occasionsTab = page.locator('.tab:has-text("Occasions")');
       if (await occasionsTab.count() > 0 && await clickSafe(occasionsTab, "'Occasions' tab")) {
         await page.waitForTimeout(300);
         const ganeshChip = page.locator('[data-val="ganesh-chaturthi"]');
         if (await ganeshChip.count() > 0 && await clickSafe(ganeshChip, "Ganesh Chaturthi chip")) {
           await page.waitForTimeout(300);
+          const generateBtn = page.locator('button:has-text("Generate Menu")');
+          if (await generateBtn.count() > 0) {
+            await clickSafe(generateBtn, "'Generate Menu + Quantities' button");
+            await page.waitForTimeout(300);
+          }
           const occResultText = await page.locator("#occ-result").textContent().catch(() => "");
           const hasBareGenericName = /\b(Sambar|Poriyal|Dal|Sabzi)\b(?!\s+\w)/.test(occResultText || "");
           assert(occResultText && occResultText.length > 20, "Occasions menu renders real content for Ganesh Chaturthi");
