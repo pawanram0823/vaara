@@ -180,12 +180,34 @@ exports.handler = async function (event, context) {
       featureCounts[e.event] = (featureCounts[e.event] || 0) + 1;
     }
 
+    // Real user-facing errors -- things the digest should treat as "went
+    // wrong" and lead the reader toward a fix. Kept narrow on purpose: a
+    // city/timezone mismatch is NOT an error (it fires cleanly for anyone
+    // traveling, testing from a different geography, or on a VPN), so it
+    // has its own bucket below. Previously lumping the two together made
+    // the "Issues real users hit" count noisy and misleading -- a single
+    // trial run from abroad could flood the day with 6-9 identical
+    // "city/timezone mismatch" entries that weren't errors at all.
     const issues = last24h
-      .filter(e => ERROR_EVENTS.includes(e.event) || e.locationMismatch)
+      .filter(e => ERROR_EVENTS.includes(e.event))
       .map(e => ({
         time: e.ts,
         type: e.event,
-        detail: e.message || e.screen || (e.locationMismatch ? "city/timezone mismatch" : "") || null,
+        detail: e.message || e.screen || null,
+      }));
+
+    // Data-quality signal, kept visible but out of the errors bucket.
+    // Stored city implies India (default "bangalore" or one of the listed
+    // Indian cities) while the device timezone says otherwise. Real user
+    // traveling, a trial run from abroad, or someone who never touched the
+    // city selector -- all worth seeing, none of them a bug to fix.
+    const locationMismatches = last24h
+      .filter(e => e.locationMismatch)
+      .map(e => ({
+        time: e.ts,
+        type: e.event,
+        city: e.city || null,
+        timezone: e.timezone || null,
       }));
 
     return {
@@ -199,6 +221,8 @@ exports.handler = async function (event, context) {
         featureUsage: featureCounts,
         issueCount: issues.length,
         issues,
+        locationMismatchCount: locationMismatches.length,
+        locationMismatches,
         conciergeApplicationCount: conciergeLast24h.length,
         conciergeApplications: conciergeLast24h,
       }),

@@ -45,6 +45,21 @@ async function run() {
   }
   lines.push("");
 
+  // Reported separately from Issues on purpose -- a city/timezone mismatch
+  // is a signal (someone traveling, a trial from abroad, a default city
+  // never changed) rather than an error, and lumping the two together
+  // used to flood the errors count with noise that had no fix.
+  const locationMismatchCount = data.locationMismatchCount || 0;
+  lines.push(`Location mismatches (city vs device timezone): ${locationMismatchCount}`);
+  if (locationMismatchCount > 0) {
+    for (const m of data.locationMismatches) {
+      lines.push(`  - [${m.time}] ${m.type} -- city=${m.city || "?"}, tz=${m.timezone || "?"}`);
+    }
+  } else {
+    lines.push("  None in this period.");
+  }
+  lines.push("");
+
   lines.push(`🎯 Concierge pilot applications: ${data.conciergeApplicationCount || 0}`);
   if (data.conciergeApplicationCount > 0) {
     for (const app of data.conciergeApplications) {
