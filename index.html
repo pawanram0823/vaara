@@ -173,6 +173,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 .shop-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;}
 .shop-head{font-size:14px;font-weight:700;margin-bottom:14px;}
 .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:430px){.shop-grid{grid-template-columns:1fr;}}
 .shop-cat{font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
 .si{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border-soft);font-size:13px;}
 .si:last-child{border-bottom:none;}
@@ -284,9 +285,8 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   </div>
 
   <div style="background:var(--cream);border-radius:12px;padding:14px;margin-bottom:20px;text-align:center">
-    <div style="font-size:12px;color:var(--ink-faint);text-decoration:line-through;margin-bottom:4px">📲 Download on Play Store</div>
-    <div style="font-size:13px;font-weight:700;color:var(--ink)">We're deliberately not on the Play Store (yet).</div>
-    <div style="font-size:11.5px;color:var(--ink-faint);margin-top:2px">Works like an app. You just don't have to download it.</div>
+    <div style="font-size:13px;font-weight:700;color:var(--ink)">Works like an app. No download needed.</div>
+    <div style="font-size:11.5px;color:var(--ink-faint);margin-top:2px">Open in your browser — add to home screen from your browser menu for an app-like experience.</div>
   </div>
 
   <img src="/food-photo-4.jpg" alt="A regular Sunday lunch at home" style="width:100%;border-radius:14px;margin-bottom:6px;display:block">
@@ -412,7 +412,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   <div style="background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:16px">
     <div style="font-size:13px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:4px">Sign in with Google to save across devices</div>
     <div style="font-size:12px;color:var(--ink-soft);line-height:1.5;margin-bottom:12px;text-align:center">
-      Optional. Gmail's just so I know whose plan to fix when something breaks — no spam, ever.
+      Optional. Lets you restore your plan on any device or browser.
     </div>
     <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:44px;align-items:center"></div>
     <div id="auth-status" style="display:none;text-align:center;font-size:13px;color:var(--ink-soft);margin-top:10px">Checking your account...</div>
@@ -1052,6 +1052,10 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         </div>
         <div class="cook-output" id="cook-output">Your plan will appear here once generated.</div>
         <button class="copy-btn" id="copy-btn" onclick="copyPlan()" style="margin-top:10px">📋 Copy message for cook</button>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <input type="tel" id="cook-phone-input" placeholder="Cook's WhatsApp number (optional)" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;box-sizing:border-box" onchange="saveCookPhone(this.value)">
+          <button onclick="sendPlanWhatsApp()" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">💬 WhatsApp</button>
+        </div>
         <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)">
           <div style="font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px">🎙 Got a voice reply from your cook?</div>
           <div style="font-size:11px;color:var(--ink-soft);margin-bottom:8px">Upload their voice note (Hindi, Kannada, Tamil, or any Indian language) — we'll translate it to English. Clips longer than 30 seconds won't work yet.</div>
@@ -1101,12 +1105,11 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 
       <label class="fl">Age group</label>
       <div class="chips" style="margin-top:4px">
-        <div class="chip" data-val="baby" onclick="selTiffinAge(this)">6–12 months</div>
         <div class="chip" data-val="toddler" onclick="selTiffinAge(this)">1–3 years</div>
         <div class="chip on" data-val="young" onclick="selTiffinAge(this)">4–8 years</div>
         <div class="chip" data-val="preteen" onclick="selTiffinAge(this)">9–12 years</div>
       </div>
-      <div id="baby-note" style="display:none;font-size:12px;color:var(--ink-soft);background:var(--accent-light);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin-top:8px">⚠️ No added salt or sugar before 12 months. Introduce one new food at a time and watch for reactions. Always check with your pediatrician on weaning timing.</div>
+
 
       <label class="fl" style="margin-top:16px">Dietary preference</label>
       <div class="chips">
@@ -1278,7 +1281,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Weekly</div>
-            <div style="font-size:12px;color:var(--ink-faint)">Billed every week</div>
+            <div style="font-size:12px;color:var(--ink-faint)">Pay for 1 week. Renew manually.</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:800;color:var(--accent)">₹49</div>
@@ -1293,7 +1296,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Monthly</div>
-            <div style="font-size:12px;color:var(--ink-faint)">Billed every month</div>
+            <div style="font-size:12px;color:var(--ink-faint)">Pay for 1 month. Renew manually.</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:800;color:var(--accent)">₹199</div>
@@ -1308,7 +1311,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Quarterly</div>
-            <div style="font-size:12px;color:var(--ink-faint)">Billed every 3 months</div>
+            <div style="font-size:12px;color:var(--ink-faint)">Pay for 3 months. Renew manually.</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:800;color:var(--accent)">₹299</div>
@@ -1325,7 +1328,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Monthly</div>
-            <div style="font-size:12px;color:var(--ink-faint)">Billed every month</div>
+            <div style="font-size:12px;color:var(--ink-faint)">Pay for 1 month. Renew manually.</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:800;color:var(--accent)">$5</div>
@@ -1340,7 +1343,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Quarterly</div>
-            <div style="font-size:12px;color:var(--ink-faint)">Billed every 3 months</div>
+            <div style="font-size:12px;color:var(--ink-faint)">Pay for 3 months. Renew manually.</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:800;color:var(--accent)">$12</div>
@@ -4608,7 +4611,7 @@ function renderPlan(){
     const d=plan[i];if(!d)continue;
     const effectiveTarget=getEffectiveProteinTarget();
     const pct=Math.min(100,Math.round((d.totalProtein||0)/effectiveTarget*100));
-    const pcolor=pct>=80?"var(--green)":pct>=50?"#D97706":"var(--accent)";
+    const pcolor=pct>=95?"var(--green)":pct>=60?"#D97706":"var(--accent)";
     // Snack is always built as "<fruit> + <other snack>" (see regenAll/generatePlan),
     // so the fruit is reliably the first segment -- surfaced here as its own tag
     // instead of staying folded silently inside the Snack cell, since "there's
@@ -4637,13 +4640,13 @@ function renderPlan(){
         <span class="ptag" style="background:#F3E8FF;color:#6B21A8" title="Estimate based on dish type, not lab-tested nutrition data">~${d.totalFibre||0}g fibre</span>
         ${fruitToday?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">🍊 ${fruitToday}</span>`:""}
         ${d.proteinAddOns&&d.proteinAddOns.length?`<span class="ptag" style="background:#EFF6FF;color:#1D4ED8">includes top-up</span>`:""}
-        ${pct>=80?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:""}
+        ${pct>=95?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:pct>=60?`<span class="ptag" style="background:#FEF3C7;color:#92400E">${d.totalProtein||0}g of ${getEffectiveProteinTarget()}g</span>`:""}
       </div>
       <div style="font-size:10px;color:var(--ink-faint);margin-top:-6px;margin-bottom:8px">Protein, carbs and fibre are estimates based on dish type, not lab-tested values.</div>
       <div class="pbar">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
           <div class="pbar-label">${d.totalProtein||0}g of ${effectiveTarget}g${profile.meals.length<3?" (these meals)":""} protein</div>
-          ${pct<80?`<span style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
+          ${pct<95?`<span style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
         </div>
         <div class="pbar-track"><div class="pbar-fill" style="width:${pct}%;background:${pcolor}"></div></div>
         <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:5px;font-size:10px;color:var(--ink-faint)">
@@ -4968,10 +4971,10 @@ function renderShopping(){
     if(all.includes("dosa")||all.includes("idli")){stap.add("urad dal");stap.add("idli rice");}
     if(all.includes("bread"))stap.add("bread");
     if(all.includes("moong"))prot.add("moong dal");
-    if(all.includes("channa"))prot.add("channa");
+    if(all.includes("chana")||all.includes("channa"))prot.add("channa");
     if(all.includes("rajma"))prot.add("rajma");
     if(all.includes("paneer"))prot.add("paneer");
-    if(all.includes("soya"))prot.add("soya chunks");
+    if(all.includes("soya")||all.includes("soy"))prot.add("soya chunks");
   });
   const localItems=new Set(seasonal.slice(0,5));
   const basics=new Set(["ginger","garlic","green chilies","mustard seeds","cumin seeds","turmeric powder"]);
@@ -5096,6 +5099,11 @@ function loadCookDetails(){
       b.classList.toggle("on", b.dataset.lang === cookLang);
     });
   }
+  const phoneEl = document.getElementById("cook-phone-input");
+  if(phoneEl){
+    const saved = localStorage.getItem("vaara_cook_phone") || "";
+    if(saved) phoneEl.value = saved;
+  }
 }
 
 function renderCook(){
@@ -5148,10 +5156,30 @@ function copyPlan(){
     setTimeout(()=>{btn.textContent="📋 Copy message for cook";btn.classList.remove("copied");},3000);
   }).catch(()=>toast("Couldn't copy. Select and copy manually."));
 }
+function saveCookPhone(val){
+  const phone=(val||"").trim().replace(/\s+/g,"");
+  if(phone) localStorage.setItem("vaara_cook_phone",phone);
+}
+function sendPlanWhatsApp(){
+  const txt=document.getElementById("cook-output").textContent;
+  if(!txt||txt.startsWith("Your plan will appear")){toast("Generate a plan first");return;}
+  const phone=(document.getElementById("cook-phone-input")||{}).value||localStorage.getItem("vaara_cook_phone")||"";
+  const clean=phone.replace(/\D/g,"");
+  const url=clean
+    ?"https://wa.me/"+clean+"?text="+encodeURIComponent(txt)
+    :"https://wa.me/?text="+encodeURIComponent(txt);
+  window.open(url,"_blank");
+}
 
 // ═══════ LEFTOVERS ═══════
 function renderLF(q=""){
-  const filtered=q?LEFTOVERS.filter(l=>l.i.includes(q.toLowerCase())||l.d.toLowerCase().includes(q.toLowerCase())):LEFTOVERS;
+  // Apply diet filter first so vegetarians never see egg/meat dishes in Leftovers.
+  // LEFTOVERS use {d} for dish name, not {name}, so we pass adapted objects into
+  // dietFilter and then map back.
+  const dietOk = dietFilter(LEFTOVERS.map(l=>({...l, name:l.d+' '+l.i+' '+(l.p||'')})), profile.diet || "eggetarian");
+  const dietKeys = new Set(dietOk.map(l=>l.d));
+  const base = LEFTOVERS.filter(l=>dietKeys.has(l.d));
+  const filtered=q?base.filter(l=>l.i.includes(q.toLowerCase())||l.d.toLowerCase().includes(q.toLowerCase())):base;
   if(!filtered.length){document.getElementById("lf-cards").innerHTML=`<div class="empty"><svg width="56" height="56" viewBox="0 0 64 64" style="margin-bottom:8px"><ellipse cx="32" cy="34" rx="22" ry="7" fill="none" stroke="var(--ink-faint)" stroke-width="2"/><ellipse cx="32" cy="34" rx="12" ry="4" fill="none" stroke="var(--ink-faint)" stroke-width="1.5"/></svg><p>No ideas for that yet.<br>Try: rice, dal, egg, paneer, potato, chow chow, lauki, brinjal...</p></div>`;return;}
   document.getElementById("lf-cards").innerHTML=filtered.map(l=>`
     <div class="lc">
@@ -5548,48 +5576,96 @@ function debugResetTrial(){
 // their own pitch for the app from scratch (which almost nobody does).
 function shareVaara(){
   trackEvent("share_tapped");
-  // Real bug found 2026-09-29 (live audit): this pointed at the old
-  // vaaram.netlify.app domain and called Vaara an "app" -- it's a mobile
-  // web planner, no install, and every share was quietly sending new
-  // people to a stale URL.
+  // Real bug found 2026-09-29 (live audit): this used to point at the old
+  // vaaram.netlify.app domain — now correctly uses getvaara.com and calls
+  // it a "mobile web planner" rather than an "app" (no install required).
   const msg = "Hey! Have you tried Vaara yet? It's a mobile web planner — tell it your diet, household size, and cuisine, and it plans your whole week, builds the grocery list, and can even send the plan to your cook in Hindi, Kannada, or Tamil. Free to try, no card needed, no install: https://getvaara.com/";
   window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
 }
 function showRestoreLink(){
-  let encoded;
-  try {
-    encoded = btoa(encodeURIComponent(JSON.stringify(profile)));
-  } catch(e){
-    toast("Couldn't create your restore link — try again");
+  // Requires the profile to be saved server-side (profile.js) first.
+  // Issues a short-lived token (72h) via restore-token.js — the URL carries
+  // only the token, not the profile itself, so household names, diets, and
+  // health conditions are never exposed in browser history or link previews.
+  const email = profile && profile.email;
+  if (!email) {
+    toast("Save your profile first to generate a restore link");
     return;
   }
-  const url = window.location.origin + window.location.pathname + "?restore=" + encoded;
-  const modal = document.createElement("div");
-  modal.id = "restore-modal";
-  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px";
-  modal.innerHTML = `
-    <div style="background:var(--white);border-radius:16px;padding:24px;max-width:380px;width:100%">
-      <div style="font-size:32px;margin-bottom:8px;text-align:center">🔗</div>
-      <div style="font-size:16px;font-weight:800;margin-bottom:6px;text-align:center">Your restore link</div>
-      <div style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;text-align:center">Save this link — bookmark it, or message it to yourself. Opening it on any browser or device brings back everything: your diet, cuisine, saved dishes, and preferences. No account needed.</div>
-      <div style="font-size:11px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;margin-bottom:14px;text-align:center">⚠️ This link contains your details in plain, readable form — don't post it anywhere public. Treat it like a password.</div>
-      <textarea readonly style="width:100%;height:80px;font-size:11px;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;resize:none" onclick="this.select()">${url}</textarea>
-      <button onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Link copied ✓')).catch(()=>{})" style="width:100%;background:var(--accent);color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px">📋 Copy Link</button>
-      <button onclick="document.getElementById('restore-modal').remove()" style="width:100%;background:transparent;color:var(--ink-faint);border:none;padding:8px;font-size:13px;cursor:pointer">Close</button>
-    </div>`;
-  document.body.appendChild(modal);
+  const btn = document.getElementById("restore-link-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Generating…"; }
+  fetch("/netlify/functions/restore-token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (btn) { btn.disabled = false; btn.textContent = "Get restore link"; }
+    if (!data.ok || !data.token) { toast("Couldn't create link — try again"); return; }
+    const url = window.location.origin + window.location.pathname + "?rt=" + data.token;
+    const modal = document.createElement("div");
+    modal.id = "restore-modal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px";
+    modal.innerHTML = `
+      <div style="background:var(--white);border-radius:16px;padding:24px;max-width:380px;width:100%">
+        <div style="font-size:32px;margin-bottom:8px;text-align:center">🔗</div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:6px;text-align:center">Your restore link</div>
+        <div style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;text-align:center">Bookmark this or message it to yourself. Opening it on any browser or device brings back your full profile. Valid for 72 hours — you can generate a new one any time.</div>
+        <textarea readonly style="width:100%;height:60px;font-size:11px;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;resize:none" onclick="this.select()">${url}</textarea>
+        <button onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Link copied ✓')).catch(()=>{})" style="width:100%;background:var(--accent);color:#fff;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px">📋 Copy Link</button>
+        <button onclick="document.getElementById('restore-modal').remove()" style="width:100%;background:transparent;color:var(--ink-faint);border:none;padding:8px;font-size:13px;cursor:pointer">Close</button>
+      </div>`;
+    document.body.appendChild(modal);
+  })
+  .catch(() => {
+    if (btn) { btn.disabled = false; btn.textContent = "Get restore link"; }
+    toast("Couldn't create link — check your connection");
+  });
 }
 
-// On page load, check for a restore link and load that profile before anything else runs
+// On page load, check for a restore link and load the profile before anything else runs.
+// Handles two formats:
+//   ?rt=<token>   — new server-side token (restore-token.js → profile.js)
+//   ?restore=<b64> — old base64 link (legacy; still works once for existing links)
 (function checkRestoreLink(){
   try {
     const params = new URLSearchParams(window.location.search);
+
+    // ── New format: ?rt=<token> ──
+    const rtToken = params.get("rt");
+    if (rtToken) {
+      params.delete("rt");
+      const clean = window.location.pathname + (params.toString() ? "?"+params.toString() : "");
+      window.history.replaceState({}, "", clean);
+      // Resolve token → email, then fetch profile
+      fetch("/netlify/functions/restore-token?token=" + encodeURIComponent(rtToken))
+        .then(r => r.json())
+        .then(data => {
+          if (!data.email) { toast("Restore link not found or expired"); return; }
+          return fetch("/netlify/functions/profile?email=" + encodeURIComponent(data.email));
+        })
+        .then(r => r && r.json())
+        .then(data => {
+          if (data && data.profile) {
+            localStorage.setItem("vaara_profile", JSON.stringify(data.profile));
+            toast("Profile restored ✓ — refreshing…");
+            setTimeout(() => window.location.reload(), 800);
+          }
+        })
+        .catch(() => toast("Couldn't restore profile — try again"));
+      return;
+    }
+
+    // ── Legacy format: ?restore=<base64> — works once, then prompts to use new flow ──
     const restoreParam = params.get("restore");
     if(restoreParam){
-      const decoded = JSON.parse(decodeURIComponent(atob(restoreParam)));
-      if(decoded && typeof decoded === "object" && decoded.diet){
-        localStorage.setItem("vaara_profile", JSON.stringify(decoded));
-      }
+      try {
+        const decoded = JSON.parse(decodeURIComponent(atob(restoreParam)));
+        if(decoded && typeof decoded === "object" && decoded.diet){
+          localStorage.setItem("vaara_profile", JSON.stringify(decoded));
+        }
+      } catch(e){ /* malformed — ignore */ }
       params.delete("restore");
       const clean = window.location.pathname + (params.toString() ? "?"+params.toString() : "");
       window.history.replaceState({}, "", clean);
@@ -5852,10 +5928,9 @@ function resetApp(){
 // new device never sees — and never accidentally overwrites — a blank
 // onboarding form. See ARCHITECTURE.md for the full flow.
 //
-// TODO(Pawan): replace this with your real OAuth Client ID before this goes
-// live. Steps (~5 min): console.cloud.google.com/apis/credentials -> Create
-// Credentials -> OAuth Client ID -> Application type: Web application ->
-// Authorized JavaScript origins: add https://vaaram.netlify.app -> Create.
+// OAuth Client ID configured for getvaara.com. If you ever need to change it:
+// console.cloud.google.com/apis/credentials -> Edit OAuth Client ID ->
+// Authorized JavaScript origins must include https://getvaara.com.
 // Copy the Client ID (ends in .apps.googleusercontent.com) and paste below.
 const GOOGLE_CLIENT_ID = "230728664964-f1auoh4qa615ecfv3daeo3hhap590u5v.apps.googleusercontent.com";
 
@@ -8820,32 +8895,6 @@ function autocompletedish(val) {
 
 // ═══════ TIFFIN DATABASE ═══════
 const TIFFIN_DB = {
-  baby: {
-    eggetarian: [
-      {box:"Mashed Banana + Soft Khichdi (no salt)", protein:"dal", g:3, note:"6-8mo: single ingredient first, watch for reactions"},
-      {box:"Steamed Apple Puree + Ragi Porridge", protein:"ragi", g:2, note:"Smooth puree, no added sugar"},
-      {box:"Mashed Sweet Potato + Dal Water", protein:"dal", g:3, note:"Soft and easy to swallow"},
-      {box:"Egg Yolk Mash + Mashed Rice (8mo+)", protein:"egg yolk", g:4, note:"Introduce egg yolk slowly from 8 months"},
-      {box:"Moong Dal Khichdi + Ghee (no salt)", protein:"moong", g:4, note:"Classic first food, very digestible"},
-      {box:"Mashed Pear + Oats Porridge", protein:"oats", g:2, note:"Soft, naturally sweet"},
-      {box:"Carrot + Potato Mash + Dal Water", protein:"dal", g:3, note:"Cool before serving"},
-    ],
-    vegetarian: [
-      {box:"Mashed Banana + Soft Khichdi (no salt)", protein:"dal", g:3, note:"Single ingredient first"},
-      {box:"Steamed Apple Puree + Ragi Porridge", protein:"ragi", g:2, note:"No added sugar"},
-      {box:"Mashed Sweet Potato + Dal Water", protein:"dal", g:3, note:"Soft and easy"},
-      {box:"Moong Dal Khichdi + Ghee (no salt)", protein:"moong", g:4, note:"Very digestible"},
-      {box:"Mashed Pear + Oats Porridge", protein:"oats", g:2, note:"Naturally sweet"},
-      {box:"Carrot + Potato Mash + Dal Water", protein:"dal", g:3, note:"Cool before serving"},
-    ],
-    vegan: [
-      {box:"Mashed Banana + Soft Khichdi (no salt)", protein:"dal", g:3, note:"Single ingredient first"},
-      {box:"Steamed Apple Puree + Ragi Porridge", protein:"ragi", g:2, note:"No added sugar"},
-      {box:"Mashed Sweet Potato + Dal Water", protein:"dal", g:3, note:"Soft and easy"},
-      {box:"Moong Dal Khichdi + Coconut Oil (no salt)", protein:"moong", g:4, note:"Very digestible"},
-      {box:"Carrot + Potato Mash + Dal Water", protein:"dal", g:3, note:"Cool before serving"},
-    ],
-  },
   toddler: {
     eggetarian: [
       {box:"Egg Sandwich Triangles + Banana slices + Milk", protein:"eggs", g:14, note:"Cut small, no crust"},
@@ -8934,12 +8983,10 @@ let tiffinDiet = "eggetarian";
 
 function selTiffinAge(el) {
   document.querySelectorAll(".chips .chip[data-val]").forEach(c => {
-    if (["baby","toddler","young","preteen"].includes(c.dataset.val)) c.classList.remove("on");
+    if (["toddler","young","preteen"].includes(c.dataset.val)) c.classList.remove("on");
   });
   el.classList.add("on");
   tiffinAge = el.dataset.val;
-  const note = document.getElementById("baby-note");
-  if (note) note.style.display = (tiffinAge === "baby") ? "block" : "none";
 }
 
 function selTiffinDiet(el) {
@@ -8966,7 +9013,7 @@ function genTiffin() {
     if (item) { used.add(item.box); picks.push(item); }
   }
 
-  const ageLabel = {baby:"6–12 months", toddler:"1–3 years", young:"4–8 years", preteen:"9–12 years"}[tiffinAge];
+  const ageLabel = {toddler:"1–3 years", young:"4–8 years", preteen:"9–12 years"}[tiffinAge];
   let html = `<div class="cook-card" style="margin-top:12px">
     <div class="cook-title">${name}'s Tiffin Week</div>
     <div class="cook-sub">${ageLabel} · ${tiffinDiet.charAt(0).toUpperCase()+tiffinDiet.slice(1)}</div>`;
