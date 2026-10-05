@@ -5696,12 +5696,21 @@ function showRestoreLink(){
   }
   const btn = document.getElementById("restore-link-btn");
   if (btn) { btn.disabled = true; btn.textContent = "Generating…"; }
-  fetch("/netlify/functions/restore-token", {
+  // Fix list item 4: this was missing the leading dot -- Netlify functions
+  // live at /.netlify/functions/, not /netlify/functions/. The wrong path
+  // 404s (Vaara's own page-not-found HTML), and that 404 body isn't JSON,
+  // so r.json() below would throw -- caught by the .catch(), but the user
+  // just saw a generic "check your connection" toast for what was actually
+  // a routing bug, not a network problem.
+  fetch("/.netlify/functions/restore-token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email })
   })
-  .then(r => r.json())
+  .then(r => {
+    if (!r.ok) throw new Error("restore-token request failed: " + r.status);
+    return r.json();
+  })
   .then(data => {
     if (btn) { btn.disabled = false; btn.textContent = "Get restore link"; }
     if (!data.ok || !data.token) { toast("Couldn't create link — try again"); return; }
@@ -5741,13 +5750,29 @@ function showRestoreLink(){
       const clean = window.location.pathname + (params.toString() ? "?"+params.toString() : "");
       window.history.replaceState({}, "", clean);
       // Resolve token → email, then fetch profile
-      fetch("/netlify/functions/restore-token?token=" + encodeURIComponent(rtToken))
-        .then(r => r.json())
+      // Fix list item 4: same missing-dot bug as showRestoreLink() above --
+      // was calling /netlify/functions/restore-token (404) instead of
+      // /.netlify/functions/restore-token, so opening a restore link never
+      // actually worked. Also check r.ok before parsing JSON so an expired
+      // (410) or not-found (404) token shows the real reason instead of
+      // r.json() throwing on a non-JSON error body.
+      fetch("/.netlify/functions/restore-token?token=" + encodeURIComponent(rtToken))
+        .then(r => {
+          if (!r.ok) {
+            if (r.status === 410) throw new Error("expired");
+            if (r.status === 404) throw new Error("not-found");
+            throw new Error("request-failed");
+          }
+          return r.json();
+        })
         .then(data => {
           if (!data.email) { toast("Restore link not found or expired"); return; }
-          return fetch("/netlify/functions/profile?email=" + encodeURIComponent(data.email));
+          return fetch("/.netlify/functions/profile?email=" + encodeURIComponent(data.email));
         })
-        .then(r => r && r.json())
+        .then(r => {
+          if (r && !r.ok) throw new Error("profile fetch failed: " + r.status);
+          return r && r.json();
+        })
         .then(data => {
           if (data && data.profile) {
             localStorage.setItem("vaara_profile", JSON.stringify(data.profile));
@@ -5755,7 +5780,11 @@ function showRestoreLink(){
             setTimeout(() => window.location.reload(), 800);
           }
         })
-        .catch(() => toast("Couldn't restore profile — try again"));
+        .catch(e => {
+          if (e && e.message === "expired") { toast("That restore link has expired — generate a new one"); return; }
+          if (e && e.message === "not-found") { toast("Restore link not found or expired"); return; }
+          toast("Couldn't restore profile — try again");
+        });
       return;
     }
 
