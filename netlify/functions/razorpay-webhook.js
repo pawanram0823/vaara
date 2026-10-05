@@ -26,9 +26,14 @@ const { getStore } = require("@netlify/blobs");
 
 // Live amounts as of Aug 2026 — India/Razorpay only. Amounts are in the
 // smallest currency unit (paise for INR), which is how Razorpay sends them.
+// 5 Oct 2026: the monthly entry here (19900 = ₹199) never matched the live
+// Razorpay monthly page, which actually charges 9900 paise = ₹99 -- Pawan
+// confirmed ₹99 is the correct price. Every real ₹99 monthly payment was
+// hitting the "unrecognized_amount_logged" branch below instead of being
+// auto-granted, silently requiring a manual grant via admin.js every time.
 const PLAN_MAP = [
   { amountPaise: 4900, plan: "weekly", days: 7 },
-  { amountPaise: 19900, plan: "monthly", days: 30 },
+  { amountPaise: 9900, plan: "monthly", days: 30 },
   { amountPaise: 29900, plan: "quarterly", days: 90 },
 ];
 
