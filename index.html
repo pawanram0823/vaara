@@ -1435,7 +1435,9 @@ function addProteinFromCode(code,set){
   if(!code)return;
   code.split("/").forEach(part=>{
     const mapped=PROTEIN_SHOP_NAME.hasOwnProperty(part)?PROTEIN_SHOP_NAME[part]:part;
-    if(mapped)set.add(mapped);
+    // Defense in depth: don't put an avoided ingredient on the shopping list
+    // even if it somehow reached this stage. Fix list item 1 (addProteinFromCode).
+    if(mapped && isAllowed(mapped)) set.add(mapped);
   });
 }
 
@@ -2534,7 +2536,12 @@ function getSnackPool(){
   // Roasted Peanuts as a snack. Apply the same filter used everywhere else.
   const avoidList = profile.avoid||[];
   const filtered = pool.filter(s=>!avoidList.some(a=>matchesAvoidTerm(s,a)));
-  return filtered.length>0?filtered:pool;
+  // Never fall back to the unfiltered pool -- that would show a blocked/
+  // allergen snack. If every snack got excluded, fall back to a plain,
+  // widely allergen-free option instead.
+  if(filtered.length>0) return filtered;
+  const genericSafe = ["Fresh Fruit","Buttermilk/Chaas"].filter(s=>!avoidList.some(a=>matchesAvoidTerm(s,a)));
+  return genericSafe.length>0?genericSafe:[];
 }
 const SNACKS=SNACKS_NEUTRAL;
 
@@ -3612,7 +3619,18 @@ function showDefaultsBannerIfNeeded(){
   const cuisineList=(profile.cuisine||[]).map(c=>CUISINE_LABEL[c]||c).join(", ");
   const cuisineText=cuisineList?`${cuisineList} cuisine (guessed from your city)`:"a cuisine guessed from your city";
   const textEl=document.getElementById("defaults-banner-text");
-  if(textEl) textEl.textContent=`This first plan used defaults, not your actual preferences: ${cuisineText}, ${profile.proteinTarget||80}g/day protein target, no health conditions considered.`;
+  // Fix list item 2: this used to show the raw household target (e.g. 80g)
+  // while every day card shows the SAME number scaled down to only the
+  // meals actually being planned (e.g. 76g with no snack meal) -- two
+  // different numbers presented as the same "protein target", which read
+  // as a bug rather than a real difference. Show the number the cards
+  // actually use, and explain the gap rather than hiding it.
+  const effectiveTarget = getEffectiveProteinTarget();
+  const rawTarget = profile.proteinTarget||80;
+  const targetText = effectiveTarget===rawTarget
+    ? `${rawTarget}g/day protein target`
+    : `${effectiveTarget}g/day protein target for your planned meals (from your ${rawTarget}g/day overall goal)`;
+  if(textEl) textEl.textContent=`This first plan used defaults, not your actual preferences: ${cuisineText}, ${targetText}, no health conditions considered.`;
   banner.style.display="block";
 }
 function dismissDefaultsBanner(){
@@ -3775,14 +3793,62 @@ function getBfastPool(){
 // (singular), even though it clearly should match. This checks both forms.
 // Used everywhere a user's avoid-list is checked against a dish or snack name,
 // since for allergies specifically, a missed match isn't just a wrong suggestion.
+// Common-name variant groups: matching ANY member blocks food containing ANY
+// member. Without this, saving "peanuts" missed "groundnut"/"moongphali"
+// (same allergen, different common name), and saving "paneer" missed "cottage
+// cheese" (same ingredient). Added per 5 Oct 2026 fix list item 1.
+const AVOID_VARIANT_GROUPS = [
+  ["peanut","peanuts","groundnut","groundnuts","moongphali"],
+  ["paneer","cottage cheese"],
+  ["almond","almonds"],
+  ["cashew","cashews","kaju"],
+  ["soy","soya","soybean","soyabean"],
+  ["curd","yoghurt","yogurt","dahi"],
+  ["chickpea","chickpeas","chana","channa","chole","kabuli chana","garbanzo"],
+];
 function matchesAvoidTerm(text, avoidTerm){
-  const t = text.toLowerCase();
-  const a = avoidTerm.toLowerCase().trim();
+  const t = (text||"").toLowerCase();
+  const a = (avoidTerm||"").toLowerCase().trim();
   if(!a) return false;
-  if(t.includes(a)) return true;
-  // Check the other pluralization: "nuts" -> also try "nut", "egg" -> also try "eggs"
-  const alt = a.endsWith("s") ? a.slice(0,-1) : a+"s";
-  return t.includes(alt);
+  // Expand to every known common-name variant of this avoid term so, e.g.,
+  // "peanuts" also catches "groundnut"/"moongphali" and "paneer" also
+  // catches "cottage cheese" -- same real-world food, different name.
+  const group = AVOID_VARIANT_GROUPS.find(g=>g.includes(a)) || [a];
+  return group.some(term=>{
+    if(t.includes(term)) return true;
+    // Check the other pluralization: "nuts" -> also try "nut", "egg" -> also try "eggs"
+    const alt = term.endsWith("s") ? term.slice(0,-1) : term+"s";
+    return t.includes(alt);
+  });
+}
+// Single shared check: is this food item OK to show this profile at all?
+// `extraText` is an optional second string (e.g. a protein/ingredient tag)
+// checked alongside the item's own display name/text, since allergens can
+// hide in a tag ("paneer/eggs") that never appears in the visible name.
+// This is the one function every food-picking spot should call instead of
+// re-deriving avoid logic locally -- main meals, snacks, protein top-ups,
+// Leftovers, Kids Lunch, shopping list, free-text parsing.
+function isAllowed(itemText, extraText){
+  const avoidList = (profile && profile.avoid) || [];
+  if(!avoidList.length) return true;
+  const hay = [itemText, extraText].filter(Boolean).join(" ");
+  return !avoidList.some(a=>matchesAvoidTerm(hay, a));
+}
+// Last-resort filler for when avoid-list filtering would otherwise empty a
+// pool entirely (e.g. a very restrictive combination of cuisine + diet +
+// avoid terms). Falling back to the UNFILTERED pool in that case -- the old
+// behaviour -- would show a blocked/allergen food, which item 1's "never
+// show a blocked food" rule forbids outright. These are plain, widely
+// allergen-free dishes; the first one not itself on the avoid list is used.
+const SAFE_FALLBACK_DISHES = [
+  {name:"Steamed Rice + Plain Dal + Vegetable Sabzi", protein:"dal", proteinG:8, weight:1},
+  {name:"Steamed Rice + Vegetable Sabzi", protein:"", proteinG:3, weight:1},
+  {name:"Plain Steamed Rice", protein:"", proteinG:2, weight:1},
+];
+function safeAvoidFallback(){
+  const avoidList = (profile && profile.avoid) || [];
+  const safe = SAFE_FALLBACK_DISHES.find(d=>!avoidList.some(a=>matchesAvoidTerm(d.name,a)));
+  return safe ? [safe] : [];
 }
 
 // Meat keywords, checked against BOTH the dish name and (when present) its
@@ -3973,7 +4039,12 @@ function getLunchPool(){
   pool = filterUSUnavailable(pool);
   const neverList=getNeverList();const filtered=pool.filter(d=>!profile.avoid.some(a=>matchesAvoidTerm(d.name,a)))
     .filter(d=>!neverList.some(n=>d.name.toLowerCase().includes(n)));
-  return filtered.length>0?filtered:pool;
+  // Never fall back to the unfiltered pool -- showing a blocked/allergen
+  // dish because the avoid filter emptied the pool is exactly what item 1
+  // forbids. Fall back to a plain, allergen-free generic dish instead.
+  if(filtered.length>0) return filtered;
+  const fb = safeAvoidFallback();
+  return fb.length>0?fb:pool.slice(0,0);
 }
 
 function getDinnerPool(){
@@ -4045,7 +4116,10 @@ function getDinnerPool(){
   }
   const neverList=getNeverList();const filtered=pool.filter(d=>!profile.avoid.some(a=>matchesAvoidTerm(d.name,a)))
     .filter(d=>!neverList.some(n=>d.name.toLowerCase().includes(n)));
-  return filtered.length>0?filtered:pool;
+  // Never fall back to the unfiltered pool -- same safety rule as getLunchPool.
+  if(filtered.length>0) return filtered;
+  const fb = safeAvoidFallback();
+  return fb.length>0?fb:pool.slice(0,0);
 }
 
 // Roughly how much each meal contributes to daily protein target
@@ -4092,7 +4166,10 @@ const PROTEIN_ADDONS = [
 // Pick the smallest add-on (or combination) that closes the gap for this diet, without wild overshoot
 function getProteinAddOn(diet, gramsNeeded){
   if(gramsNeeded <= 0) return null;
-  const eligible = PROTEIN_ADDONS.filter(a => a.diets.includes(diet));
+  // Diet-eligible AND not on the saved avoid/allergy list -- this previously
+  // only checked diet, so a top-up could add "Paneer Cubes" or "Handful of
+  // Almonds/Peanuts" even with paneer/peanuts saved as avoid. Fix list item 1(a).
+  const eligible = PROTEIN_ADDONS.filter(a => a.diets.includes(diet) && isAllowed(a.name));
   if(!eligible.length) return null;
   const sorted = [...eligible].sort((a,b)=>a.g-b.g);
   // Prefer the smallest single add-on that closes the gap on its own
@@ -5178,8 +5255,14 @@ function renderLF(q=""){
   // dietFilter and then map back.
   const dietOk = dietFilter(LEFTOVERS.map(l=>({...l, name:l.d+' '+l.i+' '+(l.p||'')})), profile.diet || "eggetarian");
   const dietKeys = new Set(dietOk.map(l=>l.d));
-  const base = LEFTOVERS.filter(l=>dietKeys.has(l.d));
-  const filtered=q?base.filter(l=>l.i.includes(q.toLowerCase())||l.d.toLowerCase().includes(q.toLowerCase())):base;
+  // Avoid/allergy safety: this never checked the saved avoid list before,
+  // so Leftovers showed ideas like "Paneer Bhurji" or "Lemon Rice" (which
+  // uses peanuts) regardless of what was saved. Check the dish name,
+  // ingredient tag, protein tag AND method text, since the allergen can be
+  // mentioned only in the cooking method (e.g. peanuts in Lemon Rice's
+  // tempering). Fix list item 1 (Leftovers tab).
+  const safeLeftovers = LEFTOVERS.filter(l=>dietKeys.has(l.d) && isAllowed(l.d, [l.i,l.p,l.m].filter(Boolean).join(" ")));
+  const filtered=q?safeLeftovers.filter(l=>l.i.includes(q.toLowerCase())||l.d.toLowerCase().includes(q.toLowerCase())):safeLeftovers;
   if(!filtered.length){document.getElementById("lf-cards").innerHTML=`<div class="empty"><svg width="56" height="56" viewBox="0 0 64 64" style="margin-bottom:8px"><ellipse cx="32" cy="34" rx="22" ry="7" fill="none" stroke="var(--ink-faint)" stroke-width="2"/><ellipse cx="32" cy="34" rx="12" ry="4" fill="none" stroke="var(--ink-faint)" stroke-width="1.5"/></svg><p>No ideas for that yet.<br>Try: rice, dal, egg, paneer, potato, chow chow, lauki, brinjal...</p></div>`;return;}
   document.getElementById("lf-cards").innerHTML=filtered.map(l=>`
     <div class="lc">
@@ -5221,6 +5304,25 @@ function regenMeal(di, field){
   if(field==="bfastName"){ plan[di].bfastProtein=chosen.protein; }
   plan[di].totalProtein=estimateProtein(plan[di]);
   estimateDayCarbFibre(plan[di]);
+  // Fix list item 2: this recomputed totalProtein from the meals alone and
+  // overwrote it, but the day's existing protein top-ups (plan[di].proteinAddOns
+  // -- still shown on screen below the meals) were never re-added, so the
+  // visible total silently dropped by however many grams the top-ups were
+  // worth (e.g. 64g -> 24g after refreshing one dinner, with +24g whey and
+  // +18g paneer still showing). Recompute the top-up the same way a full day
+  // generation does, against the NEW meal total, so the number on screen
+  // always equals meals + every top-up currently shown.
+  plan[di].proteinAddOns = null;
+  const dailyTargetFull = getEffectiveProteinTarget();
+  const finalGap = dailyTargetFull - plan[di].totalProtein;
+  if(finalGap > 5){
+    const addons = getProteinAddOn(profile.diet||"eggetarian", finalGap);
+    if(addons && addons.length){
+      plan[di].proteinAddOns = addons;
+      const addonG = addons.reduce((sum,a)=>sum+a.g,0);
+      plan[di].totalProtein += addonG;
+    }
+  }
   renderPlan();renderShopping();renderCook();savePlanState();
 }
 
@@ -7301,13 +7403,33 @@ async function fillHouseholdFromDescription(){
       });
     }
 
+    // Allergy/avoid terms mentioned in the description (e.g. "avoid peanuts")
+    // were previously parsed by the backend prompt but never asked for and
+    // so silently dropped -- this is food-safety data, so merge it into the
+    // same "Never eat" field a person would type into themselves (parsed at
+    // save time by parseDishes()), deduped against anything already there,
+    // and called out explicitly below so it's seen and can be corrected
+    // before finishing, same as diet/cuisine.
+    let avoidAdded = [];
+    if(data.avoid && data.avoid.length){
+      const avEl = document.getElementById("ob-av");
+      if(avEl){
+        const existing = parseDishes(avEl.value).map(s=>s.toLowerCase());
+        avoidAdded = data.avoid.filter(a => !existing.includes(a.toLowerCase()));
+        if(avoidAdded.length){
+          avEl.value = [...parseDishes(avEl.value), ...avoidAdded].join(", ");
+        }
+      }
+    }
+
     // A toast alone disappears in ~2.5s and is easy to miss entirely if you're
     // not looking right then -- this was the actual source of the "did it
     // even do anything?" confusion. The status line below stays on screen
     // until the person edits their description again, so there's always a
     // lasting, visible answer to that question, not just a message you had
     // to catch in time.
-    if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length)){
+    const avoidNote = avoidAdded.length ? ` Also added to "Never eat": ${avoidAdded.join(", ")} — check the field below.` : "";
+    if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length) && !avoidAdded.length){
       toast("Couldn't quite catch that — go ahead and select manually below");
       if(status){
         status.textContent = "⚠️ Couldn't quite catch that. Go ahead and tick diet/cuisine manually below";
@@ -7315,14 +7437,14 @@ async function fillHouseholdFromDescription(){
         status.style.display = "block";
       }
     } else {
-      toast("Filled in below — check it's right, then continue ✓");
+      toast(avoidAdded.length ? "Filled in below, including what to avoid — check it's right ✓" : "Filled in below — check it's right, then continue ✓");
       if(status){
-        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo.";
+        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo." + avoidNote;
         status.style.background = "var(--green-bg)"; status.style.color = "var(--green)";
         status.style.display = "block";
       }
     }
-    trackEvent("household_description_parsed", { dietCount: (data.diet||[]).length, cuisineCount: (data.cuisine||[]).length });
+    trackEvent("household_description_parsed", { dietCount: (data.diet||[]).length, cuisineCount: (data.cuisine||[]).length, avoidCount: avoidAdded.length });
   } catch(e){
     toast("Couldn't reach the assistant — select manually below instead");
     if(status){
@@ -9000,8 +9122,11 @@ function selTiffinDiet(el) {
 function genTiffin() {
   const name = document.getElementById("tiffin-name").value.trim() || "your child";
   const avoid = document.getElementById("tiffin-avoid").value.toLowerCase();
+  // Check the box's own protein tag too, not just its display name -- an
+  // entry's avoid-relevant ingredient can be tagged (e.g. protein:"paneer")
+  // without appearing in the box text itself. Fix list item 1 (Kids Lunch).
   const pool = (TIFFIN_DB[tiffinAge]?.[tiffinDiet] || TIFFIN_DB.young.eggetarian)
-    .filter(t => !avoid || !avoid.split(",").some(a => matchesAvoidTerm(t.box, a.trim())));
+    .filter(t => !avoid || !avoid.split(",").some(a => matchesAvoidTerm(t.box, a.trim()) || matchesAvoidTerm(t.protein||"", a.trim())));
 
   const days = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
   const used = new Set();

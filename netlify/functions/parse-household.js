@@ -73,8 +73,10 @@ If the description doesn't give enough information to confidently pick a value, 
 
 Valid cuisine values (pick 1-3 that best match, based on region or stated preference): ${VALID_CUISINES.join(", ")}
 
+Also extract any foods, ingredients or allergens the household wants to avoid or never eat -- phrases like "avoid X", "no X", "allergic to X", "can't have X", "X allergy", "never eat X". Return each as a short plain food name (e.g. "peanuts", "paneer", "shellfish"), lowercase, no extra words. If nothing is mentioned, return an empty array. This field is safety-relevant (allergies), so only include a term the description actually states -- never infer one from the diet or cuisine alone.
+
 Respond with ONLY a JSON object, no other text, no markdown fences:
-{"diet": ["value1", "value2"], "cuisine": ["value1", "value2"]}`;
+{"diet": ["value1", "value2"], "cuisine": ["value1", "value2"], "avoid": ["term1", "term2"]}`;
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -111,13 +113,19 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
     }
 
     if (!parsed) {
-      return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ diet: [], cuisine: [], error: "could_not_parse" }) };
+      return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ diet: [], cuisine: [], avoid: [], error: "could_not_parse" }) };
     }
 
     // Validate against known values -- never trust the model's output
     // directly, same discipline as every other AI-facing function today.
     let diet = Array.isArray(parsed.diet) ? parsed.diet.filter(d => VALID_DIETS.includes(d)) : [];
     const cuisine = Array.isArray(parsed.cuisine) ? parsed.cuisine.filter(c => VALID_CUISINES.includes(c)) : [];
+    // Free-text terms, not a fixed enum, so only basic sanitizing (string,
+    // trimmed, non-empty, capped length, deduped) rather than a whitelist --
+    // same reasoning as the manually-typed "Never eat" field this feeds into.
+    const avoid = Array.isArray(parsed.avoid)
+      ? [...new Set(parsed.avoid.filter(a => typeof a === "string" && a.trim()).map(a => a.trim().toLowerCase().slice(0, 40)))]
+      : [];
 
     // HARD SAFETY NET, not just a prompt instruction: vegan and jain diets
     // both technically also satisfy "veg"'s definition (no meat/fish/eggs),
@@ -143,7 +151,7 @@ Respond with ONLY a JSON object, no other text, no markdown fences:
     return {
       statusCode: 200,
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-      body: JSON.stringify({ diet, cuisine }),
+      body: JSON.stringify({ diet, cuisine, avoid }),
     };
   } catch (err) {
     return { statusCode: 500, headers: CORS_HEADERS, body: JSON.stringify({ error: "server_exception", detail: err.message }) };
