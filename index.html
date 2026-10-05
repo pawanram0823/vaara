@@ -1299,7 +1299,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
             <div style="font-size:12px;color:var(--ink-faint)">Pay for 1 month. Renew manually.</div>
           </div>
           <div style="text-align:right">
-            <div style="font-size:22px;font-weight:800;color:var(--accent)">₹199</div>
+            <div style="font-size:22px;font-weight:800;color:var(--accent)">₹99</div>
             <div style="font-size:11px;color:var(--ink-faint)">per month</div>
           </div>
         </div>
@@ -5878,7 +5878,7 @@ function setSubStatus(status){
 function markSubscribed(plan){
   const planNames = isUS()
     ? {monthly:"Monthly ($5/mo)",quarterly:"Quarterly ($12/3mo)"}
-    : {weekly:"Weekly (₹49/wk)",monthly:"Monthly (₹199/mo)",quarterly:"Quarterly (₹299/3mo)"};
+    : {weekly:"Weekly (₹49/wk)",monthly:"Monthly (₹99/mo)",quarterly:"Quarterly (₹299/3mo)"};
   // Mark as pending, not active — we can't confirm payment without a backend webhook.
   // This just records intent; active status should be confirmed manually for now.
   setSubStatus({plan:plan,planLabel:planNames[plan],state:"pending",since:new Date().toISOString()});
