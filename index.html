@@ -3707,6 +3707,8 @@ function launchApp(){
 
   initPlan();renderPlan();renderShopping();renderCook();renderLF();
   trackInstallLaunch();
+  // Opens Send to Cook when the app was opened by tapping the reminder.
+  handleOpenParam();
 }
 
 function loadSavedProfile(){
@@ -6510,11 +6512,14 @@ async function handleGoogleCredential(response){
       if(p && p.diet){
         profile = p;
         trackEvent("app_reopened");
-        // Deferred a tick so it runs after the whole script has loaded (later
-        // consts exist by then) and even if launchApp() stops partway. Opens
-        // Send to Cook when the app was opened by tapping the reminder.
-        setTimeout(handleOpenParam, 0);
-        launchApp();
+        // Deferred one tick so launchApp() runs AFTER the whole script has
+        // loaded. Calling it synchronously from here ran it while later
+        // consts (e.g. DISH_DESC, further down) did not exist yet, so
+        // renderPlan() threw, this try/catch swallowed it silently, and the
+        // rest of launchApp() never ran for returning users: shopping list,
+        // cook message and leftovers stayed empty and trackInstallLaunch()
+        // never counted. Same fix as the deferred festival banner above.
+        setTimeout(launchApp, 0);
         return;
       }
     }
