@@ -16,10 +16,6 @@
 [functions."send-push-daily"]
   schedule = "30 11 * * *"
 
-# TEMPORARY one-time push test, remove after use.
-[functions."send-push-test"]
-  schedule = "*/2 * * * *"
-
 [[redirects]]
   from = "/tell"
   to = "https://docs.google.com/forms/d/e/1FAIpQLSejlAf5VY5f--MyKLtNZhhWlusHkjgbv5GjBWLYK1VrCwiBDA/viewform?usp=publish-editor"
