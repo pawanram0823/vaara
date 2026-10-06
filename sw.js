@@ -57,7 +57,11 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes(self.registration.scope) && "focus" in client) {
-          return client.focus();
+          // App already open: focus it and tell the page what was tapped, so
+          // it can jump to the right screen (e.g. Send to Cook).
+          return client.focus().then((c) => {
+            (c || client).postMessage({ type: "notification-click", url: targetUrl });
+          });
         }
       }
       if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
