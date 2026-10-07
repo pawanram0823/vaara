@@ -1065,6 +1065,22 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
           <div id="cook-voice-result" style="display:none;margin-top:8px;background:var(--accent-light);border-radius:8px;padding:10px;font-size:13px;color:var(--ink);line-height:1.5"></div>
         </div>
       </div>
+      <!-- Daily reminder: a push notification at the person's chosen time
+           showing what is cooking today; tapping it opens Send to Cook set
+           to "Just today". See syncPlanForReminders() and the
+           send-push-reminders function. -->
+      <div class="cook-card" id="cook-reminder-card">
+        <div class="cook-title">Daily reminder</div>
+        <div class="cook-sub">Get a notification each day at a time you choose, showing what is cooking today. Tap it to send the plan to your cook.</div>
+        <div class="chips">
+          <div class="chip" id="rem-on-chip" onclick="toggleCookReminder()">Remind me</div>
+        </div>
+        <div id="rem-settings" style="display:none;margin-top:10px">
+          <label for="rem-time" style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px">What time?</label>
+          <select id="rem-time" onchange="saveReminderTime(this.value)" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;background:var(--white);color:var(--ink)"></select>
+        </div>
+        <div id="rem-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
+      </div>
     </div>
     <!-- US: Batch Cook -->
     <div id="cook-us" style="display:none">
@@ -3048,6 +3064,7 @@ function savePlanState(){
       weekNote: weekNote,
     }));
   } catch(e) {}
+  try { syncPlanForReminders(); } catch(e) {}
 }
 // Returns true if a saved plan was found and restored — caller should skip
 // generatePlan() in that case. Returns false if there's nothing saved (or
@@ -3690,6 +3707,8 @@ function launchApp(){
 
   initPlan();renderPlan();renderShopping();renderCook();renderLF();
   trackInstallLaunch();
+  // Opens Send to Cook when the app was opened by tapping the reminder.
+  handleOpenParam();
 }
 
 function loadSavedProfile(){
@@ -5210,6 +5229,7 @@ function loadCookDetails(){
     const saved = localStorage.getItem("vaara_cook_phone") || "";
     if(saved) phoneEl.value = saved;
   }
+  renderReminderUI();
 }
 
 function renderCook(){
@@ -5275,6 +5295,163 @@ function sendPlanWhatsApp(){
     ?"https://wa.me/"+clean+"?text="+encodeURIComponent(txt)
     :"https://wa.me/?text="+encodeURIComponent(txt);
   window.open(url,"_blank");
+}
+
+// ═══════ COOK REMINDER ═══════
+// A push notification at a time the person chooses, naming what is cooking
+// today. Tapping it opens Send to Cook on "Just today", ready to copy or
+// WhatsApp to the cook in their language. The notification is sent by the
+// send-push-reminders function from a small copy of the plan stored via
+// push-plan-sync, because plans live on the device, not the server.
+// India only (the Send to Cook tab is India only); times are IST.
+const REM_DEFAULT_TIME = "07:00";
+
+function localDateStr(d){
+  const x = new Date(d);
+  return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+}
+function remTimeLabel(hhmm){
+  const [h,m] = hhmm.split(":").map(Number);
+  return ((h%12)||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM");
+}
+function getReminderPrefs(){
+  const r = (profile && profile.cook && profile.cook.reminder) || {};
+  return { on: !!r.on, time: r.time || REM_DEFAULT_TIME };
+}
+function setReminderPrefs(prefs){
+  if(!profile.cook) profile.cook = {};
+  profile.cook.reminder = { on: prefs.on, time: prefs.time };
+  try { localStorage.setItem("vaara_profile", JSON.stringify(profile)); } catch(e) {}
+}
+function renderReminderUI(){
+  const chip=document.getElementById("rem-on-chip"), box=document.getElementById("rem-settings");
+  const sel=document.getElementById("rem-time"), st=document.getElementById("rem-status");
+  if(!chip||!box||!sel||!st) return;
+  if(!sel.options.length){
+    for(let h=5; h<=21; h++){
+      for(const m of [0,30]){
+        const v=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+        const o=document.createElement("option"); o.value=v; o.textContent=remTimeLabel(v); sel.appendChild(o);
+      }
+    }
+  }
+  const prefs=getReminderPrefs();
+  chip.classList.toggle("on", prefs.on);
+  chip.textContent = prefs.on ? "Reminder on ✓" : "Remind me";
+  box.style.display = prefs.on ? "block" : "none";
+  sel.value = prefs.time;
+  st.textContent = prefs.on
+    ? "You'll get it at "+remTimeLabel(prefs.time)+" on every day that is in your plan. Tap it to open Send to Cook."
+    : "";
+}
+// Asks for notification permission (only ever from a tap), subscribes this
+// device, and makes sure the server has the subscription stored under the
+// right email before any plan is synced. Returns the subscription or null.
+async function ensurePushSubscription(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification==="undefined"){
+    toast("Reminders aren't supported here. On iPhone, add Vaara to your Home Screen first.", 4500);
+    return null;
+  }
+  try {
+    const permission = Notification.permission==="granted" ? "granted" : await Notification.requestPermission();
+    if(permission!=="granted"){
+      trackEvent("push_permission_denied");
+      toast("Notifications are blocked. Allow them in your phone settings for Vaara.", 4500);
+      return null;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+    await fetch("/.netlify/functions/push-subscribe", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ subscription, email: (profile && profile.email) || null }),
+    });
+    return subscription;
+  } catch(err) {
+    trackEvent("js_error", { message: "Reminder subscribe failed: " + String(err && err.message || err).slice(0,300), screen: currentScreenLabel() });
+    toast("Couldn't turn on reminders. Try again?");
+    return null;
+  }
+}
+async function toggleCookReminder(){
+  const prefs = getReminderPrefs();
+  if(prefs.on){
+    prefs.on = false; setReminderPrefs(prefs); renderReminderUI();
+    await doReminderSync(); trackEvent("cook_reminder_off");
+    toast("Reminder off");
+    return;
+  }
+  const sub = await ensurePushSubscription();
+  if(!sub) return;
+  prefs.on = true; setReminderPrefs(prefs); renderReminderUI();
+  await doReminderSync(); trackEvent("cook_reminder_on", { time: prefs.time });
+  toast("Reminder on for "+remTimeLabel(prefs.time)+" ✓");
+}
+function saveReminderTime(v){
+  const prefs = getReminderPrefs(); prefs.time = v; setReminderPrefs(prefs); renderReminderUI();
+  doReminderSync(); toast("Reminder set for "+remTimeLabel(v)+" ✓");
+}
+// Called from savePlanState() on every plan change; waits for edits to settle.
+let _remSyncTimer = null;
+function syncPlanForReminders(){
+  clearTimeout(_remSyncTimer);
+  _remSyncTimer = setTimeout(doReminderSync, 1500);
+}
+async function doReminderSync(){
+  try {
+    if(typeof isUS==="function" && isUS()) return;
+    if(!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification==="undefined") return;
+    if(Notification.permission!=="granted") return;
+    const prefs = getReminderPrefs();
+    // Nothing to do (and nothing to switch off) if it was never turned on here.
+    if(!prefs.on && !localStorage.getItem("vaara_rem_synced")) return;
+    const registration = await navigator.serviceWorker.ready;
+    const sub = await registration.pushManager.getSubscription();
+    if(!sub) return;
+    const days = plan.map((d,i)=>{
+      const dt = new Date(startDate); dt.setDate(dt.getDate()+i);
+      return { date: localDateStr(dt), bfast: (d&&d.bfastName)||"", lunch: (d&&d.lunch)||"", dinner: (d&&d.dinner)||"" };
+    });
+    const res = await fetch("/.netlify/functions/push-plan-sync", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ email: profile.email||null, endpoint: sub.endpoint, reminder: { on: prefs.on, time: prefs.time }, days }),
+    });
+    if(res.ok){
+      if(prefs.on) localStorage.setItem("vaara_rem_synced","1"); else localStorage.removeItem("vaara_rem_synced");
+    } else {
+      trackEvent("js_error", { message: "Reminder sync failed: HTTP "+res.status, screen: currentScreenLabel() });
+    }
+  } catch(e) { /* best effort; the next plan change tries again */ }
+}
+// Opens Send to Cook on "Just today", ready to send. Used when someone taps
+// the reminder notification (via ?open=cook or a message from the service
+// worker when the app is already open).
+function openCookFromReminder(){
+  if(typeof isUS==="function" && isUS()) return;
+  switchTab("cook");
+  cookFormat = "today";
+  document.querySelectorAll("#cook-india .chips .chip[data-val]").forEach(c=>c.classList.toggle("on", c.dataset.val==="today"));
+  renderCook();
+  trackEvent("cook_reminder_opened");
+}
+function handleOpenParam(){
+  try {
+    const params = new URLSearchParams(location.search);
+    if(params.get("open")!=="cook") return;
+    params.delete("open");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?"+params.toString() : ""));
+    openCookFromReminder();
+  } catch(e) {}
+}
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", (e)=>{
+    const d = e.data || {};
+    if(d.type==="notification-click" && typeof d.url==="string" && d.url.indexOf("open=cook")!==-1) openCookFromReminder();
+  });
 }
 
 // ═══════ LEFTOVERS ═══════
@@ -6335,7 +6512,14 @@ async function handleGoogleCredential(response){
       if(p && p.diet){
         profile = p;
         trackEvent("app_reopened");
-        launchApp();
+        // Deferred one tick so launchApp() runs AFTER the whole script has
+        // loaded. Calling it synchronously from here ran it while later
+        // consts (e.g. DISH_DESC, further down) did not exist yet, so
+        // renderPlan() threw, this try/catch swallowed it silently, and the
+        // rest of launchApp() never ran for returning users: shopping list,
+        // cook message and leftovers stayed empty and trackInstallLaunch()
+        // never counted. Same fix as the deferred festival banner above.
+        setTimeout(launchApp, 0);
         return;
       }
     }
