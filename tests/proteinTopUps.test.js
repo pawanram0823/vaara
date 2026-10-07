@@ -129,3 +129,42 @@ test("onboarding offers the protein powder choice and stops promising every meal
   assert.deepStrictEqual(r.chips, ["no", "yes"]);
   assert.ok(!/make sure every meal hits your target/i.test(r.copy));
 });
+
+test("family calculator: ICMR values by age, no weights, sets per-adult target and servings", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => {
+    const a = familyProteinSummary({ women: 1, men: 1, kids4: 1, toddlers: 1 });
+    const kidsOnly = familyProteinSummary({ kids10: 2 });
+    obState.family = { women: 2, men: 1 }; useFamilyProtein();
+    return { a, kidsOnly, slider: document.getElementById("protein-range").value, servings: document.getElementById("servings-input").value };
+  });
+  assert.deepStrictEqual(r.a, { total: 133, people: 4, perAdult: 50 });
+  assert.strictEqual(r.kidsOnly.perAdult, 32);
+  assert.strictEqual(r.slider, "49"); // (46+46+54)/3
+  assert.strictEqual(r.servings, "3");
+});
+
+test("weight helper works it out but never stores or sends the weight", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => {
+    const sent = []; const of = window.fetch; window.fetch = (u, o) => { sent.push(String(u) + (o && o.body || "")); return of(u, o); };
+    document.getElementById("protein-weight-calc").value = "73.5";
+    calcProteinFromWeight("73.5"); const shown = document.getElementById("protein-weight-out").textContent;
+    useProteinFromWeight();
+    const blob = JSON.stringify(localStorage) + JSON.stringify(obState) + JSON.stringify(profile) + sent.join("|");
+    return { shown, slider: document.getElementById("protein-range").value, field: document.getElementById("protein-weight-calc").value, leaked: blob.includes("73.5") };
+  });
+  assert.strictEqual(r.shown, "≈ 61g a day");
+  assert.strictEqual(r.slider, "61");
+  assert.strictEqual(r.field, "");
+  assert.strictEqual(r.leaked, false);
+});
+
+test("editing settings keeps the saved protein target instead of resetting it", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ proteinTarget: 63 });
+  const v = await page.evaluate(() => { document.getElementById("protein-range").value = 80; editSettings(); return document.getElementById("protein-range").value; });
+  assert.strictEqual(v, "63");
+});

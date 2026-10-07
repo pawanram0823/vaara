@@ -645,7 +645,26 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
   <div class="ob-step" id="s2">
     <div class="step-title">Protein preferences</div>
     <div class="step-sub">We'll plan meals toward your target and show you any gap. Extra protein comes from food, not powders, unless you tell us you use them.</div>
-    <label class="fl">Daily protein target (grams)</label>
+    <div id="protein-guide" style="background:var(--accent-light);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:13px;line-height:1.55">
+      <div style="font-weight:700;margin-bottom:4px">How much protein do you need?</div>
+      <div>The rule most people use (ICMR-NIN, 2020): <b>0.83g for every kg of body weight, each day.</b> So about 46g at 55kg, 54g at 65kg, 62g at 75kg.</div>
+      <div style="margin-top:6px">Planning for a family? Each person needs their own amount, and children need less. Tell us who eats at home and we'll work it out. <b>No weights needed.</b></div>
+      <div id="family-protein" style="margin-top:8px;display:grid;gap:6px">
+        <!-- rows built by renderFamilyProtein() -->
+      </div>
+      <div id="family-protein-result" style="margin-top:8px;font-size:13px"></div>
+      <button type="button" class="btn-g tap tap-text" id="family-protein-use" onclick="useFamilyProtein()" style="margin-top:6px;display:none">Use this target</button>
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;font-size:12px;color:var(--ink-mid)">Prefer to use your own weight?</summary>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">
+          <input type="number" id="protein-weight-calc" inputmode="decimal" min="20" max="200" placeholder="Weight in kg" autocomplete="off" style="width:120px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:16px" oninput="calcProteinFromWeight(this.value)">
+          <span id="protein-weight-out" style="font-size:13px"></span>
+          <button type="button" class="btn-g tap tap-text" id="protein-weight-use" onclick="useProteinFromWeight()" style="display:none">Use this</button>
+        </div>
+        <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">Worked out on your phone. Your weight is not saved or sent anywhere.</div>
+      </details>
+    </div>
+    <label class="fl">Daily protein target per adult (grams)</label>
     <div class="range-row" style="position:relative">
       <span style="font-size:16px;color:var(--accent);flex-shrink:0;opacity:0.6">◀</span>
       <input type="range" min="40" max="150" value="80" id="protein-range" oninput="updateProteinSlider(this.value)" class="pulse-once">
@@ -655,7 +674,6 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div style="font-size:11px;color:var(--ink-faint);margin-top:4px;display:flex;align-items:center;gap:4px">
       <span style="font-size:13px">👆</span> Slide left or right to set your target
     </div>
-    <div style="font-size:11px;color:var(--ink-faint);margin-top:6px;line-height:1.5">For reference, ICMR-NIN (2020) suggests about 0.83g per kg of body weight a day: roughly 46g at 55kg, 54g at 65kg.</div>
     <label class="fl">Protein powder (whey or plant)</label>
     <div class="chips" id="supp-chips">
       <div class="chip on" data-val="no" onclick="selChip(this,'proteinSupplements')">Food only</div>
@@ -3338,6 +3356,97 @@ function updateProteinSlider(val){
 }
 function selfReportRegion(val){ obState.selfReportedRegion = val; }
 
+// ═══════ HOW MUCH PROTEIN: family calculator (no weights) ═══════
+// ICMR-NIN 2020 RDA (Table 2a), g/day at the reference body weight for each
+// group. Teen and child bands average the boys/girls or age rows they span.
+// The plan's target is per adult plate: children eat smaller portions of the
+// same food, so the household total is shown for understanding, and the
+// target is the average adult/teen need (the people eating full plates).
+const FAMILY_PROTEIN_GROUPS = [
+  {key:"women", label:"Women", g:46, adult:true},
+  {key:"men", label:"Men", g:54, adult:true},
+  {key:"teens", label:"Teenagers (13 to 18)", g:47, adult:true},
+  {key:"kids10", label:"Children 10 to 12", g:32},
+  {key:"kids4", label:"Children 4 to 9", g:20},
+  {key:"toddlers", label:"Toddlers 1 to 3", g:13},
+];
+function familyCounts(){ obState.family = obState.family || {}; return obState.family; }
+function renderFamilyProtein(){
+  const box=document.getElementById("family-protein");
+  if(!box) return;
+  const f=familyCounts();
+  box.innerHTML=FAMILY_PROTEIN_GROUPS.map(gp=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span>${gp.label} <span style="color:var(--ink-faint);font-size:11px">~${gp.g}g each</span></span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="ic tap" aria-label="One fewer: ${gp.label}" onclick="changeFamily('${gp.key}',-1)">−</button>
+        <span style="min-width:18px;text-align:center;font-weight:700" id="fam-${gp.key}">${f[gp.key]||0}</span>
+        <button type="button" class="ic tap" aria-label="One more: ${gp.label}" onclick="changeFamily('${gp.key}',1)">+</button>
+      </span></div>`).join("");
+  updateFamilyProteinResult();
+}
+function changeFamily(key,delta){
+  const f=familyCounts();
+  f[key]=Math.max(0,Math.min(12,(f[key]||0)+delta));
+  const el=document.getElementById("fam-"+key); if(el) el.textContent=f[key];
+  updateFamilyProteinResult();
+}
+function familyProteinSummary(f){
+  f=f||{};
+  let total=0, people=0, fullPlates=0, fullG=0, maxG=0;
+  FAMILY_PROTEIN_GROUPS.forEach(gp=>{
+    const n=f[gp.key]||0;
+    total+=n*gp.g; people+=n;
+    if(n&&gp.g>maxG) maxG=gp.g;
+    if(gp.adult){ fullPlates+=n; fullG+=n*gp.g; }
+  });
+  const perAdult = fullPlates ? Math.round(fullG/fullPlates) : maxG;
+  return {total, people, perAdult};
+}
+function updateFamilyProteinResult(){
+  const out=document.getElementById("family-protein-result");
+  const btn=document.getElementById("family-protein-use");
+  const r=familyProteinSummary(familyCounts());
+  if(!out) return;
+  if(!r.people){ out.textContent=""; if(btn) btn.style.display="none"; return; }
+  out.innerHTML=`Your household needs about <b>${r.total}g</b> of protein a day in total. Vaara plans each adult plate for about <b>${r.perAdult}g</b>; children's smaller portions of the same food cover their share.`;
+  if(btn){ btn.style.display="inline-block"; btn.textContent=`Use ${r.perAdult}g per adult`; }
+}
+function setProteinTarget(g){
+  const slider=document.getElementById("protein-range");
+  if(!slider) return;
+  const v=Math.max(parseInt(slider.min),Math.min(parseInt(slider.max),Math.round(g)));
+  slider.value=v; updateProteinSlider(v);
+}
+function useFamilyProtein(){
+  const r=familyProteinSummary(familyCounts());
+  if(!r.people) return;
+  setProteinTarget(r.perAdult);
+  // the same headcount is how many people the plan cooks for
+  obState.servings=r.people;
+  const sv=document.getElementById("servings-input"); if(sv) sv.value=r.people;
+  toast(`Target set to ${r.perAdult}g per adult, cooking for ${r.people}`);
+}
+// Weight is used only for this one calculation: never stored in obState,
+// the profile, localStorage, or any event. The field is cleared after use.
+function calcProteinFromWeight(v){
+  const kg=parseFloat(v);
+  const out=document.getElementById("protein-weight-out");
+  const btn=document.getElementById("protein-weight-use");
+  if(!out) return;
+  if(!(kg>=20&&kg<=200)){ out.textContent=""; if(btn) btn.style.display="none"; return; }
+  const g=Math.round(kg*0.83);
+  out.textContent=`≈ ${g}g a day`;
+  if(btn){ btn.style.display="inline-block"; btn.dataset.g=g; }
+}
+function useProteinFromWeight(){
+  const btn=document.getElementById("protein-weight-use");
+  const g=parseInt(btn&&btn.dataset.g);
+  if(g) setProteinTarget(g);
+  const inp=document.getElementById("protein-weight-calc"); if(inp) inp.value="";
+  const out=document.getElementById("protein-weight-out"); if(out) out.textContent=g?`Target set to ${g}g`:"";
+  if(btn){ btn.style.display="none"; delete btn.dataset.g; }
+}
+
 function showCityOtherInput(){
   const row = document.getElementById("city-other-row");
   if(row) row.style.display = "block";
@@ -3628,6 +3737,7 @@ function finish(){
     meals:obState.meals.length?obState.meals:["breakfast","lunch","dinner"],
     proteinTarget:parseInt(document.getElementById("protein-range").value)||80,
     proteinSupplements:obState.proteinSupplements==="yes"?"yes":"no",
+    family:Object.assign({}, obState.family||{}),
     eggStyle:obState.eggStyle||"any",
     eggCount:obState.eggCount||"3",
     servings:parseInt(obState.servings)||4,
@@ -6557,6 +6667,12 @@ function editSettings(){
   document.querySelectorAll("#staple-dinner-chips .chip").forEach(function(c){
     c.classList.toggle("on", c.dataset.val === obState.stapleDinner);
   });
+  // Restore the saved protein target (was left at whatever the slider held,
+  // so after a reload, editing settings quietly reset the target to 80g)
+  setProteinTarget(profile.proteinTarget||80);
+  // Restore who eats at home (counts only, never weights)
+  obState.family = Object.assign({}, profile.family||{});
+  renderFamilyProtein();
   // Restore the protein powder choice (default: food only)
   obState.proteinSupplements = profile.proteinSupplements==="yes" ? "yes" : "no";
   document.querySelectorAll("#supp-chips .chip").forEach(function(c){
@@ -6889,6 +7005,7 @@ async function handleGoogleCredential(response){
   // Initialize protein slider fill to match its starting value
   const proteinSlider = document.getElementById('protein-range');
   if(proteinSlider) updateProteinSlider(proteinSlider.value);
+  renderFamilyProtein();
 
   // Start the trial clock on first real use
   getTrialStart();
