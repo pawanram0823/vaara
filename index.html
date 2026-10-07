@@ -648,20 +648,20 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div id="protein-guide" style="background:var(--accent-light);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:13px;line-height:1.55">
       <div style="font-weight:700;margin-bottom:4px">How much protein do you need?</div>
       <div>The rule most people use (ICMR-NIN, 2020): <b>0.83g for every kg of body weight, each day.</b> So about 46g at 55kg, 54g at 65kg, 62g at 75kg.</div>
-      <div style="margin-top:6px">Planning for a family? Each person needs their own amount, and children need less. Tell us who eats at home and we'll work it out. <b>No weights needed.</b></div>
+      <div style="margin-top:6px">Planning for a family? Each person needs their own amount, and children need less. Tell us who eats at home and we'll work it out from their age. You don't need to share anyone's body weight.</div>
       <div id="family-protein" style="margin-top:8px;display:grid;gap:6px">
         <!-- rows built by renderFamilyProtein() -->
       </div>
       <div id="family-protein-result" style="margin-top:8px;font-size:13px"></div>
       <button type="button" class="btn-g tap tap-text" id="family-protein-use" onclick="useFamilyProtein()" style="margin-top:6px;display:none">Use this target</button>
       <details style="margin-top:8px">
-        <summary style="cursor:pointer;font-size:12px;color:var(--ink-mid)">Prefer to use your own weight?</summary>
+        <summary style="cursor:pointer;font-size:12px;color:var(--ink-mid)">Prefer to use your body weight? It's only used to work out your protein.</summary>
         <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">
           <input type="number" id="protein-weight-calc" inputmode="decimal" min="20" max="200" placeholder="Weight in kg" autocomplete="off" style="width:120px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:16px" oninput="calcProteinFromWeight(this.value)">
           <span id="protein-weight-out" style="font-size:13px"></span>
           <button type="button" class="btn-g tap tap-text" id="protein-weight-use" onclick="useProteinFromWeight()" style="display:none">Use this</button>
         </div>
-        <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">Worked out on your phone. Your weight is not saved or sent anywhere.</div>
+        <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">Your body weight is only used to work out how much protein you need. It's calculated on your phone and never saved or sent anywhere.</div>
       </details>
     </div>
     <label class="fl">Daily protein target per adult (grams)</label>
