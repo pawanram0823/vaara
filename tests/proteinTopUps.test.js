@@ -221,3 +221,24 @@ test("setting the target from the plan saves it and keeps the same dishes", asyn
   assert.strictEqual(r.same, true);
   assert.strictEqual(r.app, "block");
 });
+
+test("a week saved before the fix (whey + paneer cubes) is re-worked on load, dishes unchanged", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "vegetarian", proteinTarget: 98, proteinTargetChosen: true });
+  const r = await page.evaluate(() => {
+    plan = []; generatePlan();
+    const dishes = plan.map(d => d.lunch + "|" + d.dinner).join(";");
+    // simulate a pre-fix saved week
+    plan.forEach(d => { d.proteinAddOns = [{ name: "Protein Shake / Whey Scoop", g: 24 }, { name: "Paneer Cubes (100g)", g: 18 }]; });
+    localStorage.setItem("vaara_plan_state", JSON.stringify({ email: profile.email || "", startDate: startDate.toISOString(), plan, weekNote: "" }));
+    plan = []; const ok = loadPlanState();
+    const names = plan.flatMap(d => (d.proteinAddOns || []).map(a => a.name));
+    return { ok, same: dishes === plan.map(d => d.lunch + "|" + d.dinner).join(";"),
+      stale: names.filter(n => /whey|Paneer Cubes/i.test(n)),
+      savedVersion: JSON.parse(localStorage.getItem("vaara_plan_state")).nutritionVersion };
+  });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.same, true);
+  assert.deepStrictEqual(r.stale, []);
+  assert.strictEqual(r.savedVersion, 2);
+});

@@ -3127,6 +3127,7 @@ function savePlanState(){
       startDate: startDate.toISOString(),
       plan: plan,
       weekNote: weekNote,
+      nutritionVersion: NUTRITION_VERSION,
     }));
   } catch(e) {}
   try { syncPlanForReminders(); } catch(e) {}
@@ -3138,6 +3139,16 @@ function savePlanState(){
 // on a shared/reused browser: without it, restoring a different person's
 // profile via Google sign-in could show them a leftover plan that isn't
 // even theirs.
+// Bump when the way protein/top-ups are worked out changes, so saved weeks
+// are re-worked on load instead of showing numbers from the old rules.
+const NUTRITION_VERSION = 2;
+function planHasStaleTopUps(days){
+  const allowSupp = profile && profile.proteinSupplements === "yes";
+  return (days||[]).some(d => (d && d.proteinAddOns || []).some(a => {
+    const cur = PROTEIN_ADDONS.find(x => x.name === a.name);
+    return !cur || (cur.supplement && !allowSupp);
+  }));
+}
 function loadPlanState(){
   try {
     const raw = localStorage.getItem("vaara_plan_state");
@@ -3148,6 +3159,13 @@ function loadPlanState(){
       startDate = new Date(saved.startDate);
       plan = saved.plan;
       weekNote = saved.weekNote || "";
+      // A week saved before the 7 Oct protein fix still carried its old
+      // top-ups (whey + "Paneer Cubes" every day). Re-work protein once with
+      // the current rules; the dishes themselves are left exactly as they are.
+      if(saved.nutritionVersion !== NUTRITION_VERSION || planHasStaleTopUps(plan)){
+        plan.forEach(d => { if(d) deriveDayNutrition(d, plan); });
+        savePlanState();
+      }
       return true;
     }
   } catch(e) {}
