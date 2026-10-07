@@ -1,0 +1,131 @@
+// Protein top-ups (7 Oct 2026, reported by Pawan "from day one"): vegetarian and
+// eggetarian weeks closed every protein gap with "Protein Shake / Whey Scoop"
+// plus "Paneer Cubes", every single day. Indian households close it with food.
+const test = require("node:test");
+const assert = require("node:assert");
+const { start } = require("./_harness");
+
+let h;
+test.before(async () => { h = await start(); });
+test.after(async () => { if (h) await h.close(); });
+
+const SUPP = /whey|protein shake|protein powder/i;
+
+test("no protein powder is ever suggested unless the household says it uses it", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => {
+    const hits = [];
+    for (const diet of ["vegetarian", "eggetarian", "vegan", "non-veg", "jain"])
+      for (const target of [50, 80, 120])
+        for (const c of ["south-indian", "north-indian", "gujarati"])
+          for (let w = 0; w < 3; w++) {
+            profile = { ...profile, diet, cuisine: [c], proteinTarget: target, proteinSupplements: "no" };
+            plan = []; generatePlan();
+            plan.forEach(d => (d.proteinAddOns || []).forEach(a => { if (/whey|protein shake|protein powder/i.test(a.name)) hits.push(`${diet}/${target}: ${a.name}`); }));
+          }
+    return hits;
+  });
+  assert.deepStrictEqual(r, []);
+});
+
+test("opting in to protein powder allows it, but food still comes first most days", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "vegetarian", proteinSupplements: "yes", proteinTarget: 80 });
+  const r = await page.evaluate(() => {
+    let days = 0, supp = 0;
+    for (let w = 0; w < 10; w++) { plan = []; generatePlan(); plan.forEach(d => { days++; if ((d.proteinAddOns || []).some(a => /whey/i.test(a.name))) supp++; }); }
+    return { days, supp };
+  });
+  assert.ok(r.supp > 0, "opt-in should make whey available");
+  assert.ok(r.supp / r.days < 0.6, `whey on ${r.supp}/${r.days} days even with food options`);
+});
+
+test("top-ups rotate: never the same as yesterday, never the same base food two days running", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => {
+    const base = n => PROTEIN_ADDON_SHOP_NAME[n] || n;
+    const bad = [];
+    for (const diet of ["vegetarian", "eggetarian", "vegan", "jain"])
+      for (let w = 0; w < 6; w++) {
+        profile = { ...profile, diet, cuisine: ["north-indian"], proteinTarget: 80, proteinSupplements: "no" };
+        plan = []; generatePlan();
+        for (let i = 1; i < plan.length; i++) {
+          const a = (plan[i - 1].proteinAddOns || []).map(x => base(x.name));
+          const b = (plan[i].proteinAddOns || []).map(x => base(x.name));
+          const shared = b.filter(x => a.includes(x));
+          if (shared.length) bad.push(`${diet} day${i}: ${shared.join(",")}`);
+        }
+      }
+    return bad;
+  });
+  // a tiny pool (Jain + a high target) can force a rare repeat; it must stay rare
+  assert.ok(r.length <= 3, "repeats: " + r.join(" | "));
+});
+
+test("a single day never gets two top-ups made of the same food", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "eggetarian", proteinTarget: 120 });
+  const r = await page.evaluate(() => {
+    const base = n => PROTEIN_ADDON_SHOP_NAME[n] || n;
+    const bad = [];
+    for (let w = 0; w < 8; w++) { plan = []; generatePlan(); plan.forEach(d => { const b = (d.proteinAddOns || []).map(x => base(x.name)); if (new Set(b).size !== b.length) bad.push(b.join("+")); }); }
+    return bad;
+  });
+  assert.deepStrictEqual(r, []);
+});
+
+test("the whole plate counts: rotis, rice and curd add protein, one-pot dishes are not double counted", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => ({
+    chole: estimateLunchProtein("Chole + 2 Chapati + Cucumber Raita"),
+    rajma: estimateLunchProtein("Rajma + Steamed Rice + Onion Salad + Curd"),
+    sambar: estimateLunchProtein("Mixed Vegetable Sambar + Rice + Beans Poriyal + Curd"),
+    biryani: estimateLunchProtein("Veg Biryani + Raita"),
+    curdRice: estimateLunchProtein("Curd Rice + Pickle"),
+    alooParatha: mealPlateG("Aloo Paratha + Curd", PROTEIN_EST.potato, "potato"),
+    thepla: mealPlateG("Thepla + Curd + Pickle", 6, "mixed grain"),
+  }));
+  assert.strictEqual(r.chole, 20);     // chole 12 + 2 chapati 5 + raita 3
+  assert.strictEqual(r.rajma, 19);     // rajma 12 + rice 4 + curd 3
+  assert.strictEqual(r.sambar, 15);    // sambar 8 + rice 4 + curd 3
+  assert.strictEqual(r.biryani, 11);   // biryani covers its rice; raita 3
+  assert.strictEqual(r.curdRice, 5);   // curd is the anchor, not added twice
+  assert.strictEqual(r.alooParatha, 11); // potato 3 + paratha 5 + curd 3
+  assert.strictEqual(r.thepla, 9);     // thepla is the grain anchor; curd 3
+});
+
+test("top-ups respect the avoid list (no paneer when paneer is excluded)", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "vegetarian", avoid: ["paneer"], proteinTarget: 100 });
+  const r = await page.evaluate(() => { const s = new Set(); for (let w = 0; w < 8; w++) { plan = []; generatePlan(); plan.forEach(d => (d.proteinAddOns || []).forEach(a => s.add(a.name))); } return [...s]; });
+  assert.ok(!r.some(n => /paneer/i.test(n)), r.join(", "));
+  assert.ok(r.length >= 4, "should still offer several foods: " + r.join(", "));
+});
+
+test("displayed total = meals + top-ups after generating and after an edit", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "vegetarian", proteinTarget: 80 });
+  const r = await page.evaluate(() => {
+    plan = []; generatePlan();
+    const sum = d => d.bfastG + d.lunchG + d.dinnerG + d.snackG + (d.proteinAddOns || []).reduce((s, a) => s + a.g, 0);
+    const bad = plan.filter(d => d.totalProtein !== sum(d)).length;
+    plan[2].lunch = "Rajma + Steamed Rice + Curd"; deriveDayNutrition(plan[2]);
+    return { bad, after: plan[2].totalProtein === sum(plan[2]) };
+  });
+  assert.strictEqual(r.bad, 0);
+  assert.strictEqual(r.after, true);
+});
+
+test("onboarding offers the protein powder choice and stops promising every meal hits the target", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const r = await page.evaluate(() => ({
+    chips: [...document.querySelectorAll("#supp-chips .chip")].map(c => c.dataset.val),
+    copy: document.getElementById("s2").textContent,
+  }));
+  assert.deepStrictEqual(r.chips, ["no", "yes"]);
+  assert.ok(!/make sure every meal hits your target/i.test(r.copy));
+});
