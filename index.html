@@ -186,6 +186,17 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 .si-local{font-size:10px;color:var(--ink-faint);background:var(--border-soft);padding:1px 6px;border-radius:6px;}
 .bb-link{font-size:10px;color:var(--accent);text-decoration:none;font-weight:700;margin-left:6px;}
 .shop-links{display:flex;align-items:center;}
+@media(max-width:600px){
+  /* 2026-10-07 audit: tap targets were 8-15px tall (meal icons, video/add links, shopping links). Raised to ~36px+ on phones without changing desktop. */
+  .tap{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;box-sizing:border-box;padding:0 6px;}
+  .tap.tap-text{min-width:0;}
+  .tap:not(.tap-text){font-size:16px !important;}
+  .ic,.nav-btn{width:38px;height:38px;}
+  .bb-link{display:inline-flex;align-items:center;min-height:36px;padding:0 6px;margin-left:0;}
+  .si-left{min-height:40px;}
+  .app-user{padding:10px 0;}
+  .chip{padding:9px 14px;}
+}
 .shop-note{font-size:12px;color:var(--ink-faint);text-align:center;padding:8px 0;}
 
 /* COOK */
@@ -866,7 +877,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
         <input type="text" id="week-note-input" placeholder="e.g. Biryani on Friday, or a note for the cook" oninput="onWeekNoteInput(this.value)" style="flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box">
       </div>
       <div style="margin-top:6px">
-        <span onclick="toggleWeekNoteAdd()" style="font-size:11px;color:var(--accent,#5C7A29);font-weight:700;cursor:pointer">+ Put this in the plan</span>
+        <span class="tap tap-text" onclick="toggleWeekNoteAdd()" style="font-size:11px;color:var(--accent,#5C7A29);font-weight:700;cursor:pointer">+ Put this in the plan</span>
       </div>
       <div id="week-note-add-row" style="margin-top:8px;display:none"></div>
     </div>
@@ -1323,7 +1334,6 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
       </div>
 
       <div class="card" style="border:2px solid var(--border);padding:18px">
-        <div style="position:absolute;top:-10px;right:16px;background:var(--green);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px">SAVE ₹298</div>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
             <div style="font-size:15px;font-weight:800;color:var(--ink)">Quarterly</div>
@@ -2589,6 +2599,9 @@ const QTY_BASE={
   "salt":[200,"g"],"oats":[250,"g"],"idli rice":[500,"g"],
   "peanuts":[150,"g"],"besan":[200,"g"],"mushroom":[200,"g"],"mixed dal":[250,"g"],"toor dal":[250,"g"],
   "cheese":[200,"g"],"chicken":[500,"g"],"fish":[500,"g"],"tofu":[200,"g"],"ragi":[500,"g"],
+  // 2026-10-07 audit: protein top-up shopping names that still had no quantity.
+  "almonds/peanuts":[100,"g"],"edamame":[200,"g"],"hummus":[200,"g"],"sattu":[250,"g"],
+  "sprouts":[200,"g"],"vegan protein powder":[500,"g"],"whey protein":[500,"g"],
 };
 
 function getQty(item) {
@@ -4631,11 +4644,11 @@ async function lookupRecipe(){
   // Real bug found 2026-09-29 (live audit): no client-side timeout meant
   // the UI just sat on "Looking that up..." for however long it took the
   // browser to give up on its own (reported: 35-40s) before showing a
-  // generic error. 20s here matches the server's own 18s timeout (see
+  // generic error. 25s here covers the server's two attempts (13s + 8s, see
   // recipe.js) with a little headroom, so the person gets a clear,
   // reasonably-fast answer either way instead of an open-ended spinner.
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
 
   try {
     const response = await fetch("/.netlify/functions/recipe", {
@@ -4728,7 +4741,8 @@ function renderPlan(){
     const d=plan[i];if(!d)continue;
     const effectiveTarget=getEffectiveProteinTarget();
     const pct=Math.min(100,Math.round((d.totalProtein||0)/effectiveTarget*100));
-    const pcolor=pct>=95?"var(--green)":pct>=60?"#D97706":"var(--accent)";
+    const metTarget=(d.totalProtein||0)>=effectiveTarget;
+    const pcolor=metTarget?"var(--green)":pct>=60?"#D97706":"var(--accent)";
     // Snack is always built as "<fruit> + <other snack>" (see regenAll/generatePlan),
     // so the fruit is reliably the first segment -- surfaced here as its own tag
     // instead of staying folded silently inside the Snack cell, since "there's
@@ -4757,13 +4771,13 @@ function renderPlan(){
         <span class="ptag" style="background:#F3E8FF;color:#6B21A8" title="Estimate based on dish type, not lab-tested nutrition data">~${d.totalFibre||0}g fibre</span>
         ${fruitToday?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">🍊 ${fruitToday}</span>`:""}
         ${d.proteinAddOns&&d.proteinAddOns.length?`<span class="ptag" style="background:#EFF6FF;color:#1D4ED8">includes top-up</span>`:""}
-        ${pct>=95?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:pct>=60?`<span class="ptag" style="background:#FEF3C7;color:#92400E">${d.totalProtein||0}g of ${getEffectiveProteinTarget()}g</span>`:""}
+        ${metTarget?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:pct>=60?`<span class="ptag" style="background:#FEF3C7;color:#92400E">${d.totalProtein||0}g of ${getEffectiveProteinTarget()}g</span>`:""}
       </div>
-      <div style="font-size:10px;color:var(--ink-faint);margin-top:-6px;margin-bottom:8px">Protein, carbs and fibre are estimates based on dish type, not lab-tested values.</div>
+      <div style="font-size:10px;color:var(--ink-faint);margin-top:6px;margin-bottom:8px">Protein, carbs and fibre are estimates based on dish type, not lab-tested values.</div>
       <div class="pbar">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
           <div class="pbar-label">${d.totalProtein||0}g of ${effectiveTarget}g${profile.meals.length<3?" (these meals)":""} protein</div>
-          ${pct<95?`<span style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
+          ${!metTarget?`<span class="tap tap-text" style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
         </div>
         <div class="pbar-track"><div class="pbar-fill" style="width:${pct}%;background:${pcolor}"></div></div>
         <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:5px;font-size:10px;color:var(--ink-faint)">
@@ -4819,14 +4833,14 @@ function mCell(label,di,field,val){
   const cuisine=(profile.cuisine&&profile.cuisine[0])||"default";
   const showVideo=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible";
   const safeVal=val.replace(/'/g,"_").replace(/"/g,"_");
-  const videoBtn=showVideo?('<span onclick="event.stopPropagation();openVideo(\''+safeVal+'\',\''+cuisine+'\');return false;" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;white-space:nowrap">🎥 Need a video?</span>'+(getIngredientKey(val)?' <span onclick="event.stopPropagation();addRecipeToGroceryList(\''+safeVal+'\',this);return false;" style="font-size:11px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:700;white-space:nowrap">🛒 Add</span>':'')):"";
+  const videoBtn=showVideo?('<span class="tap tap-text" onclick="event.stopPropagation();openVideo(\''+safeVal+'\',\''+cuisine+'\');return false;" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;white-space:nowrap">🎥 Need a video?</span>'+(getIngredientKey(val)?' <span class="tap tap-text" onclick="event.stopPropagation();addRecipeToGroceryList(\''+safeVal+'\',this);return false;" style="font-size:11px;color:var(--accent,#5C7A29);cursor:pointer;font-weight:700;white-space:nowrap">🛒 Add</span>':'')):"";
   const neverBtn=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible"
-    ?`<span onclick="event.stopPropagation();neverSuggest('${safeVal}',${di})" style="font-size:10px;color:var(--ink-faint);cursor:pointer;margin-left:4px;flex-shrink:0" title="Never suggest this again">✕</span>`:"";
+    ?`<span class="tap" onclick="event.stopPropagation();neverSuggest('${safeVal}',${di})" style="font-size:10px;color:var(--ink-faint);cursor:pointer;margin-left:4px;flex-shrink:0" title="Never suggest this again">✕</span>`:"";
   const isLocked=plan[di]&&plan[di].locked;
   const mealRefreshBtn=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible"&&!isLocked
-    ?`<span onclick="event.stopPropagation();regenMeal(${di},'${field}')" style="font-size:11px;color:var(--accent);cursor:pointer;margin-left:6px;flex-shrink:0" title="Refresh just this meal">↻</span>`:"";
+    ?`<span class="tap" onclick="event.stopPropagation();regenMeal(${di},'${field}')" style="font-size:11px;color:var(--accent);cursor:pointer;margin-left:6px;flex-shrink:0" title="Refresh just this meal">↻</span>`:"";
   const copyBtn=val&&val!=="Out / Flexible"
-    ?`<span onclick="event.stopPropagation();startCopy(${di},'${field}')" style="font-size:11px;color:var(--ink-faint);cursor:pointer;margin-left:6px;flex-shrink:0" title="Copy this to another day">⧉</span>`:"";
+    ?`<span class="tap" onclick="event.stopPropagation();startCopy(${di},'${field}')" style="font-size:11px;color:var(--ink-faint);cursor:pointer;margin-left:6px;flex-shrink:0" title="Copy this to another day">⧉</span>`:"";
   return`<div class="mb"><div class="mt">${mtTag}</div><div class="mv" onclick="startEdit(${di},'${field}')" style="cursor:pointer;border-radius:6px;transition:background .12s" onmouseenter="this.style.background='var(--accent-light)'" onmouseleave="this.style.background=''"><span>${val}${dot}${changedBadge}</span>${videoBtn}${tooltip}${neverBtn}${mealRefreshBtn}${copyBtn}</div></div>`;
 }
 
@@ -5473,7 +5487,7 @@ function renderLF(q=""){
   document.getElementById("lf-cards").innerHTML=filtered.map(l=>`
     <div class="lc">
       <div class="lc-ing">${l.i}</div>
-      <div class="lc-dish">${l.d} <span onclick="openVideo('${l.d}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
+      <div class="lc-dish">${l.d} <span class="tap tap-text" onclick="openVideo('${l.d}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
       <div class="lc-meth">${l.m}</div>
       ${l.p?`<span class="lc-protein">~${l.pg}g protein · ${l.p}</span>`:""}
     </div>`).join("");
@@ -7072,7 +7086,7 @@ function renderSurpriseFallback(diet, originalPrompt){
   el.style.display = "block";
   el.innerHTML = `<div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
     <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Couldn't match your exact ingredients, but try this</div>
-    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px">${dish} <span class="tap tap-text" onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
     <div style="display:flex;gap:6px">
       <button style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="addSurpriseToDay('dinner','${dish.replace(/'/g,"\\'")}');document.getElementById('surprise-result').style.display='none'">Add to this week</button>
       <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="renderSurpriseFallback('${diet}','${(originalPrompt||"").replace(/'/g,"\\'")}')">Try another</button>
@@ -7413,7 +7427,7 @@ function surpriseMe(meal) {
   el.innerHTML = `
     <div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px">
       <div style="font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">${mealLabel} surprise</div>
-      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px">${dish} <span onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
+      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px">${dish} <span class="tap tap-text" onclick="openVideo('${dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700">🎥 Need a video?</span></div>
       <div style="display:flex;gap:6px">
         <button style="flex:1;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="addSurpriseToDay('${meal}','${dish.replace(/'/g,"\\'")}')">Add to this week</button>
         <button style="padding:7px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer" onclick="surpriseMe('${meal}')">Try another</button>
@@ -9229,7 +9243,7 @@ function getDishTooltip(mealText) {
   const lower = mealText.toLowerCase();
   for (const key in DISH_DESC) {
     if (lower.includes(key)) {
-      return `<span style="font-size:10px;color:var(--accent);cursor:pointer;margin-left:4px" title="${DISH_DESC[key]}" onclick="showDishInfo('${DISH_DESC[key].replace(/'/g,"\\'")}')">what's this?</span>`;
+      return `<span class="tap tap-text" style="font-size:10px;color:var(--accent);cursor:pointer;margin-left:4px" title="${DISH_DESC[key]}" onclick="showDishInfo('${DISH_DESC[key].replace(/'/g,"\\'")}')">what's this?</span>`;
     }
   }
   return "";
@@ -9513,7 +9527,7 @@ function genBatchCook(){
           <div style="font-size:11px;font-weight:600">${d.freezer}</div>
         </div>
       </div>
-      <span onclick="openVideo('${d.name}','default')" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
+      <span class="tap tap-text" onclick="openVideo('${d.name}','default')" style="font-size:11px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
     </div>`;
   });
   const totalTime = picked.reduce((s,d) => s+d.time, 0);
@@ -10047,7 +10061,7 @@ function genOccasion() {
           <div style="font-size:13px;font-weight:700;color:var(--accent)">Total: ${qText}</div>
         </div>
       </div>
-      <span onclick="openVideo('${c.dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
+      <span class="tap tap-text" onclick="openVideo('${c.dish}','default')" style="font-size:10px;color:var(--mustard,#D9A404);cursor:pointer;font-weight:700;margin-top:6px;display:inline-block">🎥 Need a video?</span>
     </div>`;
   });
 
