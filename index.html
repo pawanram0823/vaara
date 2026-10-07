@@ -5007,7 +5007,8 @@ function generatePlan(){
   saveDishHistory("lunch", weekKey, np.map(d=>d.lunch).filter(Boolean));
   saveDishHistory("dinner", weekKey, np.map(d=>d.dinner).filter(n=>n&&n!=="Out / Flexible"));
   savePlanState();
-  trackEvent("plan_generated", { days: np.length }); // was never tracked before -- the actual core action of the app had zero usage data
+  let ref=null; try{ ref=localStorage.getItem("vaara_ref"); }catch(e){}
+  trackEvent("plan_generated", ref ? { days: np.length, ref } : { days: np.length }); // was never tracked before -- the actual core action of the app had zero usage data
 
 }
 
@@ -5750,6 +5751,9 @@ function switchCookToCurrentWeek(){
   changeWeek(calendarDayDiff(startDate,mondayOfWeek(new Date())));
 }
 
+// Every cook message travels into a home Vaara has never met, so it carries
+// one quiet line back to the app. ?r=cook lets us count who arrives from it.
+const COOK_MSG_FOOTER = "\n\nPlanned with Vaara · getvaara.com/?r=cook";
 function renderCook(){
   if(!plan.length){
     document.getElementById("cook-output").innerHTML=`<div style="text-align:center;padding:24px 12px">
@@ -5799,6 +5803,7 @@ function renderCook(){
     if(weekNote && weekNote.trim()){
       msg=`📝 ${weekNote.trim()}\n\n`+msg;
     }
+    msg+=COOK_MSG_FOOTER;
     document.getElementById("cook-output").textContent=msg;
     setSendable(true);
     return;
@@ -5808,6 +5813,7 @@ function renderCook(){
   if(weekNote && weekNote.trim()){
     msg=`📝 ${weekNote.trim()}\n\n`+msg;
   }
+  msg+=COOK_MSG_FOOTER;
   document.getElementById("cook-output").textContent=msg;
   setSendable(true);
 }
@@ -5978,9 +5984,24 @@ function openCookFromReminder(){
   renderCook();
   trackEvent("cook_reminder_opened");
 }
+// Arrived from a cook message footer (?r=cook): count it once and remember it
+// for the first plan. Runs for everyone, including first-time visitors who
+// never reach launchApp(). Deferred a tick so the whole script has loaded.
+function captureReferral(){
+  try {
+    const params = new URLSearchParams(location.search);
+    if(params.get("r")!=="cook") return;
+    try{ if(!localStorage.getItem("vaara_ref")) localStorage.setItem("vaara_ref","cook_message"); }catch(e){}
+    trackEvent("referral_visit", { source: "cook_message" });
+    params.delete("r");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?"+params.toString() : ""));
+  } catch(e) {}
+}
+setTimeout(captureReferral, 0);
 function handleOpenParam(){
   try {
     const params = new URLSearchParams(location.search);
+
     if(params.get("open")!=="cook") return;
     params.delete("open");
     history.replaceState(null, "", location.pathname + (params.toString() ? "?"+params.toString() : ""));
