@@ -4,8 +4,32 @@
 // a one-line description for dishes already in the app's own dictionary and
 // only for dishes already sitting in a plan. This works for anything,
 // typed fresh, diet-aware.
-const PRIMARY_MODEL = "claude-sonnet-5";
-const FALLBACK_MODEL = "claude-haiku-4-5-20251001";
+// 7 Oct 2026 (cost): the cheaper, faster model goes first now; the larger
+// model is only the fallback when the cheap one fails or times out. And every
+// good recipe is cached, so each dish is generated once, not once per person.
+const PRIMARY_MODEL = "claude-haiku-4-5-20251001";
+const FALLBACK_MODEL = "claude-sonnet-5";
+const CACHE_VERSION = "r1";
+const { getStore } = require("@netlify/blobs");
+
+// Same dish, typed differently ("Paneer butter masala!", " paneer  BUTTER masala"),
+// is the same cache entry. Diet stays in the key because substitutions can differ.
+function cacheKey(dishName, diet) {
+  const dish = String(dishName || "").toLowerCase().normalize("NFKC")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, "-");
+  const d = String(diet || "eggetarian").toLowerCase().replace(/[^a-z-]/g, "");
+  return dish ? `${CACHE_VERSION}:${d}:${dish}` : "";
+}
+
+let storeOverride = null; // tests inject a fake store
+function getRecipeStore() {
+  if (storeOverride) return storeOverride;
+  try {
+    return getStore({ name: "vaara-recipe-cache", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+  } catch (e) {
+    return null; // no cache: still answer live
+  }
+}
 
 function buildPrompt(dishName, safeDiet) {
   return `Give a real, practical home-cook recipe for: "${dishName}".
@@ -95,6 +119,9 @@ async function callModel(apiKey, model, prompt, maxTokens, timeoutMs) {
 
 exports.buildPrompt = buildPrompt;
 exports.extractRecipe = extractRecipe;
+exports.cacheKey = cacheKey;
+exports._setStoreForTest = (s) => { storeOverride = s; };
+exports._models = { PRIMARY_MODEL, FALLBACK_MODEL };
 
 exports.handler = async (event) => {
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
@@ -111,14 +138,26 @@ exports.handler = async (event) => {
   }
   const prompt = buildPrompt(dishName, diet || "eggetarian");
 
+  // Cache first: a dish someone already looked up costs nothing the second time.
+  const key = cacheKey(dishName, diet);
+  const store = key ? getRecipeStore() : null;
+  if (store) {
+    try {
+      const cached = await store.get(key, { type: "json" });
+      if (cached && cached.dish && Array.isArray(cached.steps) && cached.steps.length) {
+        return { statusCode: 200, headers: { "Content-Type": "application/json", "X-Recipe-Cache": "hit" }, body: JSON.stringify(cached) };
+      }
+    } catch (e) { console.error("recipe cache read failed", e.message); }
+  }
+
   // Attempt 1: the main model, 1500 tokens (was 800, which long recipes
   // overran), 13s. Attempt 2, only if attempt 1 timed out, was cut off, or
   // returned something unusable: the faster model, 8s. Worst case is about
   // 21s, in line with the page's own 25s wait. A real "that is not a dish"
   // answer from the model is final and is never retried.
   const attempts = [
-    { model: PRIMARY_MODEL, maxTokens: 1500, timeoutMs: 13000 },
-    { model: FALLBACK_MODEL, maxTokens: 1200, timeoutMs: 8000 },
+    { model: PRIMARY_MODEL, maxTokens: 1500, timeoutMs: 10000 },
+    { model: FALLBACK_MODEL, maxTokens: 1500, timeoutMs: 11000 },
   ];
   let last = null;
   for (const a of attempts) {
@@ -130,7 +169,15 @@ exports.handler = async (event) => {
     }
     const out = extractRecipe(res.data, dishName);
     if (out.recipe) {
-      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(out.recipe) };
+      if (store) {
+        // Save under what was typed and under the clean name the model returned,
+        // so "paneer butter masala" and "Paneer Butter Masala" both hit next time.
+        const keys = new Set([key, cacheKey(out.recipe.dish, diet)].filter(Boolean));
+        for (const k of keys) {
+          try { await store.setJSON(k, out.recipe); } catch (e) { console.error("recipe cache write failed", e.message); }
+        }
+      }
+      return { statusCode: 200, headers: { "Content-Type": "application/json", "X-Recipe-Cache": "miss" }, body: JSON.stringify(out.recipe) };
     }
     if (out.error === "not_a_real_dish") {
       return { statusCode: 200, body: JSON.stringify(out) };
