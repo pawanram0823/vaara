@@ -5,7 +5,7 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: JSON.stringify({ error: "API key not configured on server" }) };
   }
 
-  const { prompt, diet, cuisine, mode, householdContext } = JSON.parse(event.body || "{}");
+  const { prompt, diet, cuisine, mode, householdContext, avoid } = JSON.parse(event.body || "{}");
   if (!prompt || !prompt.trim()) {
     return { statusCode: 400, body: JSON.stringify({ error: "No ingredients provided" }) };
   }
@@ -33,6 +33,13 @@ exports.handler = async (event) => {
     if (parts.length) {
       householdContextLine = `\n\nWhat you know about this specific household from past behavior: ${parts.join(" ")}`;
     }
+  }
+
+  // V01 (7 Oct 2026 audit): the person's own exclusions must reach the model,
+  // not just be checked after the fact. The client also re-checks the answer.
+  const avoidList = Array.isArray(avoid) ? avoid.map(a => String(a).trim().slice(0, 40)).filter(Boolean).slice(0, 30) : [];
+  if (avoidList.length) {
+    householdContextLine += `\n\nHARD RULE: never include, suggest or use any of these ingredients or dishes, in any form or under any other name: ${avoidList.join(", ")}.`;
   }
 
   // mode "craving": user typed a free-text want (e.g. "continental", "something
