@@ -130,19 +130,21 @@ test("onboarding offers the protein powder choice and stops promising every meal
   assert.ok(!/make sure every meal hits your target/i.test(r.copy));
 });
 
-test("family calculator: ICMR values by age, no weights, sets per-adult target and servings", async (t) => {
+test("family calculator: just adults and children, no weights, sets per-adult target and servings", async (t) => {
   if (!h) return t.skip("no chromium");
   const page = await h.open();
   const r = await page.evaluate(() => {
-    const a = familyProteinSummary({ women: 1, men: 1, kids4: 1, toddlers: 1 });
-    const kidsOnly = familyProteinSummary({ kids10: 2 });
-    obState.family = { women: 2, men: 1 }; useFamilyProtein();
-    return { a, kidsOnly, slider: document.getElementById("protein-range").value, servings: document.getElementById("servings-input").value };
+    const a = familyProteinSummary({ adults: 2, children: 2 });
+    const kidsOnly = familyProteinSummary({ children: 2 });
+    obState.family = { adults: 3, children: 1 }; renderFamilyProtein(); useFamilyProtein();
+    return { a, kidsOnly, rows: document.querySelectorAll("#family-protein button").length,
+      slider: document.getElementById("protein-range").value, servings: document.getElementById("servings-input").value };
   });
-  assert.deepStrictEqual(r.a, { total: 133, people: 4, perAdult: 50 });
-  assert.strictEqual(r.kidsOnly.perAdult, 32);
-  assert.strictEqual(r.slider, "49"); // (46+46+54)/3
-  assert.strictEqual(r.servings, "3");
+  assert.deepStrictEqual(r.a, { total: 140, people: 4, perAdult: 50 });
+  assert.strictEqual(r.kidsOnly.perAdult, 20);
+  assert.strictEqual(r.rows, 4); // two rows, a minus and a plus each
+  assert.strictEqual(r.slider, "50");
+  assert.strictEqual(r.servings, "4");
 });
 
 test("weight helper works it out but never stores or sends the weight", async (t) => {
@@ -210,12 +212,12 @@ test("setting the target from the plan saves it and keeps the same dishes", asyn
   const r = await page.evaluate(() => {
     plan = []; generatePlan(); renderPlan();
     const before = plan.map(d => d.lunch + d.dinner).join("|");
-    openProteinStep(); obState.family = { women: 1, men: 1, elders: 1 }; useFamilyProtein();
+    openProteinStep(); obState.family = { adults: 2, children: 1 }; useFamilyProtein();
     return { target: profile.proteinTarget, saved: JSON.parse(localStorage.getItem("vaara_profile")).proteinTarget,
       same: before === plan.map(d => d.lunch + d.dinner).join("|"), app: document.getElementById("app").style.display };
   });
-  assert.strictEqual(r.target, 53); // (46+54+60)/3
-  assert.strictEqual(r.saved, 53);
+  assert.strictEqual(r.target, 50);
+  assert.strictEqual(r.saved, 50);
   assert.strictEqual(r.same, true);
   assert.strictEqual(r.app, "block");
 });

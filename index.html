@@ -647,15 +647,16 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div class="step-sub">We'll plan meals toward your target and show you any gap. Extra protein comes from food, not powders, unless you tell us you use them.</div>
     <div id="protein-guide" style="background:var(--accent-light);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:13px;line-height:1.55">
       <div style="font-weight:700;margin-bottom:4px">How much protein do you need?</div>
-      <div>The rule most people use: <b>0.83g for every kg of body weight, each day.</b> So about 46g at 55kg, 54g at 65kg, 62g at 75kg. India (ICMR-NIN), the WHO and the EU (EFSA) all use 0.83g; the US uses 0.8g. For people over 65, several guidelines now suggest about 1g per kg.</div>
-      <div style="margin-top:6px">Planning for a family? Each person needs their own amount, and children need less. Tell us who eats at home and we'll work it out from their age. You don't need to share anyone's body weight.</div>
-      <div id="family-protein" style="margin-top:8px;display:grid;gap:6px">
+      <div>Yeah, I get it. Protein is everywhere you look. But odds are high you aren't getting enough of it (and extra protein biscuits don't cut it). This simple calculation tells you approx. how much protein you might need.</div>
+      <div id="family-protein" style="margin-top:10px;display:grid;gap:6px">
         <!-- rows built by renderFamilyProtein() -->
       </div>
       <div id="family-protein-result" style="margin-top:8px;font-size:13px"></div>
       <button type="button" class="btn-g tap tap-text" id="family-protein-use" onclick="useFamilyProtein()" style="margin-top:6px;display:none">Use this target</button>
       <details style="margin-top:8px">
-        <summary style="cursor:pointer;font-size:12px;color:var(--ink-mid)">Prefer to use your body weight? It's only used to work out your protein.</summary>
+        <summary style="cursor:pointer;font-size:12px;color:var(--ink-mid)">How we work this out</summary>
+        <div style="margin-top:6px;font-size:12px;line-height:1.55;color:var(--ink-soft)">Adults need about 0.83g of protein for every kg of body weight a day (ICMR-NIN, the WHO and the EU all use this; the US uses 0.8g). That's about 46g for a woman and 54g for a man, so we plan about 50g for each adult. Children under 13 need roughly 13 to 32g depending on age, about 20g on average. Over 65, many guidelines suggest a little more.</div>
+        <div style="font-size:12px;margin-top:8px;color:var(--ink-soft)">Prefer to use your body weight? It's only used to work out your protein.</div>
         <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">
           <input type="number" id="protein-weight-calc" inputmode="decimal" min="20" max="200" placeholder="Weight in kg" autocomplete="off" style="width:120px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:16px" oninput="calcProteinFromWeight(this.value)">
           <span id="protein-weight-out" style="font-size:13px"></span>
@@ -3363,15 +3364,11 @@ function selfReportRegion(val){ obState.selfReportedRegion = val; }
 // same food, so the household total is shown for understanding, and the
 // target is the average adult/teen need (the people eating full plates).
 const FAMILY_PROTEIN_GROUPS = [
-  {key:"women", label:"Women", g:46, adult:true},
-  {key:"men", label:"Men", g:54, adult:true},
-  {key:"teens", label:"Teenagers (13 to 18)", g:47, adult:true},
-  // ICMR gives no separate value over 65; DGE, ANSES and NNR suggest ~1g/kg,
-  // here at the ICMR reference weights (55-65kg) -> ~60g.
-  {key:"elders", label:"Grandparents (over 65)", g:60, adult:true},
-  {key:"kids10", label:"Children 10 to 12", g:32},
-  {key:"kids4", label:"Children 4 to 9", g:20},
-  {key:"toddlers", label:"Toddlers 1 to 3", g:13},
+  // Adults (13 and over, including grandparents): ICMR-NIN 2020 gives 45.7g
+  // for a woman and 54.0g for a man at reference weights -> ~50g per adult.
+  {key:"adults", label:"Adults (13 and over)", g:50, adult:true},
+  // Children under 13: ICMR 12.5g (1-3y) to ~32g (10-12y) -> ~20g on average.
+  {key:"children", label:"Children (under 13)", g:20},
 ];
 function familyCounts(){ obState.family = obState.family || {}; return obState.family; }
 function renderFamilyProtein(){
@@ -3379,7 +3376,7 @@ function renderFamilyProtein(){
   if(!box) return;
   const f=familyCounts();
   box.innerHTML=FAMILY_PROTEIN_GROUPS.map(gp=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <span>${gp.label} <span style="color:var(--ink-faint);font-size:11px">~${gp.g}g each</span></span>
+      <span>${gp.label}</span>
       <span style="display:flex;align-items:center;gap:6px">
         <button type="button" class="ic tap" aria-label="One fewer: ${gp.label}" onclick="changeFamily('${gp.key}',-1)">−</button>
         <span style="min-width:18px;text-align:center;font-weight:700" id="fam-${gp.key}">${f[gp.key]||0}</span>
@@ -3411,7 +3408,7 @@ function updateFamilyProteinResult(){
   const r=familyProteinSummary(familyCounts());
   if(!out) return;
   if(!r.people){ out.textContent=""; if(btn) btn.style.display="none"; return; }
-  out.innerHTML=`Your household needs about <b>${r.total}g</b> of protein a day in total. Vaara plans each adult plate for about <b>${r.perAdult}g</b>; children's smaller portions of the same food cover their share.`;
+  out.innerHTML=`Your family needs about <b>${r.total}g</b> of protein a day. We'll plan about <b>${r.perAdult}g</b> for each adult plate; children's smaller portions cover their share.`;
   if(btn){ btn.style.display="inline-block"; btn.textContent=`Use ${r.perAdult}g per adult`; }
 }
 function showProteinUnset(){
