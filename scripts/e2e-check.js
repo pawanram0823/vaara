@@ -69,13 +69,15 @@ async function check() {
     const founderStoryVisible = await page.locator("#founder-story").isVisible().catch(() => false);
     assert(founderStoryVisible, "Founder story section is visible on load");
 
-    const tryButton = page.locator('button:has-text("Try Vaara")');
-    assert(await tryButton.count() > 0, "'Try Vaara' button exists");
-
-    if (await tryButton.count() > 0 && await clickSafe(tryButton.first(), "'Try Vaara' button")) {
-      await page.waitForTimeout(500);
+    // 2026-10-07: the old "Try Vaara" button was removed from the page on
+    // 2026-09-29 (commit 9181b77: plan preview is now the first screen, with
+    // no button needed to reach it). This check kept looking for it and
+    // failed once the live site actually served the new page (Netlify was
+    // suspended until 3 Oct, so the old page stayed live until then).
+    // The preview is simply visible on load now.
+    {
       const planPreviewVisible = await page.locator("#plan-preview").isVisible().catch(() => false);
-      assert(planPreviewVisible, "Plan preview becomes visible after tapping 'Try Vaara'");
+      assert(planPreviewVisible, "Plan preview is visible on load (first screen)");
 
       const buildOwnButton = page.locator('button:has-text("Build my own week")');
       assert(await buildOwnButton.count() > 0, "'Build my own week like this' button exists in the preview");
@@ -105,8 +107,11 @@ async function check() {
         }
 
         // Guest path to reach the main app for the remaining checks
-        const guestLink = page.locator('text=/without signing in/i');
-        if (await guestLink.count() > 0 && await clickSafe(guestLink.first(), "'Continue without signing in' link")) {
+        // 2026-10-07: the guest button now reads "Continue as guest" (the old
+        // "without signing in" wording is gone), so the old selector matched
+        // nothing and every main-app check below was silently skipped.
+        const guestLink = page.locator('button:has-text("Continue as guest")');
+        if (await guestLink.count() > 0 && await clickSafe(guestLink.first(), "'Continue as guest' button")) {
           await page.waitForTimeout(500);
         }
       }

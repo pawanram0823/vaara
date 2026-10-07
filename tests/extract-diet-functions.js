@@ -45,6 +45,8 @@ function loadDietFunctions() {
   const meatWords = extractArray(source, "const MEAT_WORDS = [", "MEAT_WORDS");
   const dietFilter = extractBlock(source, "function dietFilter(dishes, diet) {", "dietFilter");
   const dietMismatch = extractBlock(source, "function dietMismatchInText(text, diet){", "dietMismatchInText");
+  // dietFilter calls stripNegations ("(no onion)" must not count as onion)
+  const stripNeg = extractBlock(source, "function stripNegations(text){", "stripNegations");
 
   const sandbox = {};
   vm.createContext(sandbox);
@@ -53,7 +55,7 @@ function loadDietFunctions() {
   // extraction so MEAT_WORDS is reachable from the sandbox object after
   // running. Doesn't touch the actual index.html source at all.
   const meatWordsAsVar = meatWords.replace("const MEAT_WORDS", "var MEAT_WORDS");
-  vm.runInContext(`${meatWordsAsVar}\n${dietFilter}\n${dietMismatch}`, sandbox);
+  vm.runInContext(`${meatWordsAsVar}\n${stripNeg}\n${dietFilter}\n${dietMismatch}`, sandbox);
   return sandbox;
 }
 
