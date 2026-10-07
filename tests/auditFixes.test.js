@@ -13,8 +13,9 @@ test("no false 'SAVE' badge on the India quarterly card (Rs 299 is more than 3 x
 
 test("protein 'On target' needs the day to actually reach the target", () => {
   assert.ok(!/pct>=95\?`<span class="ptag"[^>]*>✓ On target/.test(html), "95% still counts as On target");
-  assert.match(html, /const metTarget=\(d\.totalProtein\|\|0\)>=effectiveTarget;/);
-  assert.match(html, /\$\{metTarget\?`<span class="ptag"[^>]*>✓ On target/);
+  // 7 Oct: also requires a target to exist (no default target any more)
+  assert.match(html, /const metTarget=hasTarget&&\(d\.totalProtein\|\|0\)>=effectiveTarget;/);
+  assert.match(html, /metTarget\?`<span class="ptag"[^>]*>✓ On target/);
 });
 
 test("every protein top-up shopping name has a quantity", () => {
