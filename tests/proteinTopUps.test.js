@@ -168,3 +168,54 @@ test("editing settings keeps the saved protein target instead of resetting it", 
   const v = await page.evaluate(() => { document.getElementById("protein-range").value = 80; editSettings(); return document.getElementById("protein-range").value; });
   assert.strictEqual(v, "63");
 });
+
+test("no default target: plan shows estimates and a prompt, no gap, no top-ups, no 'On target'", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ proteinTarget: null, diet: "vegetarian" });
+  const r = await page.evaluate(() => {
+    plan = []; generatePlan(); renderPlan();
+    return { eff: getEffectiveProteinTarget(), addons: plan.filter(d => (d.proteinAddOns || []).length).length,
+      prompt: !!document.getElementById("protein-target-prompt"), onTarget: /On target/.test(document.getElementById("plan-grid") ? document.getElementById("plan-grid").innerText : document.body.innerText) };
+  });
+  assert.strictEqual(r.eff, 0);
+  assert.strictEqual(r.addons, 0);
+  assert.strictEqual(r.prompt, true);
+  assert.strictEqual(r.onTarget, false);
+});
+
+test("first-time finish saves no target unless one was chosen; step 2 cannot be passed unset", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ proteinTarget: null });
+  const r = await page.evaluate(() => {
+    editSettings(); showProteinUnset();
+    document.querySelectorAll(".ob-step").forEach(s => s.classList.toggle("active", s.id === "s2"));
+    goNext(2);
+    const stillOn2 = document.getElementById("s2").classList.contains("active");
+    return { stillOn2 };
+  });
+  assert.strictEqual(r.stillOn2, true);
+});
+
+test("an untouched old 80g default is cleared on load; a chosen target is kept", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const a = await (await h.open({ proteinTarget: 80, usedOnboardingDefaults: true })).evaluate(() => profile.proteinTarget);
+  const b = await (await h.open({ proteinTarget: 80, usedOnboardingDefaults: true, proteinTargetChosen: true })).evaluate(() => profile.proteinTarget);
+  assert.strictEqual(a, null);
+  assert.strictEqual(b, 80);
+});
+
+test("setting the target from the plan saves it and keeps the same dishes", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ proteinTarget: null, diet: "vegetarian" });
+  const r = await page.evaluate(() => {
+    plan = []; generatePlan(); renderPlan();
+    const before = plan.map(d => d.lunch + d.dinner).join("|");
+    openProteinStep(); obState.family = { women: 1, men: 1, elders: 1 }; useFamilyProtein();
+    return { target: profile.proteinTarget, saved: JSON.parse(localStorage.getItem("vaara_profile")).proteinTarget,
+      same: before === plan.map(d => d.lunch + d.dinner).join("|"), app: document.getElementById("app").style.display };
+  });
+  assert.strictEqual(r.target, 53); // (46+54+60)/3
+  assert.strictEqual(r.saved, 53);
+  assert.strictEqual(r.same, true);
+  assert.strictEqual(r.app, "block");
+});

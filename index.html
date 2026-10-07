@@ -647,7 +647,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <div class="step-sub">We'll plan meals toward your target and show you any gap. Extra protein comes from food, not powders, unless you tell us you use them.</div>
     <div id="protein-guide" style="background:var(--accent-light);border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:13px;line-height:1.55">
       <div style="font-weight:700;margin-bottom:4px">How much protein do you need?</div>
-      <div>The rule most people use (ICMR-NIN, 2020): <b>0.83g for every kg of body weight, each day.</b> So about 46g at 55kg, 54g at 65kg, 62g at 75kg.</div>
+      <div>The rule most people use: <b>0.83g for every kg of body weight, each day.</b> So about 46g at 55kg, 54g at 65kg, 62g at 75kg. India (ICMR-NIN), the WHO and the EU (EFSA) all use 0.83g; the US uses 0.8g. For people over 65, several guidelines now suggest about 1g per kg.</div>
       <div style="margin-top:6px">Planning for a family? Each person needs their own amount, and children need less. Tell us who eats at home and we'll work it out from their age. You don't need to share anyone's body weight.</div>
       <div id="family-protein" style="margin-top:8px;display:grid;gap:6px">
         <!-- rows built by renderFamilyProtein() -->
@@ -667,9 +667,9 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
     <label class="fl">Daily protein target per adult (grams)</label>
     <div class="range-row" style="position:relative">
       <span style="font-size:16px;color:var(--accent);flex-shrink:0;opacity:0.6">◀</span>
-      <input type="range" min="40" max="150" value="80" id="protein-range" oninput="updateProteinSlider(this.value)" class="pulse-once">
+      <input type="range" min="10" max="150" value="55" id="protein-range" oninput="obState.proteinSet=true;updateProteinSlider(this.value)" class="pulse-once" aria-label="Daily protein target per adult, in grams">
       <span style="font-size:16px;color:var(--accent);flex-shrink:0;opacity:0.6">▶</span>
-      <span class="range-val" id="protein-val">80g</span>
+      <span class="range-val" id="protein-val">Not set</span>
     </div>
     <div style="font-size:11px;color:var(--ink-faint);margin-top:4px;display:flex;align-items:center;gap:4px">
       <span style="font-size:13px">👆</span> Slide left or right to set your target
@@ -3043,7 +3043,7 @@ function usName(indiaName){
   for(const k in map){ if(lower.includes(k)) return indiaName.replace(new RegExp(k,"gi"), map[k]); }
   return indiaName;
 }
-let profile={name:"Friend",city:"bangalore",diet:"eggetarian",cuisine:["south-indian"],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",soloQuickMode:"no",meals:["breakfast","lunch","dinner"],proteinTarget:80,eggStyle:"any",eggCount:"3",customBfast:[],customLunch:[],customDinner:[],avoid:[]};
+let profile={name:"Friend",city:"bangalore",diet:"eggetarian",cuisine:["south-indian"],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",soloQuickMode:"no",meals:["breakfast","lunch","dinner"],proteinTarget:null,eggStyle:"any",eggCount:"3",customBfast:[],customLunch:[],customDinner:[],avoid:[]};
 let obState={city:"bangalore",diet:"",cuisine:[],heaviness:"medium",dinnerCarb:"either",staple:"both",leftoverAware:"off",pantryStockup:"no",batterPrep:"no",soloQuickMode:"no",meals:["breakfast","lunch","dinner"],eggStyle:"any",eggCount:"3",health:[],servings:4,proteinSupplements:"no"};
 
 // Tracks whether the onboarding form is being walked through as a genuine
@@ -3366,6 +3366,9 @@ const FAMILY_PROTEIN_GROUPS = [
   {key:"women", label:"Women", g:46, adult:true},
   {key:"men", label:"Men", g:54, adult:true},
   {key:"teens", label:"Teenagers (13 to 18)", g:47, adult:true},
+  // ICMR gives no separate value over 65; DGE, ANSES and NNR suggest ~1g/kg,
+  // here at the ICMR reference weights (55-65kg) -> ~60g.
+  {key:"elders", label:"Grandparents (over 65)", g:60, adult:true},
   {key:"kids10", label:"Children 10 to 12", g:32},
   {key:"kids4", label:"Children 4 to 9", g:20},
   {key:"toddlers", label:"Toddlers 1 to 3", g:13},
@@ -3411,11 +3414,45 @@ function updateFamilyProteinResult(){
   out.innerHTML=`Your household needs about <b>${r.total}g</b> of protein a day in total. Vaara plans each adult plate for about <b>${r.perAdult}g</b>; children's smaller portions of the same food cover their share.`;
   if(btn){ btn.style.display="inline-block"; btn.textContent=`Use ${r.perAdult}g per adult`; }
 }
+function showProteinUnset(){
+  obState.proteinSet=false;
+  const v=document.getElementById("protein-val"); if(v) v.textContent="Not set";
+  const slider=document.getElementById("protein-range"); if(slider) slider.style.setProperty('--range-progress','0%');
+}
 function setProteinTarget(g){
   const slider=document.getElementById("protein-range");
   if(!slider) return;
+  obState.proteinSet=true;
   const v=Math.max(parseInt(slider.min),Math.min(parseInt(slider.max),Math.round(g)));
   slider.value=v; updateProteinSlider(v);
+}
+// From the plan screen straight to the protein step of settings.
+let proteinQuickEdit=false;
+function openProteinStep(){
+  editSettings();
+  proteinQuickEdit=true;
+  document.querySelectorAll(".ob-step").forEach(s=>s.classList.toggle("active", s.id==="s2"));
+  const g=document.getElementById("protein-guide"); if(g) setTimeout(()=>g.scrollIntoView({block:"start"}),50);
+}
+// Opened from the plan's "Set your protein target" card: save just the
+// target (and who eats at home) and go back to the same plan. Dishes stay as
+// they are; only the protein numbers and food top-ups are worked out again.
+function saveProteinQuick(){
+  if(!proteinQuickEdit) return false;
+  proteinQuickEdit=false;
+  const slider=document.getElementById("protein-range");
+  profile.proteinTarget=parseInt(slider&&slider.value)||null;
+  profile.proteinTargetChosen=true;
+  profile.family=Object.assign({}, obState.family||{});
+  if(obState.servings) profile.servings=obState.servings;
+  try{ localStorage.setItem("vaara_profile", JSON.stringify(profile)); }catch(e){}
+  (plan||[]).forEach(d=>{ if(d) deriveDayNutrition(d, plan); });
+  try{ savePlanState(); }catch(e){}
+  isEditingSettings=false;
+  launchApp();
+  try{ renderPlan(); renderShopping(); }catch(e){}
+  toast(`Protein target set to ${profile.proteinTarget}g per adult`);
+  return true;
 }
 function useFamilyProtein(){
   const r=familyProteinSummary(familyCounts());
@@ -3424,6 +3461,7 @@ function useFamilyProtein(){
   // the same headcount is how many people the plan cooks for
   obState.servings=r.people;
   const sv=document.getElementById("servings-input"); if(sv) sv.value=r.people;
+  if(saveProteinQuick()) return;
   toast(`Target set to ${r.perAdult}g per adult, cooking for ${r.people}`);
 }
 // Weight is used only for this one calculation: never stored in obState,
@@ -3445,6 +3483,7 @@ function useProteinFromWeight(){
   const inp=document.getElementById("protein-weight-calc"); if(inp) inp.value="";
   const out=document.getElementById("protein-weight-out"); if(out) out.textContent=g?`Target set to ${g}g`:"";
   if(btn){ btn.style.display="none"; delete btn.dataset.g; }
+  if(g) saveProteinQuick();
 }
 
 function showCityOtherInput(){
@@ -3497,6 +3536,12 @@ function continueFromStep0(){
   }
 }
 function goNext(step){
+  if(step===2 && !obState.proteinSet){
+    toast("Set a protein target first: use the family calculator or the slider");
+    const g=document.getElementById("protein-guide"); if(g) g.scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  if(step===2 && proteinQuickEdit && saveProteinQuick()) return;
   try {
     // Show/hide egg prefs on step 2 based on diet
     if(step===1){
@@ -3735,7 +3780,9 @@ function finish(){
     batterPrep:obState.batterPrep||"no",
     soloQuickMode:obState.soloQuickMode||"no",
     meals:obState.meals.length?obState.meals:["breakfast","lunch","dinner"],
-    proteinTarget:parseInt(document.getElementById("protein-range").value)||80,
+    // No default (Pawan, 7 Oct 2026): only a target someone actually chose.
+    proteinTarget: obState.proteinSet ? (parseInt(document.getElementById("protein-range").value)||null) : (isEditingSettings ? (profile.proteinTarget||null) : null),
+    proteinTargetChosen: obState.proteinSet ? true : !!(isEditingSettings && profile.proteinTargetChosen),
     proteinSupplements:obState.proteinSupplements==="yes"?"yes":"no",
     family:Object.assign({}, obState.family||{}),
     eggStyle:obState.eggStyle||"any",
@@ -3840,8 +3887,8 @@ function showDefaultsBannerIfNeeded(){
   // as a bug rather than a real difference. Show the number the cards
   // actually use, and explain the gap rather than hiding it.
   const effectiveTarget = getEffectiveProteinTarget();
-  const rawTarget = profile.proteinTarget||80;
-  const targetText = effectiveTarget===rawTarget
+  const rawTarget = profile.proteinTarget||0;
+  const targetText = !rawTarget ? "no protein target yet" : effectiveTarget===rawTarget
     ? `${rawTarget}g/day protein target`
     : `${effectiveTarget}g/day protein target for your planned meals (from your ${rawTarget}g/day overall goal)`;
   if(textEl) textEl.textContent=`This first plan used defaults, not your actual preferences: ${cuisineText}, ${targetText}, no health conditions considered.`;
@@ -3908,11 +3955,17 @@ function launchApp(){
   handleOpenParam();
 }
 
+// Before 7 Oct 2026 everyone who skipped the settings steps silently got
+// 80g. That number was never chosen, so it is cleared and the plan asks.
+function migrateProteinTarget(p){
+  if(p && p.usedOnboardingDefaults && !p.proteinTargetChosen && p.proteinTarget===80) p.proteinTarget=null;
+  return p;
+}
 function loadSavedProfile(){
   try {
     const saved = localStorage.getItem("vaara_profile");
     if(saved){
-      profile = JSON.parse(saved);
+      profile = migrateProteinTarget(JSON.parse(saved));
       launchApp();
       return true;
     }
@@ -4401,7 +4454,8 @@ function getEffectiveProteinTarget(){
   meals.forEach(m => { share += (MEAL_PROTEIN_SHARE[m] || 0); });
   if (share <= 0) share = 1;
   // Scale target down to only the meals being planned
-  return Math.round((profile.proteinTarget || 80) * share);
+  if(!profile.proteinTarget) return 0; // no target chosen yet: no gap, no top-ups
+  return Math.round(profile.proteinTarget * share);
 }
 
 // ── Protein add-ons: extra FOOD layered onto the plan when the meals fall short ──
@@ -5113,11 +5167,19 @@ function renderPlan(){
     if(seasonRow) seasonRow.innerHTML=`<b>In season:</b> ${veggies.join(", ")}<span class="season-pill" style="background:${sc.split(";")[0].split(":")[1]};${sc.split(";")[1]}">${sl}</span>`;
   }
   let html="";
+  const hasTarget=getEffectiveProteinTarget()>0;
+  if(!hasTarget){
+    html+=`<div class="card" id="protein-target-prompt" style="border:1px solid var(--accent);background:var(--accent-light)">
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px">Set your protein target</div>
+      <div style="font-size:13px;line-height:1.5;color:var(--ink-soft)">The plan below shows roughly how much protein each day gives. Tell us who eats at home and we'll work out how much your family needs, then plan toward it.</div>
+      <button type="button" class="btn-p tap" style="margin-top:10px" onclick="openProteinStep()">Work out our protein</button>
+    </div>`;
+  }
   for(let i=0;i<7;i++){
     const d=plan[i];if(!d)continue;
     const effectiveTarget=getEffectiveProteinTarget();
-    const pct=Math.min(100,Math.round((d.totalProtein||0)/effectiveTarget*100));
-    const metTarget=(d.totalProtein||0)>=effectiveTarget;
+    const pct=hasTarget?Math.min(100,Math.round((d.totalProtein||0)/effectiveTarget*100)):0;
+    const metTarget=hasTarget&&(d.totalProtein||0)>=effectiveTarget;
     const pcolor=metTarget?"var(--green)":pct>=60?"#D97706":"var(--accent)";
     // Snack is always built as "<fruit> + <other snack>" (see regenAll/generatePlan),
     // so the fruit is reliably the first segment -- surfaced here as its own tag
@@ -5147,13 +5209,13 @@ function renderPlan(){
         <span class="ptag" style="background:#F3E8FF;color:#6B21A8" title="Estimate based on dish type, not lab-tested nutrition data">~${d.totalFibre||0}g fibre</span>
         ${fruitToday?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">🍊 ${fruitToday}</span>`:""}
         ${d.proteinAddOns&&d.proteinAddOns.length?`<span class="ptag" style="background:#EFF6FF;color:#1D4ED8">includes top-up</span>`:""}
-        ${metTarget?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:pct>=60?`<span class="ptag" style="background:#FEF3C7;color:#92400E">${d.totalProtein||0}g of ${getEffectiveProteinTarget()}g</span>`:""}
+        ${!hasTarget?"":metTarget?`<span class="ptag" style="background:var(--green-bg);color:var(--green)">✓ On target</span>`:pct>=60?`<span class="ptag" style="background:#FEF3C7;color:#92400E">${d.totalProtein||0}g of ${getEffectiveProteinTarget()}g</span>`:""}
       </div>
       <div style="font-size:10px;color:var(--ink-faint);margin-top:6px;margin-bottom:8px">Protein, carbs and fibre are estimates based on dish type, not lab-tested values.</div>
       <div class="pbar">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-          <div class="pbar-label">${d.totalProtein||0}g of ${effectiveTarget}g${profile.meals.length<3?" (these meals)":""} protein</div>
-          ${!metTarget?`<span class="tap tap-text" style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
+          <div class="pbar-label">${hasTarget?`${d.totalProtein||0}g of ${effectiveTarget}g${profile.meals.length<3?" (these meals)":""} protein`:`~${d.totalProtein||0}g protein · no target set`}</div>
+          ${hasTarget&&!metTarget?`<span class="tap tap-text" style="font-size:10px;color:var(--accent);cursor:pointer;font-weight:600" onclick="surpriseMe('dinner')">+ More protein?</span>`:""}
         </div>
         <div class="pbar-track"><div class="pbar-fill" style="width:${pct}%;background:${pcolor}"></div></div>
         <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:5px;font-size:10px;color:var(--ink-faint)">
@@ -6669,7 +6731,7 @@ function editSettings(){
   });
   // Restore the saved protein target (was left at whatever the slider held,
   // so after a reload, editing settings quietly reset the target to 80g)
-  setProteinTarget(profile.proteinTarget||80);
+  if(profile.proteinTarget) setProteinTarget(profile.proteinTarget); else showProteinUnset();
   // Restore who eats at home (counts only, never weights)
   obState.family = Object.assign({}, profile.family||{});
   renderFamilyProtein();
@@ -6713,7 +6775,7 @@ function resetApp(){
   plan=[];
   householdDiets=["vegetarian"];
   obState={city:"bangalore",diet:"",cuisine:[],heaviness:"medium",meals:["breakfast","lunch","dinner"],eggStyle:"any",eggCount:"3",health:[],servings:4};
-  profile={name:"Friend",city:"bangalore",diet:"vegetarian",householdDiets:["vegetarian"],healthConditions:[],cuisine:[],heaviness:"medium",meals:["breakfast","lunch","dinner"],proteinTarget:80,eggStyle:"any",eggCount:"3",servings:4,customBfast:[],customLunch:[],customDinner:[],avoid:[]};
+  profile={name:"Friend",city:"bangalore",diet:"vegetarian",householdDiets:["vegetarian"],healthConditions:[],cuisine:[],heaviness:"medium",meals:["breakfast","lunch","dinner"],proteinTarget:null,eggStyle:"any",eggCount:"3",servings:4,customBfast:[],customLunch:[],customDinner:[],avoid:[]};
   ["ob-name","ob-bf","ob-lu","ob-di","ob-av"].forEach(function(id){var el=document.getElementById(id);if(el)el.value="";});
   ["diet-veg","diet-egg","diet-nonveg","diet-vegan","diet-jain"].forEach(function(id){var el=document.getElementById(id);if(el)el.checked=false;var label=document.getElementById(id+"-label");if(label){label.style.borderColor="var(--border)";label.style.background="var(--white)";}});
   var banner=document.getElementById("welcome-banner");if(banner)banner.remove();
@@ -6966,7 +7028,7 @@ async function handleGoogleCredential(response){
       // (Settings are still one tap away via the name/gear icon if they ever
       // want to change diet, cuisine, or anything else.)
       if(p && p.diet){
-        profile = p;
+        profile = migrateProteinTarget(p);
         trackEvent("app_reopened");
         // Deferred one tick so launchApp() runs AFTER the whole script has
         // loaded. Calling it synchronously from here ran it while later
@@ -7004,7 +7066,7 @@ async function handleGoogleCredential(response){
 
   // Initialize protein slider fill to match its starting value
   const proteinSlider = document.getElementById('protein-range');
-  if(proteinSlider) updateProteinSlider(proteinSlider.value);
+  if(proteinSlider){ if(profile&&profile.proteinTarget) setProteinTarget(profile.proteinTarget); else showProteinUnset(); }
   renderFamilyProtein();
 
   // Start the trial clock on first real use
