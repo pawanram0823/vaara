@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest board — Vaara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C1917;--ink-soft:#57534E;--ink-faint:#A8A29E;
+    --accent:#5C7A29;--accent-light:#EEF3E2;--accent-dark:#425A16;
+    --border:#E7E2D8;--cream:#FBF9F4;--white:#FFFFFF;
+    --confirmed:#425A16;--confirmed-bg:#EEF3E2;
+    --pending:#9A7B1E;--pending-bg:#FBF2D9;
+    --notatt:#9C4A3A;--notatt-bg:#F6E4DF;
+    --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 70px;}
+  .wrap{max-width:680px;margin:0 auto;}
+  .logo{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--accent);letter-spacing:-0.5px;margin-bottom:18px;}
+  h1{font-family:var(--font-display);font-size:clamp(24px,6vw,32px);font-weight:600;margin:0 0 4px;letter-spacing:-0.01em;text-align:center;}
+  .meta{text-align:center;color:var(--ink-soft);font-size:14px;margin-bottom:4px;}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0 16px;}
+  .stat{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:16px 8px;text-align:center;}
+  .stat .n{font-family:var(--font-display);font-weight:700;font-size:32px;line-height:1;}
+  .stat .l{font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;margin-top:6px;}
+  .total{background:var(--ink);color:var(--cream);border-radius:14px;padding:14px 18px;text-align:center;display:flex;justify-content:center;align-items:baseline;gap:10px;margin-bottom:26px;}
+  .total .n{font-family:var(--font-display);font-weight:700;font-size:24px;}
+  .total .l{font-size:12px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;opacity:0.85;}
+  .section-label{font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-soft);margin:20px 0 8px;}
+  .hint{font-size:12px;color:var(--ink-faint);font-style:italic;margin-bottom:12px;}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  @media (min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .chip{border:none;text-align:left;border-radius:10px;padding:10px 12px;font-family:inherit;cursor:pointer;}
+  .chip .nm{font-size:13.5px;font-weight:600;color:var(--ink);}
+  .chip .st{font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-top:2px;}
+  .add-row{display:flex;gap:8px;margin-top:14px;}
+  .add-row input{flex:1;font-family:inherit;font-size:14.5px;border:1px solid var(--border);border-radius:10px;padding:11px 12px;outline:none;}
+  .add-row input:focus{border-color:var(--accent);}
+  .add-row button{font-family:inherit;font-weight:600;font-size:13.5px;color:#fff;background:var(--accent);border:none;border-radius:10px;padding:0 18px;cursor:pointer;}
+  .share{display:flex;gap:10px;margin-top:32px;}
+  .share button,.share a{flex:1;text-align:center;font-family:inherit;font-weight:600;font-size:14px;border-radius:11px;padding:13px;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:var(--white);color:var(--ink);}
+  .share a.wa{background:#25D366;border-color:#25D366;color:#fff;}
+  .state{text-align:center;color:var(--ink-soft);margin-top:60px;}
+  .state.err{color:#9C2B1F;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">vaara</div>
+  <div id="app"><div class="state" id="loading">Loading board…</div></div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const boardId = params.get('id');
+const app = document.getElementById('app');
+
+const STATUS_ORDER = ['Pending', 'Confirmed', 'Not Attending'];
+const STYLE = {
+  'Confirmed': { bg: 'var(--confirmed-bg)', fg: 'var(--confirmed)' },
+  'Pending': { bg: 'var(--pending-bg)', fg: 'var(--pending)' },
+  'Not Attending': { bg: 'var(--notatt-bg)', fg: 'var(--notatt)' }
+};
+
+let board = null;
+
+async function load() {
+  if (!boardId) {
+    app.innerHTML = '<div class="state err">No board id in the link.</div>';
+    return;
+  }
+  try {
+    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Board not found');
+    board = data;
+    render();
+  } catch (err) {
+    app.innerHTML = '<div class="state err">' + (err.message || 'Could not load this board.') + '</div>';
+  }
+}
+
+function counts() {
+  const c = { Confirmed: 0, Pending: 0, 'Not Attending': 0 };
+  board.guests.forEach(g => { c[g.status] = (c[g.status] || 0) + 1; });
+  return c;
+}
+
+function render() {
+  const c = counts();
+  const shareUrl = window.location.href;
+  const waText = encodeURIComponent('RSVP for ' + board.title + ': ' + shareUrl);
+
+  app.innerHTML = `
+    <h1>${escapeHtml(board.title)}</h1>
+    ${board.date ? `<div class="meta">${escapeHtml(board.date)}</div>` : ''}
+    ${board.venue ? `<div class="meta">${escapeHtml(board.venue)}</div>` : ''}
+
+    <div class="stats">
+      <div class="stat"><div class="n" style="color:var(--confirmed)">${c.Confirmed}</div><div class="l" style="color:var(--confirmed)">Confirmed</div></div>
+      <div class="stat"><div class="n" style="color:var(--pending)">${c.Pending}</div><div class="l" style="color:var(--pending)">Pending</div></div>
+      <div class="stat"><div class="n" style="color:var(--notatt)">${c['Not Attending']}</div><div class="l" style="color:var(--notatt)">Not Attending</div></div>
+    </div>
+
+    <div class="total"><span class="n">${board.guests.length}</span><span class="l">Guests Invited</span></div>
+
+    <div class="section-label">Guest list</div>
+    <div class="hint">Tap a name to cycle Pending → Confirmed → Not Attending</div>
+    <div class="grid" id="grid"></div>
+
+    <div class="add-row">
+      <input type="text" id="newName" placeholder="Add a guest name" maxlength="120">
+      <button id="addBtn">Add</button>
+    </div>
+
+    <div class="share">
+      <button id="copyBtn">Copy link</button>
+      <a class="wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">Share on WhatsApp</a>
+    </div>
+  `;
+
+  const grid = document.getElementById('grid');
+  board.guests.forEach((g, i) => {
+    const style = STYLE[g.status] || STYLE['Pending'];
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.style.background = style.bg;
+    btn.innerHTML = `<div class="nm">${escapeHtml(g.name)}</div><div class="st" style="color:${style.fg}">${g.status}</div>`;
+    btn.addEventListener('click', () => cycle(i));
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('addBtn').addEventListener('click', addGuest);
+  document.getElementById('newName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addGuest();
+  });
+  document.getElementById('copyBtn').addEventListener('click', copyLink);
+}
+
+async function cycle(i) {
+  const current = board.guests[i].status;
+  const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
+  board.guests[i].status = next; // optimistic
+  render();
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'updateStatus', id: boardId, index: i, status: next })
+    });
+    const data = await res.json();
+    if (res.ok) board = data;
+  } catch (err) {
+    // keep optimistic state; a later load() will reconcile
+  }
+}
+
+async function addGuest() {
+  const input = document.getElementById('newName');
+  const name = input.value.trim();
+  if (!name) return;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'addGuest', id: boardId, name })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      board = data;
+      render();
+    }
+  } catch (err) {}
+}
+
+function copyLink() {
+  const btn = document.getElementById('copyBtn');
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy link'; }, 1500);
+  }).catch(() => {
+    btn.textContent = 'Could not copy';
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+load();
+</script>
+</body>
+</html>
