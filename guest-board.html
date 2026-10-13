@@ -66,6 +66,8 @@ const STYLE = {
 };
 
 let board = null;
+let pendingWrites = 0; // while a tap/add is in flight, don't let a refresh overwrite it
+const REFRESH_MS = 10000;
 
 async function load() {
   if (!boardId) {
@@ -83,13 +85,36 @@ async function load() {
   }
 }
 
+// Quietly re-fetch so everyone with the link sees changes without reloading.
+async function refresh() {
+  if (!boardId || !board || pendingWrites > 0 || document.hidden) return;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
+    if (!res.ok) return;
+    const data = await res.json();
+    if (pendingWrites > 0) return; // a tap happened while we were fetching
+    if (JSON.stringify(data) === JSON.stringify(board)) return;
+    board = data;
+    render(true);
+  } catch (err) {
+    // offline or flaky network: try again on the next tick
+  }
+}
+
+setInterval(refresh, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
 function counts() {
   const c = { Confirmed: 0, Pending: 0, 'Not Attending': 0 };
   board.guests.forEach(g => { c[g.status] = (c[g.status] || 0) + 1; });
   return c;
 }
 
-function render() {
+function render(keepDraft) {
+  // On a background refresh, keep whatever the person was typing in "Add a guest".
+  const oldInput = document.getElementById('newName');
+  const draft = keepDraft && oldInput ? oldInput.value : '';
+  const hadFocus = keepDraft && oldInput && document.activeElement === oldInput;
   const c = counts();
   const shareUrl = window.location.href;
   const waText = encodeURIComponent('RSVP for ' + board.title + ': ' + shareUrl);
@@ -138,6 +163,12 @@ function render() {
     if (e.key === 'Enter') addGuest();
   });
   document.getElementById('copyBtn').addEventListener('click', copyLink);
+
+  if (draft || hadFocus) {
+    const input = document.getElementById('newName');
+    input.value = draft;
+    if (hadFocus) input.focus();
+  }
 }
 
 async function cycle(i) {
@@ -145,6 +176,7 @@ async function cycle(i) {
   const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
   board.guests[i].status = next; // optimistic
   render();
+  pendingWrites++;
   try {
     const res = await fetch('/.netlify/functions/guest-board', {
       method: 'POST',
@@ -154,7 +186,9 @@ async function cycle(i) {
     const data = await res.json();
     if (res.ok) board = data;
   } catch (err) {
-    // keep optimistic state; a later load() will reconcile
+    // keep optimistic state; the next refresh will reconcile
+  } finally {
+    pendingWrites--;
   }
 }
 
@@ -162,6 +196,7 @@ async function addGuest() {
   const input = document.getElementById('newName');
   const name = input.value.trim();
   if (!name) return;
+  pendingWrites++;
   try {
     const res = await fetch('/.netlify/functions/guest-board', {
       method: 'POST',
@@ -173,7 +208,10 @@ async function addGuest() {
       board = data;
       render();
     }
-  } catch (err) {}
+  } catch (err) {
+  } finally {
+    pendingWrites--;
+  }
 }
 
 function copyLink() {
