@@ -18,7 +18,7 @@ const path = require("path");
 // dish names) or compound names like "Sambar Rice" or "Moong Dal
 // Khichdi" (real, specific dishes) -- only an exact bare segment match.
 function findBareGenericDishes() {
-  const source = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const source = require("./_source").fullSource;
   const GENERIC_WORDS = ["Poriyal", "Sambar", "Rasam", "Dal", "Sabzi", "Palya", "Vepudu", "Thoran", "Kootu"];
   const comboStringPattern = /"[^"]*\+[^"]*"/g;
   const offenders = [];

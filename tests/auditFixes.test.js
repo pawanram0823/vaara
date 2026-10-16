@@ -1,9 +1,9 @@
-// Regression tests for the 7 Oct 2026 audit fixes that live in index.html.
+// Regression tests for the 7 Oct 2026 audit fixes.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const { fullSource: html } = require("./_source");
 
 test("no false 'SAVE' badge on the India quarterly card (Rs 299 is more than 3 x Rs 99)", () => {
   assert.ok(!html.includes("SAVE ₹298"), "the old SAVE ₹298 badge is back");

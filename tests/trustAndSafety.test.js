@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
 const { start } = require("./_harness");
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const { fullSource: html } = require("./_source");
 const privacy = fs.readFileSync(path.join(__dirname, "..", "privacy.html"), "utf8");
 
 test("pause copy makes no billing promise the app cannot keep (V09)", () => {

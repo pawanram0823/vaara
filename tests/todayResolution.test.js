@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const { fullSource: html } = require("./_source");
 
 function grab(name) {
   const i = html.indexOf(`function ${name}(`);

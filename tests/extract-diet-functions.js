@@ -41,7 +41,7 @@ function extractArray(source, startMarker, label) {
 }
 
 function loadDietFunctions() {
-  const source = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const source = require("./_source").fullSource;
   const meatWords = extractArray(source, "const MEAT_WORDS = [", "MEAT_WORDS");
   const dietFilter = extractBlock(source, "function dietFilter(dishes, diet) {", "dietFilter");
   const dietMismatch = extractBlock(source, "function dietMismatchInText(text, diet){", "dietMismatchInText");

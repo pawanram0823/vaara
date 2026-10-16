@@ -23,7 +23,7 @@ async function start() {
     if (u.startsWith("/.netlify/functions/")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end('{"ok":true}'); }
     const f = path.join(root, u === "/" ? "index.html" : u);
     if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "Content-Type": f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : "application/octet-stream" });
+    res.writeHead(200, { "Content-Type": f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
   });
   await new Promise(r => server.listen(0, r));
