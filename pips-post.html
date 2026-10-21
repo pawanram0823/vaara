@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip's Post</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAF6EC;--ink:#2A2A22;--muted:#6B6A5E;--accent:#5C7A29;--card:#fff;--line:#E4DDC8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 30px Fraunces,serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+button{font:600 16px Inter,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 18px;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.6}
+.privacy{font-size:14px;color:var(--muted);margin-top:14px}
+.note{background:#FFF7DA;border:1px solid #EBDD9B;border-radius:10px;padding:10px 12px;margin-top:14px}
+.err{color:#9B2C2C;margin-top:12px}
+#out{margin-top:24px}
+/* The printable sheet */
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;padding:20px;margin-top:14px}
+.sheet h2{font:700 24px Fraunces,serif;margin:0}
+.hi{color:var(--accent);font-weight:600;margin:0 0 8px}
+.bubble{background:#F3F7E8;border-radius:12px;padding:10px 12px;margin:10px 0}
+.sec{margin:14px 0}
+.sec h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.pic{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;font-size:34px;line-height:1.1}
+.pic small{font-size:11px;color:var(--muted)}
+.box{width:16px;height:16px;border:2px solid var(--ink);border-radius:3px;display:inline-block;margin-top:2px}
+svg.maze{width:100%;max-width:260px;height:auto}
+.row.top{align-items:flex-start}
+.key{margin-top:18px;border-top:2px dashed var(--line);padding-top:10px;transform:rotate(180deg);font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions button{margin-top:0}
+.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  .wrap{max-width:none;padding:0}
+  .noprint{display:none!important}
+  .sheet{border:0;padding:0;margin:0}
+  .sec{margin:8px 0;break-inside:avoid}
+  .pic{min-width:54px;padding:5px 8px;font-size:28px}
+  .bubble{margin:6px 0}
+  .sec p{margin:4px 0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="noprint">
+    <h1>Pip's Post</h1>
+    <p class="sub">Type your child's question. Pip the owl turns it into a one-page mission to print.</p>
+    <div class="card">
+      <form id="form" autocomplete="off">
+        <label for="name">Child's first name</label>
+        <input id="name" maxlength="20" required>
+        <label for="question">The question they asked</label>
+        <input id="question" maxlength="140" placeholder="Why does the moon follow the car?" required>
+        <button id="go" type="submit">Make my mission</button>
+      </form>
+      <p class="privacy">Pip saves nothing: not the name, not the question, not the mission. Please do not type a surname, school or anything private.</p>
+    </div>
+    <div id="err" class="err" role="alert"></div>
+  </div>
+  <div id="out"></div>
+</div>
+
+<script>
+var ICONS = {leaf:"🍃",log:"🪵",apple:"🍎",stone:"🪨",key:"🔑",coin:"🪙",water:"💧",sun:"☀️",cloud:"☁️",moon:"🌙",star:"⭐",sprout:"🌱",flower:"🌸",tree:"🌳",fish:"🐟",bird:"🐦",cat:"🐱",dog:"🐶",cow:"🐄",ant:"🐜",bee:"🐝",butterfly:"🦋",snail:"🐌",frog:"🐸",duck:"🦆",elephant:"🐘",owl:"🦉",ice:"🧊",magnet:"🧲",spoon:"🥄",bicycle:"🚲",bus:"🚌",train:"🚆",boat:"⛵",book:"📖",shoe:"👟",mango:"🥭",banana:"🍌",rainbow:"🌈",snowflake:"❄️",wind:"💨",mountain:"⛰️",wave:"🌊",house:"🏠",toy:"🧸",bell:"🔔",drum:"🥁",bulb:"💡",egg:"🥚",carrot:"🥕",tooth:"🦷",eye:"👁️",ear:"👂"};
+var KIND_LINE = {
+  refused: "That's a big question to talk about with your grown-up. Here's a mission while you think!",
+  other: "Pip is still thinking about that one! Here's a mission while you wait."
+};
+
+function el(tag, cls, text){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function pic(key, withLabel){
+  var p = el("div", "pic", ICONS[key] || "?");
+  if (withLabel) p.appendChild(el("small", null, key));
+  return p;
+}
+function section(title){
+  var s = el("div", "sec");
+  s.appendChild(el("h3", null, title));
+  return s;
+}
+
+// Maze: random spanning tree (recursive backtracker), so a route always exists.
+function seeded(seed){ var s = seed >>> 0; return function(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function maze(seedText){
+  var W = 9, H = 7, h = 0, i;
+  for (i = 0; i < seedText.length; i++) h = (h * 31 + seedText.charCodeAt(i)) >>> 0;
+  var rnd = seeded(h || 1);
+  var seen = [], walls = [];
+  for (var y = 0; y < H; y++){ seen[y] = []; walls[y] = []; for (var x = 0; x < W; x++){ seen[y][x] = false; walls[y][x] = {n:1,s:1,e:1,w:1}; } }
+  var stack = [[0,0]]; seen[0][0] = true;
+  while (stack.length){
+    var c = stack[stack.length-1], cx = c[0], cy = c[1], opts = [];
+    if (cy > 0 && !seen[cy-1][cx]) opts.push([cx,cy-1,"n","s"]);
+    if (cy < H-1 && !seen[cy+1][cx]) opts.push([cx,cy+1,"s","n"]);
+    if (cx < W-1 && !seen[cy][cx+1]) opts.push([cx+1,cy,"e","w"]);
+    if (cx > 0 && !seen[cy][cx-1]) opts.push([cx-1,cy,"w","e"]);
+    if (!opts.length){ stack.pop(); continue; }
+    var o = opts[Math.floor(rnd()*opts.length)];
+    walls[cy][cx][o[2]] = 0; walls[o[1]][o[0]][o[3]] = 0;
+    seen[o[1]][o[0]] = true; stack.push([o[0],o[1]]);
+  }
+  var S = 36, ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "-4 -4 " + (W*S+8) + " " + (H*S+8));
+  svg.setAttribute("class", "maze");
+  function line(x1,y1,x2,y2){ var l = document.createElementNS(ns,"line"); l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);l.setAttribute("stroke","#2A2A22");l.setAttribute("stroke-width","3");l.setAttribute("stroke-linecap","round"); svg.appendChild(l); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++){
+    var w = walls[y][x];
+    if (w.n && !(x === 0 && y === 0)) line(x*S,y*S,(x+1)*S,y*S);
+    if (w.w) line(x*S,y*S,x*S,(y+1)*S);
+    if (y === H-1 && w.s) line(x*S,(y+1)*S,(x+1)*S,(y+1)*S);
+    if (x === W-1 && w.e && !(y === H-1)) line((x+1)*S,y*S,(x+1)*S,(y+1)*S);
+  }
+  return svg;
+}
+
+function render(data){
+  var m = data.mission, out = document.getElementById("out");
+  out.textContent = "";
+  var bar = el("div", "actions noprint");
+  var pbtn = el("button", null, "Print this mission");
+  pbtn.type = "button";
+  pbtn.addEventListener("click", function(){ window.print(); });
+  var nbtn = el("button", "ghost", "Ask another question");
+  nbtn.type = "button";
+  nbtn.addEventListener("click", function(){ out.textContent = ""; document.getElementById("question").value = ""; document.getElementById("question").focus(); });
+  bar.appendChild(pbtn); bar.appendChild(nbtn);
+  out.appendChild(bar);
+  if (data.kind === "library"){
+    out.appendChild(el("div", "note noprint", data.reason === "refused" ? KIND_LINE.refused : KIND_LINE.other));
+  }
+  var sh = el("div", "sheet");
+  sh.appendChild(el("p", "hi", "Hello, " + data.name + "! Pip the owl has a mission for you."));
+  sh.appendChild(el("h2", null, m.title));
+  sh.appendChild(el("div", "bubble", "🦉 " + m.bubble));
+
+  var s1 = section("Point and guess");
+  s1.appendChild(el("p", null, m.quiz.question));
+  var r1 = el("div", "row");
+  m.quiz.options.forEach(function(k){ r1.appendChild(pic(k, true)); });
+  s1.appendChild(r1); sh.appendChild(s1);
+
+  var s2 = section("Maze: from " + m.puzzle.start + " to the " + m.puzzle.end);
+  var mrow = el("div", "row top");
+  mrow.appendChild(maze(m.title + m.quiz.question));
+  mrow.appendChild(pic(m.puzzle.end, true));
+  s2.appendChild(mrow); sh.appendChild(s2);
+
+  var s3 = section("Tick the box");
+  s3.appendChild(el("p", null, m.activity.prompt));
+  var r3 = el("div", "row");
+  m.activity.items.forEach(function(k){ var p = pic(k, true); p.appendChild(el("span", "box")); r3.appendChild(p); });
+  s3.appendChild(r3); sh.appendChild(s3);
+
+  var s4 = section("Odd one out");
+  var r4 = el("div", "row");
+  m.odd.items.forEach(function(k){ r4.appendChild(pic(k, true)); });
+  s4.appendChild(r4); s4.appendChild(el("p", null, "Hint: " + m.odd.hint)); sh.appendChild(s4);
+
+  var s5 = section("Real-life mission");
+  s5.appendChild(el("p", null, m.realLife)); sh.appendChild(s5);
+
+  var key = el("div", "key");
+  key.appendChild(el("div", null, "Answers: " + m.quiz.options[m.quiz.correct] + ". " + m.quiz.why));
+  key.appendChild(el("div", null, "Ticks: " + m.activity.correct.join(", ") + ". Odd one out: " + m.odd.odd + "."));
+  sh.appendChild(key);
+  out.appendChild(sh);
+  out.scrollIntoView({behavior: "smooth"});
+}
+
+document.getElementById("form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var go = document.getElementById("go"), err = document.getElementById("err");
+  err.textContent = "";
+  go.disabled = true; go.textContent = "Pip is writing...";
+  fetch("/.netlify/functions/pips-post", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name: document.getElementById("name").value, question: document.getElementById("question").value})
+  }).then(function(r){
+    return r.json().then(function(j){ return {ok: r.ok, status: r.status, body: j}; });
+  }).then(function(res){
+    if (!res.ok){
+      err.textContent = res.status === 429 ? "Pip needs a rest. Please try again in a little while."
+        : res.body.error === "bad_name" ? "Please type just a first name."
+        : res.body.error === "bad_question" ? "Please type the question in your own words (5 to 140 letters, no symbols)."
+        : "Pip could not write that one. Please try again.";
+      return;
+    }
+    render(res.body);
+  }).catch(function(){
+    err.textContent = "Pip could not be reached. Please check your internet and try again.";
+  }).then(function(){
+    go.disabled = false; go.textContent = "Make my mission";
+  });
+});
+</script>
+</body>
+</html>
