@@ -69,7 +69,13 @@
   .host .hbtns button,.host .hbtns a{flex:1;text-align:center;text-decoration:none;font-family:inherit;font-weight:600;font-size:13.5px;border-radius:10px;padding:11px;cursor:pointer;border:none;}
   .host .copy{background:#fff;color:var(--ink);}
   .host .wa{background:#25D366;color:#fff;}
-  .host .del{width:100%;margin-top:14px;background:none;border:1px solid rgba(255,255,255,.3);color:#E8A79A;font-family:inherit;font-weight:600;font-size:13px;border-radius:10px;padding:11px;cursor:pointer;}
+  .host .hlist{margin-top:16px;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;}
+  .host .hgrp{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:12px 0 6px;}
+  .host .hrow{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);}
+  .host .hrow .hc{opacity:.6;font-size:13px;}
+  .host .hempty{font-size:13px;opacity:.55;font-style:italic;padding:2px 0;}
+  .host .summary{width:100%;margin-top:16px;background:#25D366;color:#fff;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:600;font-size:14px;text-align:center;text-decoration:none;display:block;cursor:pointer;}
+  .host .del{width:100%;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.3);color:#E8A79A;font-family:inherit;font-weight:600;font-size:13px;border-radius:10px;padding:11px;cursor:pointer;}
   .host .del.armed{background:#9C4A3A;border-color:#9C4A3A;color:#fff;}
 
   .foot{margin-top:22px;text-align:center;font-size:12.5px;color:var(--ink-faint);}
@@ -176,11 +182,42 @@ function tallyBlock() {
   `;
 }
 
+function hostSummaryText() {
+  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
+  const t = tally();
+  let s = '*' + board.title + '* — RSVPs\n' + t.people + ' coming across ' + t.replied + (t.replied === 1 ? ' reply' : ' replies') + '\n';
+  if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '')).join('\n') + '\n';
+  if (not.length) s += "\nCan't make it:\n" + not.map(g => '• ' + g.name).join('\n') + '\n';
+  return s;
+}
+
 function hostStrip() {
   if (!manage) return '';
   const t = tally();
   const url = shareUrl();
   const wa = encodeURIComponent('RSVP for ' + board.title + ': ' + url);
+  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
+  const pending = (board.guests || []).filter(g => g.status === 'Pending');
+
+  let list = '<div class="hlist">';
+  list += `<div class="hgrp">Coming — ${t.people} ${t.people === 1 ? 'person' : 'people'}</div>`;
+  list += coming.length
+    ? coming.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hc">${g.count > 1 ? g.count + ' people' : '1'}</span></div>`).join('')
+    : '<div class="hempty">No yeses yet</div>';
+  if (not.length) {
+    list += `<div class="hgrp">Can't make it — ${not.length}</div>`;
+    list += not.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
+  }
+  if (pending.length) {
+    list += `<div class="hgrp">No reply yet — ${pending.length}</div>`;
+    list += pending.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
+  }
+  list += '</div>';
+
+  const summaryWa = encodeURIComponent(hostSummaryText());
+
   return `
     <div class="host">
       <div class="hlbl">Host view — only you see this</div>
@@ -188,8 +225,10 @@ function hostStrip() {
       <div class="linkbox"><input type="text" id="shareUrl" value="${escapeAttr(url)}" readonly></div>
       <div class="hbtns">
         <button class="copy" id="copyBtn">Copy guest link</button>
-        <a class="wa" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="wa" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">Invite link</a>
       </div>
+      ${list}
+      <a class="summary" href="https://wa.me/?text=${summaryWa}" target="_blank" rel="noopener">Send this list to WhatsApp</a>
       <button class="del ${delArmed ? 'armed' : ''}" id="delBtn">${delArmed ? 'Tap again to delete for good' : 'Delete this board'}</button>
     </div>
   `;
