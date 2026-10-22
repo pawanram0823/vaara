@@ -85,7 +85,12 @@
 
 <script>
 const params = new URLSearchParams(window.location.search);
-const boardId = params.get('id');
+let boardId = params.get('id');
+if (!boardId) {
+  // short link form: /rsvp/<id>
+  const m = window.location.pathname.match(/\/rsvp\/([a-z0-9]{4,32})/i);
+  if (m) boardId = m[1];
+}
 const manage = params.get('manage') === '1';
 const app = document.getElementById('app');
 
@@ -149,7 +154,7 @@ function tally() {
 }
 
 function shareUrl() {
-  return window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(boardId);
+  return window.location.origin + '/rsvp/' + encodeURIComponent(boardId);
 }
 
 function inviteHeader() {

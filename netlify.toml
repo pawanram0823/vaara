@@ -17,6 +17,13 @@
 [functions."send-push-reminders"]
   schedule = "*/15 * * * *"
 
+# Short, shareable RSVP links: /rsvp/<id> serves the guest board (the page
+# reads the id from the path). Rewrite (200) so the short URL stays in the bar.
+[[redirects]]
+  from = "/rsvp/:id"
+  to = "/guest-board.html?id=:id"
+  status = 200
+
 [[redirects]]
   from = "/tell"
   to = "https://docs.google.com/forms/d/e/1FAIpQLSejlAf5VY5f--MyKLtNZhhWlusHkjgbv5GjBWLYK1VrCwiBDA/viewform?usp=publish-editor"

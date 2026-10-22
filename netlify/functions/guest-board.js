@@ -9,6 +9,9 @@
 // standalone from the main planner (own pages, own store) so it can be tried
 // without touching index.html at all.
 //
+// Guests open a short link, /rsvp/<id>, which netlify.toml rewrites to
+// guest-board.html; the page reads the id from either the query or that path.
+//
 // GET  /.netlify/functions/guest-board?id=...                                  -> board
 // POST /.netlify/functions/guest-board  { action: "create", title, date, venue, guests?: string[] }
 // POST /.netlify/functions/guest-board  { action: "rsvp", id, name, attending, count }
