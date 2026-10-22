@@ -87,7 +87,8 @@
 <body>
 <!-- Hidden form so Netlify registers it at build time; each RSVP posts to it
      (below) and Netlify emails the host on every submission. -->
-<form name="rsvp" netlify hidden>
+<form name="rsvp" data-netlify="true" hidden>
+  <input type="hidden" name="form-name" value="rsvp" />
   <input type="text" name="event" />
   <input type="text" name="guest" />
   <input type="text" name="attending" />
