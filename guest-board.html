@@ -85,6 +85,14 @@
 </style>
 </head>
 <body>
+<!-- Hidden form so Netlify registers it at build time; each RSVP posts to it
+     (below) and Netlify emails the host on every submission. -->
+<form name="rsvp" netlify hidden>
+  <input type="text" name="event" />
+  <input type="text" name="guest" />
+  <input type="text" name="attending" />
+  <input type="text" name="count" />
+</form>
 <div class="wrap">
   <div id="app"><div class="state" id="loading">Loading…</div></div>
 </div>
@@ -342,6 +350,20 @@ async function submit() {
     answered = true;
     saveMine();
     renderDone();
+    // Fire-and-forget: register with Netlify Forms so the host gets an email.
+    try {
+      fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          'form-name': 'rsvp',
+          event: board.title || '',
+          guest: name,
+          attending: draft.attending ? 'Coming' : "Can't make it",
+          count: String(draft.attending ? draft.count : 0)
+        }).toString()
+      });
+    } catch (e) {}
   } catch (err) {
     errEl.textContent = err.message || 'Could not send. Try again.';
     errEl.style.display = 'block';
