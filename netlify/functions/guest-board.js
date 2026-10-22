@@ -99,12 +99,20 @@ exports.handler = async function (event, context) {
           createdAt: Date.now(),
         };
 
+        // Random 8-char id from a 30-char alphabet (~6.5e11 keyspace), so a
+        // collision is astronomically unlikely; we still check-then-write to be
+        // safe. Plain get + setJSON only -- no conditional write, which isn't
+        // supported on the token-based Blobs path this site uses.
         let id = genId();
         let created = false;
         for (let attempts = 0; attempts < 6 && !created; attempts++) {
-          const { modified } = await store.setJSON(id, board, { onlyIfNew: true });
-          if (modified) created = true;
-          else id = genId();
+          const existing = await store.get(id);
+          if (existing === null) {
+            await store.setJSON(id, board);
+            created = true;
+          } else {
+            id = genId();
+          }
         }
         if (!created) {
           return { statusCode: 500, headers, body: JSON.stringify({ error: "Could not create board, try again" }) };
