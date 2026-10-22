@@ -1,20 +1,23 @@
-// Guest board — paste a guest list, get a shareable link where anyone
-// holding it can tap a name to cycle RSVP status (Pending / Confirmed /
-// Not Attending). No accounts: the random id in the link is the only key,
-// same trust model as a shared WhatsApp group.
+// Guest board — create an event, get one shareable link. Anyone holding the
+// link RSVPs for themselves: name, coming or not, and how many people they're
+// bringing. The running headcount is visible on the same link, so it doubles
+// as the host's live tally. No accounts: the random id in the link is the only
+// key, same trust model as a shared WhatsApp group.
 //
-// This is the same shape of problem as "share the duties" -- coordinating
-// several people around one event instead of one household around a week
-// of meals. Kept deliberately standalone from the main planner (own pages,
-// own store) so it can be tried without touching index.html at all.
+// This is the coordination side of Vaara -- lining several people up around one
+// event instead of one household around a week of meals. Kept deliberately
+// standalone from the main planner (own pages, own store) so it can be tried
+// without touching index.html at all.
 //
 // GET  /.netlify/functions/guest-board?id=...                                  -> board
-// POST /.netlify/functions/guest-board  { action: "create", title, date, venue, guests: string[] }
-// POST /.netlify/functions/guest-board  { action: "updateStatus", id, index, status }
-// POST /.netlify/functions/guest-board  { action: "addGuest", id, name }
+// POST /.netlify/functions/guest-board  { action: "create", title, date, venue, guests?: string[] }
+// POST /.netlify/functions/guest-board  { action: "rsvp", id, name, attending, count }
+// POST /.netlify/functions/guest-board  { action: "updateStatus", id, index, status }   (legacy host tap)
+// POST /.netlify/functions/guest-board  { action: "addGuest", id, name }                 (legacy host add)
 const { getStore } = require("@netlify/blobs");
 
 const MAX_GUESTS = 300;
+const MAX_PARTY = 50; // sane cap on "how many of you" for one RSVP
 const VALID_STATUSES = ["Pending", "Confirmed", "Not Attending"];
 const ID_RE = /^[a-z0-9]{4,32}$/;
 
@@ -23,6 +26,15 @@ function genId() {
   let s = "";
   for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
   return s;
+}
+
+// A guest's headcount: Confirmed counts as at least 1, anything else is 0.
+function clampCount(status, raw) {
+  if (status !== "Confirmed") return 0;
+  let n = Math.floor(Number(raw));
+  if (!Number.isFinite(n) || n < 1) n = 1;
+  if (n > MAX_PARTY) n = MAX_PARTY;
+  return n;
 }
 
 function boardsStore() {
@@ -48,6 +60,13 @@ exports.handler = async function (event, context) {
       if (!board) {
         return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
       }
+      // Older boards were stored without a per-guest count; fill it in on read
+      // so the page can always rely on the field being there.
+      if (Array.isArray(board.guests)) {
+        board.guests.forEach((g) => {
+          if (typeof g.count !== "number") g.count = g.status === "Confirmed" ? 1 : 0;
+        });
+      }
       return { statusCode: 200, headers, body: JSON.stringify(board) };
     }
 
@@ -60,6 +79,7 @@ exports.handler = async function (event, context) {
         const title = String(body.title || "").trim().slice(0, 120);
         const date = String(body.date || "").trim().slice(0, 120);
         const venue = String(body.venue || "").trim().slice(0, 200);
+        const note = String(body.note || "").trim().slice(0, 300);
         const rawGuests = Array.isArray(body.guests) ? body.guests : [];
         const guestNames = rawGuests
           .map((n) => (typeof n === "string" ? n.trim() : ""))
@@ -69,15 +89,13 @@ exports.handler = async function (event, context) {
         if (!title) {
           return { statusCode: 400, headers, body: JSON.stringify({ error: "Event name is required" }) };
         }
-        if (guestNames.length === 0) {
-          return { statusCode: 400, headers, body: JSON.stringify({ error: "Add at least one guest" }) };
-        }
 
         const board = {
           title,
           date,
           venue,
-          guests: guestNames.map((name) => ({ name, status: "Pending" })),
+          note,
+          guests: guestNames.map((name) => ({ name, status: "Pending", count: 0 })),
           createdAt: Date.now(),
         };
 
@@ -92,6 +110,45 @@ exports.handler = async function (event, context) {
           return { statusCode: 500, headers, body: JSON.stringify({ error: "Could not create board, try again" }) };
         }
         return { statusCode: 200, headers, body: JSON.stringify({ id }) };
+      }
+
+      // A guest RSVPs for themselves. If the name already exists (someone pre-
+      // listed it, or they're changing their answer), update that entry rather
+      // than adding a duplicate; otherwise append.
+      if (body.action === "rsvp") {
+        const id = String(body.id || "");
+        const name = String(body.name || "").trim().slice(0, 120);
+        const attending = body.attending === true || body.attending === "yes";
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        if (!name) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Please add your name" }) };
+        }
+        const board = await store.get(id, { type: "json" });
+        if (!board) {
+          return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
+        }
+        if (!Array.isArray(board.guests)) board.guests = [];
+
+        const status = attending ? "Confirmed" : "Not Attending";
+        const count = clampCount(status, body.count);
+        const key = name.toLowerCase();
+        const existing = board.guests.find(
+          (g) => typeof g.name === "string" && g.name.trim().toLowerCase() === key
+        );
+
+        if (existing) {
+          existing.status = status;
+          existing.count = count;
+        } else {
+          if (board.guests.length >= MAX_GUESTS) {
+            return { statusCode: 400, headers, body: JSON.stringify({ error: "This guest list is full" }) };
+          }
+          board.guests.push({ name, status, count });
+        }
+        await store.setJSON(id, board);
+        return { statusCode: 200, headers, body: JSON.stringify(board) };
       }
 
       if (body.action === "updateStatus") {
@@ -115,6 +172,7 @@ exports.handler = async function (event, context) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Guest not found" }) };
         }
         board.guests[index].status = status;
+        board.guests[index].count = clampCount(status, board.guests[index].count || 1);
         await store.setJSON(id, board);
         return { statusCode: 200, headers, body: JSON.stringify(board) };
       }
@@ -136,9 +194,18 @@ exports.handler = async function (event, context) {
         if (board.guests.length >= MAX_GUESTS) {
           return { statusCode: 400, headers, body: JSON.stringify({ error: "Guest list is full" }) };
         }
-        board.guests.push({ name, status: "Pending" });
+        board.guests.push({ name, status: "Pending", count: 0 });
         await store.setJSON(id, board);
         return { statusCode: 200, headers, body: JSON.stringify(board) };
+      }
+
+      if (body.action === "deleteBoard") {
+        const id = String(body.id || "");
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        await store.delete(id);
+        return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
       }
 
       return { statusCode: 400, headers, body: JSON.stringify({ error: "Unknown action" }) };

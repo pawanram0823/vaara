@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vaara — guest board</title>
-<meta name="description" content="Paste a guest list, get a live RSVP board you can share on WhatsApp. No signup.">
+<meta name="description" content="Create an event, share one link. Guests RSVP themselves — coming or not, and how many. You get a live headcount. No signup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -20,12 +20,14 @@
   .logo{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:2px;}
   .tagline{font-size:13px;color:var(--ink-faint);margin-bottom:28px;}
   h1{font-family:var(--font-display);font-size:23px;font-weight:600;margin:0 0 6px;}
-  .sub{font-size:14px;color:var(--ink-soft);line-height:1.55;margin-bottom:26px;max-width:46ch;}
+  .sub{font-size:14px;color:var(--ink-soft);line-height:1.55;margin-bottom:26px;max-width:48ch;}
   .fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px;}
   .fl .opt{text-transform:none;font-weight:400;letter-spacing:0;}
   input[type=text],textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--white);outline:none;transition:border-color .2s;}
   input:focus,textarea:focus{border-color:var(--accent);}
-  textarea{resize:vertical;min-height:190px;line-height:1.6;}
+  textarea{resize:vertical;line-height:1.6;}
+  textarea#note{min-height:72px;}
+  textarea#guests{min-height:120px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   @media (max-width:460px){.row2{grid-template-columns:1fr;}}
   .hint{font-size:12px;color:var(--ink-faint);margin-top:6px;}
@@ -41,31 +43,30 @@
 <div class="wrap">
   <div class="logo">vaara</div>
   <div class="tagline">coordinating people, not just meals</div>
-  <h1>Turn a guest list into a live RSVP board</h1>
-  <p class="sub">Paste the names, get a link. Tap a name to mark them confirmed, pending or not coming — anyone with the link sees it update.</p>
+  <h1>One link. Everyone RSVPs themselves.</h1>
+  <p class="sub">Set up the event, share the link on WhatsApp. Each guest says if they're coming and how many of them, and you get a live headcount without chasing anyone.</p>
 
   <form id="form">
     <label class="fl" for="title">Event name</label>
-    <input type="text" id="title" placeholder="e.g. Dasara Celebration" maxlength="120" required>
+    <input type="text" id="title" placeholder="e.g. Anagha turns 6" maxlength="120" required>
 
     <div class="row2">
       <div>
         <label class="fl" for="date">Date &amp; time <span class="opt">(optional)</span></label>
-        <input type="text" id="date" placeholder="Saturday, 17th Oct · 5–9 PM" maxlength="120">
+        <input type="text" id="date" placeholder="Sunday, 1st Nov · 11 AM–2 PM" maxlength="120">
       </div>
       <div>
         <label class="fl" for="venue">Venue <span class="opt">(optional)</span></label>
-        <input type="text" id="venue" placeholder="House no., street, area" maxlength="200">
+        <input type="text" id="venue" placeholder="Cafe name, area" maxlength="200">
       </div>
     </div>
 
-    <label class="fl" for="guests">Guest names — one per line</label>
-    <textarea id="guests" placeholder="Sweta Raghavan
-Shubha
-Krithika
-Ahalya
-..." required></textarea>
-    <div class="hint">Paste straight from WhatsApp, or type them out. You can add more later.</div>
+    <label class="fl" for="note">A note for guests <span class="opt">(optional)</span></label>
+    <textarea id="note" placeholder="e.g. Venue is on the main road, so a cab or auto saves you the parking hunt." maxlength="300"></textarea>
+
+    <label class="fl" for="guests">Pre-add some names <span class="opt">(optional)</span></label>
+    <textarea id="guests" placeholder="Leave blank and let guests add themselves, or paste a few names, one per line."></textarea>
+    <div class="hint">You don't need this. Guests type their own name when they RSVP. Handy only if you want a head start on the list.</div>
 
     <button type="submit" class="btn" id="submitBtn">Create guest board</button>
     <div class="error" id="errorBox"></div>
@@ -86,6 +87,7 @@ form.addEventListener('submit', async (e) => {
   const title = document.getElementById('title').value.trim();
   const date = document.getElementById('date').value.trim();
   const venue = document.getElementById('venue').value.trim();
+  const note = document.getElementById('note').value.trim();
   const guests = document.getElementById('guests').value
     .split('\n')
     .map(s => s.trim())
@@ -93,11 +95,6 @@ form.addEventListener('submit', async (e) => {
 
   if (!title) {
     errorBox.textContent = 'Give the event a name.';
-    errorBox.style.display = 'block';
-    return;
-  }
-  if (guests.length === 0) {
-    errorBox.textContent = 'Add at least one guest name.';
     errorBox.style.display = 'block';
     return;
   }
@@ -109,11 +106,11 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/.netlify/functions/guest-board', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'create', title, date, venue, guests })
+      body: JSON.stringify({ action: 'create', title, date, venue, note, guests })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Something went wrong');
-    window.location.href = '/guest-board.html?id=' + encodeURIComponent(data.id);
+    window.location.href = '/guest-board.html?id=' + encodeURIComponent(data.id) + '&manage=1';
   } catch (err) {
     errorBox.textContent = err.message || 'Something went wrong. Try again.';
     errorBox.style.display = 'block';
