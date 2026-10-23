@@ -17,6 +17,12 @@
 [functions."send-push-reminders"]
   schedule = "*/15 * * * *"
 
+# Vanity alias for Anagha's party board (must come before the generic rule).
+[[redirects]]
+  from = "/rsvp/anagha"
+  to = "/guest-board.html?id=3s2jyqt9"
+  status = 200
+
 # Short, shareable RSVP links: /rsvp/<id> serves the guest board (the page
 # reads the id from the path). Rewrite (200) so the short URL stays in the bar.
 [[redirects]]
