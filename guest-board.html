@@ -39,6 +39,11 @@
 
   .count-wrap{margin-top:18px;}
   .host .hdish{font-size:13px;opacity:.7;margin-top:2px;}
+  .host .hdishrow{display:flex;gap:8px;margin-bottom:14px;}
+  .host .hdishrow input{flex:1;min-width:0;}
+  .potluck .pot-h{font-family:var(--font-display);font-weight:700;font-size:20px;margin-bottom:10px;}
+  .potluck .pot-row{display:flex;gap:12px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:15px;}
+  .potluck .pot-who{min-width:110px;opacity:.6;}
   .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
   .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
   .stepper button:active{background:var(--accent-light);}
@@ -187,6 +192,25 @@ function inviteHeader() {
   `;
 }
 
+// Public potluck list: everyone with the link can see what's covered.
+function potluckBlock() {
+  const hostDishes = board.hostDishes || [];
+  const guestDishes = (board.guests || []).filter(g => g.status === 'Confirmed' && g.dish);
+  if (!hostDishes.length && !guestDishes.length) return '';
+  const hostLine = hostDishes.length
+    ? `<div class="pot-row"><span class="pot-who">Hosting</span><span>${hostDishes.map(escapeHtml).join(' · ')}</span></div>`
+    : '';
+  const guestLines = guestDishes.map(g =>
+    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}</span><span>${escapeHtml(g.dish)}</span></div>`
+  ).join('');
+  return `
+    <div class="card potluck">
+      <div class="pot-h">Potluck</div>
+      ${hostLine}${guestLines}
+    </div>
+  `;
+}
+
 function tallyBlock() {
   const t = tally();
   return `
@@ -239,6 +263,10 @@ function hostStrip() {
     <div class="host">
       <div class="hlbl">Host view — only you see this</div>
       <div class="hcount"><strong>${t.people}</strong> coming · ${t.replied} replied${t.maybe ? ' · ' + t.maybe + ' maybe' : ''}</div>
+      <div class="hdishrow">
+        <input type="text" id="hostDishes" placeholder="Our dishes, comma separated" maxlength="400" value="${escapeAttr((board.hostDishes || []).join(', '))}">
+        <button class="copy" id="saveDishes">Save our dishes</button>
+      </div>
       <div class="linkbox"><input type="text" id="shareUrl" value="${escapeAttr(url)}" readonly></div>
       <div class="hbtns">
         <button class="copy" id="copyBtn">Copy guest link</button>
@@ -260,6 +288,17 @@ function wireHost() {
       copyBtn.textContent = 'Copied!';
       setTimeout(() => { copyBtn.textContent = 'Copy guest link'; }, 1500);
     }).catch(() => { inp.select(); });
+  });
+  const saveDishes = document.getElementById('saveDishes');
+  if (saveDishes) saveDishes.addEventListener('click', async () => {
+    const raw = document.getElementById('hostDishes').value;
+    const dishes = raw.split(',').map(s => s.trim()).filter(Boolean);
+    saveDishes.disabled = true;
+    try {
+      const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setHostDishes', id: boardId, dishes }) });
+      const data = await res.json();
+      if (res.ok) { board = data; render(); }
+    } catch (e) {} finally { saveDishes.disabled = false; }
   });
   const delBtn = document.getElementById('delBtn');
   if (delBtn) delBtn.addEventListener('click', () => {
@@ -315,6 +354,7 @@ function renderForm() {
       <button class="btn" id="submitBtn">Send</button>
       <div class="err" id="err"></div>
     </div>
+    ${potluckBlock()}
     ${tallyBlock()}
     ${footer()}
   `;
@@ -345,6 +385,7 @@ function renderDone() {
       ${mineComing ? `<p>${draft.count > 1 ? draft.count + ' of you. ' : ''}See you Sunday.</p>` : ''}
       <button class="linkbtn" id="changeBtn">Change answer</button>
     </div>
+    ${potluckBlock()}
     ${tallyBlock()}
     ${footer()}
   `;

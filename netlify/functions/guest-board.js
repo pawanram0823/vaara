@@ -225,6 +225,25 @@ exports.handler = async function (event, context) {
         return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
       }
 
+      // Host sets what they're cooking themselves. Shown publicly on the potluck list.
+      if (body.action === "setHostDishes") {
+        const id = String(body.id || "");
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        const dishes = (Array.isArray(body.dishes) ? body.dishes : [])
+          .map((d) => (typeof d === "string" ? d.trim().slice(0, 80) : ""))
+          .filter((d) => d.length > 0)
+          .slice(0, 10);
+        const board = await store.get(id, { type: "json" });
+        if (!board) {
+          return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
+        }
+        board.hostDishes = dishes;
+        await store.setJSON(id, board);
+        return { statusCode: 200, headers, body: JSON.stringify(board) };
+      }
+
       if (body.action === "removeGuest") {
         const id = String(body.id || "");
         const index = body.index;
