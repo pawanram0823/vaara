@@ -147,6 +147,8 @@ exports.handler = async function (event, context) {
 
         const status = resp === "yes" ? "Confirmed" : resp === "maybe" ? "Maybe" : "Not Attending";
         const count = clampCount(status, body.count);
+        // Optional potluck contribution. Only meaningful for people coming.
+        const dish = status === "Confirmed" ? String(body.dish || "").trim().slice(0, 120) : "";
         const key = name.toLowerCase();
         const existing = board.guests.find(
           (g) => typeof g.name === "string" && g.name.trim().toLowerCase() === key
@@ -155,11 +157,12 @@ exports.handler = async function (event, context) {
         if (existing) {
           existing.status = status;
           existing.count = count;
+          existing.dish = dish;
         } else {
           if (board.guests.length >= MAX_GUESTS) {
             return { statusCode: 400, headers, body: JSON.stringify({ error: "This guest list is full" }) };
           }
-          board.guests.push({ name, status, count });
+          board.guests.push({ name, status, count, dish });
         }
         await store.setJSON(id, board);
         return { statusCode: 200, headers, body: JSON.stringify(board) };

@@ -38,6 +38,7 @@
   .yesno button.no.sel{background:var(--notatt-bg);border-color:var(--notatt);color:var(--notatt);}
 
   .count-wrap{margin-top:18px;}
+  .host .hdish{font-size:13px;opacity:.7;margin-top:2px;}
   .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
   .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
   .stepper button:active{background:var(--accent-light);}
@@ -117,7 +118,7 @@ let pendingWrites = 0;
 let answered = false;
 let delArmed = false;
 let rmArmed = -1;
-let draft = { name: '', attending: null, count: 1 };
+let draft = { name: '', attending: null, count: 1, dish: '' };
 const REFRESH_MS = 10000;
 const LS_KEY = boardId ? ('vaara_rsvp_' + boardId) : null;
 
@@ -202,7 +203,9 @@ function hostSummaryText() {
   const not = (board.guests || []).filter(g => g.status === 'Not Attending');
   const t = tally();
   let s = '*' + board.title + '* — RSVPs\n' + t.people + ' coming across ' + t.replied + (t.replied === 1 ? ' reply' : ' replies') + '\n';
-  if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '')).join('\n') + '\n';
+  if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '') + (g.dish ? ' — bringing ' + g.dish : '')).join('\n') + '\n';
+  const dishes = coming.filter(g => g.dish);
+  if (dishes.length) s += '\nPotluck so far:\n' + dishes.map(g => '• ' + g.dish + ' (' + g.name + ')').join('\n') + '\n';
   if (maybe.length) s += '\nMaybe:\n' + maybe.map(g => '• ' + g.name).join('\n') + '\n';
   if (not.length) s += "\nCan't make it:\n" + not.map(g => '• ' + g.name).join('\n') + '\n';
   return s;
@@ -218,7 +221,8 @@ function hostStrip() {
   const rowHTML = (i) => {
     const g = board.guests[i];
     const cnt = g.status === 'Confirmed' ? (g.count > 1 ? g.count + ' people' : '1') : '';
-    return `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hr-right">${cnt ? `<span class="hc">${cnt}</span>` : ''}<button class="hrm ${rmArmed === i ? 'armed' : ''}" data-idx="${i}">${rmArmed === i ? 'remove?' : '×'}</button></span></div>`;
+    const dishTag = g.dish ? `<div class="hdish">bringing ${escapeHtml(g.dish)}</div>` : '';
+    return `<div class="hrow"><span>${escapeHtml(g.name)}${dishTag}</span><span class="hr-right">${cnt ? `<span class="hc">${cnt}</span>` : ''}<button class="hrm ${rmArmed === i ? 'armed' : ''}" data-idx="${i}">${rmArmed === i ? 'remove?' : '×'}</button></span></div>`;
   };
 
   let list = '<div class="hlist">';
@@ -291,7 +295,7 @@ function renderForm() {
     <div class="card">${inviteHeader()}</div>
     <div class="card">
       <div class="q">Confirm your attendance</div>
-      <div class="qsub">(we will take roll call at the venue)</div>
+      <div class="qsub">(a potluck, so tell us what you're bringing)</div>
       <label class="fl" for="gname">Your name</label>
       <input type="text" id="gname" placeholder="e.g. Sweta &amp; family" maxlength="120" value="${escapeAttr(draft.name)}">
       <div class="yesno">
@@ -305,6 +309,8 @@ function renderForm() {
           <div class="val" id="countVal">${draft.count}</div>
           <button type="button" id="plus" aria-label="one more">+</button>
         </div>
+        <label class="fl" for="gdish">What are you bringing? <span style="opacity:.6">(optional)</span></label>
+        <input type="text" id="gdish" placeholder="e.g. Dal, a salad, dessert" maxlength="120" value="${escapeAttr(draft.dish || '')}">
       </div>
       <button class="btn" id="submitBtn">Send</button>
       <div class="err" id="err"></div>
@@ -320,6 +326,8 @@ function renderForm() {
   const minus = document.getElementById('minus'), plus = document.getElementById('plus');
   if (minus) minus.addEventListener('click', () => { draft.count = Math.max(1, (draft.count || 1) - 1); document.getElementById('countVal').textContent = draft.count; });
   if (plus) plus.addEventListener('click', () => { draft.count = Math.min(50, (draft.count || 1) + 1); document.getElementById('countVal').textContent = draft.count; });
+  const dishEl = document.getElementById('gdish');
+  if (dishEl) dishEl.addEventListener('input', () => { draft.dish = dishEl.value; });
   document.getElementById('submitBtn').addEventListener('click', submit);
   wireHost();
 }
@@ -361,7 +369,7 @@ async function submit() {
     const res = await fetch('/.netlify/functions/guest-board', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'rsvp', id: boardId, name, attending: draft.attending, count: draft.count })
+      body: JSON.stringify({ action: 'rsvp', id: boardId, name, attending: draft.attending, count: draft.count, dish: (draft.dish || '').trim() })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not send your RSVP');
