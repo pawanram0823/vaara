@@ -160,12 +160,13 @@ setInterval(refresh, REFRESH_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 function tally() {
-  let people = 0, replied = 0;
+  let people = 0, replied = 0, maybe = 0;
   (board.guests || []).forEach(g => {
     if (g.status === 'Confirmed') { people += (g.count || 1); replied++; }
+    else if (g.status === 'Maybe') { maybe++; replied++; }
     else if (g.status === 'Not Attending') { replied++; }
   });
-  return { people, replied };
+  return { people, replied, maybe };
 }
 
 function shareUrl() {
@@ -193,10 +194,12 @@ function tallyBlock() {
 
 function hostSummaryText() {
   const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const maybe = (board.guests || []).filter(g => g.status === 'Maybe');
   const not = (board.guests || []).filter(g => g.status === 'Not Attending');
   const t = tally();
   let s = '*' + board.title + '* — RSVPs\n' + t.people + ' coming across ' + t.replied + (t.replied === 1 ? ' reply' : ' replies') + '\n';
   if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '')).join('\n') + '\n';
+  if (maybe.length) s += '\nMaybe:\n' + maybe.map(g => '• ' + g.name).join('\n') + '\n';
   if (not.length) s += "\nCan't make it:\n" + not.map(g => '• ' + g.name).join('\n') + '\n';
   return s;
 }
@@ -207,6 +210,7 @@ function hostStrip() {
   const url = shareUrl();
   const wa = encodeURIComponent('RSVP for ' + board.title + ': ' + url);
   const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const maybe = (board.guests || []).filter(g => g.status === 'Maybe');
   const not = (board.guests || []).filter(g => g.status === 'Not Attending');
   const pending = (board.guests || []).filter(g => g.status === 'Pending');
 
@@ -215,6 +219,10 @@ function hostStrip() {
   list += coming.length
     ? coming.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hc">${g.count > 1 ? g.count + ' people' : '1'}</span></div>`).join('')
     : '<div class="hempty">No yeses yet</div>';
+  if (maybe.length) {
+    list += `<div class="hgrp">Maybe — ${maybe.length}</div>`;
+    list += maybe.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
+  }
   if (not.length) {
     list += `<div class="hgrp">Can't make it — ${not.length}</div>`;
     list += not.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
@@ -230,7 +238,7 @@ function hostStrip() {
   return `
     <div class="host">
       <div class="hlbl">Host view — only you see this</div>
-      <div class="hcount"><strong>${t.people}</strong> coming · ${t.replied} replied</div>
+      <div class="hcount"><strong>${t.people}</strong> coming · ${t.replied} replied${t.maybe ? ' · ' + t.maybe + ' maybe' : ''}</div>
       <div class="linkbox"><input type="text" id="shareUrl" value="${escapeAttr(url)}" readonly></div>
       <div class="hbtns">
         <button class="copy" id="copyBtn">Copy guest link</button>

@@ -14,419 +14,280 @@
 <meta name="twitter:description" content="Sunday, 1st November, 11 am to 2 pm, at KlayBar Art Cafe, JP Nagar. Tap to RSVP.">
 <meta name="twitter:image" content="https://getvaara.com/anagha-invite.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#1C1917;--ink-soft:#57534E;--ink-faint:#A8A29E;
-    --accent:#5C7A29;--accent-light:#EEF3E2;--accent-dark:#425A16;
-    --border:#E7E2D8;--cream:#FBF9F4;--white:#FFFFFF;
-    --confirmed:#425A16;--confirmed-bg:#EEF3E2;
-    --notatt:#9C4A3A;--notatt-bg:#F6E4DF;
-    --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
+    --paper:#FFF7E6;--red:#D21F26;--red-deep:#A4161A;--gold:#EF9B0F;--gold-soft:#F6C23E;
+    --ink:#30180F;--ink-soft:#8A6650;--glaze:#2C7A6E;
+    --confirmed:#2C7A6E;--confirmed-bg:#E7F1EC;
+    --maybe:#C07A12;--maybe-bg:#FBEFD6;
+    --no:#9C4A3A;--no-bg:#F6E4DF;
+    --border:#EADFC7;
+    --fd:'Baloo 2',sans-serif;--fb:'Mukta',sans-serif;
   }
-  *{box-sizing:border-box}
-  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 70px;}
-  .wrap{max-width:520px;margin:0 auto;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--fb);background:var(--paper);color:var(--ink);margin:0;padding:26px 16px 60px;overflow-x:hidden;}
+  .wrap{max-width:500px;margin:0 auto;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:24px 22px;margin-bottom:16px;box-shadow:0 1px 0 rgba(0,0,0,.02);}
 
-  .card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:26px 22px;margin-bottom:16px;}
+  /* Header: rainbow + 6 + details (animates once) */
+  .hd{text-align:center;margin-bottom:18px;}
+  .eyebrow{font-family:var(--fd);font-weight:700;font-size:26px;color:var(--ink);opacity:0;animation:fadeUp .5s ease forwards .1s;}
+  .rainbow{display:block;margin:4px auto 0;width:260px;height:auto;}
+  .rainbow path{stroke-dasharray:720;stroke-dashoffset:720;animation:draw .5s ease forwards;}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  .six{font-family:var(--fd);font-weight:800;font-size:150px;line-height:.82;color:var(--red);margin-top:-8px;opacity:0;transform:scale(.3);animation:pop .6s cubic-bezier(.17,.89,.32,1.28) forwards 1.2s;}
+  @keyframes pop{0%{opacity:0;transform:scale(.3);}60%{opacity:1;transform:scale(1.1);}100%{opacity:1;transform:scale(1);}}
+  .when{font-family:var(--fd);font-weight:700;font-size:21px;color:var(--ink);margin-top:10px;opacity:0;animation:fadeUp .5s ease forwards 1.7s;}
+  .where{font-family:var(--fb);font-weight:600;font-size:15.5px;color:var(--ink-soft);margin-top:2px;opacity:0;animation:fadeUp .5s ease forwards 1.85s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
 
-  h1{font-family:var(--font-display);font-size:clamp(24px,6vw,30px);font-weight:600;margin:0 0 10px;letter-spacing:-0.01em;text-align:center;line-height:1.15;}
-  .meta{text-align:center;color:var(--ink-soft);font-size:14.5px;margin:2px 0;}
-  .meta.venue{color:var(--ink);font-weight:500;}
-  .note{text-align:center;color:var(--ink-soft);font-size:13.5px;line-height:1.55;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
-
-  .q{font-family:var(--font-display);font-size:19px;font-weight:600;text-align:center;margin:0 0 4px;}
-  .qsub{text-align:center;font-size:13px;color:var(--ink-faint);margin:0 0 16px;}
+  .q{font-family:var(--fd);font-weight:700;font-size:20px;text-align:center;margin:2px 0 2px;}
+  .qsub{text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:16px;}
   label.fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:0 0 7px;}
-  input[type=text]{width:100%;padding:12px 13px;border:1px solid var(--border);border-radius:11px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--white);outline:none;transition:border-color .2s;}
-  input[type=text]:focus{border-color:var(--accent);}
+  input[type=text]{width:100%;padding:13px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff;outline:none;}
+  input[type=text]:focus{border-color:var(--gold);}
 
-  .yesno{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
-  .yesno button{font-family:inherit;font-size:15px;font-weight:600;padding:14px;border-radius:12px;border:1.5px solid var(--border);background:var(--white);color:var(--ink-soft);cursor:pointer;transition:all .15s;}
-  .yesno button.yes.sel{background:var(--confirmed-bg);border-color:var(--confirmed);color:var(--confirmed);}
-  .yesno button.no.sel{background:var(--notatt-bg);border-color:var(--notatt);color:var(--notatt);}
+  .choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:16px;}
+  .choices button{font-family:var(--fd);font-weight:600;font-size:15px;padding:14px 6px;border-radius:13px;border:1.5px solid var(--border);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s;}
+  .choices button.yes.sel{background:var(--confirmed-bg);border-color:var(--confirmed);color:var(--confirmed);}
+  .choices button.maybe.sel{background:var(--maybe-bg);border-color:var(--maybe);color:var(--maybe);}
+  .choices button.no.sel{background:var(--no-bg);border-color:var(--no);color:var(--no);}
 
   .count-wrap{margin-top:18px;}
-  .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
-  .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
-  .stepper button:active{background:var(--accent-light);}
-  .stepper .val{font-family:var(--font-display);font-weight:700;font-size:34px;min-width:52px;text-align:center;}
+  .stepper{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:4px;}
+  .stepper button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--border);background:#fff;font-size:26px;line-height:1;color:var(--red);cursor:pointer;font-family:inherit;}
+  .stepper .val{font-family:var(--fd);font-weight:700;font-size:38px;min-width:54px;text-align:center;}
 
-  .btn{width:100%;margin-top:22px;padding:15px;background:var(--accent);color:white;border:none;border-radius:13px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;}
-  .btn:disabled{opacity:.55;cursor:default;}
-  .btn:hover:not(:disabled){background:var(--accent-dark);}
+  .btn{width:100%;margin-top:20px;padding:15px;background:var(--red);color:#fff;border:none;border-radius:13px;font-size:16px;font-weight:700;font-family:var(--fd);cursor:pointer;}
+  .btn:disabled{opacity:.55;}
   .err{color:#9C2B1F;font-size:13.5px;margin-top:10px;text-align:center;display:none;}
 
-  .done{text-align:center;}
-  .done .tick{width:54px;height:54px;border-radius:50%;background:var(--confirmed-bg);color:var(--confirmed);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
-  .done h2{font-family:var(--font-display);font-size:22px;font-weight:600;margin:0 0 6px;}
-  .done p{color:var(--ink-soft);font-size:14.5px;line-height:1.55;margin:0 0 4px;}
-  .linkbtn{background:none;border:none;color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;margin-top:12px;text-decoration:underline;}
+  .done{text-align:center;padding:8px 0 4px;}
+  .done .tick{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+  .done.yes .tick{background:var(--confirmed-bg);color:var(--confirmed);}
+  .done.maybe .tick{background:var(--maybe-bg);color:var(--maybe);}
+  .done.no .tick{background:var(--no-bg);color:var(--no);}
+  .done h2{font-family:var(--fd);font-weight:700;font-size:26px;margin:0 0 6px;}
+  .done p{color:var(--ink-soft);font-size:15.5px;line-height:1.5;margin:0 0 4px;}
+  .done .ordinal{font-family:var(--fd);font-weight:700;color:var(--gold);font-size:17px;margin-top:8px;}
+  .acts{display:flex;gap:10px;margin-top:20px;}
+  .acts a{flex:1;text-align:center;text-decoration:none;font-family:var(--fd);font-weight:600;font-size:14px;border-radius:12px;padding:13px 8px;border:1.5px solid var(--border);color:var(--ink);background:#fff;}
+  .acts a.primary{background:var(--confirmed);border-color:var(--confirmed);color:#fff;}
+  .change{background:none;border:none;color:var(--ink-soft);font-family:var(--fd);font-weight:600;font-size:14px;cursor:pointer;margin-top:16px;text-decoration:underline;}
 
-  .tally{text-align:center;}
-  .tally .big{font-family:var(--font-display);font-weight:700;font-size:46px;line-height:1;color:var(--confirmed);}
-  .tally .biglbl{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px;}
-  .slbl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px;}
-  .slist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;}
-  .slist li{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:8px;}
-  .slist li .sc{color:var(--ink-faint);font-size:13px;white-space:nowrap;padding-left:12px;}
-  .sempty{color:var(--ink-faint);font-style:italic;font-size:14.5px;}
+  /* Summary (host / Vidya) */
+  .tot{text-align:center;}
+  .tot .n{font-family:var(--fd);font-weight:800;font-size:52px;line-height:1;color:var(--confirmed);}
+  .tot .l{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px;}
+  .tot .sub{font-size:13px;color:var(--ink-soft);margin-top:8px;}
+  .grp{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:16px 0 8px;}
+  .slist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .slist li{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:7px;}
+  .slist li .sc{color:var(--ink-faint,#B0A085);font-size:13px;white-space:nowrap;padding-left:12px;}
+  .sempty{color:var(--ink-soft);font-style:italic;font-size:14px;}
 
-  /* Host-only controls, shown when the link carries &manage=1 */
-  .host{background:var(--ink);color:var(--cream);border-radius:16px;padding:20px;margin-bottom:16px;}
-  .host .hlbl{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.7;margin-bottom:12px;}
-  .host .hcount{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:14px;}
-  .host .hcount strong{font-size:17px;}
-  .host .linkbox{display:flex;gap:8px;margin-bottom:10px;}
-  .host .linkbox input{flex:1;font-family:inherit;font-size:13px;border:none;border-radius:9px;padding:10px 11px;color:var(--ink);background:#fff;outline:none;}
-  .host .hbtns{display:flex;gap:8px;}
-  .host .hbtns button,.host .hbtns a{flex:1;text-align:center;text-decoration:none;font-family:inherit;font-weight:600;font-size:13.5px;border-radius:10px;padding:11px;cursor:pointer;border:none;}
-  .host .copy{background:#fff;color:var(--ink);}
-  .host .wa{background:#25D366;color:#fff;}
-  .host .hlist{margin-top:16px;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;}
-  .host .hgrp{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:12px 0 6px;}
-  .host .hrow{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);}
-  .host .hrow .hc{opacity:.6;font-size:13px;}
-  .host .hempty{font-size:13px;opacity:.55;font-style:italic;padding:2px 0;}
-  .host .summary{width:100%;margin-top:16px;background:#25D366;color:#fff;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:600;font-size:14px;text-align:center;text-decoration:none;display:block;cursor:pointer;}
-  .host .del{width:100%;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.3);color:#E8A79A;font-family:inherit;font-weight:600;font-size:13px;border-radius:10px;padding:11px;cursor:pointer;}
-  .host .del.armed{background:#9C4A3A;border-color:#9C4A3A;color:#fff;}
-
-  .foot{margin-top:22px;text-align:center;font-size:12.5px;color:var(--ink-faint);}
-  .foot a{color:var(--accent);font-weight:600;text-decoration:none;}
+  .foot{margin-top:20px;text-align:center;font-size:12.5px;color:var(--ink-soft);}
+  .foot a{color:var(--glaze);font-weight:600;text-decoration:none;}
   .state{text-align:center;color:var(--ink-soft);margin-top:60px;}
   .state.err{color:#9C2B1F;}
+
+  .cfx{position:fixed;top:-24px;width:11px;height:15px;border-radius:2px;z-index:50;pointer-events:none;animation:fall 2.5s linear forwards;}
+  @keyframes fall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(112vh) rotate(540deg);opacity:1;}}
+  @media (prefers-reduced-motion: reduce){.rainbow path,.six,.eyebrow,.when,.where{animation:none !important;opacity:1 !important;transform:none !important;stroke-dashoffset:0 !important;}.cfx{display:none;}}
 </style>
 </head>
 <body>
-<!-- Hidden form so Netlify registers it at build time; each RSVP posts to it
-     (below) and Netlify emails the host on every submission. -->
-<form name="rsvp" data-netlify="true" hidden>
-  <input type="hidden" name="form-name" value="rsvp" />
-  <input type="text" name="event" />
-  <input type="text" name="guest" />
-  <input type="text" name="attending" />
-  <input type="text" name="count" />
-</form>
-<div class="wrap">
-  <div id="app"><div class="state" id="loading">Loading…</div></div>
-</div>
+<div class="wrap"><div id="app"><div class="state" id="loading">Loading…</div></div></div>
 
 <script>
 const params = new URLSearchParams(window.location.search);
-// Dedicated page for Anagha's board. The /rsvp/anagha rewrite is a 200 (so
-// the preview tags are read here), which means the client never sees a query
-// string, so the board id is fixed here rather than read from the URL.
-let boardId = '3s2jyqt9';
-const manage = params.get('manage') === '1';
-// Read-only shareable summary view: /rsvp/anagha/list
+const boardId = '3s2jyqt9';
 const summaryView = window.location.pathname.replace(/\/+$/, '').toLowerCase().endsWith('/list');
 const app = document.getElementById('app');
 
-let board = null;
-let pendingWrites = 0;
-let answered = false;
-let delArmed = false;
-let draft = { name: '', attending: null, count: 1 };
-const REFRESH_MS = 10000;
-const LS_KEY = boardId ? ('vaara_rsvp_' + boardId) : null;
+const CAL_URL = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Anagha turns 6') +
+  '&dates=20261101T053000Z/20261101T083000Z' +
+  '&location=' + encodeURIComponent('Klayworkz Barista - KlayBar Art Cafe, JP Nagar (Opposite Mini Forest)') +
+  '&details=' + encodeURIComponent('Anagha turns 6! See you there.');
+const DIR_URL = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Klayworkz Barista KlayBar Art Cafe JP Nagar Bangalore');
 
-function loadMine(){
-  if(!LS_KEY) return;
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if(raw){ const m = JSON.parse(raw); if(m && m.name){ draft.name = m.name; draft.attending = m.attending; draft.count = m.count || 1; answered = true; } }
-  } catch(e){}
-}
-function saveMine(){
-  if(!LS_KEY) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ name: draft.name, attending: draft.attending, count: draft.count })); } catch(e){}
-}
+let board = null, pendingWrites = 0, answered = false, myOrdinal = null;
+let draft = { name: '', response: null, count: 1 };
+const LS_KEY = 'vaara_rsvp_' + boardId;
 
-async function load() {
-  if (!boardId) { app.innerHTML = '<div class="state err">This RSVP link looks incomplete.</div>'; return; }
+function loadMine(){ try{ const m = JSON.parse(localStorage.getItem(LS_KEY)||'null'); if(m&&m.name){ draft.name=m.name; draft.response=m.response; draft.count=m.count||1; myOrdinal=m.ordinal||null; answered=true; } }catch(e){} }
+function saveMine(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({name:draft.name,response:draft.response,count:draft.count,ordinal:myOrdinal})); }catch(e){} }
+
+async function load(){
   loadMine();
-  try {
-    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
+  try{
+    const res = await fetch('/.netlify/functions/guest-board?id=' + boardId);
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Event not found');
+    if(!res.ok) throw new Error(data.error || 'Not found');
     board = data;
-    render();
-  } catch (err) {
-    app.innerHTML = '<div class="state err">' + (err.message || 'Could not load this invite.') + '</div>';
-  }
+    app.innerHTML = headerHTML() + '<div id="body"></div>';
+    renderBody();
+  }catch(err){ app.innerHTML = '<div class="state err">' + (err.message||'Could not load this invite.') + '</div>'; }
 }
 
-async function refresh() {
-  if (!boardId || !board || pendingWrites > 0 || document.hidden) return;
-  if (!answered && (draft.name || draft.attending !== null)) return;
-  try {
-    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
-    if (!res.ok) return;
-    const data = await res.json();
-    if (pendingWrites > 0) return;
-    if (JSON.stringify(data) === JSON.stringify(board)) return;
-    board = data;
-    render();
-  } catch (err) {}
+async function refresh(){
+  if(!board || pendingWrites>0 || document.hidden) return;
+  if(!summaryView && !answered && (draft.name || draft.response)) return;
+  try{
+    const res = await fetch('/.netlify/functions/guest-board?id=' + boardId);
+    if(!res.ok) return; const data = await res.json();
+    if(pendingWrites>0) return;
+    if(JSON.stringify(data)===JSON.stringify(board)) return;
+    board = data; renderBody();
+  }catch(e){}
 }
-setInterval(refresh, REFRESH_MS);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(refresh, 10000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refresh(); });
 
-function tally() {
-  let people = 0, replied = 0;
-  (board.guests || []).forEach(g => {
-    if (g.status === 'Confirmed') { people += (g.count || 1); replied++; }
-    else if (g.status === 'Not Attending') { replied++; }
+function counts(){
+  let people=0, yes=0, maybe=0, no=0;
+  (board.guests||[]).forEach(g=>{
+    if(g.status==='Confirmed'){ yes++; people += (g.count||1); }
+    else if(g.status==='Maybe'){ maybe++; }
+    else if(g.status==='Not Attending'){ no++; }
   });
-  return { people, replied };
+  return { people, yes, maybe, no, replied: yes+maybe+no };
 }
 
-function shareUrl() {
-  return window.location.origin + '/rsvp/' + encodeURIComponent(boardId);
+function rainbowSVG(){
+  const cols=['#E4342B','#F2820F','#F4C21B','#3DA35D','#2E79C7','#45409E','#8E44AD'];
+  const radii=[200,183,166,149,132,115,98];
+  let p='';
+  radii.forEach((r,i)=>{ p += '<path d="M'+(220-r)+' 206 A'+r+' '+r+' 0 0 1 '+(220+r)+' 206" fill="none" stroke="'+cols[i]+'" stroke-width="15" style="animation-delay:'+(0.3+i*0.12).toFixed(2)+'s"/>'; });
+  return '<svg class="rainbow" viewBox="0 0 440 214">'+p+'</svg>';
 }
 
-function inviteHeader() {
-  return `
-    <h1>${escapeHtml(board.title)}</h1>
-    ${board.date ? `<div class="meta">${escapeHtml(board.date)}</div>` : ''}
-    ${board.venue ? `<div class="meta venue">${escapeHtml(board.venue)}</div>` : ''}
-    ${board.note ? `<div class="note">${escapeHtml(board.note)}</div>` : ''}
-  `;
+function headerHTML(){
+  return '<div class="hd">' +
+    '<div class="eyebrow">Anagha turns</div>' +
+    rainbowSVG() +
+    '<div class="six">6</div>' +
+    (board.date ? '<div class="when">'+escapeHtml(board.date)+'</div>' : '') +
+    '<div class="where">'+escapeHtml(board.venue||'')+'<br>Opposite Mini Forest</div>' +
+  '</div>';
 }
 
-function tallyBlock() {
-  const t = tally();
-  return `
-    <div class="card tally">
-      <div class="big">${t.people}</div>
-      <div class="biglbl">coming</div>
-    </div>
-  `;
-}
-
-function hostSummaryText() {
-  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
-  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
-  const t = tally();
-  let s = '*' + board.title + '* — RSVPs\n' + t.people + ' coming across ' + t.replied + (t.replied === 1 ? ' reply' : ' replies') + '\n';
-  if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '')).join('\n') + '\n';
-  if (not.length) s += "\nCan't make it:\n" + not.map(g => '• ' + g.name).join('\n') + '\n';
-  return s;
-}
-
-function hostStrip() {
-  if (!manage) return '';
-  const t = tally();
-  const url = shareUrl();
-  const wa = encodeURIComponent('RSVP for ' + board.title + ': ' + url);
-  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
-  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
-  const pending = (board.guests || []).filter(g => g.status === 'Pending');
-
-  let list = '<div class="hlist">';
-  list += `<div class="hgrp">Coming — ${t.people} ${t.people === 1 ? 'person' : 'people'}</div>`;
-  list += coming.length
-    ? coming.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hc">${g.count > 1 ? g.count + ' people' : '1'}</span></div>`).join('')
-    : '<div class="hempty">No yeses yet</div>';
-  if (not.length) {
-    list += `<div class="hgrp">Can't make it — ${not.length}</div>`;
-    list += not.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
-  }
-  if (pending.length) {
-    list += `<div class="hgrp">No reply yet — ${pending.length}</div>`;
-    list += pending.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
-  }
-  list += '</div>';
-
-  const summaryWa = encodeURIComponent(hostSummaryText());
-
-  return `
-    <div class="host">
-      <div class="hlbl">Host view — only you see this</div>
-      <div class="hcount"><strong>${t.people}</strong> coming · ${t.replied} replied</div>
-      <div class="linkbox"><input type="text" id="shareUrl" value="${escapeAttr(url)}" readonly></div>
-      <div class="hbtns">
-        <button class="copy" id="copyBtn">Copy guest link</button>
-        <a class="wa" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">Invite link</a>
-      </div>
-      ${list}
-      <a class="summary" href="https://wa.me/?text=${summaryWa}" target="_blank" rel="noopener">Send this list to WhatsApp</a>
-      <button class="del ${delArmed ? 'armed' : ''}" id="delBtn">${delArmed ? 'Tap again to delete for good' : 'Delete this board'}</button>
-    </div>
-  `;
-}
-
-function wireHost() {
-  if (!manage) return;
-  const copyBtn = document.getElementById('copyBtn');
-  if (copyBtn) copyBtn.addEventListener('click', () => {
-    const inp = document.getElementById('shareUrl');
-    navigator.clipboard.writeText(inp.value).then(() => {
-      copyBtn.textContent = 'Copied!';
-      setTimeout(() => { copyBtn.textContent = 'Copy guest link'; }, 1500);
-    }).catch(() => { inp.select(); });
-  });
-  const delBtn = document.getElementById('delBtn');
-  if (delBtn) delBtn.addEventListener('click', () => {
-    if (!delArmed) { delArmed = true; render(); setTimeout(() => { delArmed = false; const b = document.getElementById('delBtn'); if (b) { b.classList.remove('armed'); b.textContent = 'Delete this board'; } }, 4000); return; }
-    deleteBoard();
-  });
-}
-
-function render() {
-  if (summaryView) { renderSummary(); return; }
-  if (answered) { renderDone(); return; }
+function renderBody(){
+  if(summaryView){ renderSummary(); return; }
+  if(answered){ renderDone(); return; }
   renderForm();
 }
 
-function renderSummary() {
-  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
-  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
-  let list = '<div class="card"><div class="slbl">Coming</div>';
-  list += coming.length
-    ? '<ul class="slist">' + coming.map(g => `<li><span>${escapeHtml(g.name)}</span><span class="sc">${g.count > 1 ? g.count + ' people' : '1'}</span></li>`).join('') + '</ul>'
-    : '<div class="sempty">No replies yet.</div>';
-  if (not.length) {
-    list += '<div class="slbl" style="margin-top:18px">Can\'t make it</div><ul class="slist">' + not.map(g => `<li><span>${escapeHtml(g.name)}</span></li>`).join('') + '</ul>';
-  }
-  list += '</div>';
-  app.innerHTML = `
-    <div class="card">${inviteHeader()}</div>
-    ${tallyBlock()}
-    ${list}
-    ${footer()}
-  `;
+function renderForm(){
+  const y = draft.response==='yes'?'sel':'', m = draft.response==='maybe'?'sel':'', n = draft.response==='no'?'sel':'';
+  document.getElementById('body').innerHTML =
+    '<div class="card">' +
+      '<div class="q">Can you make it?</div>' +
+      '<div class="qsub">(we will take roll call at the venue)</div>' +
+      '<label class="fl" for="gname">Your name</label>' +
+      '<input type="text" id="gname" placeholder="e.g. Sweta &amp; family" maxlength="120" value="'+escapeHtml(draft.name)+'">' +
+      '<div class="choices">' +
+        '<button type="button" class="yes '+y+'" data-r="yes">Yes</button>' +
+        '<button type="button" class="maybe '+m+'" data-r="maybe">Maybe</button>' +
+        '<button type="button" class="no '+n+'" data-r="no">No</button>' +
+      '</div>' +
+      (draft.response==='yes' ? (
+        '<div class="count-wrap"><label class="fl" style="text-align:center">How many of you?</label>' +
+        '<div class="stepper"><button type="button" id="minus">−</button><div class="val" id="cv">'+draft.count+'</div><button type="button" id="plus">+</button></div></div>'
+      ) : '') +
+      '<button class="btn" id="send">Send</button>' +
+      '<div class="err" id="err"></div>' +
+    '</div>' + footer();
+
+  const nm = document.getElementById('gname');
+  nm.addEventListener('input', ()=>{ draft.name = nm.value; });
+  document.querySelectorAll('.choices button').forEach(b=> b.addEventListener('click', ()=>{ draft.response = b.getAttribute('data-r'); if(draft.response==='yes' && (!draft.count||draft.count<1)) draft.count=1; renderForm(); }));
+  const minus=document.getElementById('minus'), plus=document.getElementById('plus');
+  if(minus) minus.addEventListener('click', ()=>{ draft.count=Math.max(1,(draft.count||1)-1); document.getElementById('cv').textContent=draft.count; });
+  if(plus) plus.addEventListener('click', ()=>{ draft.count=Math.min(50,(draft.count||1)+1); document.getElementById('cv').textContent=draft.count; });
+  document.getElementById('send').addEventListener('click', submit);
 }
 
-function renderForm() {
-  const yesSel = draft.attending === true ? 'sel' : '';
-  const noSel = draft.attending === false ? 'sel' : '';
-  app.innerHTML = `
-    ${hostStrip()}
-    <div class="card">${inviteHeader()}</div>
-    <div class="card">
-      <div class="q">Confirm your attendance</div>
-      <div class="qsub">(we will take roll call at the venue)</div>
-      <label class="fl" for="gname">Your name</label>
-      <input type="text" id="gname" placeholder="e.g. Sweta &amp; family" maxlength="120" value="${escapeAttr(draft.name)}">
-      <div class="yesno">
-        <button type="button" class="yes ${yesSel}" id="btnYes">Yes</button>
-        <button type="button" class="no ${noSel}" id="btnNo">No</button>
-      </div>
-      <div class="count-wrap" id="countWrap" style="display:${draft.attending === true ? 'block' : 'none'}">
-        <label class="fl" style="text-align:center">How many?</label>
-        <div class="stepper">
-          <button type="button" id="minus" aria-label="one fewer">−</button>
-          <div class="val" id="countVal">${draft.count}</div>
-          <button type="button" id="plus" aria-label="one more">+</button>
-        </div>
-      </div>
-      <button class="btn" id="submitBtn">Send</button>
-      <div class="err" id="err"></div>
-    </div>
-    ${tallyBlock()}
-    ${footer()}
-  `;
-
-  const nameEl = document.getElementById('gname');
-  nameEl.addEventListener('input', () => { draft.name = nameEl.value; });
-  document.getElementById('btnYes').addEventListener('click', () => { draft.attending = true; if (!draft.count || draft.count < 1) draft.count = 1; renderForm(); document.getElementById('gname').focus(); });
-  document.getElementById('btnNo').addEventListener('click', () => { draft.attending = false; renderForm(); });
-  const minus = document.getElementById('minus'), plus = document.getElementById('plus');
-  if (minus) minus.addEventListener('click', () => { draft.count = Math.max(1, (draft.count || 1) - 1); document.getElementById('countVal').textContent = draft.count; });
-  if (plus) plus.addEventListener('click', () => { draft.count = Math.min(50, (draft.count || 1) + 1); document.getElementById('countVal').textContent = draft.count; });
-  document.getElementById('submitBtn').addEventListener('click', submit);
-  wireHost();
-}
-
-function renderDone() {
-  const mineComing = draft.attending === true;
-  app.innerHTML = `
-    ${hostStrip()}
-    <div class="card">${inviteHeader()}</div>
-    <div class="card done">
-      <div class="tick">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${mineComing ? '<polyline points="20 6 9 17 4 12"/>' : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'}</svg>
-      </div>
-      <h2>${mineComing ? "Marked present." : "Aw, you'll be missed."}</h2>
-      ${mineComing ? `<p>${draft.count > 1 ? draft.count + ' of you. ' : ''}See you Sunday.</p>` : ''}
-      <button class="linkbtn" id="changeBtn">Change answer</button>
-    </div>
-    ${tallyBlock()}
-    ${footer()}
-  `;
-  document.getElementById('changeBtn').addEventListener('click', () => { answered = false; renderForm(); });
-  wireHost();
-}
-
-function footer() {
-  return `<div class="foot"><a href="/">made with vaara</a></div>`;
-}
-
-async function submit() {
-  const name = (draft.name || '').trim();
-  const errEl = document.getElementById('err');
-  if (!name) { errEl.textContent = 'Please add your name first.'; errEl.style.display = 'block'; return; }
-  if (draft.attending === null) { errEl.textContent = 'Let us know if you can make it.'; errEl.style.display = 'block'; return; }
-  errEl.style.display = 'none';
-  const btn = document.getElementById('submitBtn');
-  btn.disabled = true; btn.textContent = 'Sending…';
+async function submit(){
+  const name=(draft.name||'').trim(); const err=document.getElementById('err');
+  if(!name){ err.textContent='Please add your name first.'; err.style.display='block'; return; }
+  if(!draft.response){ err.textContent='Let us know: yes, maybe, or no.'; err.style.display='block'; return; }
+  err.style.display='none';
+  const btn=document.getElementById('send'); btn.disabled=true; btn.textContent='Sending…';
   pendingWrites++;
-  try {
-    const res = await fetch('/.netlify/functions/guest-board', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'rsvp', id: boardId, name, attending: draft.attending, count: draft.count })
-    });
+  try{
+    const res = await fetch('/.netlify/functions/guest-board', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'rsvp',id:boardId,name,response:draft.response,count:draft.count})});
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Could not send your RSVP');
+    if(!res.ok) throw new Error(data.error||'Could not send');
     board = data;
-    answered = true;
-    saveMine();
-    renderDone();
-    // Fire-and-forget: register with Netlify Forms so the host gets an email.
-    try {
-      fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          'form-name': 'rsvp',
-          event: board.title || '',
-          guest: name,
-          attending: draft.attending ? 'Coming' : "Can't make it",
-          count: String(draft.attending ? draft.count : 0)
-        }).toString()
-      });
-    } catch (e) {}
-  } catch (err) {
-    errEl.textContent = err.message || 'Could not send. Try again.';
-    errEl.style.display = 'block';
-    btn.disabled = false; btn.textContent = 'Send';
-  } finally {
-    pendingWrites--;
-  }
+    if(draft.response==='yes'){ const key=name.toLowerCase(); let pos=0; for(const g of board.guests){ if(g.status==='Confirmed'){ pos++; if(g.name.trim().toLowerCase()===key) break; } } myOrdinal=pos; }
+    answered=true; saveMine();
+    // keep the Netlify form record (used if email notifications are ever on)
+    try{ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'rsvp',event:board.title||'',guest:name,attending:draft.response==='yes'?'Coming':draft.response==='maybe'?'Maybe':"Can't make it",count:String(draft.response==='yes'?draft.count:0)}).toString()}); }catch(e){}
+    renderBody();
+    if(draft.response==='yes') confetti();
+  }catch(e){ err.textContent=e.message||'Could not send. Try again.'; err.style.display='block'; btn.disabled=false; btn.textContent='Send'; }
+  finally{ pendingWrites--; }
 }
 
-async function deleteBoard() {
-  try {
-    const res = await fetch('/.netlify/functions/guest-board', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'deleteBoard', id: boardId })
-    });
-    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Could not delete'); }
-    app.innerHTML = '<div class="state">This board has been deleted. The link no longer works.</div>';
-  } catch (err) {
-    app.innerHTML = '<div class="state err">' + (err.message || 'Could not delete this board.') + '</div>';
+function renderDone(){
+  const r = draft.response; let html='';
+  if(r==='yes'){
+    html = '<div class="card done yes">' +
+      '<div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+      '<h2>Marked present.</h2><p>See you Sunday'+(draft.count>1?', all '+draft.count+' of you':'')+'.</p>' +
+      (myOrdinal?'<div class="ordinal">You\'re the '+ord(myOrdinal)+' to say yes!</div>':'') +
+      '<div class="acts"><a class="primary" href="'+CAL_URL+'" target="_blank" rel="noopener">Add to Calendar</a><a href="'+DIR_URL+'" target="_blank" rel="noopener">Get Directions</a></div>' +
+      '<button class="change" id="chg">Change my answer</button>' +
+    '</div>';
+  } else if(r==='maybe'){
+    html = '<div class="card done maybe">' +
+      '<div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 0 1 4 2c0 1.5-2 2-2 3"/><line x1="12" y1="17" x2="12" y2="17"/></svg></div>' +
+      '<h2>Noted as a maybe.</h2><p>Hope you can make it.</p>' +
+      '<div class="acts"><a class="primary" href="'+CAL_URL+'" target="_blank" rel="noopener">Add to Calendar</a></div>' +
+      '<button class="change" id="chg">Change my answer</button>' +
+    '</div>';
+  } else {
+    html = '<div class="card done no">' +
+      '<div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>' +
+      '<h2>Aw, you\'ll be missed.</h2>' +
+      '<button class="change" id="chg">Change my answer</button>' +
+    '</div>';
   }
+  document.getElementById('body').innerHTML = html + footer();
+  document.getElementById('chg').addEventListener('click', ()=>{ answered=false; renderBody(); });
 }
 
-function firstName(s){ return String(s || '').trim().split(/\s+/)[0] || 'there'; }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+function renderSummary(){
+  const c = counts();
+  const coming=(board.guests||[]).filter(g=>g.status==='Confirmed');
+  const maybe=(board.guests||[]).filter(g=>g.status==='Maybe');
+  const no=(board.guests||[]).filter(g=>g.status==='Not Attending');
+  let list='<div class="card">' +
+    '<div class="grp">Coming</div>' +
+    (coming.length ? '<ul class="slist">'+coming.map(g=>'<li><span>'+escapeHtml(g.name)+'</span><span class="sc">'+((g.count||1)>1?g.count+' people':'1')+'</span></li>').join('')+'</ul>' : '<div class="sempty">No yeses yet.</div>');
+  if(maybe.length) list += '<div class="grp">Maybe</div><ul class="slist">'+maybe.map(g=>'<li><span>'+escapeHtml(g.name)+'</span></li>').join('')+'</ul>';
+  if(no.length) list += '<div class="grp">Can\'t make it</div><ul class="slist">'+no.map(g=>'<li><span>'+escapeHtml(g.name)+'</span></li>').join('')+'</ul>';
+  list += '</div>';
+  document.getElementById('body').innerHTML =
+    '<div class="card tot"><div class="n">'+c.people+'</div><div class="l">coming</div>' +
+    '<div class="sub">'+c.replied+' replied'+(c.maybe?' · '+c.maybe+' maybe':'')+'</div></div>' +
+    list + footer();
 }
-function escapeAttr(s){ return escapeHtml(s); }
+
+function confetti(){
+  const cols=['#E4342B','#F2820F','#F4C21B','#3DA35D','#2E79C7','#8E44AD'];
+  for(let i=0;i<54;i++){ const c=document.createElement('div'); c.className='cfx';
+    c.style.left=(Math.random()*100)+'vw'; c.style.background=cols[i%cols.length];
+    c.style.animationDelay=(Math.random()*0.35)+'s'; c.style.animationDuration=(2.1+Math.random()*0.9)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(), 3200); }
+}
+
+function footer(){ return '<div class="foot"><a href="/">made with vaara</a></div>'; }
+function ord(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
 load();
 </script>

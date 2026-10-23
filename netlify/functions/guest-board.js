@@ -21,7 +21,7 @@ const { getStore } = require("@netlify/blobs");
 
 const MAX_GUESTS = 300;
 const MAX_PARTY = 50; // sane cap on "how many of you" for one RSVP
-const VALID_STATUSES = ["Pending", "Confirmed", "Not Attending"];
+const VALID_STATUSES = ["Pending", "Confirmed", "Not Attending", "Maybe"];
 const ID_RE = /^[a-z0-9]{4,32}$/;
 
 function genId() {
@@ -129,7 +129,10 @@ exports.handler = async function (event, context) {
       if (body.action === "rsvp") {
         const id = String(body.id || "");
         const name = String(body.name || "").trim().slice(0, 120);
-        const attending = body.attending === true || body.attending === "yes";
+        // Three-way response: yes / maybe / no. Falls back to the old boolean
+        // `attending` field for any older client still sending it.
+        let resp = String(body.response || "").toLowerCase();
+        if (!resp) resp = (body.attending === true || body.attending === "yes") ? "yes" : "no";
         if (!ID_RE.test(id)) {
           return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
         }
@@ -142,7 +145,7 @@ exports.handler = async function (event, context) {
         }
         if (!Array.isArray(board.guests)) board.guests = [];
 
-        const status = attending ? "Confirmed" : "Not Attending";
+        const status = resp === "yes" ? "Confirmed" : resp === "maybe" ? "Maybe" : "Not Attending";
         const count = clampCount(status, body.count);
         const key = name.toLowerCase();
         const existing = board.guests.find(
