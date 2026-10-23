@@ -334,7 +334,6 @@ function renderForm() {
     <div class="card">${inviteHeader()}</div>
     <div class="card">
       <div class="q">Confirm your attendance</div>
-      <div class="qsub">(a potluck, so tell us what you're bringing)</div>
       <label class="fl" for="gname">Your name</label>
       <input type="text" id="gname" placeholder="e.g. Sweta &amp; family" maxlength="120" value="${escapeAttr(draft.name)}">
       <div class="yesno">
@@ -342,14 +341,14 @@ function renderForm() {
         <button type="button" class="no ${noSel}" id="btnNo">No</button>
       </div>
       <div class="count-wrap" id="countWrap" style="display:${draft.attending === true ? 'block' : 'none'}">
-        <label class="fl" style="text-align:center">How many?</label>
+        <label class="fl" style="text-align:center">How many people are coming, including you?</label>
         <div class="stepper">
           <button type="button" id="minus" aria-label="one fewer">−</button>
           <div class="val" id="countVal">${draft.count}</div>
           <button type="button" id="plus" aria-label="one more">+</button>
         </div>
-        <label class="fl" for="gdish">What are you bringing? <span style="opacity:.6">(optional)</span></label>
-        <input type="text" id="gdish" placeholder="e.g. Dal, a salad, dessert" maxlength="120" value="${escapeAttr(draft.dish || '')}">
+        <label class="fl" for="gdish" style="margin-top:22px">What are you bringing to the potluck?</label>
+        <input type="text" id="gdish" placeholder="e.g. Salad, dessert, rice" maxlength="120" value="${escapeAttr(draft.dish || '')}">
       </div>
       <button class="btn" id="submitBtn">Send</button>
       <div class="err" id="err"></div>
