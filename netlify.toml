@@ -17,6 +17,12 @@
 [functions."send-push-reminders"]
   schedule = "*/15 * * * *"
 
+# Read-only live summary of Anagha's RSVPs, for sharing (e.g. with family).
+[[redirects]]
+  from = "/rsvp/anagha/list"
+  to = "/anagha.html"
+  status = 200
+
 # Vanity alias for Anagha's party board (must come before the generic rule).
 # Dedicated page so the WhatsApp/link preview shows Anagha's card and title.
 [[redirects]]

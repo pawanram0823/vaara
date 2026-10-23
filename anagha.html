@@ -66,6 +66,11 @@
   .tally{text-align:center;}
   .tally .big{font-family:var(--font-display);font-weight:700;font-size:46px;line-height:1;color:var(--confirmed);}
   .tally .biglbl{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px;}
+  .slbl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px;}
+  .slist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;}
+  .slist li{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:8px;}
+  .slist li .sc{color:var(--ink-faint);font-size:13px;white-space:nowrap;padding-left:12px;}
+  .sempty{color:var(--ink-faint);font-style:italic;font-size:14.5px;}
 
   /* Host-only controls, shown when the link carries &manage=1 */
   .host{background:var(--ink);color:var(--cream);border-radius:16px;padding:20px;margin-bottom:16px;}
@@ -114,6 +119,8 @@ const params = new URLSearchParams(window.location.search);
 // string, so the board id is fixed here rather than read from the URL.
 let boardId = '3s2jyqt9';
 const manage = params.get('manage') === '1';
+// Read-only shareable summary view: /rsvp/anagha/list
+const summaryView = window.location.pathname.replace(/\/+$/, '').toLowerCase().endsWith('/list');
 const app = document.getElementById('app');
 
 let board = null;
@@ -268,8 +275,28 @@ function wireHost() {
 }
 
 function render() {
+  if (summaryView) { renderSummary(); return; }
   if (answered) { renderDone(); return; }
   renderForm();
+}
+
+function renderSummary() {
+  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
+  let list = '<div class="card"><div class="slbl">Coming</div>';
+  list += coming.length
+    ? '<ul class="slist">' + coming.map(g => `<li><span>${escapeHtml(g.name)}</span><span class="sc">${g.count > 1 ? g.count + ' people' : '1'}</span></li>`).join('') + '</ul>'
+    : '<div class="sempty">No replies yet.</div>';
+  if (not.length) {
+    list += '<div class="slbl" style="margin-top:18px">Can\'t make it</div><ul class="slist">' + not.map(g => `<li><span>${escapeHtml(g.name)}</span></li>`).join('') + '</ul>';
+  }
+  list += '</div>';
+  app.innerHTML = `
+    <div class="card">${inviteHeader()}</div>
+    ${tallyBlock()}
+    ${list}
+    ${footer()}
+  `;
 }
 
 function renderForm() {
