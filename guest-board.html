@@ -108,12 +108,15 @@
 </div>
 
 <script>
+// Friendly links that point at an existing board. /rsvp/<slug> -> board id.
+const SLUG_TO_ID = { trupti: 'qpvrhbjf' };
+const ID_TO_SLUG = Object.fromEntries(Object.entries(SLUG_TO_ID).map(([k, v]) => [v, k]));
 const params = new URLSearchParams(window.location.search);
 let boardId = params.get('id');
 if (!boardId) {
   // short link form: /rsvp/<id>
   const m = window.location.pathname.match(/\/rsvp\/([a-z0-9]{4,32})/i);
-  if (m) boardId = m[1];
+  if (m) boardId = SLUG_TO_ID[m[1].toLowerCase()] || m[1];
 }
 const manage = params.get('manage') === '1';
 const app = document.getElementById('app');
@@ -180,7 +183,7 @@ function tally() {
 }
 
 function shareUrl() {
-  return window.location.origin + '/rsvp/' + encodeURIComponent(boardId);
+  return window.location.origin + '/rsvp/' + encodeURIComponent(ID_TO_SLUG[boardId] || boardId);
 }
 
 function inviteHeader() {

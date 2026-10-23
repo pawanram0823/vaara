@@ -30,6 +30,12 @@
   to = "/anagha.html?id=3s2jyqt9"
   status = 200
 
+# Friendly slug for the Trupti potluck board (id mapped in guest-board.html).
+[[redirects]]
+  from = "/rsvp/trupti"
+  to = "/guest-board.html"
+  status = 200
+
 # Short, shareable RSVP links: /rsvp/<id> serves the guest board (the page
 # reads the id from the path). Rewrite (200) so the short URL stays in the bar.
 [[redirects]]
