@@ -18,9 +18,10 @@
   schedule = "*/15 * * * *"
 
 # Vanity alias for Anagha's party board (must come before the generic rule).
+# Dedicated page so the WhatsApp/link preview shows Anagha's card and title.
 [[redirects]]
   from = "/rsvp/anagha"
-  to = "/guest-board.html?id=3s2jyqt9"
+  to = "/anagha.html?id=3s2jyqt9"
   status = 200
 
 # Short, shareable RSVP links: /rsvp/<id> serves the guest board (the page

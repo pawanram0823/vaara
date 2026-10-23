@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anagha turns 6</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Anagha turns 6">
+<meta property="og:description" content="Sunday, 1st November, 11 am to 2 pm, at KlayBar Art Cafe, JP Nagar. Tap to RSVP, takes 10 seconds.">
+<meta property="og:image" content="https://getvaara.com/anagha-invite.jpg">
+<meta property="og:url" content="https://getvaara.com/rsvp/anagha">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Anagha turns 6">
+<meta name="twitter:description" content="Sunday, 1st November, 11 am to 2 pm, at KlayBar Art Cafe, JP Nagar. Tap to RSVP.">
+<meta name="twitter:image" content="https://getvaara.com/anagha-invite.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C1917;--ink-soft:#57534E;--ink-faint:#A8A29E;
+    --accent:#5C7A29;--accent-light:#EEF3E2;--accent-dark:#425A16;
+    --border:#E7E2D8;--cream:#FBF9F4;--white:#FFFFFF;
+    --confirmed:#425A16;--confirmed-bg:#EEF3E2;
+    --notatt:#9C4A3A;--notatt-bg:#F6E4DF;
+    --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 70px;}
+  .wrap{max-width:520px;margin:0 auto;}
+
+  .card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:26px 22px;margin-bottom:16px;}
+
+  h1{font-family:var(--font-display);font-size:clamp(24px,6vw,30px);font-weight:600;margin:0 0 10px;letter-spacing:-0.01em;text-align:center;line-height:1.15;}
+  .meta{text-align:center;color:var(--ink-soft);font-size:14.5px;margin:2px 0;}
+  .meta.venue{color:var(--ink);font-weight:500;}
+  .note{text-align:center;color:var(--ink-soft);font-size:13.5px;line-height:1.55;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+
+  .q{font-family:var(--font-display);font-size:19px;font-weight:600;text-align:center;margin:0 0 4px;}
+  .qsub{text-align:center;font-size:13px;color:var(--ink-faint);margin:0 0 16px;}
+  label.fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:0 0 7px;}
+  input[type=text]{width:100%;padding:12px 13px;border:1px solid var(--border);border-radius:11px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--white);outline:none;transition:border-color .2s;}
+  input[type=text]:focus{border-color:var(--accent);}
+
+  .yesno{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+  .yesno button{font-family:inherit;font-size:15px;font-weight:600;padding:14px;border-radius:12px;border:1.5px solid var(--border);background:var(--white);color:var(--ink-soft);cursor:pointer;transition:all .15s;}
+  .yesno button.yes.sel{background:var(--confirmed-bg);border-color:var(--confirmed);color:var(--confirmed);}
+  .yesno button.no.sel{background:var(--notatt-bg);border-color:var(--notatt);color:var(--notatt);}
+
+  .count-wrap{margin-top:18px;}
+  .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
+  .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
+  .stepper button:active{background:var(--accent-light);}
+  .stepper .val{font-family:var(--font-display);font-weight:700;font-size:34px;min-width:52px;text-align:center;}
+
+  .btn{width:100%;margin-top:22px;padding:15px;background:var(--accent);color:white;border:none;border-radius:13px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .btn:hover:not(:disabled){background:var(--accent-dark);}
+  .err{color:#9C2B1F;font-size:13.5px;margin-top:10px;text-align:center;display:none;}
+
+  .done{text-align:center;}
+  .done .tick{width:54px;height:54px;border-radius:50%;background:var(--confirmed-bg);color:var(--confirmed);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+  .done h2{font-family:var(--font-display);font-size:22px;font-weight:600;margin:0 0 6px;}
+  .done p{color:var(--ink-soft);font-size:14.5px;line-height:1.55;margin:0 0 4px;}
+  .linkbtn{background:none;border:none;color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;margin-top:12px;text-decoration:underline;}
+
+  .tally{text-align:center;}
+  .tally .big{font-family:var(--font-display);font-weight:700;font-size:46px;line-height:1;color:var(--confirmed);}
+  .tally .biglbl{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px;}
+
+  /* Host-only controls, shown when the link carries &manage=1 */
+  .host{background:var(--ink);color:var(--cream);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .host .hlbl{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.7;margin-bottom:12px;}
+  .host .hcount{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:14px;}
+  .host .hcount strong{font-size:17px;}
+  .host .linkbox{display:flex;gap:8px;margin-bottom:10px;}
+  .host .linkbox input{flex:1;font-family:inherit;font-size:13px;border:none;border-radius:9px;padding:10px 11px;color:var(--ink);background:#fff;outline:none;}
+  .host .hbtns{display:flex;gap:8px;}
+  .host .hbtns button,.host .hbtns a{flex:1;text-align:center;text-decoration:none;font-family:inherit;font-weight:600;font-size:13.5px;border-radius:10px;padding:11px;cursor:pointer;border:none;}
+  .host .copy{background:#fff;color:var(--ink);}
+  .host .wa{background:#25D366;color:#fff;}
+  .host .hlist{margin-top:16px;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;}
+  .host .hgrp{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:12px 0 6px;}
+  .host .hrow{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);}
+  .host .hrow .hc{opacity:.6;font-size:13px;}
+  .host .hempty{font-size:13px;opacity:.55;font-style:italic;padding:2px 0;}
+  .host .summary{width:100%;margin-top:16px;background:#25D366;color:#fff;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:600;font-size:14px;text-align:center;text-decoration:none;display:block;cursor:pointer;}
+  .host .del{width:100%;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.3);color:#E8A79A;font-family:inherit;font-weight:600;font-size:13px;border-radius:10px;padding:11px;cursor:pointer;}
+  .host .del.armed{background:#9C4A3A;border-color:#9C4A3A;color:#fff;}
+
+  .foot{margin-top:22px;text-align:center;font-size:12.5px;color:var(--ink-faint);}
+  .foot a{color:var(--accent);font-weight:600;text-decoration:none;}
+  .state{text-align:center;color:var(--ink-soft);margin-top:60px;}
+  .state.err{color:#9C2B1F;}
+</style>
+</head>
+<body>
+<!-- Hidden form so Netlify registers it at build time; each RSVP posts to it
+     (below) and Netlify emails the host on every submission. -->
+<form name="rsvp" data-netlify="true" hidden>
+  <input type="hidden" name="form-name" value="rsvp" />
+  <input type="text" name="event" />
+  <input type="text" name="guest" />
+  <input type="text" name="attending" />
+  <input type="text" name="count" />
+</form>
+<div class="wrap">
+  <div id="app"><div class="state" id="loading">Loading…</div></div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+let boardId = params.get('id');
+if (!boardId) {
+  // short link form: /rsvp/<id>
+  const m = window.location.pathname.match(/\/rsvp\/([a-z0-9]{4,32})/i);
+  if (m) boardId = m[1];
+}
+const manage = params.get('manage') === '1';
+const app = document.getElementById('app');
+
+let board = null;
+let pendingWrites = 0;
+let answered = false;
+let delArmed = false;
+let draft = { name: '', attending: null, count: 1 };
+const REFRESH_MS = 10000;
+const LS_KEY = boardId ? ('vaara_rsvp_' + boardId) : null;
+
+function loadMine(){
+  if(!LS_KEY) return;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const m = JSON.parse(raw); if(m && m.name){ draft.name = m.name; draft.attending = m.attending; draft.count = m.count || 1; answered = true; } }
+  } catch(e){}
+}
+function saveMine(){
+  if(!LS_KEY) return;
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ name: draft.name, attending: draft.attending, count: draft.count })); } catch(e){}
+}
+
+async function load() {
+  if (!boardId) { app.innerHTML = '<div class="state err">This RSVP link looks incomplete.</div>'; return; }
+  loadMine();
+  try {
+    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Event not found');
+    board = data;
+    render();
+  } catch (err) {
+    app.innerHTML = '<div class="state err">' + (err.message || 'Could not load this invite.') + '</div>';
+  }
+}
+
+async function refresh() {
+  if (!boardId || !board || pendingWrites > 0 || document.hidden) return;
+  if (!answered && (draft.name || draft.attending !== null)) return;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board?id=' + encodeURIComponent(boardId));
+    if (!res.ok) return;
+    const data = await res.json();
+    if (pendingWrites > 0) return;
+    if (JSON.stringify(data) === JSON.stringify(board)) return;
+    board = data;
+    render();
+  } catch (err) {}
+}
+setInterval(refresh, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+function tally() {
+  let people = 0, replied = 0;
+  (board.guests || []).forEach(g => {
+    if (g.status === 'Confirmed') { people += (g.count || 1); replied++; }
+    else if (g.status === 'Not Attending') { replied++; }
+  });
+  return { people, replied };
+}
+
+function shareUrl() {
+  return window.location.origin + '/rsvp/' + encodeURIComponent(boardId);
+}
+
+function inviteHeader() {
+  return `
+    <h1>${escapeHtml(board.title)}</h1>
+    ${board.date ? `<div class="meta">${escapeHtml(board.date)}</div>` : ''}
+    ${board.venue ? `<div class="meta venue">${escapeHtml(board.venue)}</div>` : ''}
+    ${board.note ? `<div class="note">${escapeHtml(board.note)}</div>` : ''}
+  `;
+}
+
+function tallyBlock() {
+  const t = tally();
+  return `
+    <div class="card tally">
+      <div class="big">${t.people}</div>
+      <div class="biglbl">coming</div>
+    </div>
+  `;
+}
+
+function hostSummaryText() {
+  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
+  const t = tally();
+  let s = '*' + board.title + '* — RSVPs\n' + t.people + ' coming across ' + t.replied + (t.replied === 1 ? ' reply' : ' replies') + '\n';
+  if (coming.length) s += '\nComing:\n' + coming.map(g => '• ' + g.name + (g.count > 1 ? ' (' + g.count + ')' : '')).join('\n') + '\n';
+  if (not.length) s += "\nCan't make it:\n" + not.map(g => '• ' + g.name).join('\n') + '\n';
+  return s;
+}
+
+function hostStrip() {
+  if (!manage) return '';
+  const t = tally();
+  const url = shareUrl();
+  const wa = encodeURIComponent('RSVP for ' + board.title + ': ' + url);
+  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
+  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
+  const pending = (board.guests || []).filter(g => g.status === 'Pending');
+
+  let list = '<div class="hlist">';
+  list += `<div class="hgrp">Coming — ${t.people} ${t.people === 1 ? 'person' : 'people'}</div>`;
+  list += coming.length
+    ? coming.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hc">${g.count > 1 ? g.count + ' people' : '1'}</span></div>`).join('')
+    : '<div class="hempty">No yeses yet</div>';
+  if (not.length) {
+    list += `<div class="hgrp">Can't make it — ${not.length}</div>`;
+    list += not.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
+  }
+  if (pending.length) {
+    list += `<div class="hgrp">No reply yet — ${pending.length}</div>`;
+    list += pending.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
+  }
+  list += '</div>';
+
+  const summaryWa = encodeURIComponent(hostSummaryText());
+
+  return `
+    <div class="host">
+      <div class="hlbl">Host view — only you see this</div>
+      <div class="hcount"><strong>${t.people}</strong> coming · ${t.replied} replied</div>
+      <div class="linkbox"><input type="text" id="shareUrl" value="${escapeAttr(url)}" readonly></div>
+      <div class="hbtns">
+        <button class="copy" id="copyBtn">Copy guest link</button>
+        <a class="wa" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">Invite link</a>
+      </div>
+      ${list}
+      <a class="summary" href="https://wa.me/?text=${summaryWa}" target="_blank" rel="noopener">Send this list to WhatsApp</a>
+      <button class="del ${delArmed ? 'armed' : ''}" id="delBtn">${delArmed ? 'Tap again to delete for good' : 'Delete this board'}</button>
+    </div>
+  `;
+}
+
+function wireHost() {
+  if (!manage) return;
+  const copyBtn = document.getElementById('copyBtn');
+  if (copyBtn) copyBtn.addEventListener('click', () => {
+    const inp = document.getElementById('shareUrl');
+    navigator.clipboard.writeText(inp.value).then(() => {
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = 'Copy guest link'; }, 1500);
+    }).catch(() => { inp.select(); });
+  });
+  const delBtn = document.getElementById('delBtn');
+  if (delBtn) delBtn.addEventListener('click', () => {
+    if (!delArmed) { delArmed = true; render(); setTimeout(() => { delArmed = false; const b = document.getElementById('delBtn'); if (b) { b.classList.remove('armed'); b.textContent = 'Delete this board'; } }, 4000); return; }
+    deleteBoard();
+  });
+}
+
+function render() {
+  if (answered) { renderDone(); return; }
+  renderForm();
+}
+
+function renderForm() {
+  const yesSel = draft.attending === true ? 'sel' : '';
+  const noSel = draft.attending === false ? 'sel' : '';
+  app.innerHTML = `
+    ${hostStrip()}
+    <div class="card">${inviteHeader()}</div>
+    <div class="card">
+      <div class="q">Confirm your attendance</div>
+      <div class="qsub">(we will take roll call at the venue)</div>
+      <label class="fl" for="gname">Your name</label>
+      <input type="text" id="gname" placeholder="e.g. Sweta &amp; family" maxlength="120" value="${escapeAttr(draft.name)}">
+      <div class="yesno">
+        <button type="button" class="yes ${yesSel}" id="btnYes">Yes</button>
+        <button type="button" class="no ${noSel}" id="btnNo">No</button>
+      </div>
+      <div class="count-wrap" id="countWrap" style="display:${draft.attending === true ? 'block' : 'none'}">
+        <label class="fl" style="text-align:center">How many?</label>
+        <div class="stepper">
+          <button type="button" id="minus" aria-label="one fewer">−</button>
+          <div class="val" id="countVal">${draft.count}</div>
+          <button type="button" id="plus" aria-label="one more">+</button>
+        </div>
+      </div>
+      <button class="btn" id="submitBtn">Send</button>
+      <div class="err" id="err"></div>
+    </div>
+    ${tallyBlock()}
+    ${footer()}
+  `;
+
+  const nameEl = document.getElementById('gname');
+  nameEl.addEventListener('input', () => { draft.name = nameEl.value; });
+  document.getElementById('btnYes').addEventListener('click', () => { draft.attending = true; if (!draft.count || draft.count < 1) draft.count = 1; renderForm(); document.getElementById('gname').focus(); });
+  document.getElementById('btnNo').addEventListener('click', () => { draft.attending = false; renderForm(); });
+  const minus = document.getElementById('minus'), plus = document.getElementById('plus');
+  if (minus) minus.addEventListener('click', () => { draft.count = Math.max(1, (draft.count || 1) - 1); document.getElementById('countVal').textContent = draft.count; });
+  if (plus) plus.addEventListener('click', () => { draft.count = Math.min(50, (draft.count || 1) + 1); document.getElementById('countVal').textContent = draft.count; });
+  document.getElementById('submitBtn').addEventListener('click', submit);
+  wireHost();
+}
+
+function renderDone() {
+  const mineComing = draft.attending === true;
+  app.innerHTML = `
+    ${hostStrip()}
+    <div class="card">${inviteHeader()}</div>
+    <div class="card done">
+      <div class="tick">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${mineComing ? '<polyline points="20 6 9 17 4 12"/>' : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'}</svg>
+      </div>
+      <h2>${mineComing ? "Marked present." : "Aw, you'll be missed."}</h2>
+      ${mineComing ? `<p>${draft.count > 1 ? draft.count + ' of you. ' : ''}See you Sunday.</p>` : ''}
+      <button class="linkbtn" id="changeBtn">Change answer</button>
+    </div>
+    ${tallyBlock()}
+    ${footer()}
+  `;
+  document.getElementById('changeBtn').addEventListener('click', () => { answered = false; renderForm(); });
+  wireHost();
+}
+
+function footer() {
+  return `<div class="foot"><a href="/">made with vaara</a></div>`;
+}
+
+async function submit() {
+  const name = (draft.name || '').trim();
+  const errEl = document.getElementById('err');
+  if (!name) { errEl.textContent = 'Please add your name first.'; errEl.style.display = 'block'; return; }
+  if (draft.attending === null) { errEl.textContent = 'Let us know if you can make it.'; errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  pendingWrites++;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'rsvp', id: boardId, name, attending: draft.attending, count: draft.count })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not send your RSVP');
+    board = data;
+    answered = true;
+    saveMine();
+    renderDone();
+    // Fire-and-forget: register with Netlify Forms so the host gets an email.
+    try {
+      fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          'form-name': 'rsvp',
+          event: board.title || '',
+          guest: name,
+          attending: draft.attending ? 'Coming' : "Can't make it",
+          count: String(draft.attending ? draft.count : 0)
+        }).toString()
+      });
+    } catch (e) {}
+  } catch (err) {
+    errEl.textContent = err.message || 'Could not send. Try again.';
+    errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Send';
+  } finally {
+    pendingWrites--;
+  }
+}
+
+async function deleteBoard() {
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'deleteBoard', id: boardId })
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Could not delete'); }
+    app.innerHTML = '<div class="state">This board has been deleted. The link no longer works.</div>';
+  } catch (err) {
+    app.innerHTML = '<div class="state err">' + (err.message || 'Could not delete this board.') + '</div>';
+  }
+}
+
+function firstName(s){ return String(s || '').trim().split(/\s+/)[0] || 'there'; }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+load();
+</script>
+</body>
+</html>
