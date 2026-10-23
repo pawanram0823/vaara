@@ -109,12 +109,10 @@
 
 <script>
 const params = new URLSearchParams(window.location.search);
-let boardId = params.get('id');
-if (!boardId) {
-  // short link form: /rsvp/<id>
-  const m = window.location.pathname.match(/\/rsvp\/([a-z0-9]{4,32})/i);
-  if (m) boardId = m[1];
-}
+// Dedicated page for Anagha's board. The /rsvp/anagha rewrite is a 200 (so
+// the preview tags are read here), which means the client never sees a query
+// string, so the board id is fixed here rather than read from the URL.
+let boardId = '3s2jyqt9';
 const manage = params.get('manage') === '1';
 const app = document.getElementById('app');
 
