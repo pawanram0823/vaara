@@ -121,7 +121,7 @@ function loadMine(){ try{ const m = JSON.parse(localStorage.getItem(LS_KEY)||'nu
 function saveMine(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({name:draft.name,response:draft.response,count:draft.count,ordinal:myOrdinal})); }catch(e){} }
 
 async function load(){
-  loadMine();
+  // Always open fresh on the form, every visit (don't restore a past answer).
   try{
     const res = await fetch('/.netlify/functions/guest-board?id=' + boardId);
     const data = await res.json();
@@ -223,7 +223,7 @@ async function submit(){
     if(!res.ok) throw new Error(data.error||'Could not send');
     board = data;
     if(draft.response==='yes'){ const key=name.toLowerCase(); let pos=0; for(const g of board.guests){ if(g.status==='Confirmed'){ pos++; if(g.name.trim().toLowerCase()===key) break; } } myOrdinal=pos; }
-    answered=true; saveMine();
+    answered=true;
     // keep the Netlify form record (used if email notifications are ever on)
     try{ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'rsvp',event:board.title||'',guest:name,attending:draft.response==='yes'?'Coming':draft.response==='maybe'?'Maybe':"Can't make it",count:String(draft.response==='yes'?draft.count:0)}).toString()}); }catch(e){}
     renderBody();
