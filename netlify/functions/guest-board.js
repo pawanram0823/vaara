@@ -222,6 +222,27 @@ exports.handler = async function (event, context) {
         return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
       }
 
+      if (body.action === "removeGuest") {
+        const id = String(body.id || "");
+        const index = body.index;
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        if (typeof index !== "number" || !Number.isInteger(index) || index < 0) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid guest index" }) };
+        }
+        const board = await store.get(id, { type: "json" });
+        if (!board) {
+          return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
+        }
+        if (!Array.isArray(board.guests) || index >= board.guests.length) {
+          return { statusCode: 404, headers, body: JSON.stringify({ error: "Guest not found" }) };
+        }
+        board.guests.splice(index, 1);
+        await store.setJSON(id, board);
+        return { statusCode: 200, headers, body: JSON.stringify(board) };
+      }
+
       return { statusCode: 400, headers, body: JSON.stringify({ error: "Unknown action" }) };
     }
 

@@ -73,6 +73,9 @@
   .host .hgrp{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:12px 0 6px;}
   .host .hrow{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);}
   .host .hrow .hc{opacity:.6;font-size:13px;}
+  .host .hr-right{display:flex;align-items:center;gap:12px;}
+  .host .hrm{background:none;border:none;color:rgba(255,255,255,.38);font-size:19px;line-height:1;cursor:pointer;font-family:inherit;padding:0 2px;}
+  .host .hrm.armed{color:#E8A79A;font-size:12px;font-weight:700;}
   .host .hempty{font-size:13px;opacity:.55;font-style:italic;padding:2px 0;}
   .host .summary{width:100%;margin-top:16px;background:#25D366;color:#fff;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:600;font-size:14px;text-align:center;text-decoration:none;display:block;cursor:pointer;}
   .host .del{width:100%;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.3);color:#E8A79A;font-family:inherit;font-weight:600;font-size:13px;border-radius:10px;padding:11px;cursor:pointer;}
@@ -113,6 +116,7 @@ let board = null;
 let pendingWrites = 0;
 let answered = false;
 let delArmed = false;
+let rmArmed = -1;
 let draft = { name: '', attending: null, count: 1 };
 const REFRESH_MS = 10000;
 const LS_KEY = boardId ? ('vaara_rsvp_' + boardId) : null;
@@ -209,28 +213,20 @@ function hostStrip() {
   const t = tally();
   const url = shareUrl();
   const wa = encodeURIComponent('RSVP for ' + board.title + ': ' + url);
-  const coming = (board.guests || []).filter(g => g.status === 'Confirmed');
-  const maybe = (board.guests || []).filter(g => g.status === 'Maybe');
-  const not = (board.guests || []).filter(g => g.status === 'Not Attending');
-  const pending = (board.guests || []).filter(g => g.status === 'Pending');
+  const idx = { Confirmed: [], Maybe: [], 'Not Attending': [], Pending: [] };
+  (board.guests || []).forEach((g, i) => { (idx[g.status] || idx.Pending).push(i); });
+  const rowHTML = (i) => {
+    const g = board.guests[i];
+    const cnt = g.status === 'Confirmed' ? (g.count > 1 ? g.count + ' people' : '1') : '';
+    return `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hr-right">${cnt ? `<span class="hc">${cnt}</span>` : ''}<button class="hrm ${rmArmed === i ? 'armed' : ''}" data-idx="${i}">${rmArmed === i ? 'remove?' : '×'}</button></span></div>`;
+  };
 
   let list = '<div class="hlist">';
   list += `<div class="hgrp">Coming — ${t.people} ${t.people === 1 ? 'person' : 'people'}</div>`;
-  list += coming.length
-    ? coming.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span><span class="hc">${g.count > 1 ? g.count + ' people' : '1'}</span></div>`).join('')
-    : '<div class="hempty">No yeses yet</div>';
-  if (maybe.length) {
-    list += `<div class="hgrp">Maybe — ${maybe.length}</div>`;
-    list += maybe.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
-  }
-  if (not.length) {
-    list += `<div class="hgrp">Can't make it — ${not.length}</div>`;
-    list += not.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
-  }
-  if (pending.length) {
-    list += `<div class="hgrp">No reply yet — ${pending.length}</div>`;
-    list += pending.map(g => `<div class="hrow"><span>${escapeHtml(g.name)}</span></div>`).join('');
-  }
+  list += idx.Confirmed.length ? idx.Confirmed.map(rowHTML).join('') : '<div class="hempty">No yeses yet</div>';
+  if (idx.Maybe.length) { list += `<div class="hgrp">Maybe — ${idx.Maybe.length}</div>` + idx.Maybe.map(rowHTML).join(''); }
+  if (idx['Not Attending'].length) { list += `<div class="hgrp">Can't make it — ${idx['Not Attending'].length}</div>` + idx['Not Attending'].map(rowHTML).join(''); }
+  if (idx.Pending.length) { list += `<div class="hgrp">No reply yet — ${idx.Pending.length}</div>` + idx.Pending.map(rowHTML).join(''); }
   list += '</div>';
 
   const summaryWa = encodeURIComponent(hostSummaryText());
@@ -266,6 +262,20 @@ function wireHost() {
     if (!delArmed) { delArmed = true; render(); setTimeout(() => { delArmed = false; const b = document.getElementById('delBtn'); if (b) { b.classList.remove('armed'); b.textContent = 'Delete this board'; } }, 4000); return; }
     deleteBoard();
   });
+  document.querySelectorAll('.hrm').forEach(b => b.addEventListener('click', () => {
+    const i = parseInt(b.getAttribute('data-idx'), 10);
+    if (rmArmed === i) { rmArmed = -1; removeGuest(i); }
+    else { rmArmed = i; render(); setTimeout(() => { if (rmArmed === i) { rmArmed = -1; render(); } }, 3000); }
+  }));
+}
+
+async function removeGuest(i) {
+  pendingWrites++;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'removeGuest', id: boardId, index: i }) });
+    const data = await res.json();
+    if (res.ok) { board = data; render(); }
+  } catch (e) {} finally { pendingWrites--; }
 }
 
 function render() {
