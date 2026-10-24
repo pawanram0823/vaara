@@ -239,14 +239,14 @@ function renderDone(){
       '<div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>' +
       '<h2>Marked present.</h2><p>See you Sunday'+(draft.count>1?', all '+draft.count+' of you':'')+'.</p>' +
       (myOrdinal?'<div class="ordinal">You\'re the '+ord(myOrdinal)+' to say yes!</div>':'') +
-      '<div class="acts"><a class="primary" href="'+CAL_URL+'" target="_blank" rel="noopener">Add to Calendar</a><a href="'+DIR_URL+'" target="_blank" rel="noopener">Get Directions</a></div>' +
+      '<div class="acts"><a class="primary" href="'+DIR_URL+'" target="_blank" rel="noopener">Get Directions</a></div>' +
       '<button class="change" id="chg">Change my answer</button>' +
     '</div>';
   } else if(r==='maybe'){
     html = '<div class="card done maybe">' +
       '<div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 0 1 4 2c0 1.5-2 2-2 3"/><line x1="12" y1="17" x2="12" y2="17"/></svg></div>' +
       '<h2>Noted as a maybe.</h2><p>Hope you can make it.</p>' +
-      '<div class="acts"><a class="primary" href="'+CAL_URL+'" target="_blank" rel="noopener">Add to Calendar</a></div>' +
+      '<div class="acts"><a class="primary" href="'+DIR_URL+'" target="_blank" rel="noopener">Get Directions</a></div>' +
       '<button class="change" id="chg">Change my answer</button>' +
     '</div>';
   } else {
