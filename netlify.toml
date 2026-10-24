@@ -27,7 +27,7 @@
 # Dedicated page so the WhatsApp/link preview shows Anagha's card and title.
 [[redirects]]
   from = "/rsvp/anagha"
-  to = "/anagha.html?id=3s2jyqt9"
+  to = "/anagha.html?id=3s2jyqt9&v=2"
   status = 200
 
 # Friendly slug for the Trupti potluck board (id mapped in guest-board.html).
