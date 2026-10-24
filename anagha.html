@@ -122,6 +122,7 @@ function saveMine(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({name:draf
 
 async function load(){
   // Always open fresh on the form, every visit (don't restore a past answer).
+  if(!board) app.innerHTML = headerHTML() + '<div id="body"><div class="state">Loading the form…</div></div>';
   try{
     const res = await fetch('/.netlify/functions/guest-board?id=' + boardId);
     const data = await res.json();
@@ -129,7 +130,10 @@ async function load(){
     board = data;
     app.innerHTML = headerHTML() + '<div id="body"></div>';
     renderBody();
-  }catch(err){ app.innerHTML = '<div class="state err">' + (err.message||'Could not load this invite.') + '</div>'; }
+  }catch(err){
+    app.innerHTML = headerHTML() + '<div id="body"><div class="state err">' + escapeHtml(err.message||'Could not load this invite.') + '<br><button class="btn" id="retry" style="margin-top:12px">Try again</button></div></div>';
+    document.getElementById('retry').addEventListener('click', ()=>{ board=null; load(); });
+  }
 }
 
 async function refresh(){
@@ -170,7 +174,7 @@ function headerHTML(){
     rainbowSVG() +
     '<div class="six">6</div>' +
     '<div class="when">Sunday, 1st November · from 11.30 am</div>' +
-    '<div class="where">'+escapeHtml(board.venue||'')+'<br>Opposite Mini Forest</div>' +
+    '<div class="where"><a href="'+DIR_URL+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">'+escapeHtml((board&&board.venue)||'Klayworkz Barista - KlayBar Art Cafe, JP Nagar')+'</a><br>Opposite Mini Forest</div>' +
   '</div>';
 }
 
@@ -186,7 +190,7 @@ function renderForm(){
     '<div class="card">' +
       '<div class="q">Can you make it?</div>' +
       '<div class="qsub">(we will take roll call at the venue)</div>' +
-      '<label class="fl" for="gname">Your name</label>' +
+      '<label class="fl" for="gname">Your family name (or your child&#39;s name)</label>' +
       '<input type="text" id="gname" placeholder="Child&#39;s name +" maxlength="120" value="'+escapeHtml(draft.name)+'">' +
       '<div class="choices">' +
         '<button type="button" class="yes '+y+'" data-r="yes">Yes</button>' +
@@ -194,11 +198,12 @@ function renderForm(){
         '<button type="button" class="no '+n+'" data-r="no">No</button>' +
       '</div>' +
       (draft.response==='yes' ? (
-        '<div class="count-wrap"><label class="fl" style="text-align:center">How many of you?</label>' +
+        '<div class="count-wrap"><label class="fl" style="text-align:center">How many of you? (adults + kids)</label>' +
         '<div class="stepper"><button type="button" id="minus">−</button><div class="val" id="cv">'+draft.count+'</div><button type="button" id="plus">+</button></div></div>'
       ) : '') +
-      '<button class="btn" id="send">Send</button>' +
+      '<button class="btn" id="send">Send RSVP</button>' +
       '<div class="err" id="err"></div>' +
+      '<div style="text-align:center;margin-top:14px"><a href="/rsvp/anagha/list" style="color:var(--ink-soft);font-size:14px">See who&#39;s coming</a></div>' +
     '</div>' + footer();
 
   const nm = document.getElementById('gname');
@@ -228,7 +233,7 @@ async function submit(){
     try{ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'rsvp',event:board.title||'',guest:name,attending:draft.response==='yes'?'Coming':draft.response==='maybe'?'Maybe':"Can't make it",count:String(draft.response==='yes'?draft.count:0)}).toString()}); }catch(e){}
     renderBody();
     if(draft.response==='yes') confetti();
-  }catch(e){ err.textContent=e.message||'Could not send. Try again.'; err.style.display='block'; btn.disabled=false; btn.textContent='Send'; }
+  }catch(e){ err.textContent=e.message||'Could not send. Try again.'; err.style.display='block'; btn.disabled=false; btn.textContent='Send RSVP'; }
   finally{ pendingWrites--; }
 }
 
