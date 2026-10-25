@@ -219,7 +219,7 @@ async function fillHouseholdFromDescription(){
     const ruleLabels = parseDailyRules(description).labels;
     const _pr = parseDailyRules(description);
     const ruleNote = (ruleLabels.length ? ` Plan will follow: ${ruleLabels.join(", ")}.` : "") +
-      (_pr.unrecognized && _pr.unrecognized.length ? ` Not sure what to do with: ${_pr.unrecognized.join(", ")} — tell us the dish name and we'll add it.` : "");
+      (_pr.unrecognized && _pr.unrecognized.length ? ` Not sure what to do with: ${_pr.unrecognized.join(", ")}. Tell us the dish name and we'll add it.` : "");
     const avoidNote = avoidAdded.length ? ` Also added to "Never eat": ${avoidAdded.join(", ")} — check the field below.` : "";
     if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length) && !avoidAdded.length){
       toast("Couldn't quite catch that — go ahead and select manually below");
