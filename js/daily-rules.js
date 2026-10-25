@@ -144,12 +144,6 @@ const DAILY_EXTRA = {
     bases.forEach(([b, p, g]) => sabjis.forEach(s => out.push(`${b} + Rice + ${s} + Papad|${p}|${g}`)));
     return out;
   })(),
-  vegCurryDinner: [
-    "Mixed Veg Kurma + 2 Chapati + Raita|dal|10", "Aloo Gobi Curry + 2 Chapati + Salad|dal|8",
-    "Chana Masala Curry + 2 Roti + Salad|dal|12", "Dum Aloo Curry + 2 Chapati + Raita|dal|8",
-    "Mushroom Curry + 2 Roti + Salad|dal|8", "Bhindi Curry + 2 Chapati + Raita|dal|6",
-    "Soya Chunks Curry + 2 Roti + Sliced Onion|dal|14", "Lauki Curry + 2 Chapati + Salad|dal|6",
-  ],
   curryDinner: [
     "Egg Curry + 2 Roti + Salad|eggs|18", "Egg Kurma + 2 Chapati + Raita|eggs|18",
     "Egg Curry + 2 Chapati + Cucumber Raita|eggs|18", "Egg Kurma + 2 Roti + Sliced Onion|eggs|18",
@@ -161,15 +155,39 @@ const DAILY_EXTRA = {
   ],
 };
 
+// Built from existing dish parts (mains x bread or rice x side), so a thin
+// category gets a full week of variety without hand-writing every combination.
+// Same "dish + side|protein|grams" format; the diet filter still applies.
+function buildCombos(mains, forms, sides, protein, g){
+  const out = [];
+  mains.forEach((m, i) => {
+    out.push(`${m} + ${forms[i % forms.length]} + ${sides[i % sides.length]}|${protein}|${g}`);
+    out.push(`${m} + ${forms[(i + 1) % forms.length]} + ${sides[(i + 2) % sides.length]}|${protein}|${g}`);
+  });
+  return out;
+}
+const ROTI_FORMS = ["2 Roti", "2 Chapati", "Rice"];
+const COMBO_SIDES = ["Salad", "Raita", "Sliced Onion", "Cucumber Raita", "Papad", "Pickle"];
+const GENERATED_BY_KEY = {
+  chicken: buildCombos(["Chicken Curry","Chicken Masala Curry","Chicken Kurma","Pepper Chicken Curry","Chicken Chettinad Curry","Chicken Gravy Curry","Chicken Dry Fry","Kozhi Varuval"], ROTI_FORMS, COMBO_SIDES, "chicken", 24),
+  mutton:  buildCombos(["Mutton Curry","Mutton Masala Curry","Mutton Kurma","Mutton Pepper Fry"], ROTI_FORMS, COMBO_SIDES, "mutton", 24),
+  fish:    buildCombos(["Fish Curry","Fish Masala Curry","Fish Fry","Fish Pepper Fry","Fish Moilee"], ["Rice","Rice","2 Roti"], COMBO_SIDES, "fish", 22),
+  paneer:  buildCombos(["Paneer Butter Masala","Paneer Bhurji","Matar Paneer","Palak Paneer","Kadai Paneer","Paneer Tikka Masala","Paneer Capsicum Masala"], ROTI_FORMS, COMBO_SIDES, "paneer", 18),
+  dal:     buildCombos(["Dal Tadka","Toor Dal","Moong Dal","Masoor Dal","Dal Fry","Dal Palak","Chana Dal"], ROTI_FORMS, COMBO_SIDES, "dal", 12),
+};
+const VEG_CURRY_MAINS = ["Mixed Veg Kurma","Aloo Gobi Curry","Chana Masala Curry","Dum Aloo Curry","Mushroom Curry","Bhindi Curry","Lauki Curry","Methi Malai Curry","Kadhi Curry"];
+DAILY_EXTRA.vegCurryDinner = buildCombos(VEG_CURRY_MAINS, ["2 Chapati","2 Roti"], COMBO_SIDES, "dal", 10);
+
 // Variants for the generic items (poha, idli, dal...). Same "dish + side|protein|g" format.
 const DAILY_EXTRA_BY_KEY = {
   poha:    ["Kanda Poha + Peanuts|peanuts|8","Batata Poha + Sev|dal|6","Vegetable Poha + Lemon|dal|6","Poha + Curd|milk|8","Poha Upma + Chutney|dal|6","Kanda Poha + Sev|dal|6","Methi Poha + Curd|milk|8","Poha Chivda + Tea|dal|6","Sabudana Poha + Peanuts|peanuts|8"],
   idli:    ["Idli + Drumstick Sambar|dal|8","Idli + Coconut Chutney|dal|6","Rava Idli + Chutney|dal|6","Idli + Podi|dal|6"],
   dosa:    ["Masala Dosa + Chutney|dal|6","Plain Dosa + Vendakkai Sambar|dal|8","Rava Dosa + Chutney|dal|6","Onion Dosa + Chutney|dal|6"],
-  dal:     ["Toor Dal + Rice + Salad|dal|12","Moong Dal + Rice + Pickle|dal|12","Masoor Dal + Rice + Papad|dal|12","Dal Tadka + Rice + Salad|dal|12","Dal Fry + 2 Roti + Salad|dal|12"],
-  paneer:  ["Paneer Bhurji + 2 Roti + Salad|paneer|18","Paneer Butter Masala + 2 Roti + Salad|paneer|18","Matar Paneer + 2 Chapati + Raita|paneer|18","Palak Paneer + Rice + Salad|paneer|18"],
-  chicken: ["Chicken Curry + 2 Roti + Salad|chicken|24","Chicken Masala + 2 Chapati + Raita|chicken|24","Chicken Kurma + 2 Roti + Onion|chicken|24","Chicken Curry + Rice + Salad|chicken|24","Pepper Chicken Curry + 2 Chapati + Salad|chicken|24","Chicken Chettinad Curry + 2 Roti + Salad|chicken|24","Chicken Kurma + 3 Chapati + Cucumber|chicken|26"],
-  fish:    ["Fish Curry + Rice + Salad|fish|22","Fish Fry + Rice + Salad|fish|22"],
+  dal: GENERATED_BY_KEY.dal,
+  mutton: GENERATED_BY_KEY.mutton,
+  paneer: GENERATED_BY_KEY.paneer,
+  chicken: GENERATED_BY_KEY.chicken,
+  fish: GENERATED_BY_KEY.fish,
   rice:    ["Lemon Rice + Curd|rice|6","Curd Rice + Pickle|dal|8","Tomato Rice + Raita|dal|8","Vegetable Pulao + Raita|dal|8"],
 };
 
