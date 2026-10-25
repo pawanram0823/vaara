@@ -216,6 +216,8 @@ async function fillHouseholdFromDescription(){
     // until the person edits their description again, so there's always a
     // lasting, visible answer to that question, not just a message you had
     // to catch in time.
+    const ruleLabels = parseDailyRules(description).labels;
+    const ruleNote = ruleLabels.length ? ` Plan will follow: ${ruleLabels.join(", ")}.` : "";
     const avoidNote = avoidAdded.length ? ` Also added to "Never eat": ${avoidAdded.join(", ")} — check the field below.` : "";
     if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length) && !avoidAdded.length){
       toast("Couldn't quite catch that — go ahead and select manually below");
@@ -227,7 +229,7 @@ async function fillHouseholdFromDescription(){
     } else {
       toast(avoidAdded.length ? "Filled in below, including what to avoid — check it's right ✓" : "Filled in below — check it's right, then continue ✓");
       if(status){
-        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo." + avoidNote;
+        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo." + avoidNote + ruleNote;
         status.style.background = "var(--green-bg)"; status.style.color = "var(--green)";
         status.style.display = "block";
       }

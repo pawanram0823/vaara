@@ -250,7 +250,11 @@ function generatePlan(){
   const np=[];
   for(let i=0;i<7;i++){
     if(plan[i]?.locked){np.push(plan[i]);continue;}
-    const isOut=i===6;
+    // The seventh day is normally an 'Out / Flexible' dinner. Fixed daily rules
+    // (e.g. chapati and eggs every day) mean no eat-out day, so keep it planned.
+    const dr=profile.dailyRules||{};
+    const hasDinnerRule=!!(dr.eggProtein||dr.curry||dr.chapati);
+    const isOut=i===6&&!hasDinnerRule;
     const day={locked:false};
 
     // Breakfast — protein-aware when the target needs it
