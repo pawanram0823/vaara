@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip's Timer</title>
+<meta name="description" content="A big, calm countdown for the TV. Pip tells the family when screen time is over and a mission begins.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
+<style>
+:root{--bg:#1D2216;--ink:#FAF6EC;--muted:#B9BFA9;--accent:#8FB445;--warn:#E0A526;--late:#E2693B;--card:#2A3120;--line:#3C4530}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 clamp(18px,2.6vmin,30px)/1.35 Inter,system-ui,sans-serif;display:flex;flex-direction:column;padding:4vmin;overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+h1{font:700 clamp(26px,5vmin,56px) Fraunces,serif;margin:0}
+header a{color:var(--muted);text-decoration:none;font-size:.8em}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;text-align:center;min-height:0}
+.ringwrap{position:relative;width:min(52vmin,86vw);aspect-ratio:1}
+svg.ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .bg{fill:none;stroke:var(--line);stroke-width:7}
+.ring .fg{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .4s linear,stroke .6s}
+.time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#t{font:700 clamp(48px,13vmin,170px)/1 Fraunces,serif;font-variant-numeric:tabular-nums}
+#sub{color:var(--muted);font-size:.8em;min-height:1.4em}
+.owl{width:clamp(56px,11vmin,130px);height:auto}
+.row{display:flex;flex-wrap:wrap;gap:1.6vmin;justify-content:center}
+button{font:700 1em Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:18px;padding:1.4vmin 3vmin;min-width:9vmin;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:#14180E;border-color:var(--accent)}
+button.go{background:var(--accent);color:#14180E;border-color:var(--accent);font-size:1.25em;padding:1.8vmin 6vmin}
+button:focus-visible{outline:6px solid #FFFFFF;outline-offset:4px}
+.label{color:var(--muted);font-size:.8em;margin-right:1vmin;align-self:center}
+#end{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;text-align:center;padding:6vmin}
+#end.on{display:flex}
+#end h2{font:700 clamp(40px,10vmin,130px)/1.05 Fraunces,serif;margin:0;max-width:18ch}
+#end p{font-size:1.3em;color:var(--muted);margin:0;max-width:28ch}
+#end .owl{width:clamp(110px,24vmin,300px)}
+.hide{display:none!important}
+footer{color:var(--muted);font-size:.7em;text-align:center}
+@media (prefers-reduced-motion:reduce){.ring .fg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pip's Timer</h1>
+  <a href="wonder.html">Print a mission</a>
+</header>
+
+<main id="main">
+  <div class="row" id="modes" role="group" aria-label="What is the timer for">
+    <span class="label">This timer is for</span>
+    <button type="button" data-mode="screen" aria-pressed="true">Screen time</button>
+    <button type="button" data-mode="mission" aria-pressed="false">A mission</button>
+  </div>
+
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="bg" cx="50" cy="50" r="45"></circle>
+      <circle class="fg" id="fg" cx="50" cy="50" r="45"></circle>
+    </svg>
+    <div class="time">
+      <svg class="owl" viewBox="0 0 100 110" aria-hidden="true">
+        <ellipse cx="50" cy="66" rx="34" ry="38" fill="#C98B3F"/>
+        <ellipse cx="50" cy="76" rx="22" ry="26" fill="#F2D9A8"/>
+        <path d="M22 36 L30 14 L44 30 Z M78 36 L70 14 L56 30 Z" fill="#C98B3F"/>
+        <circle cx="36" cy="46" r="13" fill="#FFF"/><circle cx="64" cy="46" r="13" fill="#FFF"/>
+        <circle cx="37" cy="47" r="6" fill="#1D2216"/><circle cx="63" cy="47" r="6" fill="#1D2216"/>
+        <path d="M44 56 L56 56 L50 68 Z" fill="#E2693B"/>
+      </svg>
+      <div id="t" role="timer" aria-live="off">10:00</div>
+      <div id="sub" aria-live="polite">Press Start</div>
+    </div>
+  </div>
+
+  <div class="row" id="presets" role="group" aria-label="Minutes">
+    <button type="button" data-min="5" aria-pressed="false">5 min</button>
+    <button type="button" data-min="10" aria-pressed="true">10 min</button>
+    <button type="button" data-min="15" aria-pressed="false">15 min</button>
+    <button type="button" data-min="20" aria-pressed="false">20 min</button>
+    <button type="button" data-min="30" aria-pressed="false">30 min</button>
+    <button type="button" id="minus" aria-label="One minute less">-1</button>
+    <button type="button" id="plus" aria-label="One minute more">+1</button>
+  </div>
+
+  <div class="row">
+    <button type="button" class="go" id="start">Start</button>
+    <button type="button" id="reset" class="hide">Reset</button>
+    <button type="button" id="mute" aria-pressed="false">Sound on</button>
+  </div>
+</main>
+
+<div id="end" role="alert" aria-live="assertive">
+  <svg class="owl" viewBox="0 0 100 110" aria-hidden="true">
+    <ellipse cx="50" cy="66" rx="34" ry="38" fill="#C98B3F"/>
+    <ellipse cx="50" cy="76" rx="22" ry="26" fill="#F2D9A8"/>
+    <path d="M22 36 L30 14 L44 30 Z M78 36 L70 14 L56 30 Z" fill="#C98B3F"/>
+    <circle cx="36" cy="46" r="13" fill="#FFF"/><circle cx="64" cy="46" r="13" fill="#FFF"/>
+    <circle cx="37" cy="47" r="6" fill="#1D2216"/><circle cx="63" cy="47" r="6" fill="#1D2216"/>
+    <path d="M44 56 L56 56 L50 68 Z" fill="#E2693B"/>
+  </svg>
+  <h2 id="endh">Time is up!</h2>
+  <p id="endp"></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Start again</button>
+    <button type="button" id="done">Done</button>
+  </div>
+</div>
+
+<footer>Made for the grown-up to set up. Children play away from the screen.</footer>
+
+<script>
+(function(){
+  var CIRC = 2 * Math.PI * 45;
+  var fg = document.getElementById("fg"), tEl = document.getElementById("t"), sub = document.getElementById("sub");
+  var startB = document.getElementById("start"), resetB = document.getElementById("reset"), muteB = document.getElementById("mute");
+  var endEl = document.getElementById("end");
+  var st = { mode: "screen", minutes: 10, total: 600, remaining: 600, running: false, endAt: 0, muted: false, timer: null, lastAnnounced: -1, wake: null };
+  fg.style.strokeDasharray = CIRC;
+
+  try {
+    var saved = JSON.parse(localStorage.getItem("pipTimer") || "{}");
+    if (saved.mode === "screen" || saved.mode === "mission") st.mode = saved.mode;
+    if (saved.minutes >= 1 && saved.minutes <= 120) st.minutes = Math.round(saved.minutes);
+    if (saved.muted === true) st.muted = true;
+  } catch (e) {}
+  function save(){ try { localStorage.setItem("pipTimer", JSON.stringify({mode: st.mode, minutes: st.minutes, muted: st.muted})); } catch (e) {} }
+
+  function fmt(s){ s = Math.max(0, Math.ceil(s)); var m = Math.floor(s / 60), r = s % 60; return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r; }
+
+  function paint(){
+    tEl.textContent = fmt(st.remaining);
+    var frac = st.total > 0 ? Math.max(0, st.remaining / st.total) : 0;
+    fg.style.strokeDashoffset = CIRC * (1 - frac);
+    var col = st.remaining <= 60 ? "var(--late)" : st.remaining <= 120 ? "var(--warn)" : "var(--accent)";
+    fg.style.stroke = col;
+    document.title = st.running ? fmt(st.remaining) + " - Pip's Timer" : "Pip's Timer";
+  }
+
+  function syncUI(){
+    var m = document.querySelectorAll("#modes [data-mode]");
+    for (var i = 0; i < m.length; i++) m[i].setAttribute("aria-pressed", String(m[i].getAttribute("data-mode") === st.mode));
+    var p = document.querySelectorAll("#presets [data-min]");
+    for (var j = 0; j < p.length; j++) p[j].setAttribute("aria-pressed", String(Number(p[j].getAttribute("data-min")) === st.minutes));
+    document.getElementById("presets").classList.toggle("hide", st.running);
+    document.getElementById("modes").classList.toggle("hide", st.running);
+    resetB.classList.toggle("hide", !st.running && st.remaining === st.total);
+    startB.textContent = st.running ? "Pause" : (st.remaining < st.total ? "Resume" : "Start");
+    muteB.textContent = st.muted ? "Sound off" : "Sound on";
+    muteB.setAttribute("aria-pressed", String(st.muted));
+  }
+
+  function setMinutes(n){
+    st.minutes = Math.min(120, Math.max(1, n));
+    st.total = st.remaining = st.minutes * 60;
+    sub.textContent = "Press Start";
+    save(); paint(); syncUI();
+  }
+
+  function chime(){
+    if (st.muted) return;
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var ctx = new C(), notes = [659, 784, 988], t0 = ctx.currentTime;
+      notes.forEach(function(f, i){
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.35 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.9);
+        o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 1);
+      });
+    } catch (e) {}
+  }
+
+  function keepAwake(on){
+    try {
+      if (on && navigator.wakeLock && !st.wake) { navigator.wakeLock.request("screen").then(function(l){ st.wake = l; l.addEventListener("release", function(){ st.wake = null; }); }, function(){}); }
+      if (!on && st.wake) { st.wake.release(); st.wake = null; }
+    } catch (e) {}
+  }
+
+  function tick(){
+    st.remaining = Math.max(0, (st.endAt - Date.now()) / 1000);
+    paint();
+    var mins = Math.ceil(st.remaining / 60);
+    if (st.remaining > 0 && st.remaining <= 600 && mins !== st.lastAnnounced && st.remaining % 60 > 0) {
+      st.lastAnnounced = mins;
+      sub.textContent = mins === 1 ? "Less than a minute left" : mins + " minutes left";
+    }
+    if (st.remaining <= 0) finish();
+  }
+
+  function start(){
+    if (st.remaining <= 0) st.remaining = st.total;
+    st.endAt = Date.now() + st.remaining * 1000;
+    st.running = true; st.lastAnnounced = -1;
+    sub.textContent = st.mode === "screen" ? "Screen time is running" : "Mission time is running";
+    clearInterval(st.timer); st.timer = setInterval(tick, 250);
+    keepAwake(true); syncUI(); tick();
+  }
+  function pause(){
+    st.remaining = Math.max(0, (st.endAt - Date.now()) / 1000);
+    st.running = false; clearInterval(st.timer); keepAwake(false);
+    sub.textContent = "Paused"; syncUI(); paint();
+  }
+  function reset(){
+    st.running = false; clearInterval(st.timer); keepAwake(false);
+    st.remaining = st.total; sub.textContent = "Press Start";
+    endEl.classList.remove("on"); syncUI(); paint();
+  }
+  function finish(){
+    st.running = false; clearInterval(st.timer); keepAwake(false);
+    st.remaining = 0; paint();
+    document.getElementById("endh").textContent = st.mode === "screen" ? "Screen time is over!" : "Mission time is over!";
+    document.getElementById("endp").textContent = st.mode === "screen" ? "Turn the TV off. Time for a Wonder Mission, with paper and your hands." : "Tell Pip what you found.";
+    document.getElementById("again").classList.toggle("hide", st.mode === "screen");
+    endEl.classList.add("on"); chime(); syncUI();
+    setTimeout(function(){ try { (st.mode === "screen" ? document.getElementById("done") : document.getElementById("again")).focus(); } catch (e) {} }, 50);
+  }
+
+  startB.addEventListener("click", function(){ st.running ? pause() : start(); });
+  resetB.addEventListener("click", reset);
+  muteB.addEventListener("click", function(){ st.muted = !st.muted; save(); syncUI(); });
+  document.getElementById("again").addEventListener("click", function(){ endEl.classList.remove("on"); st.remaining = st.total; paint(); start(); });
+  document.getElementById("done").addEventListener("click", function(){ reset(); startB.focus(); });
+  document.getElementById("minus").addEventListener("click", function(){ setMinutes(st.minutes - 1); });
+  document.getElementById("plus").addEventListener("click", function(){ setMinutes(st.minutes + 1); });
+  document.getElementById("presets").addEventListener("click", function(e){ var b = e.target.closest("[data-min]"); if (b) setMinutes(Number(b.getAttribute("data-min"))); });
+  document.getElementById("modes").addEventListener("click", function(e){ var b = e.target.closest("[data-mode]"); if (b) { st.mode = b.getAttribute("data-mode"); save(); syncUI(); } });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" || e.key === "Backspace") { if (st.running || st.remaining < st.total || endEl.classList.contains("on")) { e.preventDefault(); reset(); } }
+  });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && st.running) { tick(); keepAwake(true); } });
+
+  setMinutes(st.minutes); syncUI(); paint();
+  startB.focus();
+})();
+</script>
+</body>
+</html>
