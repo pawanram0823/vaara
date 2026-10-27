@@ -111,7 +111,10 @@ exports.handler = async (event) => {
   if (!apiKey && !callerOverride) return reply(200, { name, ...library(question, "not_configured") });
 
   const out = await makeMission(apiKey, question, Date.now() + BUDGET_MS);
-  if (!out.mission) return reply(200, { name, ...library(question, out.fail) });
+  if (!out.mission) {
+    console.log("pips-post fallback: " + out.fail); // reason code only, never the name or question
+    return reply(200, { name, ...library(question, out.fail) });
+  }
   return reply(200, { name, kind: "new", mission: out.mission });
 };
 

@@ -189,3 +189,14 @@ test("the page has every element id its script uses", () => {
   for (const id of new Set(ids)) assert.ok(new RegExp(`id="${id}"`).test(html), "missing #" + id);
   assert.strictEqual((html.match(/<div/g) || []).length, (html.match(/<\/div>/g) || []).length, "div balance");
 });
+
+test("the page's picture map matches the server's icon keys", () => {
+  const fs = require("node:fs");
+  const assert = require("node:assert");
+  const rules = require("../netlify/functions/_pips-rules.js");
+  const html = fs.readFileSync(require("node:path").join(__dirname, "..", "pips-post.html"), "utf8");
+  const client = eval("(" + html.match(/var ICONS = (\{.*?\});/s)[1] + ")");
+  assert.deepStrictEqual(Object.keys(client).sort(), Object.keys(rules.ICONS).sort());
+  for (const k of Object.keys(rules.ICONS)) assert.strictEqual(client[k], rules.ICONS[k]);
+  for (const k of ["lion", "tiger", "desert", "forest", "rain"]) assert.ok(rules.ICONS[k], k);
+});
