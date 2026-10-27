@@ -40,6 +40,11 @@ svg.maze{width:100%;max-width:260px;height:auto}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
 .actions button{margin-top:0}
 .ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.ai{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.ai h2{font:700 20px Fraunces,serif;margin:0 0 4px}
+textarea{width:100%;min-height:170px;font:14px/1.45 Inter,sans-serif;padding:12px;border:1px solid var(--line);border-radius:10px;background:#FBFAF5;color:var(--ink)}
+.ai a{display:inline-block;margin:10px 8px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none}
+select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff}
@@ -61,11 +66,26 @@ svg.maze{width:100%;max-width:260px;height:auto}
     <div class="card">
       <form id="form" autocomplete="off">
         <label for="name">Child's first name</label>
-        <input id="name" maxlength="20" required>
+        <input id="name" maxlength="20">
         <label for="question">The question they asked</label>
         <input id="question" maxlength="140" placeholder="Why does the moon follow the car?" required>
-        <button id="go" type="submit">Make my mission</button>
+        <label for="age">Child's age</label>
+        <select id="age"><option>4</option><option selected>5</option><option>6</option></select>
+        <div class="actions" style="margin-top:16px">
+          <button id="go" type="submit" style="margin-top:0">Make my mission</button>
+          <button id="pbtn2" type="button" class="ghost" style="margin-top:0">Get Pip's prompt for ChatGPT, Claude or Gemini</button>
+        </div>
       </form>
+      <div id="ai" class="ai" hidden>
+        <h2>Pip's prompt</h2>
+        <p class="privacy" style="margin-top:0" id="aiintro">Copy this, open ChatGPT, Claude or Gemini, and paste it in. Any of them will write the mission for you. Read it before you print, because AI can make mistakes.</p>
+        <textarea id="aitext" readonly></textarea>
+        <div class="actions" style="margin-top:10px">
+          <button id="copy" type="button" style="margin-top:0">Copy the prompt</button>
+        </div>
+        <a href="https://chatgpt.com/" target="_blank" rel="noopener" data-umami-event="pip-open-chatgpt">Open ChatGPT</a><a href="https://claude.ai/new" target="_blank" rel="noopener" data-umami-event="pip-open-claude">Open Claude</a><a href="https://gemini.google.com/app" target="_blank" rel="noopener" data-umami-event="pip-open-gemini">Open Gemini</a>
+        <p class="privacy">Pip builds this in your browser and sends nothing anywhere. The prompt does not include your child's name.</p>
+      </div>
       <p class="privacy">Pip saves nothing: not the name, not the question, not the mission. Please do not type a surname, school or anything private.</p>
     </div>
     <div id="err" class="err" role="alert"></div>
@@ -186,10 +206,51 @@ function render(data){
   out.scrollIntoView({behavior: "smooth"});
 }
 
+function pipPrompt(q, age){
+  var a = Number(age) >= 5 ? "The child can read short sentences. A grown-up helps with tricky words." : "A grown-up reads every question aloud, so keep the words few and the pictures big.";
+  return "You are Pip, a friendly little owl who writes one-page printable science missions for young children.\n\n" +
+"Write ONE mission for a child aged " + age + ". The child asked: \"" + q + "\"\n\n" +
+"Make it one A4 page I can print, with these parts in this order:\n" +
+"1. Pip wonders: the child's question retold in 1 or 2 short sentences, as Pip, in the first person.\n" +
+"2. Point and guess: one question with 3 picture or word choices. The child points to one. Exactly one choice is clearly right.\n" +
+"3. Follow the path: a simple maze or dot-to-dot the child does with a pencil, linked to the topic.\n" +
+"4. Tick the right ones: 6 pictures or words. The child ticks the 2 to 4 that fit.\n" +
+"5. Use your hands: one hands-on task away from the page, using things found at home.\n" +
+"6. Real-life mission: one safe thing to do with a grown-up in under 10 minutes. End it with: Tell Pip!\n" +
+"7. Answers: at the very bottom, small, for the grown-up, with a one-line true explanation.\n\n" +
+"Rules:\n" +
+"- The child never has to write. Only point, tick, circle, draw, colour or build.\n" +
+"- Sentences of 15 words or fewer, in simple words. " + a + "\n" +
+"- Use British spelling and an Indian setting where it fits.\n" +
+"- Use only facts from a standard children's science book. Say \"most\" where there are exceptions. If you are not sure of a fact, tell the grown-up instead of guessing.\n" +
+"- If the question is about health problems, religion, politics or anything scary, answer only the gentle, safe part.\n" +
+"- No fire, heat, sharp tools, plugs, deep water or tasting in any activity.\n" +
+"- Never say wrong or bad. No prizes or scores.\n" +
+"- Big text and big boxes, so it prints cleanly on one A4 page.";
+}
+function showPrompt(auto){
+  var q = document.getElementById("question").value.replace(/["\n\r]+/g, " ").trim().slice(0, 140);
+  var err = document.getElementById("err");
+  if (q.length < 5){ err.textContent = "Please type the question first, in your own words."; return; }
+  err.textContent = "";
+  document.getElementById("aitext").value = pipPrompt(q, document.getElementById("age").value);
+  document.getElementById("ai").hidden = false;
+  document.getElementById("aiintro").textContent = (auto ? "Pip could not write this one itself. " : "") + "Copy this, open ChatGPT, Claude or Gemini, and paste it in. Any of them will write the mission for you. Read it before you print, because AI can make mistakes.";
+  if (auto) document.getElementById("ai").scrollIntoView({block: "nearest"});
+}
+document.getElementById("pbtn2").addEventListener("click", function(){ showPrompt(false); });
+document.getElementById("copy").addEventListener("click", function(){
+  var t = document.getElementById("aitext"), b = this;
+  var done = function(){ b.textContent = "Copied! Now open one of them."; setTimeout(function(){ b.textContent = "Copy the prompt"; }, 3000); };
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value).then(done, function(){ t.select(); document.execCommand("copy"); done(); }); }
+  else { t.select(); document.execCommand("copy"); done(); }
+});
+
 document.getElementById("form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var go = document.getElementById("go"), err = document.getElementById("err");
   err.textContent = "";
+  if (!document.getElementById("name").value.trim()){ err.textContent = "Please type your child's first name, or use the prompt button."; return; }
   go.disabled = true; go.textContent = "Pip is writing...";
   fetch("/.netlify/functions/pips-post", {
     method: "POST",
@@ -202,10 +263,12 @@ document.getElementById("form").addEventListener("submit", function(ev){
       err.textContent = res.status === 429 ? "Pip needs a rest. Please try again in a little while."
         : res.body.error === "bad_name" ? "Please type just a first name."
         : res.body.error === "bad_question" ? "Please type the question in your own words (5 to 140 letters, no symbols)."
-        : "Pip could not write that one. Please try again.";
+        : "Pip could not write that one. Please try again, or use the prompt below.";
+      if (res.status !== 429 && !res.body.error) showPrompt(true);
       return;
     }
     render(res.body);
+    if (res.body.kind === "library") showPrompt(true);
   }).catch(function(){
     err.textContent = "Pip could not be reached. Please check your internet and try again.";
   }).then(function(){
