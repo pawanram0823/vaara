@@ -62,7 +62,7 @@ select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px
 <div class="wrap">
   <div class="noprint">
     <h1>Pip's Post</h1>
-    <p class="sub">Type your child's question. Pip the owl turns it into a one-page mission to print.</p>
+    <p class="sub">Pip is a curious little owl who leads the Wonder Missions, and Pip loves questions. Type your child's question and get a one-page mission to print. If you prefer, Pip gives you a prompt to use in ChatGPT, Claude or Gemini.</p>
     <div class="card">
       <form id="form" autocomplete="off">
         <label for="name">Child's first name</label>
@@ -226,7 +226,8 @@ function pipPrompt(q, age){
 "- If the question is about health problems, religion, politics or anything scary, answer only the gentle, safe part.\n" +
 "- No fire, heat, sharp tools, plugs, deep water or tasting in any activity.\n" +
 "- Never say wrong or bad. No prizes or scores.\n" +
-"- Big text and big boxes, so it prints cleanly on one A4 page.";
+"- Big text and big boxes. It must fit on ONE A4 portrait page, so I can print it.\n\n" +
+"Give it to me as a PDF I can download and print on A4. If you cannot make a file, lay it out as a clean single page that prints on A4 from the screen.";
 }
 function showPrompt(auto){
   var q = document.getElementById("question").value.replace(/["\n\r]+/g, " ").trim().slice(0, 140);
