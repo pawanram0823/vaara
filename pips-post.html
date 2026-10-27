@@ -62,17 +62,22 @@ select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px
 <div class="wrap">
   <div class="noprint">
     <h1>Pip's Post</h1>
-    <p class="sub">Pip is a curious little owl who leads the Wonder Missions, and Pip loves questions. Type your child's question and get a one-page mission to print. If you prefer, Pip gives you a prompt to use in ChatGPT, Claude or Gemini.</p>
+    <p class="sub">Pip is a curious little owl who leads the Wonder Missions, and Pip loves questions. Type a question your child asked, or something you want to explore together, like your neighbourhood. You get a one-page mission to print. If you prefer, Pip gives you a prompt to use in ChatGPT, Claude or Gemini.</p>
     <p class="sub"><b>This page is for the grown-up.</b> The mission is printed, so your child works offline with a pencil and their hands, with no screen time. AI is used only by you, never by your child.</p>
     <div class="card">
       <form id="form" autocomplete="off">
-        <label for="name">Child's first name</label>
+        <label for="name">Child's first name (for Make my mission only)</label>
         <input id="name" maxlength="20">
-        <label for="question">The question they asked</label>
-        <input id="question" maxlength="140" placeholder="Why does the moon follow the car?" required>
+        <label for="question">What do you want to explore?</label>
+        <input id="question" maxlength="140" placeholder="Why does the moon follow the car? Or: our neighbourhood" required>
+        <p class="privacy" style="margin:4px 0 0">A question your child asked, or something you want to explore together.</p>
+        <label for="extra">Anything Pip should know? (optional)</label>
+        <textarea id="extra" maxlength="300" style="min-height:70px" placeholder="We live near a lake and a temple. She loves birds."></textarea>
+        <p class="privacy" style="margin:4px 0 0">This only goes into the prompt, never to Pip. Please keep it general: no address or surname.</p>
         <label for="age">Child's age</label>
         <select id="age"><option>4</option><option selected>5</option><option>6</option></select>
-        <div class="actions" style="margin-top:16px">
+        <p class="privacy" style="margin:16px 0 0"><b>Make my mission</b> answers science questions, like why the moon changes. For a place or a theme, like your neighbourhood, use the prompt button.</p>
+        <div class="actions" style="margin-top:10px">
           <button id="go" type="submit" style="margin-top:0">Make my mission</button>
           <button id="pbtn2" type="button" class="ghost" style="margin-top:0">Get Pip's prompt for ChatGPT, Claude or Gemini</button>
         </div>
@@ -207,25 +212,27 @@ function render(data){
   out.scrollIntoView({behavior: "smooth"});
 }
 
-function pipPrompt(q, age){
+function pipPrompt(q, age, extra){
   var a = Number(age) >= 5 ? "The child can read short sentences. A grown-up helps with tricky words." : "A grown-up reads every question aloud, so keep the words few and the pictures big.";
-  return "You are Pip, a friendly little owl who writes one-page printable science missions for young children.\n\n" +
-"Write ONE mission for a child aged " + age + ". The child asked: \"" + q + "\"\n\n" +
-"Make it one A4 page I can print, with these parts in this order:\n" +
-"1. Pip wonders: the child's question retold in 1 or 2 short sentences, as Pip, in the first person.\n" +
+  return "You are Pip, a friendly little owl who writes one-page printable missions for young children.\n\n" +
+"Write ONE mission for a child aged " + age + ". A parent wants to explore this with their child: \"" + q + "\"\n" +
+"It may be a question the child asked, or a place or theme the parent wants to explore together. If it is a question, answer it with a true fact. If it is a place or theme, make the mission a notice-and-explore activity (spotting, a short walk with a grown-up, drawing a simple map) instead of a list of facts.\n" +
+(extra ? "About us, so you can make it fit our life: " + extra + "\n" : "") +
+"\nMake it one A4 page I can print, with these parts in this order:\n" +
+"1. Pip wonders: the topic retold in 1 or 2 short sentences, as Pip, in the first person.\n" +
 "2. Point and guess: one question with 3 picture or word choices. The child points to one. Exactly one choice is clearly right.\n" +
 "3. Follow the path: a simple maze or dot-to-dot the child does with a pencil, linked to the topic.\n" +
 "4. Tick the right ones: 6 pictures or words. The child ticks the 2 to 4 that fit.\n" +
-"5. Use your hands: one hands-on task away from the page, using things found at home.\n" +
+"5. Use your hands: one hands-on task away from the page, using things found at home or nearby.\n" +
 "6. Real-life mission: one safe thing to do with a grown-up in under 10 minutes. End it with: Tell Pip!\n" +
 "7. Answers: at the very bottom, small, for the grown-up, with a one-line true explanation.\n\n" +
 "Rules:\n" +
 "- The child never has to write. Only point, tick, circle, draw, colour or build.\n" +
 "- Sentences of 15 words or fewer, in simple words. " + a + "\n" +
 "- Use British spelling and an Indian setting where it fits.\n" +
-"- Use only facts from a standard children's science book. Say \"most\" where there are exceptions. If you are not sure of a fact, tell the grown-up instead of guessing.\n" +
-"- If the question is about health problems, religion, politics or anything scary, answer only the gentle, safe part.\n" +
-"- No fire, heat, sharp tools, plugs, deep water or tasting in any activity.\n" +
+"- Use only facts from a standard children's science book. Say \"most\" where there are exceptions. If you are not sure of a fact, tell the grown-up instead of guessing. Do not invent facts about our particular neighbourhood. Ask the grown-up to fill in anything local you cannot know.\n" +
+"- If the topic is about health problems, religion, politics or anything scary, keep to the gentle, safe part.\n" +
+"- No fire, heat, sharp tools, plugs, deep water or tasting in any activity. Outdoor tasks are always with a grown-up, away from roads.\n" +
 "- Never say wrong or bad. No prizes or scores.\n" +
 "- Big text and big boxes. It must fit on ONE A4 portrait page, so I can print it.\n\n" +
 "Give it to me as a PDF I can download and print on A4. If you cannot make a file, lay it out as a clean single page that prints on A4 from the screen.";
@@ -235,7 +242,8 @@ function showPrompt(auto){
   var err = document.getElementById("err");
   if (q.length < 5){ err.textContent = "Please type the question first, in your own words."; return; }
   err.textContent = "";
-  document.getElementById("aitext").value = pipPrompt(q, document.getElementById("age").value);
+  var extra = document.getElementById("extra").value.replace(/["\n\r]+/g, " ").trim().slice(0, 300);
+  document.getElementById("aitext").value = pipPrompt(q, document.getElementById("age").value, extra);
   document.getElementById("ai").hidden = false;
   document.getElementById("aiintro").textContent = (auto ? "Pip could not write this one itself. " : "") + "Copy this, open ChatGPT, Claude or Gemini, and paste it in. Any of them will write the mission for you. Read it before you print, because AI can make mistakes.";
   if (auto) document.getElementById("ai").scrollIntoView({block: "nearest"});
