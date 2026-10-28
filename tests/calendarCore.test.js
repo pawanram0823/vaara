@@ -1,0 +1,248 @@
+// Family calendar core: every rule that decides "does the week line up" is proven here.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const C = require("../calendar-core.js");
+
+const TODAY = "2026-10-28"; // a Wednesday
+const school = (o) => C.sanitizeEvent({ kind: "school", needsParent: true, ...o });
+const parent = (who, o) => C.sanitizeEvent({ kind: "parent", who, ...o });
+
+test("the core file has no em or en dashes", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "calendar-core.js"), "utf8");
+  assert.ok(!/[\u2013\u2014]/.test(src));
+});
+
+test("sanitizeEvent rejects what cannot be an entry", () => {
+  assert.strictEqual(C.sanitizeEvent(null), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "other", title: "x", date: TODAY }), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "school", title: "", date: TODAY }), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "school", title: "PTM", date: "2026-02-30" }), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "school", title: "PTM", date: "tomorrow" }), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "parent", who: "p3", title: "Meeting", date: TODAY }), null);
+  assert.strictEqual(C.sanitizeEvent({ kind: "parent", title: "Meeting", date: TODAY }), null);
+});
+
+test("sanitizeEvent cleans and normalises", () => {
+  const e = school({ title: "  PTM\u0007   with   class teacher ", date: "2026-10-30", start: "16:00", end: "15:00", note: "x".repeat(500), assignee: "p2" });
+  assert.strictEqual(e.title, "PTM with class teacher");
+  assert.strictEqual(e.start, "16:00");
+  assert.strictEqual(e.end, null, "an end before the start is dropped");
+  assert.strictEqual(e.allDay, false);
+  assert.strictEqual(e.note.length, 200);
+  assert.strictEqual(e.assignee, "p2");
+  assert.strictEqual(e.who, "school");
+  assert.match(e.id, /^[a-z0-9]{6,24}$/);
+  assert.strictEqual(school({ title: "Holiday", date: TODAY }).allDay, true);
+});
+
+test("a multi day entry blocks whole days and ignores times", () => {
+  const e = school({ title: "Diwali break", date: "2026-11-09", endDate: "2026-11-13", start: "09:00", end: "10:00" });
+  assert.strictEqual(e.endDate, "2026-11-13");
+  assert.strictEqual(e.start, null);
+  assert.strictEqual(e.allDay, true);
+  assert.strictEqual(school({ title: "x", date: "2026-11-09", endDate: "2026-11-01" }).endDate, undefined, "end before start is dropped");
+  assert.strictEqual(school({ title: "x", date: "2026-11-09", endDate: "2027-11-01" }).endDate, undefined, "a year long span is refused");
+});
+
+test("only school entries that need a parent can be assigned; parents cannot", () => {
+  assert.strictEqual(school({ title: "Holiday", date: TODAY, needsParent: false, assignee: "p1" }).assignee, null);
+  assert.strictEqual(school({ title: "PTM", date: TODAY, assignee: "p9" }).assignee, null);
+  assert.strictEqual(parent("p1", { title: "Meeting", date: TODAY, needsParent: true, assignee: "p2" }).assignee, null);
+  assert.strictEqual(parent("p1", { title: "Meeting", date: TODAY, needsParent: true }).needsParent, false);
+  assert.strictEqual(school({ title: "PTM", date: TODAY, needsParent: "true" }).needsParent, true);
+});
+
+test("mergeEvents keeps one copy of a repeated entry, counts bad ones, and respects the cap", () => {
+  const first = C.mergeEvents([], [{ kind: "school", title: "PTM", date: "2026-10-30", start: "16:00", needsParent: true }, { kind: "nope" }]);
+  assert.strictEqual(first.added, 1);
+  assert.strictEqual(first.skipped, 1);
+  const again = C.mergeEvents(first.events, [{ kind: "school", title: "ptm", date: "2026-10-30", start: "16:00", needsParent: true }]);
+  assert.strictEqual(again.added, 0);
+  assert.strictEqual(again.events.length, 1);
+  const capped = C.mergeEvents([], [1, 2, 3].map(i => ({ kind: "school", title: "E" + i, date: TODAY })), 2);
+  assert.strictEqual(capped.events.length, 2);
+});
+
+test("overlap: touching times do not clash, real overlap does", () => {
+  const a = parent("p1", { title: "A", date: TODAY, start: "16:00", end: "17:00" });
+  assert.strictEqual(C.overlaps(a, parent("p1", { title: "B", date: TODAY, start: "17:00", end: "18:00" })), false);
+  assert.strictEqual(C.overlaps(a, parent("p1", { title: "B", date: TODAY, start: "16:30", end: "17:30" })), true);
+  assert.strictEqual(C.overlaps(a, parent("p1", { title: "B", date: "2026-10-29", start: "16:00", end: "17:00" })), false);
+});
+
+test("overlap: all day, multi day and start-only entries", () => {
+  const timed = parent("p1", { title: "A", date: "2026-11-10", start: "09:00", end: "10:00" });
+  assert.strictEqual(C.overlaps(timed, parent("p1", { title: "Trip", date: "2026-11-09", endDate: "2026-11-12" })), true);
+  assert.strictEqual(C.overlaps(timed, parent("p1", { title: "Off", date: "2026-11-10" })), true, "all day blocks everything");
+  const startOnly = parent("p1", { title: "Call", date: TODAY, start: "16:00" });
+  assert.strictEqual(C.overlaps(startOnly, parent("p1", { title: "B", date: TODAY, start: "16:45", end: "17:30" })), true, "start only means one hour");
+  assert.strictEqual(C.overlaps(startOnly, parent("p1", { title: "B", date: TODAY, start: "17:00", end: "17:30" })), false);
+});
+
+test("analyse: covered, clash, open and nobody", () => {
+  const ptm = (o) => school({ title: "PTM", date: "2026-10-30", start: "16:00", end: "17:00", ...o });
+  const meetingP1 = parent("p1", { title: "Board meeting", date: "2026-10-30", start: "15:30", end: "16:30" });
+  const meetingP2 = parent("p2", { title: "Client call", date: "2026-10-30", start: "16:30", end: "18:00" });
+
+  let r = C.analyse([ptm({ assignee: "p2" })], TODAY, "2026-11-30")[0];
+  assert.strictEqual(r.status, "covered");
+
+  r = C.analyse([ptm({ assignee: "p1" }), meetingP1], TODAY, "2026-11-30")[0];
+  assert.strictEqual(r.status, "clash");
+  assert.deepStrictEqual(r.free, ["p2"]);
+  assert.strictEqual(r.conflicts.p1[0].title, "Board meeting");
+
+  r = C.analyse([ptm(), meetingP1], TODAY, "2026-11-30")[0];
+  assert.strictEqual(r.status, "open");
+  assert.deepStrictEqual(r.free, ["p2"]);
+
+  r = C.analyse([ptm(), meetingP1, meetingP2], TODAY, "2026-11-30")[0];
+  assert.strictEqual(r.status, "nobody");
+  assert.deepStrictEqual(r.free, []);
+
+  r = C.analyse([ptm()], TODAY, "2026-11-30")[0];
+  assert.strictEqual(r.status, "open");
+  assert.deepStrictEqual(r.free, ["p1", "p2"]);
+});
+
+test("analyse ignores holidays, entries outside the window, and counts multi day entries", () => {
+  const holiday = school({ title: "Diwali", date: "2026-11-08", needsParent: false });
+  const far = school({ title: "Annual day", date: "2027-03-01" });
+  assert.deepStrictEqual(C.analyse([holiday, far], TODAY, "2026-11-30"), []);
+  const camp = school({ title: "School camp pickup week", date: "2026-11-09", endDate: "2026-11-11" });
+  const trip = parent("p1", { title: "Trip", date: "2026-11-10", endDate: "2026-11-14" });
+  const r = C.analyse([camp, trip], TODAY, "2026-11-30")[0];
+  assert.deepStrictEqual(r.free, ["p2"]);
+  const inWindow = C.analyse([camp], "2026-11-11", "2026-11-12");
+  assert.strictEqual(inWindow.length, 1, "an entry still running on the first day of the window is included");
+});
+
+test("needsAttention lists clash, nobody and open, not covered", () => {
+  const ok = school({ title: "A", date: "2026-11-02", assignee: "p1" });
+  const open = school({ title: "B", date: "2026-11-03" });
+  const rows = C.needsAttention(C.analyse([ok, open], TODAY, "2026-11-30"));
+  assert.deepStrictEqual(rows.map(r => r.event.title), ["B"]);
+});
+
+test("agenda groups by day, all day first, multi day entries repeat", () => {
+  const a = school({ title: "Late", date: "2026-11-02", start: "15:00" });
+  const b = school({ title: "Early", date: "2026-11-02", start: "09:00" });
+  const c = school({ title: "Holiday", date: "2026-11-02", needsParent: false });
+  const d = school({ title: "Break", date: "2026-11-02", endDate: "2026-11-03", needsParent: false });
+  const days = C.agenda([a, b, c, d], "2026-11-02", "2026-11-04");
+  assert.strictEqual(days.length, 3);
+  assert.deepStrictEqual(days[0].items.map(i => i.event.title), ["Break", "Holiday", "Early", "Late"]);
+  assert.deepStrictEqual(days[1].items.map(i => [i.event.title, i.continued]), [["Break", true]]);
+  assert.deepStrictEqual(days[2].items, []);
+});
+
+test("guessNeedsParent", () => {
+  for (const t of ["PTM", "Annual day", "Early pickup 1pm", "Parent teacher meeting", "Sports day"]) assert.strictEqual(C.guessNeedsParent(t), true, t);
+  for (const t of ["Diwali holiday", "School closed", "Unit test", "Winter break"]) assert.strictEqual(C.guessNeedsParent(t), false, t);
+  assert.strictEqual(C.guessNeedsParent("Zebra day"), true, "unknown shows up so a parent can untick it");
+});
+
+test("parseQuick reads dates and times in everyday sentences", () => {
+  const cases = [
+    ["PTM Friday 4pm", { title: "PTM", date: "2026-10-30", start: "16:00", end: null }],
+    ["dentist 12 Nov 3 to 4:30pm", { title: "dentist", date: "2026-11-12", start: "15:00", end: "16:30" }],
+    ["meeting tomorrow 14:00", { title: "meeting", date: "2026-10-29", start: "14:00", end: null }],
+    ["Annual day on 5th December at 10am", { title: "Annual day", date: "2026-12-05", start: "10:00", end: null }],
+    ["parent teacher meeting next monday 11-1pm", { title: "parent teacher meeting", date: "2026-11-02", start: "11:00", end: "13:00" }],
+    ["Diwali holiday 8 nov", { title: "Diwali holiday", date: "2026-11-08", start: null, end: null }],
+    ["coffee with Anu 15/11 5pm", { title: "coffee with Anu", date: "2026-11-15", start: "17:00", end: null }],
+    ["budget review today 3pm-4pm", { title: "budget review", date: TODAY, start: "15:00", end: "16:00" }],
+    ["sports day Dec 12", { title: "sports day", date: "2026-12-12", start: null, end: null }],
+    ["swimming 2026-11-20 7am", { title: "swimming", date: "2026-11-20", start: "07:00", end: null }],
+    ["Wednesday trip", { title: "trip", date: "2026-11-04", start: null, end: null }],
+    ["this wednesday lunch", { title: "lunch", date: TODAY, start: null, end: null }],
+    ["12 Jan sports", { title: "sports", date: "2027-01-12", start: null, end: null }],
+  ];
+  for (const [text, want] of cases) assert.deepStrictEqual(C.parseQuick(text, TODAY), want, text);
+});
+
+test("parseQuick never invents a date or a time", () => {
+  assert.deepStrictEqual(C.parseQuick("lunch at 4", TODAY), { title: "lunch at 4", date: null, start: null, end: null });
+  assert.strictEqual(C.parseQuick("something", TODAY).date, null);
+  assert.strictEqual(C.parseQuick("31 Feb party", TODAY).date, null);
+  assert.strictEqual(C.parseQuick("", TODAY).title, "");
+  assert.strictEqual(C.parseQuick("this month review", TODAY).date, null, "month is not Monday");
+});
+
+const ics = (lines) => ["BEGIN:VCALENDAR", "VERSION:2.0", ...lines, "END:VCALENDAR"].join("\r\n");
+const vevent = (...p) => ["BEGIN:VEVENT", ...p, "END:VEVENT"];
+
+test("parseICS reads one off events and converts UTC to local time", () => {
+  const text = ics([...vevent("SUMMARY:Board meeting", "DTSTART:20261105T043000Z", "DTEND:20261105T053000Z")]);
+  const { events } = C.parseICS(text, { fromDate: TODAY, toDate: "2026-12-31", tzOffsetMin: 330 });
+  assert.deepStrictEqual(events, [{ title: "Board meeting", date: "2026-11-05", start: "10:00", end: "11:00" }]);
+});
+
+test("parseICS: floating times stay as written, all day end is exclusive, escapes and folded lines", () => {
+  const text = ics([
+    ...vevent("SUMMARY:Offsite\\, Pune", "DTSTART;VALUE=DATE:20261109", "DTEND;VALUE=DATE:20261112"),
+    ...vevent("SUMMARY:Standup with a very long title that gets ", " folded by the exporter","DTSTART;TZID=Asia/Kolkata:20261106T093000", "DTEND;TZID=Asia/Kolkata:20261106T094500"),
+  ]);
+  const { events } = C.parseICS(text, { fromDate: TODAY, toDate: "2026-12-31", tzOffsetMin: 330 });
+  assert.strictEqual(events[0].title, "Offsite, Pune");
+  assert.strictEqual(events[0].date, "2026-11-09");
+  assert.strictEqual(events[0].endDate, "2026-11-11", "DTEND of the 12th means the entry ends on the 11th");
+  assert.strictEqual(events[1].title, "Standup with a very long title that gets folded by the exporter");
+  assert.strictEqual(events[1].start, "09:30");
+  assert.strictEqual(events[1].end, "09:45");
+});
+
+test("parseICS expands weekly meetings with BYDAY, COUNT, EXDATE and UNTIL", () => {
+  const weekly = ics(vevent("SUMMARY:Team sync", "DTSTART:20261102T050000Z", "DTEND:20261102T053000Z", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=5", "EXDATE:20261104T050000Z"));
+  const r = C.parseICS(weekly, { fromDate: "2026-11-01", toDate: "2026-12-31", tzOffsetMin: 330 });
+  // COUNT=5 is 2, 4, 9, 11, 16 Nov. EXDATE removes the 4th but does not shorten the series.
+  assert.deepStrictEqual(r.events.map(e => e.date), ["2026-11-02", "2026-11-09", "2026-11-11", "2026-11-16"]);
+  assert.strictEqual(r.events[0].start, "10:30");
+  const until = ics(vevent("SUMMARY:Daily", "DTSTART:20261102T100000", "DTEND:20261102T103000", "RRULE:FREQ=DAILY;UNTIL=20261105T235959"));
+  assert.strictEqual(C.parseICS(until, { fromDate: "2026-11-01", toDate: "2026-12-31" }).events.length, 4);
+  const biweekly = ics(vevent("SUMMARY:Fortnightly", "DTSTART:20261102T100000", "DTEND:20261102T103000", "RRULE:FREQ=WEEKLY;INTERVAL=2"));
+  assert.deepStrictEqual(C.parseICS(biweekly, { fromDate: "2026-11-01", toDate: "2026-11-30" }).events.map(e => e.date), ["2026-11-02", "2026-11-16", "2026-11-30"]);
+  const monthly = ics(vevent("SUMMARY:Review", "DTSTART:20261015T100000", "DTEND:20261015T110000", "RRULE:FREQ=MONTHLY"));
+  assert.deepStrictEqual(C.parseICS(monthly, { fromDate: "2026-11-01", toDate: "2027-01-31" }).events.map(e => e.date), ["2026-11-15", "2026-12-15", "2027-01-15"]);
+});
+
+test("parseICS skips cancelled and free entries, hides titles on request, and counts what it cannot expand", () => {
+  const text = ics([
+    ...vevent("SUMMARY:Cancelled", "STATUS:CANCELLED", "DTSTART:20261105T100000", "DTEND:20261105T110000"),
+    ...vevent("SUMMARY:FYI", "TRANSP:TRANSPARENT", "DTSTART:20261105T100000", "DTEND:20261105T110000"),
+    ...vevent("SUMMARY:Salary review with Meera", "DTSTART:20261106T100000", "DTEND:20261106T110000"),
+    ...vevent("SUMMARY:Second Tuesday", "DTSTART:20261110T100000", "DTEND:20261110T110000", "RRULE:FREQ=MONTHLY;BYDAY=2TU"),
+  ]);
+  const r = C.parseICS(text, { fromDate: TODAY, toDate: "2026-12-31", busyOnly: true });
+  assert.deepStrictEqual(r.events.map(e => e.title), ["Busy", "Busy"]);
+  assert.strictEqual(r.skipped, 1);
+  assert.ok(!JSON.stringify(r).includes("Salary"), "private titles do not leak when hidden");
+});
+
+test("parseICS output passes sanitizeEvent as a parent entry", () => {
+  const text = ics(vevent("SUMMARY:Call", "DTSTART:20261105T100000", "DTEND:20261105T110000"));
+  const { events } = C.parseICS(text, { fromDate: TODAY, toDate: "2026-12-31" });
+  const e = C.sanitizeEvent({ ...events[0], kind: "parent", who: "p2" });
+  assert.strictEqual(e.who, "p2");
+  assert.strictEqual(e.start, "10:00");
+});
+
+test("shareText says who is going, with names, and has no dashes", () => {
+  const names = { p1: "Pawan", p2: "Vidya" };
+  const ptm = school({ title: "PTM", date: "2026-10-30", start: "16:00", end: "17:00", assignee: "p2" });
+  const open = school({ title: "Annual day", date: "2026-11-02" });
+  const clash = school({ title: "Open house", date: "2026-11-03", start: "10:00", end: "11:00", assignee: "p1" });
+  const busy = parent("p1", { title: "Meeting", date: "2026-11-03", start: "10:30", end: "11:30" });
+  const nobody = school({ title: "Early pickup", date: "2026-11-04", start: "12:00", end: "13:00" });
+  const b1 = parent("p1", { title: "x", date: "2026-11-04", start: "11:30", end: "13:30" });
+  const b2 = parent("p2", { title: "y", date: "2026-11-04", start: "11:30", end: "13:30" });
+  const text = C.shareText([ptm, open, clash, busy, nobody, b1, b2], names, TODAY, "2026-11-30");
+  assert.match(text, /PTM, Fri 30 Oct, 4pm: Vidya is going/);
+  assert.match(text, /Annual day, Mon 2 Nov: not decided yet \(Pawan or Vidya can go\)/);
+  assert.match(text, /Open house, Tue 3 Nov, 10am: Pawan is down to go but is busy: check/);
+  assert.match(text, /Early pickup, Wed 4 Nov, 12pm: nobody is free: needs a decision/);
+  assert.ok(!/[\u2013\u2014]/.test(text));
+  assert.match(C.shareText([], names, TODAY, "2026-11-30"), /Nothing at school needs a parent/);
+});

@@ -1,0 +1,415 @@
+// Family calendar core: the rules that decide whether a week lines up.
+// Pure functions, no network, no clock. Used by calendar.html (browser) and by
+// the Netlify functions and tests (Node). Dates are plain "YYYY-MM-DD" strings
+// in the family's own local time; times are "HH:MM" 24 hour strings.
+//
+// Two kinds of entries:
+//   school  - something the school put on the calendar. needsParent says whether
+//             a parent has to be there (PTM, annual day, early pickup) or not
+//             (holiday, exam). A school entry can be assigned to p1 or p2.
+//   parent  - something that keeps one parent busy (a meeting, a trip).
+//
+// The one question the tool answers: for every school entry that needs a
+// parent, who is free, and if someone is assigned, are they actually free?
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.VaaraCal = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const MEMBERS = ["p1", "p2"];
+  const MAX_TITLE = 120;
+  const MAX_NOTE = 200;
+  const MAX_SPAN_DAYS = 62;
+  const DEFAULT_MINUTES = 60; // an entry with a start time but no end time
+
+  // ---------- dates ----------
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function isValidDate(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const [y, m, d] = s.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+  function toISO(dt) { return dt.getUTCFullYear() + "-" + pad(dt.getUTCMonth() + 1) + "-" + pad(dt.getUTCDate()); }
+  function fromISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); }
+  function addDays(s, n) { const dt = fromISO(s); dt.setUTCDate(dt.getUTCDate() + n); return toISO(dt); }
+  function daysBetween(a, b) { return Math.round((fromISO(b) - fromISO(a)) / 86400000); }
+  function weekday(s) { return fromISO(s).getUTCDay(); } // 0 = Sunday
+  function startOfWeek(s) { return addDays(s, -((weekday(s) + 6) % 7)); } // Monday
+  function datesBetween(a, b) {
+    const out = [];
+    const n = Math.min(daysBetween(a, b), MAX_SPAN_DAYS);
+    for (let i = 0; i <= n; i++) out.push(addDays(a, i));
+    return out;
+  }
+  function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+  function toMin(t) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+  function fromMin(n) { return pad(Math.floor(n / 60)) + ":" + pad(n % 60); }
+
+  let idCounter = 0;
+  function genId() {
+    const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+    let s = "";
+    for (let i = 0; i < 10; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s + (idCounter++ % 10);
+  }
+  function cleanText(v, max) {
+    return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  }
+
+  // ---------- entries ----------
+  // Turns anything into a safe entry, or null if it cannot be one. Never trusts
+  // the caller: the server runs every entry through this, the page does too.
+  function sanitizeEvent(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const kind = raw.kind === "school" || raw.kind === "parent" ? raw.kind : null;
+    if (!kind) return null;
+    let who;
+    if (kind === "school") who = "school";
+    else if (MEMBERS.includes(raw.who)) who = raw.who;
+    else return null;
+    const title = cleanText(raw.title, MAX_TITLE);
+    if (!title) return null;
+    if (!isValidDate(raw.date)) return null;
+    const e = { id: /^[a-z0-9]{6,24}$/.test(String(raw.id || "")) ? raw.id : genId(), kind, who, title, date: raw.date };
+    if (isValidDate(raw.endDate) && raw.endDate > raw.date && daysBetween(raw.date, raw.endDate) <= MAX_SPAN_DAYS) e.endDate = raw.endDate;
+    let start = isTime(raw.start) ? raw.start : null;
+    let end = start && isTime(raw.end) && toMin(raw.end) > toMin(raw.start) ? raw.end : null;
+    if (e.endDate) { start = null; end = null; } // a multi day entry blocks whole days
+    e.start = start;
+    e.end = end;
+    e.allDay = !start;
+    e.needsParent = kind === "school" ? raw.needsParent === true || raw.needsParent === "true" : false;
+    e.assignee = kind === "school" && e.needsParent && MEMBERS.includes(raw.assignee) ? raw.assignee : null;
+    const note = cleanText(raw.note, MAX_NOTE);
+    if (note) e.note = note;
+    return e;
+  }
+  function dedupeKey(e) {
+    return [e.kind, e.who, e.date, e.endDate || "", e.start || "", e.title.toLowerCase()].join("|");
+  }
+  // Adds new entries to an existing list. Same entry added twice (re-uploading
+  // the monthly schedule) is kept once. Returns { events, added, skipped }.
+  function mergeEvents(existing, incoming, max) {
+    const cap = max || 400;
+    const out = existing.slice();
+    const seen = new Set(out.map(dedupeKey));
+    let added = 0, skipped = 0;
+    for (const raw of incoming) {
+      const e = sanitizeEvent(raw);
+      if (!e) { skipped++; continue; }
+      const k = dedupeKey(e);
+      if (seen.has(k) || out.length >= cap) { skipped++; continue; }
+      seen.add(k);
+      out.push(e);
+      added++;
+    }
+    return { events: out, added, skipped };
+  }
+
+  // ---------- clashes ----------
+  function coversDate(e, date) { return date >= e.date && date <= (e.endDate || e.date); }
+  function spanOn(e) {
+    if (e.allDay || e.endDate) return [0, 1440];
+    const s = toMin(e.start);
+    return [s, e.end ? toMin(e.end) : Math.min(1440, s + DEFAULT_MINUTES)];
+  }
+  function overlaps(a, b) {
+    const from = a.date > b.date ? a.date : b.date;
+    const aEnd = a.endDate || a.date, bEnd = b.endDate || b.date;
+    const to = aEnd < bEnd ? aEnd : bEnd;
+    if (from > to) return false;
+    const [as, ae] = spanOn(a), [bs, be] = spanOn(b);
+    return as < be && bs < ae;
+  }
+  function busyWith(events, member, entry) {
+    return events.filter(x => x.kind === "parent" && x.who === member && overlaps(x, entry));
+  }
+
+  // For every school entry that needs a parent, work out who is free.
+  //   covered - someone is assigned and is free
+  //   clash   - someone is assigned but is busy at that time
+  //   open    - nobody assigned yet, at least one parent is free
+  //   nobody  - nobody assigned and both parents are busy
+  function analyse(events, fromDate, toDate) {
+    const out = [];
+    for (const e of events) {
+      if (e.kind !== "school" || !e.needsParent) continue;
+      const last = e.endDate || e.date;
+      if (last < fromDate || e.date > toDate) continue;
+      const conflicts = { p1: busyWith(events, "p1", e), p2: busyWith(events, "p2", e) };
+      const free = MEMBERS.filter(m => conflicts[m].length === 0);
+      let status;
+      if (e.assignee) status = free.includes(e.assignee) ? "covered" : "clash";
+      else status = free.length ? "open" : "nobody";
+      out.push({ event: e, status, free, conflicts });
+    }
+    out.sort((a, b) => (a.event.date + (a.event.start || "")).localeCompare(b.event.date + (b.event.start || "")));
+    return out;
+  }
+  const ATTENTION = { clash: 1, nobody: 1, open: 2 };
+  function needsAttention(analysis) { return analysis.filter(a => a.status in ATTENTION); }
+
+  // ---------- agenda ----------
+  function agenda(events, fromDate, toDate) {
+    const days = [];
+    const n = Math.min(daysBetween(fromDate, toDate), MAX_SPAN_DAYS);
+    for (let i = 0; i <= n; i++) {
+      const date = addDays(fromDate, i);
+      const items = events.filter(e => coversDate(e, date)).map(e => ({ event: e, continued: e.date !== date }));
+      items.sort((a, b) => {
+        if (a.event.allDay !== b.event.allDay) return a.event.allDay ? -1 : 1;
+        return (a.event.start || "").localeCompare(b.event.start || "") || a.event.title.localeCompare(b.event.title);
+      });
+      days.push({ date, items });
+    }
+    return days;
+  }
+
+  // ---------- guessing whether a school entry needs a parent ----------
+  const NEEDS = /\b(ptm|p\.t\.m|parent|parents|open house|annual day|sports day|concert|assembly|pick ?up|pickup|collect|early (dismissal|release|pick)|meeting|performance|workshop|fete|graduation|show and tell|exhibition|orientation|interview)\b/i;
+  const NO_NEED = /\b(holiday|holidays|closed|no school|vacation|break|exam|exams|test|tests|festival|diwali|dussehra|pongal|onam|christmas|eid|republic day|independence day|gandhi jayanti|weekend|half[- ]day off)\b/i;
+  function guessNeedsParent(title) {
+    if (NEEDS.test(title)) return true;
+    if (NO_NEED.test(title)) return false;
+    return true; // unknown: err on the side of showing it, the parent can untick
+  }
+
+  // ---------- typed or spoken sentence ----------
+  const MONTHS = { jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12 };
+  const WEEKDAYS = { sunday: 0, sun: 0, monday: 1, mon: 1, tuesday: 2, tues: 2, tue: 2, wednesday: 3, wed: 3, thursday: 4, thurs: 4, thur: 4, thu: 4, friday: 5, fri: 5, saturday: 6, sat: 6 };
+  const MON_RE = "(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)";
+  const WD_RE = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday|thurs|thur|tues|sun|mon|tue|wed|thu|fri|sat)";
+
+  function resolveDayMonth(day, month, year, today) {
+    const y0 = Number(today.slice(0, 4));
+    let y = year || y0;
+    let iso = y + "-" + pad(month) + "-" + pad(day);
+    if (!isValidDate(iso)) return null;
+    if (!year && iso < today) { y = y0 + 1; iso = y + "-" + pad(month) + "-" + pad(day); if (!isValidDate(iso)) return null; }
+    return iso;
+  }
+  function to24(h, m, ap) {
+    h = Number(h); m = Number(m || 0);
+    if (ap === "pm" && h < 12) h += 12;
+    if (ap === "am" && h === 12) h = 0;
+    if (h > 23 || m > 59) return null;
+    return pad(h) + ":" + pad(m);
+  }
+
+  // Reads "PTM Friday 4pm", "dentist 12 Nov 3 to 4:30pm", "meeting tomorrow 14:00".
+  // Returns { title, date, start, end } with null for anything it could not
+  // find. It never guesses a time of day from a bare number ("at 4").
+  function parseQuick(text, today) {
+    let s = " " + String(text || "").replace(/\s+/g, " ").trim() + " ";
+    const lower = () => s.toLowerCase();
+    let date = null, start = null, end = null, m;
+
+    // time range, with am/pm on one or both ends
+    m = lower().match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*(?:-|to|until|till)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
+    if (m) {
+      let ap1 = m[3] || m[6];
+      if (!m[3] && m[6] === "pm" && Number(m[1]) > Number(m[4]) && Number(m[1]) <= 12) ap1 = "am";
+      const a = to24(m[1], m[2], ap1), b = to24(m[4], m[5], m[6]);
+      if (a && b && toMin(b) > toMin(a)) { start = a; end = b; s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); }
+    }
+    if (!start) {
+      m = lower().match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
+      if (m) { const a = to24(m[1], m[2], m[3]); if (a) { start = a; s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); } }
+    }
+    if (!start) {
+      m = lower().match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      if (m) { start = pad(Number(m[1])) + ":" + m[2]; s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); }
+    }
+    if (!start) {
+      m = lower().match(/\bnoon\b/);
+      if (m) { start = "12:00"; s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); }
+    }
+
+    // date
+    const cut = () => { s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); };
+    m = lower().match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if (m && isValidDate(m[0])) { date = m[0]; cut(); }
+    if (!date) {
+      m = lower().match(/\bday after tomorrow\b/);
+      if (m) { date = addDays(today, 2); cut(); }
+    }
+    if (!date) {
+      m = lower().match(/\btomorrow\b/);
+      if (m) { date = addDays(today, 1); cut(); }
+    }
+    if (!date) {
+      m = lower().match(/\btoday\b/);
+      if (m) { date = today; cut(); }
+    }
+    if (!date) {
+      m = lower().match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s+)?" + MON_RE + "\\b(?:,?\\s*(\\d{4}))?"));
+      if (m) { date = resolveDayMonth(Number(m[1]), MONTHS[m[2]], m[3] ? Number(m[3]) : 0, today); if (date) cut(); }
+    }
+    if (!date) {
+      m = lower().match(new RegExp("\\b" + MON_RE + "\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*(\\d{4}))?"));
+      if (m) { date = resolveDayMonth(Number(m[2]), MONTHS[m[1]], m[3] ? Number(m[3]) : 0, today); if (date) cut(); }
+    }
+    if (!date) {
+      m = lower().match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/); // day first, as in India
+      if (m) {
+        let y = m[3] ? Number(m[3]) : 0; if (y && y < 100) y += 2000;
+        date = resolveDayMonth(Number(m[1]), Number(m[2]), y, today); if (date) cut();
+      }
+    }
+    if (!date) {
+      m = lower().match(new RegExp("\\b(?:(this|next|coming)\\s+)?" + WD_RE + "\\b"));
+      if (m) {
+        const target = WEEKDAYS[m[2]];
+        let diff = (target - weekday(today) + 7) % 7;
+        if (diff === 0 && m[1] !== "this") diff = 7;
+        date = addDays(today, diff); cut();
+      }
+    }
+
+    // Strip leftover glue words and punctuation at both ends ("... on", "at ...").
+    let title = s.replace(/\s+/g, " ").trim(), prev;
+    do {
+      prev = title;
+      title = title
+        .replace(/\s*\b(on|at|from|by|till|until|the|this|next|coming|and)\s*$/i, "")
+        .replace(/^\s*\b(on|at|from|by|the)\b\s*/i, "")
+        .replace(/\s*[,;:.\-]+\s*$/, "")
+        .replace(/^\s*[,;:.\-]+\s*/, "")
+        .trim();
+    } while (title !== prev);
+    return { title: cleanText(title, MAX_TITLE), date, start, end };
+  }
+
+  // ---------- calendar file (.ics) ----------
+  function unescapeICS(v) { return v.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1"); }
+  function readStamp(value, tzOffsetMin) {
+    const m = String(value).trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+    if (!m) return null;
+    if (m[4] === undefined) return { date: m[1] + "-" + m[2] + "-" + m[3], min: null, dateOnly: true };
+    let dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+    if (m[7]) dt = new Date(dt.getTime() + (tzOffsetMin || 0) * 60000);
+    return { date: toISO(dt), min: dt.getUTCHours() * 60 + dt.getUTCMinutes(), dateOnly: false };
+  }
+  const BYDAY = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
+  // Reads a calendar export (Google, Outlook, Apple) into busy entries between
+  // fromDate and toDate. Handles one-off and the common repeating meetings
+  // (daily, weekly on chosen days, monthly on the same date, yearly). Anything
+  // else repeating (for example "second Tuesday") is counted in `skipped`.
+  // Times in another zone than UTC are read as the family's own local time.
+  function parseICS(text, opts) {
+    opts = opts || {};
+    const fromDate = opts.fromDate, toDate = opts.toDate, off = opts.tzOffsetMin || 0;
+    const unfolded = String(text || "").replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
+    const events = [];
+    let skipped = 0, cur = null;
+    const flush = () => {
+      if (!cur || !cur.DTSTART) return;
+      const status = (cur.STATUS || "").toUpperCase();
+      if (status === "CANCELLED" || (cur.TRANSP || "").toUpperCase() === "TRANSPARENT") return;
+      if (/FREE/i.test(cur["X-MICROSOFT-CDO-BUSYSTATUS"] || "")) return;
+      const a = readStamp(cur.DTSTART, off);
+      if (!a) return;
+      let b = cur.DTEND ? readStamp(cur.DTEND, off) : null;
+      const title = opts.busyOnly ? "Busy" : cleanText(unescapeICS(cur.SUMMARY || "Busy"), MAX_TITLE) || "Busy";
+      let spanDays = 0, start = a.min == null ? null : fromMin(a.min), end = null;
+      if (a.dateOnly) {
+        spanDays = b && b.date > a.date ? daysBetween(a.date, b.date) - 1 : 0; // end date is exclusive
+      } else if (b) {
+        if (b.date > a.date) { spanDays = daysBetween(a.date, b.date); if (b.min === 0) spanDays -= 1; }
+        else if (b.min != null && b.min > a.min) end = fromMin(b.min);
+      }
+      if (spanDays > MAX_SPAN_DAYS) spanDays = MAX_SPAN_DAYS;
+      const mk = date => {
+        const o = { title, date, start: spanDays > 0 ? null : start, end: spanDays > 0 ? null : end };
+        if (spanDays > 0) o.endDate = addDays(date, spanDays);
+        return o;
+      };
+      const inWindow = d => (!fromDate || addDays(d, spanDays) >= fromDate) && (!toDate || d <= toDate);
+      if (!cur.RRULE) { if (inWindow(a.date)) events.push(mk(a.date)); return; }
+
+      const rule = {};
+      cur.RRULE.split(";").forEach(p => { const [k, v] = p.split("="); if (k && v) rule[k.toUpperCase()] = v; });
+      const freq = rule.FREQ, interval = Math.max(1, parseInt(rule.INTERVAL || "1", 10) || 1);
+      const unsupported = rule.BYSETPOS || rule.BYMONTHDAY || rule.BYYEARDAY || rule.BYWEEKNO ||
+        (freq === "MONTHLY" && rule.BYDAY) || (freq === "YEARLY" && rule.BYDAY) || !["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(freq);
+      if (unsupported) { skipped++; if (inWindow(a.date)) events.push(mk(a.date)); return; }
+      const until = rule.UNTIL ? (readStamp(rule.UNTIL, off) || {}).date : null;
+      const count = rule.COUNT ? parseInt(rule.COUNT, 10) : null;
+      const days = freq === "WEEKLY" && rule.BYDAY
+        ? rule.BYDAY.split(",").map(x => BYDAY[x.slice(-2)]).filter(x => x !== undefined)
+        : [weekday(a.date)];
+      const ex = new Set((cur.EXDATE || "").split(",").map(x => (readStamp(x, off) || {}).date).filter(Boolean));
+      const startD = fromISO(a.date);
+      const limit = toDate || addDays(a.date, 400);
+      let n = 0, steps = 0;
+      for (let d = a.date; d <= limit && steps < 6000; d = addDays(d, 1), steps++) {
+        if (until && d > until) break;
+        let hit = false;
+        if (freq === "DAILY") hit = daysBetween(a.date, d) % interval === 0;
+        else if (freq === "WEEKLY") hit = days.includes(weekday(d)) && Math.round(daysBetween(startOfWeek(a.date), startOfWeek(d)) / 7) % interval === 0;
+        else {
+          const dd = fromISO(d);
+          const months = (dd.getUTCFullYear() - startD.getUTCFullYear()) * 12 + dd.getUTCMonth() - startD.getUTCMonth();
+          hit = dd.getUTCDate() === startD.getUTCDate() &&
+            (freq === "MONTHLY" ? months % interval === 0 : dd.getUTCMonth() === startD.getUTCMonth() && Math.round(months / 12) % interval === 0);
+        }
+        if (!hit) continue;
+        n++;
+        if (count && n > count) break;
+        if (ex.has(d)) continue;
+        if (inWindow(d)) events.push(mk(d));
+        if (events.length > 600) { skipped++; break; }
+      }
+    };
+    for (const line of unfolded) {
+      if (line === "BEGIN:VEVENT") { cur = {}; continue; }
+      if (line === "END:VEVENT") { flush(); cur = null; continue; }
+      if (!cur) continue;
+      const i = line.indexOf(":");
+      if (i < 1) continue;
+      const name = line.slice(0, i).split(";")[0].toUpperCase();
+      const value = line.slice(i + 1);
+      if (name === "EXDATE") cur.EXDATE = (cur.EXDATE ? cur.EXDATE + "," : "") + value;
+      else if (!(name in cur)) cur[name] = value;
+    }
+    return { events, skipped };
+  }
+
+  // ---------- sharing ----------
+  function prettyDate(s) {
+    const dt = fromISO(s);
+    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getUTCDay()] + " " + dt.getUTCDate() + " " +
+      ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dt.getUTCMonth()];
+  }
+  function prettyTime(t) {
+    const h = Math.floor(toMin(t) / 60), m = toMin(t) % 60;
+    return ((h + 11) % 12 + 1) + (m ? ":" + pad(m) : "") + (h < 12 ? "am" : "pm");
+  }
+  // Plain text for a WhatsApp message: what needs a parent, and who has it.
+  function shareText(events, names, fromDate, toDate) {
+    const lines = [];
+    const rows = analyse(events, fromDate, toDate);
+    if (!rows.length) return "Nothing at school needs a parent between " + prettyDate(fromDate) + " and " + prettyDate(toDate) + ".";
+    lines.push("School this week: who is going");
+    for (const r of rows) {
+      const e = r.event;
+      const when = prettyDate(e.date) + (e.start ? ", " + prettyTime(e.start) : "");
+      let who;
+      if (r.status === "covered") who = (names[e.assignee] || e.assignee) + " is going";
+      else if (r.status === "clash") who = (names[e.assignee] || e.assignee) + " is down to go but is busy: check";
+      else if (r.status === "nobody") who = "nobody is free: needs a decision";
+      else who = "not decided yet (" + r.free.map(f => names[f] || f).join(" or ") + (r.free.length === 1 ? " is free" : " can go") + ")";
+      lines.push("- " + e.title + ", " + when + ": " + who);
+    }
+    return lines.join("\n");
+  }
+
+  return {
+    MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
+    sanitizeEvent, mergeEvents, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
+    guessNeedsParent, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
+  };
+});
