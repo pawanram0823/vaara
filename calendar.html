@@ -166,7 +166,7 @@
     var c = r.conflicts[m];
     if (!c.length) return esc(nm(m)) + ": free";
     var x = c[0];
-    return esc(nm(m)) + ": busy, " + esc(x.title) + (x.start ? " " + C.prettyTime(x.start) : "") + (c.length > 1 ? " and " + (c.length - 1) + " more" : "");
+    return esc(nm(m)) + ": busy" + (x.title && x.title !== "Busy" ? ", " + esc(x.title) : "") + (x.start ? " " + C.prettyTime(x.start) : "") + (c.length > 1 ? " and " + (c.length - 1) + " more" : "");
   }
   function chipFor(r) {
     var e = r.event;

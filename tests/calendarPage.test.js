@@ -307,7 +307,7 @@ test("connect a calendar by link: busy time comes in, the link stays secret, a c
 
     // the synced busy time is used by the clash check
     await quickAdd(page, "PTM Friday 10:45am", "school");
-    assert.match(await text(page, "#status"), /Pawan: busy, Busy 10:30am/);
+    assert.match(await text(page, "#status"), /Pawan: busy 10:30am/);
 
     // the phone feed: school dates in, nobody's busy time out
     const feedHref = await page.locator("#feedadd").getAttribute("href");
