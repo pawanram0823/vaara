@@ -12,6 +12,56 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/main.css">
+<style id="vr-style">
+/* Landing redesign: warm cream, serif headlines, one rainbow (seven days, seven colours). Scoped to .vr so the app screens are untouched. */
+.vr{--vr-bg:#fcf8f1;--vr-ink:#3a2e28;--vr-soft:#6e5f55;--vr-faint:#a39386;--vr-line:#eadfce;--vr-card:#fffdf8;
+ --c1:#e5604b;--c2:#f08c3c;--c3:#f1c244;--c4:#7ab55c;--c5:#3f9d9b;--c6:#5a6bc0;--c7:#a569b5;
+ background:var(--vr-bg);border:0;border-radius:0;box-shadow:0 0 0 100vmax var(--vr-bg);clip-path:inset(-24px -100vmax);
+ max-width:620px;padding:0 4px;color:var(--vr-ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;line-height:1.65}
+.vr h1,.vr h2,.vr .vr-logo,.vr .vr-big{font-family:Fraunces,Georgia,"Times New Roman",serif}
+.vr-top{display:flex;justify-content:space-between;align-items:center;padding:10px 0 12px}
+.vr-logo{font-size:28px;font-weight:700;letter-spacing:-.5px}.vr-logo i{font-style:normal;color:var(--c1)}
+.vr-rainbow{display:flex;height:6px;border-radius:99px;overflow:hidden}.vr-rainbow span{flex:1}
+.vr-hero{padding:26px 0 6px;text-align:center}
+.vr-hero h1{font-size:32px;line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.4px}
+.vr-hero h1 em{font-style:italic;color:var(--c1)}
+.vr-hero p{font-size:16px;color:var(--vr-soft);margin:0 auto 20px;max-width:430px}
+.vr-days{display:flex;justify-content:center;gap:8px;margin:0 0 24px}
+.vr-days b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
+.vr-btn{display:block;width:100%;background:var(--vr-ink);color:#fff;text-align:center;font-weight:800;font-size:16px;padding:16px;border-radius:14px;border:0;cursor:pointer;font-family:inherit}
+.vr-btn.ghost{background:transparent;color:var(--vr-ink);border:1.5px solid var(--vr-ink)}
+.vr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:30px 0 10px}
+.vr-card{background:var(--vr-card);border:1.5px solid var(--vr-line);border-radius:18px;padding:16px 14px;text-decoration:none;color:var(--vr-ink);position:relative;overflow:hidden;display:block}
+.vr-card:before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:var(--k)}
+.vr-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--k);font-size:20px;margin:6px 0 10px}
+.vr-card h3{margin:0 0 4px;font-size:15px;line-height:1.25}.vr-card p{margin:0;font-size:13px;color:var(--vr-soft);line-height:1.5}
+.vr-more{text-align:center;font-size:13px;margin-bottom:6px}.vr-more a{color:var(--vr-soft);text-decoration:underline}
+.vr-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--vr-faint);text-align:center;margin:42px 0 10px}
+.vr h2{font-size:26px;line-height:1.25;text-align:center;margin:0 0 18px}
+.vr-story p{font-size:16.5px;margin:0 0 16px}.vr-q{font-family:Fraunces,Georgia,serif;font-style:italic}
+.vr-photo{width:100%;border-radius:18px;display:block}
+.vr-cap{font-size:12px;color:var(--vr-faint);font-style:italic;text-align:center;margin:8px 0 20px}
+.vr-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.vr-trio img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1.5px solid var(--vr-line)}
+.vr-week{background:var(--vr-card);border:1.5px solid var(--vr-line);border-radius:20px;padding:22px 16px;margin:26px 0;text-align:center}
+.vr-big{font-size:23px;font-weight:700;margin:0 0 4px}.vr-big i{color:var(--c1)}
+.vr-week p{margin:0 0 16px;color:var(--vr-soft);font-size:15px}
+.vr-stripe{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.vr-stripe div{border-radius:10px;padding:10px 0 8px;color:#fff;font-size:12px;font-weight:800}
+.vr-list{list-style:none;padding:0;margin:0 0 20px}
+.vr-list li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1.5px dotted var(--vr-line);font-size:16px}.vr-list li:last-child{border:0}
+.vr-list i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:9px}
+.vr-list b{display:block}.vr-list span{color:var(--vr-soft);font-size:14.5px}
+.vr-h2c{margin-bottom:4px}.vr-sub{font-size:13px;color:var(--vr-faint);text-align:center;margin:0 0 14px}
+.vr-planner{background:var(--vr-card);border:1.5px solid var(--vr-line);border-radius:20px;overflow:hidden;margin:0 0 14px}
+.vr-planner .d{padding:12px 16px;border-left:6px solid var(--k);border-bottom:1.5px solid var(--vr-line);font-size:14px;line-height:1.6}.vr-planner .d:last-child{border-bottom:0}
+.vr-planner strong{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--vr-faint);margin-bottom:2px}
+.vr-sign{text-align:center;padding:34px 0 30px}
+.vr-contact{display:flex;gap:8px;margin-top:18px}
+.vr-contact a{flex:1;text-align:center;padding:12px;border-radius:12px;font-size:13px;font-weight:700;text-decoration:none}
+@media(min-width:700px){.vr-hero h1{font-size:42px}}
+</style>
+
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 </head>
@@ -19,142 +69,86 @@
 
 <!-- ═══════ ONBOARDING ═══════ -->
 <div id="onboarding">
-<!-- ═══════ REAL PLAN PREVIEW -- the actual first thing anyone sees now.
-     Real bug found 2026-09-29 (live audit): this used to sit BELOW the
-     founder story's ~2,400px of narrative and photos, so a first-time
-     visitor had to scroll past all of it before reaching any action.
-     Moved to the top, with a real CTA and a 3-line summary, so the
-     product is the first thing shown -- the founder story (below) is now
-     a "why we built this" section you read after, not a gate before. ═══════ -->
-<div class="ob-wrap" id="plan-preview">
-  <div style="text-align:center;margin-bottom:4px">
-    <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
-  </div>
-  <div class="ob-tagline" style="font-size:19px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:14px;line-height:1.35">Vaara plans your family's week, so you can spend it with them.</div>
-  <div style="font-size:13.5px;color:var(--ink-soft);line-height:1.6;text-align:center;margin-bottom:18px">
-    Today, that means your meals.<br>
-    Tell it your diet, household size and cuisine.<br>
-    It plans the whole week and builds the shopping list.<br>
-    Send the plan straight to your cook, in their language.
-  </div>
-  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px">Plan my week free — no sign-up →</button>
-  <div style="font-size:12px;color:var(--ink-faint);text-align:center;line-height:1.5;margin-bottom:18px">Built by two parents trying to get through the week without losing it.</div>
+<!-- ═══════ LANDING (redesign, 29 Oct 2026) -- order: headline and what Vaara does,
+     then the back story, then the meal planner. One wrapper keeps id="plan-preview"
+     because js/auth-gate.js hides that id (and "founder-story") when someone taps the
+     main button, so the sign-in screen is never followed by leftover content.
+     Every link that existed before is still here: calendar, guest list, Wonder
+     Missions, Pip's Timer, the sample week, WhatsApp and email. ═══════ -->
+<div class="ob-wrap vr" id="plan-preview">
+  <div class="vr-top"><div class="vr-logo">vaara<i>.</i></div></div>
+  <div class="vr-rainbow" aria-hidden="true"><span style="background:var(--c1)"></span><span style="background:var(--c2)"></span><span style="background:var(--c3)"></span><span style="background:var(--c4)"></span><span style="background:var(--c5)"></span><span style="background:var(--c6)"></span><span style="background:var(--c7)"></span></div>
 
-  <!-- Everything else Vaara does, as links under the main CTA. The guest board
-       (guests.html) was added here on 2026-10-11 because nobody could find it
-       without the direct URL; the calendar, Wonder Missions and Pip's Timer
-       had the same problem, so they sit in the same list. Each card is a plain
-       link to a standalone page, so adding one never touches the planner. -->
-  <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px;text-align:center">More for your family's week</div>
-  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
-    <a href="/calendar.html" style="display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:var(--ink);background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px">
-      <span style="font-size:22px;line-height:1.2" aria-hidden="true">📅</span>
-      <span><span style="display:block;font-size:14px;font-weight:700">Family calendar</span><span style="display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:2px">Put the school's dates and both parents' busy times in one shared link. See who can go to the PTM.</span></span>
-    </a>
-    <a href="/guests.html" style="display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:var(--ink);background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px">
-      <span style="font-size:22px;line-height:1.2" aria-hidden="true">🎉</span>
-      <span><span style="display:block;font-size:14px;font-weight:700">Planning an event? Build a guest list</span><span style="display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:2px">One link. Guests RSVP for themselves and you get a live headcount.</span></span>
-    </a>
-    <a href="/wonder.html" style="display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:var(--ink);background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px">
-      <span style="font-size:22px;line-height:1.2" aria-hidden="true">🦉</span>
-      <span><span style="display:block;font-size:14px;font-weight:700">Wonder Missions with Pip</span><span style="display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:2px">One page missions for children to do with paper and their hands, no screen. Ask Pip to make one from any question.</span></span>
-    </a>
-    <a href="/timer.html" style="display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:var(--ink);background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px">
-      <span style="font-size:22px;line-height:1.2" aria-hidden="true">⏱️</span>
-      <span><span style="display:block;font-size:14px;font-weight:700">Pip's Timer</span><span style="display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:2px">A big calm countdown for the TV. When screen time ends, a mission begins.</span></span>
-    </a>
+  <div class="vr-hero">
+    <h1>Plan your family's week with <em>Vaara</em>, so you can spend more time with them.</h1>
+    <p>Built by two parents trying to get through the week without losing it.</p>
+    <div class="vr-days" aria-hidden="true"><b style="background:var(--c1)">M</b><b style="background:var(--c2)">T</b><b style="background:var(--c3);color:#5a4500">W</b><b style="background:var(--c4)">T</b><b style="background:var(--c5)">F</b><b style="background:var(--c6)">S</b><b style="background:var(--c7)">S</b></div>
+    <button class="vr-btn" onclick="showAuthGate()">Plan my week</button>
   </div>
 
-  <div style="text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:10px">Here's a real week it made — South Indian, eggetarian, cooking for 4.</div>
-  <div style="display:flex;flex-direction:column;gap:1px;background:var(--border);border-radius:10px;overflow:hidden;margin-bottom:18px">
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Monday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Idli + Sambar<br>🌿 Curd Rice + Beans Poriyal<br>🌙 Roti + Dal Tadka</div>
-    </div>
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Tuesday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Upma + Coconut Chutney<br>🌿 Jeera Rice + Chana Dal + Cabbage Thoran<br>🌙 Roti + Paneer Masala</div>
-    </div>
-    <div style="background:var(--white);padding:12px 14px">
-      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Wednesday</div>
-      <div style="font-size:13px;color:var(--ink);line-height:1.6">☀️ Poha<br>🌿 Tomato Rasam + Rice + Carrot Poriyal<br>🌙 Dosa + Coconut Chutney</div>
-    </div>
+  <div class="vr-grid">
+    <a class="vr-card" style="--k:#f6c9c0" href="/wonder.html"><span class="vr-ic">🎨</span><h3>Worksheets and activities</h3><p>One page missions for your child, made from their own questions.</p></a>
+    <a class="vr-card" style="--k:#f9d9b5" href="/calendar.html"><span class="vr-ic">📅</span><h3>Calendar sync</h3><p>School dates and both your diaries in one place. Who goes to the PTM, settled.</p></a>
+    <a class="vr-card" style="--k:#cfe5c2" href="#" onclick="showAuthGate();return false"><span class="vr-ic">🍛</span><h3>Meal planning</h3><p>The week's meals, the shopping list, and a plan for your cook in her language.</p></a>
+    <a class="vr-card" style="--k:#cdd3f0" href="/guests.html"><span class="vr-ic">🎉</span><h3>Occasion planning</h3><p>Birthdays and festivals. Guest list, RSVPs, who is bringing what.</p></a>
   </div>
-  <div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-bottom:18px">Plus a matched shopping list, protein tracking, and a plan you can send straight to your cook.</div>
+  <div class="vr-more"><a href="/timer.html">Also: Pip's Timer, a big calm countdown for the TV. When screen time ends, a mission begins.</a></div>
 
-  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:13px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:6px">Build my own week like this →</button>
-  <div style="text-align:center">
-    <span onclick="document.getElementById('founder-story').scrollIntoView({behavior:'smooth'})" style="font-size:12px;color:var(--ink-faint);text-decoration:underline;cursor:pointer">Why we built this ↓</span>
-  </div>
-</div>
-
-<!-- ═══════ FOUNDER STORY -- now below the product, not before it (see
-     comment above). Photos are placeholders until real ones are added (3
-     phone photos of Vidya's handwritten meal plan) -- swap the
-     src/background once provided. Real WhatsApp number confirmed from the
-     existing bug-report link elsewhere in this file (919886811216). ═══════ -->
-<div class="ob-wrap" id="founder-story" style="max-width:600px">
-  <div style="text-align:center;margin-bottom:4px">
-    <div class="ob-logo" style="margin-bottom:0;display:inline-block">vaara.</div>
-  </div>
-  <div class="ob-tagline" style="font-size:15px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:6px">Why we built this</div>
-  <div style="font-size:14px;color:var(--ink-soft);text-align:center;line-height:1.5;margin-bottom:18px">Built by two parents trying to get through the week without losing it.</div>
-
-  <div style="text-align:center;margin-bottom:18px">
-    <div style="font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--ink-soft);line-height:1.5">"Everybody wants to save the world. No one wants to help mom do the dishes."</div>
-    <div style="font-size:12px;color:var(--ink-faint);margin-top:6px;font-weight:600">P.J. O'Rourke</div>
-  </div>
-
-  <div style="background:var(--cream);border-radius:12px;padding:14px;margin-bottom:20px;text-align:center">
-    <div style="font-size:13px;font-weight:700;color:var(--ink)">Works like an app. No download needed.</div>
-    <div style="font-size:11.5px;color:var(--ink-faint);margin-top:2px">Open in your browser — add to home screen from your browser menu for an app-like experience.</div>
-  </div>
-
-  <img src="/food-photo-4.jpg" alt="A regular Sunday lunch at home" style="width:100%;border-radius:14px;margin-bottom:6px;display:block">
-  <div style="text-align:center;color:var(--ink-faint);font-size:11px;font-style:italic;margin-bottom:18px">A regular Sunday lunch, not a festival. Real food, from our actual kitchen.</div>
-
-  <div style="border-top:2px dotted var(--border);margin-bottom:20px"></div>
-
-  <div style="font-size:14px;color:var(--ink);line-height:1.7;margin-bottom:16px">
+  <div class="vr-label" id="founder-story">Why we built this</div>
+  <div class="vr-story">
+    <h2>Our week is chaotic. Maybe yours is too.</h2>
+    <img class="vr-photo" src="/food-photo-4.jpg" alt="A regular Sunday lunch at home">
+    <div class="vr-cap">A regular Sunday lunch, not a festival. From our actual kitchen.</div>
     <p>We're at the stage in life that can best be described in one word: chaotic. My wife Vidya and I both work. Our parents are ageing. Getting through the week requires a reward of its own.</p>
-    <p>I joke to my wife that every day is like walking on a tightrope. One thing goes awry — the cook calls and says "bimar hai didi," the nanny calls saying "akka odambe sari ille" — and we're screwed.</p>
-    <p>Meal planning is at the heart of all of this. Are we getting our protein fix? Is there variety? What to do with leftovers? How much to make for a festival?</p>
-    <p>Every Sunday, my wife makes a meal plan and asks me what to make for the week.</p>
+    <p>I joke to my wife that every day is like walking on a tightrope. One thing goes awry, the cook calls and says <span class="vr-q">"bimar hai didi,"</span> the nanny calls saying <span class="vr-q">"akka odambe sari ille,"</span> and we're screwed.</p>
+    <div class="vr-trio">
+      <img src="/founder-photo-1.jpg" alt="Vidya's handwritten meal plan"><img src="/founder-photo-2.jpg" alt="Vidya's handwritten meal plan"><img src="/founder-photo-3.jpg" alt="Vidya's handwritten meal plan">
+    </div>
+    <div class="vr-cap">How Vidya plans our week. (I can't even understand my own handwriting.)</div>
+    <p>It's easy to be nostalgic about our own childhoods. But parenting has got harder today. Support systems are fewer, kids can't just play on the roads like we did and grandparents aren't getting younger.</p>
+
+    <div class="vr-week">
+      <div class="vr-big">In Kannada, Vaara means <i>week</i>.</div>
+      <p>And that's our greatest challenge: getting through it.</p>
+      <div class="vr-stripe"><div style="background:var(--c1)">Mon</div><div style="background:var(--c2)">Tue</div><div style="background:var(--c3);color:#5a4500">Wed</div><div style="background:var(--c4)">Thu</div><div style="background:var(--c5)">Fri</div><div style="background:var(--c6)">Sat</div><div style="background:var(--c7)">Sun</div></div>
+    </div>
+
+    <p>Vaara has a few things that can help you:</p>
+    <ul class="vr-list">
+      <li><i style="background:var(--c4)"></i><div><b>Meal planner</b><span>The week's meals and the shopping list, sent to your cook in her language.</span></div></li>
+      <li><i style="background:var(--c2)"></i><div><b>Calendar sync</b><span>Syncs your child's school calendar with yours, so all of you are aware of what's happening.</span></div></li>
+      <li><i style="background:var(--c6)"></i><div><b>RSVP</b><span>Paste a guest list, share one link, see who's coming.</span></div></li>
+    </ul>
+
+    <div class="vr-trio" style="grid-template-columns:repeat(3,1fr)">
+      <img src="/food-photo-2.jpg" alt="A festive spread at home" style="aspect-ratio:1"><img src="/food-photo-1.jpg" alt="A pizza we made at home" style="aspect-ratio:1"><img src="/food-photo-3-cropped.jpg" alt="Little hands helping in the kitchen" style="aspect-ratio:1">
+    </div>
+    <div class="vr-cap">Festival prep. A regular Sunday lunch. Even the little one helps chop.</div>
+
+    <p>This is an increasingly crowded space, which means it's a problem worth solving. I'm not a tech bro with VCs lined up. I'm like you, trying to make parts of my life simpler. I don't speak or understand tech.</p>
+    <p>I'm an AI enthusiast, but not a "let's automate life and die of boredom" fan. Vaara is a labour of love, much like how you plan your meals and run your home.</p>
   </div>
 
-  <div style="font-size:12px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;text-align:center;margin-bottom:4px">How Vidya plans the week</div>
-  <div style="font-size:12px;color:var(--ink-faint);font-style:italic;text-align:center;margin-bottom:8px">(I can't even understand my own handwriting, leave alone writing a meal plan.)</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:20px">
-    <img src="/founder-photo-1.jpg" alt="Vidya's handwritten meal plan" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px">
-    <img src="/founder-photo-2.jpg" alt="Vidya's handwritten meal plan" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px">
-    <img src="/founder-photo-3.jpg" alt="Vidya's handwritten meal plan" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px">
+  <div class="vr-label">The meal planner</div>
+  <h2 class="vr-h2c">Here's a real week it made</h2>
+  <div class="vr-sub">South Indian, eggetarian, cooking for 4.</div>
+  <div class="vr-planner">
+    <div class="d" style="--k:var(--c1)"><strong>Monday</strong>☀️ Idli + Sambar<br>🌿 Curd Rice + Beans Poriyal<br>🌙 Roti + Dal Tadka</div>
+    <div class="d" style="--k:var(--c2)"><strong>Tuesday</strong>☀️ Upma + Coconut Chutney<br>🌿 Jeera Rice + Chana Dal + Cabbage Thoran<br>🌙 Roti + Paneer Masala</div>
+    <div class="d" style="--k:var(--c3)"><strong>Wednesday</strong>☀️ Poha<br>🌿 Tomato Rasam + Rice + Carrot Poriyal<br>🌙 Dosa + Coconut Chutney</div>
   </div>
+  <div class="vr-sub" style="margin-bottom:16px">Plus a matched shopping list, protein tracking, and a plan you can send straight to your cook.</div>
+  <button class="vr-btn ghost" onclick="showAuthGate()">Build my own week like this</button>
 
-  <div style="font-size:14px;color:var(--ink);line-height:1.7;margin-bottom:16px">
-    <p>After many such instances, I got an idea for Vaara.</p>
-    <p>In Kannada, vaara means a week. This is the first version, and it might grow into something more.</p>
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px">
-    <img src="/food-photo-2.jpg" alt="A festive spread at home" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">
-    <img src="/food-photo-1.jpg" alt="A pizza we made at home" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">
-    <img src="/food-photo-3-cropped.jpg" alt="Little hands helping in the kitchen" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">
-  </div>
-  <div style="text-align:center;color:var(--ink-faint);font-size:11px;font-style:italic;margin-bottom:18px">Festival prep. A regular Sunday lunch. Even the little one helps chop.</div>
-
-  <div style="border-top:2px dotted var(--border);margin-bottom:20px"></div>
-
-  <div style="font-size:14px;color:var(--ink);line-height:1.7;margin-bottom:20px">
-    <p>This is an increasingly crowded space — which means it's a problem worth solving. I'm not a tech bro with VCs lined up. I'm like you, trying to make parts of my life simpler. I don't speak or understand tech.</p>
-    <p>I'm an AI enthusiast, but not a "let's automate life and die of boredom" fan. Vaara is a labour of love — much like how you plan your meals and run your home.</p>
-    <p style="font-weight:700">Hop in, and let's simplify our lives, together.</p>
-  </div>
-
-  <button onclick="showAuthGate()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px">Plan my week free — no sign-up →</button>
-
-  <div style="display:flex;gap:8px">
-    <a href="https://wa.me/919886811216?text=Hi%20Pawan!%20I%20checked%20out%20Vaara%20and%20wanted%20to%20get%20in%20touch." target="_blank" style="flex:1;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none">💬 WhatsApp me</a>
-    <a href="mailto:pawanram0823@gmail.com" style="flex:1;text-align:center;background:var(--white);border:1px solid var(--accent);color:var(--accent);padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none">✉️ Email</a>
+  <div class="vr-sign">
+    <h2>Hop in, and let's simplify our lives, together.</h2>
+    <button class="vr-btn" onclick="showAuthGate()">Plan my week</button>
+    <div class="vr-sub" style="margin:10px 0 0">Pawan and Vidya</div>
+    <div class="vr-contact">
+      <a href="https://wa.me/919886811216?text=Hi%20Pawan!%20I%20checked%20out%20Vaara%20and%20wanted%20to%20get%20in%20touch." target="_blank" rel="noopener" style="background:#25D366;color:#fff">💬 WhatsApp me</a>
+      <a href="mailto:pawanram0823@gmail.com" style="background:#fffdf8;border:1.5px solid var(--vr-ink);color:var(--vr-ink)">✉️ Email</a>
+    </div>
+    <div class="vr-sub" style="margin-top:14px">Works like an app. No download needed. Open it in your browser and add it to your home screen.</div>
   </div>
 </div>
 
