@@ -212,5 +212,5 @@ test("the schedule refreshes connected calendars, skips paused ones, pauses afte
 test("old calendars without a feed token get one on first read, and no source file holds a dash", () => {
   const fs = require("fs"), path = require("path");
   for (const f of ["_calendar-fetch.js", "_calendar-sync.js", "calendar-feed.js", "calendar-sync.js"])
-    assert.ok(!/[\\u2013\\u2014]/.test(fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", f), "utf8")), f);
+    assert.ok(!/[\u2013\u2014]/.test(fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", f), "utf8")), f);
 });
