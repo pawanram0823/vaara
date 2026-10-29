@@ -17,6 +17,17 @@
 [functions."send-push-reminders"]
   schedule = "*/15 * * * *"
 
+# Family calendar: refresh every connected parent calendar. Stop instantly,
+# no deploy, by setting CALENDAR_SYNC_KILL_SWITCH=1 in Netlify env.
+[functions."calendar-sync"]
+  schedule = "0 */3 * * *"
+
+# The family calendar as a subscribable phone calendar (read only, own token).
+[[redirects]]
+  from = "/cal/:id/:t/vaara.ics"
+  to = "/.netlify/functions/calendar-feed?id=:id&t=:t"
+  status = 200
+
 # Read-only live summary of Anagha's RSVPs, for sharing (e.g. with family).
 [[redirects]]
   from = "/rsvp/anagha/list"

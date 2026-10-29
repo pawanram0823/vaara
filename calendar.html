@@ -219,8 +219,66 @@
     return h + '</div>';
   }
 
+  // ---------- sync ----------
+  function ago(ms) {
+    if (!ms) return "not yet";
+    var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    var h = Math.round(m / 60);
+    return h < 24 ? h + " hour" + (h > 1 ? "s" : "") + " ago" : Math.round(h / 24) + " day" + (Math.round(h / 24) > 1 ? "s" : "") + " ago";
+  }
+  function feedURL() { return location.origin + "/cal/" + S.id + "/" + S.doc.feedToken + "/vaara.ics"; }
+  function viewSync() {
+    var d = S.doc, feeds = d.feeds || {};
+    var h = '<div class="card"><h2>Keep it in sync</h2><div class="hint" style="margin:0 0 6px"><strong>Your calendars, coming in</strong></div>';
+    ["p1", "p2"].forEach(function (m) {
+      var f = feeds[m];
+      h += '<div class="item" style="align-items:flex-start"><span class="main">' + esc(nm(m));
+      if (!f) h += '<div class="sm">No calendar connected</div></span><button class="btn small ghost" data-conn="' + m + '">Connect</button>';
+      else {
+        var st = f.paused ? "Paused after repeated problems. Connect again to restart it." : (f.error ? "Last try failed: " + f.error : "Synced " + ago(f.lastSync) + ", " + f.count + " busy entr" + (f.count === 1 ? "y" : "ies"));
+        h += '<div class="sm">' + esc(f.host) + (f.busyOnly ? ", titles hidden" : ", titles shown") + '</div><div class="sm"' + (f.error || f.paused ? ' style="color:#8C2417"' : '') + '>' + esc(st) + (f.skippedRepeats ? " " + esc(f.skippedRepeats) + " unusual repeating meeting" + (f.skippedRepeats > 1 ? "s were" : " was") + " skipped." : "") + '</div></span>' +
+          '<span class="acts" style="margin:0">' + (f.paused ? '<button class="btn small ghost" data-conn="' + m + '">Connect again</button>' : '<button class="btn small ghost" data-sync="' + m + '">Sync now</button>') + '<button class="btn small quiet" data-disc="' + m + '">Disconnect</button></span>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="hint" style="margin:16px 0 6px"><strong>School dates, going out to your phone</strong></div>' +
+      '<div class="hint" style="margin:0 0 8px">Add this to your own calendar app and the school\'s dates, and who is going, show up there and stay current. Your busy time is never shared this way.</div>' +
+      '<div class="acts" style="margin-top:0"><a class="btn small" id="feedadd" style="text-decoration:none;display:inline-block" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Add to my calendar</a>' +
+      '<button class="btn small ghost" id="feedcopy">Copy link</button><button class="btn small quiet" id="feednew">Make a new link</button></div>' +
+      '<div class="hint">On an iPhone or Mac, tap Add to my calendar. On Google Calendar, copy the link, then Other calendars, From URL. The link only lets people read the school dates, not change anything. If it gets shared by mistake, make a new one and the old one stops.</div>';
+    return h + '</div>';
+  }
+  function renderSync() { var e = $("sync"); if (e) { e.innerHTML = viewSync(); bindSync(); } }
+  function bindSync() {
+    var root = $("sync"); if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-conn]"), function (b) {
+      b.onclick = function () { S.mode = "ics"; S.icsWho = b.getAttribute("data-conn"); $("add").innerHTML = viewAdd(); bindAdd(); var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); var u = $("curl"); if (u) u.focus(); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-sync]"), function (b) {
+      b.onclick = function () {
+        b.disabled = true; b.textContent = "Syncing...";
+        call(FN, { action: "syncFeed", id: S.id, who: b.getAttribute("data-sync") })
+          .then(function (d) { track("calendar_sync_now"); setDoc(d); toast("Synced"); })
+          .catch(function (e) { toast(e.message); load().then(function () { renderSync(); }).catch(function () { renderSync(); }); });
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-disc]"), function (b) {
+      b.onclick = function () {
+        call(FN, { action: "disconnectFeed", id: S.id, who: b.getAttribute("data-disc") })
+          .then(function (d) { setDoc(d); toast("Disconnected. Its entries were removed."); }).catch(function (e) { toast(e.message); });
+      };
+    });
+    var fc = $("feedcopy"); if (fc) fc.onclick = function () { copyText(feedURL(), function (ok) { toast(ok ? "Link copied. Paste it into your calendar app." : "Could not copy."); }); track("calendar_feed_copy"); };
+    var fa = $("feedadd"); if (fa) fa.onclick = function () { track("calendar_feed_add"); };
+    var fn = $("feednew"); if (fn) fn.onclick = function () {
+      call(FN, { action: "newFeedLink", id: S.id }).then(function (d) { setDoc(d); toast("New link made. Add it to your calendar again. The old one has stopped."); }).catch(function (e) { toast(e.message); });
+    };
+  }
+
   // ---------- adding ----------
-  var MODES = [["quick", "Type or say it"], ["school", "School schedule"], ["ics", "From a calendar app"], ["manual", "Fill a form"]];
+  var MODES = [["quick", "Type or say it"], ["school", "School schedule"], ["ics", "Connect a calendar"], ["manual", "Fill a form"]];
   function whoButtons(sel, id) {
     return '<div class="seg" id="' + id + '" role="group" aria-label="Whose is it">' + [["school", "School"], ["p1", S.doc.names.p1 + " is busy"], ["p2", S.doc.names.p2 + " is busy"]].map(function (x) {
       return '<button type="button" data-who="' + x[0] + '" aria-pressed="' + (sel === x[0]) + '">' + esc(x[1]) + '</button>';
@@ -239,11 +297,20 @@
         '<label class="fl" for="stext">Or paste the text</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
         '<button class="btn" id="sgo">Read it</button><div class="hint" id="sstat" role="status"></div>';
     } else if (S.mode === "ics") {
-      h += '<p class="hint" style="margin-top:0">Export a calendar file from Google Calendar, Outlook or Apple Calendar, and add it here. Vaara reads the next 90 days.</p>' +
+      h += '<p class="hint" style="margin-top:0">Connect a calendar and Vaara keeps its busy time up to date by itself. Paste the private calendar link from Google Calendar, Outlook or Apple Calendar. Vaara reads the next 90 days every few hours. You can disconnect any time.</p>' +
         '<div class="fl">Whose calendar is it?</div><div class="seg" id="iwho">' + ["p1", "p2"].map(function (m) { return '<button type="button" data-iwho="' + m + '" aria-pressed="' + (S.icsWho === m) + '">' + esc(d.names[m]) + '</button>'; }).join("") + '</div>' +
-        '<label class="fl" for="ifile">Calendar file (.ics)</label><input type="file" id="ifile" accept=".ics,text/calendar">' +
+        '<label class="fl" for="curl">Calendar link</label><input type="text" id="curl" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">' +
+        '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="cbusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
+        '<button class="btn" id="cgo">Connect and keep it updated</button><div class="hint" id="cstat" role="status"></div>' +
+        '<details class="hint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Where do I find this link?</summary>' +
+        '<div style="margin-top:6px"><strong>Google Calendar</strong> (on a computer): Settings, pick the calendar, Integrate calendar, copy "Secret address in iCal format".<br>' +
+        '<strong>Outlook</strong>: Settings, Calendar, Shared calendars, Publish a calendar, copy the ICS link.<br>' +
+        '<strong>Apple Calendar</strong> (Mac): right click the calendar, Share Calendar, tick Public Calendar, copy the link. Anyone with that link can see the calendar, so prefer Google or Outlook if you can.<br>' +
+        'Treat the link like a password. Vaara keeps it private on its server and never shows it again.</div></details>' +
+        '<div class="fl" style="margin-top:16px">Or add a calendar file once</div>' +
+        '<input type="file" id="ifile" accept=".ics,text/calendar" aria-label="Calendar file (.ics)">' +
         '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="ibusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
-        '<button class="btn" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div>';
+        '<button class="btn ghost" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">A file is read once and does not update. Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div>';
     } else {
       h += '<label class="fl" for="mt">What is it?</label><input type="text" id="mt" maxlength="120" placeholder="Parent teacher meeting">' + '<div class="fl">Whose is it?</div>' + whoButtons(S.who, "mwho") +
         '<div class="row2"><div><label class="fl" for="md">Date</label><input type="date" id="md"></div><div><label class="fl" for="me">Until (optional)</label><input type="date" id="me"></div></div>' +
@@ -291,14 +358,14 @@
       return;
     }
     if (!S.doc) { app.innerHTML = '<p class="sub">Opening your calendar...</p>' + (S.err === "network" ? '<div class="error">Could not reach Vaara. Check your connection and reload.</div>' : ""); return; }
-    app.innerHTML = '<div id="top">' + viewTop() + '</div><div id="status">' + viewStatus() + '</div><div id="add">' + viewAdd() + '</div><div id="review">' + viewReview() + '</div><div id="foot">' + viewFoot() + '</div>';
+    app.innerHTML = '<div id="top">' + viewTop() + '</div><div id="status">' + viewStatus() + '</div><div id="sync">' + viewSync() + '</div><div id="add">' + viewAdd() + '</div><div id="review">' + viewReview() + '</div><div id="foot">' + viewFoot() + '</div>';
     bindAll();
   }
   function renderStatus() { if ($("status")) { $("status").innerHTML = viewStatus(); bindStatus(); } }
   function renderTop() { $("top").innerHTML = viewTop(); bindTop(); }
   function renderFoot() { $("foot").innerHTML = viewFoot(); bindFoot(); }
   function renderReview() { $("review").innerHTML = viewReview(); bindReview(); var c = $("reviewcard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  function setDoc(d) { var keep = d; S.doc = keep; renderTop(); renderStatus(); renderFoot(); }
+  function setDoc(d) { var keep = d; S.doc = keep; renderTop(); renderStatus(); renderSync(); renderFoot(); }
 
   function copyText(text, done) {
     function fallback() { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(true); } catch (e) { done(false); } document.body.removeChild(t); }
@@ -410,6 +477,15 @@
       if (!date) { setErr("adderr", "Pick a date."); return; }
       var school = S.who === "school";
       parsedToReview([{ kind: school ? "school" : "parent", who: school ? "school" : S.who, title: title, date: date, endDate: $("me").value || null, start: $("ms").value, end: $("mf").value, needsParent: school && $("mneed").checked }], "");
+    };
+    var cg = $("cgo");
+    if (cg) cg.onclick = function () {
+      var url = $("curl").value.trim();
+      if (!url) { setErr("cstat", "Paste the calendar link first."); return; }
+      setErr("cstat", ""); cg.disabled = true; cg.textContent = "Connecting...";
+      call(FN, { action: "connectFeed", id: S.id, who: S.icsWho, url: url, busyOnly: $("cbusy").checked, tzOffsetMin: -new Date().getTimezoneOffset() })
+        .then(function (d) { track("calendar_feed_connect"); S.mode = "quick"; $("add").innerHTML = viewAdd(); bindAdd(); setDoc(d); toast("Connected. Found " + d.synced + " busy " + (d.synced === 1 ? "entry" : "entries") + " for " + nm(S.icsWho) + "."); })
+        .catch(function (e) { cg.disabled = false; cg.textContent = "Connect and keep it updated"; setErr("cstat", e.message); });
     };
     var ig = $("igo");
     if (ig) ig.onclick = function () {
@@ -524,12 +600,12 @@
       c.onchange = function () { c.closest(".rv").classList.toggle("off", !c.checked); };
     });
   }
-  function bindAll() { bindTop(); bindStatus(); bindAdd(); bindReview(); bindFoot(); }
+  function bindAll() { bindTop(); bindStatus(); bindSync(); bindAdd(); bindReview(); bindFoot(); }
 
   // ---------- start ----------
   function refresh() {
     if (!S.id || !S.doc || document.visibilityState === "hidden") return;
-    load().then(function () { if (S.err === "notfound") render(); else { renderStatus(); renderFoot(); } }).catch(function () {});
+    load().then(function () { if (S.err === "notfound") render(); else { renderStatus(); renderSync(); renderFoot(); } }).catch(function () {});
   }
   function start() {
     var q = new URLSearchParams(location.search);

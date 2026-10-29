@@ -14,13 +14,22 @@
 // POST { action: "deleteEvent", id, eventId }                         -> calendar
 // POST { action: "clearSchool", id }                                  -> calendar (parent entries stay)
 // POST { action: "setNames", id, names: {p1, p2}, child? }            -> calendar
+// POST { action: "connectFeed", id, who, url, busyOnly?, tzOffsetMin? } -> calendar + { synced }  (reads the link once, keeps it only if it works)
+// POST { action: "syncFeed", id, who }                                -> calendar + { synced }
+// POST { action: "disconnectFeed", id, who }                          -> calendar (the link and its entries are removed)
+// POST { action: "newFeedLink", id }                                  -> calendar (a new phone calendar link; the old one stops)
 // POST { action: "deleteCalendar", id }                               -> { deleted: true }
+//
+// The pasted calendar link is a secret. It is stored here and never sent back
+// to any browser; replies show only the host it points to.
 const { getStore } = require("@netlify/blobs");
 const cal = require("../../calendar-core.js");
 const allowedOrigins = require("./_allowed-origins");
+const sync = require("./_calendar-sync");
+const { normaliseUrl } = require("./_calendar-fetch");
 
 const ID_RE = /^[a-z0-9]{12}$/;
-const MAX_EVENTS = 400;
+const MAX_EVENTS = sync.MAX_EVENTS;
 const PATCHABLE = ["title", "date", "endDate", "start", "end", "needsParent", "assignee", "note"];
 
 function genId() {
@@ -30,6 +39,7 @@ function genId() {
   for (let i = 0; i < 12; i++) s += chars[bytes[i] % chars.length];
   return s;
 }
+function genToken() { return require("crypto").randomBytes(18).toString("base64url").slice(0, 24); }
 function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max); }
 function cleanNames(n) {
   n = n && typeof n === "object" ? n : {};
@@ -56,7 +66,8 @@ exports.handler = async function (event) {
       if (!ID_RE.test(id)) return reply(400, { error: "Invalid calendar link" });
       const doc = await s.get(id, { type: "json" });
       if (!doc) return reply(404, { error: "Calendar not found" });
-      return reply(200, doc);
+      if (!doc.feedToken) { doc.feedToken = genToken(); await s.setJSON(id, doc); }
+      return reply(200, sync.publicDoc(doc));
     }
     if (event.httpMethod !== "POST") return reply(405, { error: "Method not allowed" });
 
@@ -64,7 +75,7 @@ exports.handler = async function (event) {
     try { body = JSON.parse(event.body || "{}"); } catch (e) { return reply(400, { error: "Invalid JSON" }); }
 
     if (body.action === "create") {
-      const doc = { names: cleanNames(body.names), child: clean(body.child, 30), events: [], createdAt: Date.now(), updatedAt: Date.now() };
+      const doc = { names: cleanNames(body.names), child: clean(body.child, 30), events: [], feedToken: genToken(), createdAt: Date.now(), updatedAt: Date.now() };
       for (let tries = 0; tries < 6; tries++) {
         const id = genId();
         if ((await s.get(id)) === null) {
@@ -81,9 +92,38 @@ exports.handler = async function (event) {
     const doc = await s.get(id, { type: "json" });
     if (!doc) return reply(404, { error: "Calendar not found" });
     if (!Array.isArray(doc.events)) doc.events = [];
-    const save = async (extra) => { doc.updatedAt = Date.now(); await s.setJSON(id, doc); return reply(200, { ...doc, ...(extra || {}) }); };
+    const save = async (extra) => { doc.updatedAt = Date.now(); await s.setJSON(id, doc); return reply(200, { ...sync.publicDoc(doc), ...(extra || {}) }); };
 
+    const who = body.who === "p1" || body.who === "p2" ? body.who : null;
     switch (body.action) {
+      case "connectFeed": {
+        if (!who) return reply(400, { error: "Choose whose calendar it is" });
+        const n = normaliseUrl(body.url);
+        if (n.error) return reply(400, { error: n.error });
+        const tz = Number(body.tzOffsetMin);
+        doc.feeds = doc.feeds || {};
+        doc.feeds[who] = { url: n.url, busyOnly: body.busyOnly !== false, tzOffsetMin: Number.isFinite(tz) && Math.abs(tz) <= 840 ? Math.round(tz) : 0 };
+        const r = await sync.syncFeed(doc, who, Date.now(), { force: true });
+        if (!r.ok) return reply(400, { error: r.error }); // nothing is saved, so an older link, if any, stays as it was
+        return save({ synced: r.count });
+      }
+      case "syncFeed": {
+        if (!who) return reply(400, { error: "Choose whose calendar it is" });
+        if (!doc.feeds || !doc.feeds[who]) return reply(404, { error: "No calendar is connected for that parent" });
+        const r = await sync.syncFeed(doc, who, Date.now(), { force: false });
+        if (r.tooSoon) return reply(429, { error: r.error });
+        await save(); // the error and the failure count are worth keeping either way
+        return r.ok ? reply(200, { ...sync.publicDoc(doc), synced: r.count }) : reply(400, { error: r.error });
+      }
+      case "disconnectFeed": {
+        if (!who) return reply(400, { error: "Choose whose calendar it is" });
+        sync.disconnect(doc, who);
+        return save();
+      }
+      case "newFeedLink": {
+        doc.feedToken = genToken();
+        return save();
+      }
       case "addEvents": {
         if (!Array.isArray(body.events)) return reply(400, { error: "No entries sent" });
         const r = cal.mergeEvents(doc.events, body.events.slice(0, 300), MAX_EVENTS);

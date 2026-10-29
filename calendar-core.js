@@ -84,6 +84,7 @@
     e.assignee = kind === "school" && e.needsParent && MEMBERS.includes(raw.assignee) ? raw.assignee : null;
     const note = cleanText(raw.note, MAX_NOTE);
     if (note) e.note = note;
+    if (kind === "parent" && raw.src === "feed:" + who) e.src = raw.src; // came from a connected calendar
     return e;
   }
   function dedupeKey(e) {
@@ -106,6 +107,61 @@
       added++;
     }
     return { events: out, added, skipped };
+  }
+
+  // Swaps one parent's synced entries for a fresh set. Entries the family typed
+  // in, and the other parent's, are left alone. Returns { events, added }.
+  function replaceFeed(existing, who, incoming, cap) {
+    const src = "feed:" + who;
+    const kept = existing.filter(e => e.src !== src);
+    const room = Math.max(0, (cap || 600) - kept.length);
+    const tagged = incoming.slice(0, room).map(e => Object.assign({}, e, { kind: "parent", who: who, src: src }));
+    const r = mergeEvents(kept, tagged, cap || 600);
+    return { events: r.events, added: r.added };
+  }
+
+  // ---------- calendar feed out (.ics) ----------
+  function icsEscape(v) { return String(v == null ? "" : v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function fold(line) {
+    // lines over 75 bytes are folded with a leading space, per RFC 5545
+    const out = []; let cur = "", bytes = 0;
+    for (const ch of line) {
+      const b = Buffer_len(ch);
+      if (bytes + b > (out.length ? 74 : 75)) { out.push(cur); cur = ""; bytes = 0; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur);
+    return out.join("\r\n ");
+  }
+  function Buffer_len(ch) { const c = ch.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
+  function stampDate(d) { return d.replace(/-/g, ""); }
+  function stampTime(d, t) { return d.replace(/-/g, "") + "T" + t.replace(":", "") + "00"; }
+
+  // The school's dates and the parent assignments, as a calendar a phone can
+  // subscribe to. The parents' own busy time is left out on purpose: it is
+  // already in their own calendars, and it is nobody else's business.
+  // Times are written without a zone, so each phone shows them as local time.
+  function toICS(events, names, calName, nowIso) {
+    const nm = m => (names && names[m]) || (m === "p1" ? "Parent 1" : "Parent 2");
+    const stamp = (nowIso || new Date().toISOString()).replace(/[-:]/g, "").replace(/\.\d+/, "").replace(/Z?$/, "Z").slice(0, 16);
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Family calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "X-WR-CALNAME:" + icsEscape(calName || "Vaara family calendar"), "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
+    for (const e of events) {
+      if (e.kind !== "school") continue;
+      let title = e.title;
+      if (e.needsParent) title += e.assignee ? " (" + nm(e.assignee) + " goes)" : " (a parent needs to go)";
+      L.push("BEGIN:VEVENT", "UID:" + e.id + "@getvaara.com", "DTSTAMP:" + stamp, "SUMMARY:" + icsEscape(title));
+      if (e.allDay || e.endDate) {
+        L.push("DTSTART;VALUE=DATE:" + stampDate(e.date), "DTEND;VALUE=DATE:" + stampDate(addDays(e.endDate || e.date, 1)));
+      } else {
+        const end = e.end || fromMin(Math.min(1439, toMin(e.start) + DEFAULT_MINUTES));
+        L.push("DTSTART:" + stampTime(e.date, e.start), "DTEND:" + stampTime(e.date, end));
+      }
+      if (e.note) L.push("DESCRIPTION:" + icsEscape(e.note));
+      L.push("END:VEVENT");
+    }
+    L.push("END:VCALENDAR");
+    return L.map(fold).join("\r\n") + "\r\n";
   }
 
   // ---------- clashes ----------
@@ -409,7 +465,7 @@
 
   return {
     MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
-    sanitizeEvent, mergeEvents, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
+    sanitizeEvent, mergeEvents, replaceFeed, toICS, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
     guessNeedsParent, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
   };
 });

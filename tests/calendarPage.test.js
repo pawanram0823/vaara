@@ -26,7 +26,9 @@ const orig = Module.prototype.require;
 Module.prototype.require = function (id) { return id === "@netlify/blobs" ? { getStore: fakeGetStore } : orig.apply(this, arguments); };
 const calFn = require("../netlify/functions/family-calendar.js");
 const parseFn = require("../netlify/functions/calendar-parse.js");
+const feedFn = require("../netlify/functions/calendar-feed.js");
 Module.prototype.require = orig;
+const fetchLib = require("../netlify/functions/_calendar-fetch.js");
 
 let modelAnswer = { events: [] };
 parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) }));
@@ -53,6 +55,8 @@ test.before(async () => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/family-calendar") return lambda(calFn)(req, res);
     if (p === "/.netlify/functions/calendar-parse") return lambda(parseFn)(req, res);
+    const m = p.match(/^\/cal\/([a-z0-9]{12})\/([A-Za-z0-9_-]+)\/vaara\.ics$/); // the same rewrite netlify.toml makes
+    if (m) { req.url = "/x?id=" + m[1] + "&t=" + m[2]; return lambda(feedFn)(req, res); }
     const f = path.join(root, p === "/" ? "index.html" : p);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
@@ -271,4 +275,65 @@ test("a wrong link says so and offers a fresh start; the layout fits a phone", a
   const withId = await page.evaluate(() => localStorage.getItem("vaara_family_calendar_id"));
   assert.strictEqual(withId, id, "the calendar is remembered on this device");
   await page.context().close();
+});
+
+test("connect a calendar by link: busy time comes in, the link stays secret, a clash shows, disconnect cleans up, and the phone feed works", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const realNow = Date.now;
+  Date.now = () => new Date("2026-10-28T10:00:00+05:30").getTime(); // the server's clock matches the page's frozen clock
+  const SECRET = "private-SECRETSECRET1234";
+  const link = "https://calendar.google.com/calendar/ical/pawan%40example.com/" + SECRET + "/basic.ics";
+  fetchLib._setFetcherForTest(async () => ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "SUMMARY:Salary review with Meera", "DTSTART:20261030T103000", "DTEND:20261030T113000", "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
+  try {
+    const page = await newPage();
+    const id = await createCalendar(page);
+    assert.match(await text(page, "#sync"), /No calendar connected/);
+
+    await page.click('[data-conn="p1"]');
+    assert.strictEqual(await page.locator('#iwho [data-iwho="p1"]').getAttribute("aria-pressed"), "true", "Connect picks the right parent");
+    await page.fill("#curl", "http://not-secure.example.com/a.ics");
+    await page.click("#cgo");
+    await page.waitForFunction(() => /https/.test(document.getElementById("cstat").textContent));
+    assert.match(await text(page, "#cstat"), /https/, "a plain http link is refused with a reason");
+    await page.fill("#curl", link);
+    await page.click("#cgo");
+    await page.waitForFunction(() => /Synced just now/.test(document.getElementById("sync").textContent));
+    const syncText = await text(page, "#sync");
+    assert.match(syncText, /calendar\.google\.com, titles hidden/);
+    assert.match(syncText, /1 busy entry/);
+    const html = await page.content();
+    assert.ok(!html.includes(SECRET), "the secret part of the link never reaches the page");
+    assert.ok(!/Salary/.test(html), "the private title never reaches the page");
+
+    // the synced busy time is used by the clash check
+    await quickAdd(page, "PTM Friday 10:45am", "school");
+    assert.match(await text(page, "#status"), /Pawan: busy, Busy 10:30am/);
+
+    // the phone feed: school dates in, nobody's busy time out
+    const feedHref = await page.locator("#feedadd").getAttribute("href");
+    assert.match(feedHref, /^webcal:\/\/localhost:\d+\/cal\/[a-z0-9]{12}\/[A-Za-z0-9_-]{24}\/vaara\.ics$/);
+    const httpUrl = feedHref.replace(/^webcal:/, "http:");
+    const feedRes = await page.request.get(httpUrl);
+    assert.strictEqual(feedRes.status(), 200);
+    const body = await feedRes.text();
+    assert.match(body, /SUMMARY:PTM \(a parent needs to go\)/);
+    assert.ok(!/Busy/.test(body), "busy time is not published");
+    await page.click("#feedcopy");
+    assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), httpUrl.replace(/^http:/, "http:"));
+    await page.click("#feednew");
+    await page.waitForFunction(old => document.getElementById("feedadd").getAttribute("href") !== old, feedHref);
+    assert.strictEqual((await page.request.get(httpUrl)).status(), 404, "the old phone link stops working");
+
+    // sync now, then disconnect
+    await page.click('[data-sync="p1"]').catch(() => {}); // within 30 seconds of connecting: refused politely, nothing breaks
+    await page.click('[data-disc="p1"]');
+    await page.waitForSelector('[data-conn="p1"]'); // Pawan's row is back to "Connect" (Vidya's always was)
+    assert.match(await text(page, "#status"), /Pawan: free/, "its entries went with it");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll at 390px");
+    assert.deepStrictEqual(page.__errors, []);
+    await page.context().close();
+  } finally {
+    Date.now = realNow;
+    fetchLib._setFetcherForTest(null);
+  }
 });
