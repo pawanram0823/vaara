@@ -30,7 +30,7 @@ exports.handler = async function (event) {
     if (!doc || !doc.feedToken || !same(doc.feedToken, t)) return plain(404, "Not found");
     const events = (Array.isArray(doc.events) ? doc.events : []).map(cal.sanitizeEvent).filter(Boolean);
     const name = (doc.child ? doc.child + "'s school" : "Family") + " (Vaara)";
-    const body = cal.toICS(events, doc.names || {}, name);
+    const body = cal.toICS(events, doc.names || {}, name, undefined, doc.people);
     return { statusCode: 200, headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "public, max-age=900", "Content-Disposition": 'inline; filename="vaara.ics"' }, body: event.httpMethod === "HEAD" ? "" : body };
   } catch (e) {
     return plain(500, "Something went wrong");

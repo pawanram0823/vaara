@@ -150,7 +150,7 @@ test("the first screen shows three ways in, and the upload is open and obvious",
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
-  assert.match(await text(page, "h1"), /Sync your week/);
+  assert.match(await text(page, "h1"), /Life is messy and we're all walking a tightrope/);
   assert.equal((await page.locator(".col").count()), 3);
   assert.deepStrictEqual(await page.locator(".col h2").allInnerTexts(), ["Upload", "Connect", "Write"]);
   assert.equal(await page.isVisible('label[for="sfile"]'), true, "no school dates yet, so Upload is the open one");
@@ -301,7 +301,7 @@ test("school schedule: an upload goes straight onto the week grid, jumps to the 
   assert.equal(await page.locator("#review .rv").count(), 0, "no check-first card any more");
   assert.equal((await text(page, "#wklabel")).trim(), "2 Nov to 8 Nov", "the grid jumped to the first week that has something");
   assert.match(await text(page, "#wkdays"), /PTM/);
-  assert.match(await text(page, "#wkneed"), /1 school thing needs a parent/);
+  assert.match(await text(page, "#wkneed"), /1 school thing needs someone/);
   await page.click("#wknext");
   assert.match(await text(page, "#wkdays"), /Diwali break/);
   assert.ok(!/Annual day/.test(await text(page, "#wkdays")));
@@ -781,4 +781,68 @@ test("connect a calendar by link: busy time comes in, the link stays secret, a c
     Date.now = realNow;
     fetchLib._setFetcherForTest(null);
   }
+});
+
+test("the Home team: add the nanny and Ajja, mark the nanny off, and see who is free and who takes her", async (t) => {
+  if (!browser) return t.skip("no browser");
+  const page = await newPage();
+  await createCalendar(page);
+  await page.click("#addppl");
+  await page.fill("#pn", "Nanny"); await page.click("#pnsave");
+  await page.waitForFunction(() => document.querySelectorAll("#pplbox [data-person]").length === 1);
+  await page.fill("#pn", "Ajja"); await page.click("#pnsave");
+  await page.waitForFunction(() => document.querySelectorAll("#pplbox [data-person]").length === 2);
+  await page.click("#pnclose");
+  assert.ok(await page.locator("#pplbox").count() === 0);
+  // the school thing, then both parents busy that day
+  await quickAdd(page, "Fri dance class 4pm", "school");
+  await page.waitForSelector("#wkdays button.ev.need");
+  await quickAdd(page, "Fri office 9am to 6pm", "p1");
+  await quickAdd(page, "Fri office 9am to 6pm", "p2");
+  // nanny is unwell today
+  await page.click("#offbtn");
+  await page.click('#offwho [data-offwho]:has-text("Nanny")');
+  await page.fill("#ofd", "2026-10-30"); await page.fill("#ofr", "Unwell");
+  await page.click("#ofsave");
+  await page.waitForFunction(() => /Unwell/.test(document.getElementById("wkdays").innerText));
+  let banner = await page.locator("#wkneed").innerText();
+  assert.match(banner, /1 school thing needs someone/);
+  assert.match(banner, /dance class \(free: Ajja\)/i, "only Ajja is free: both parents are busy and the nanny is off");
+  assert.ok(!/Nanny/.test(banner.replace(/Unwell/g, "")), "the nanny is off, so she is not offered");
+  // pick Ajja
+  await page.click("#wkdays button.ev.need");
+  await page.click('#editbox .go button:has-text("Ajja goes")');
+  await page.waitForFunction(() => /All sorted/.test((document.getElementById("wkneed") || {}).innerText || ""));
+  assert.match(await page.locator("#wkdays").innerText(), /Ajja goes/);
+  // a PTM is for a parent: helpers are never offered for it
+  await quickAdd(page, "Fri PTM 10am", "school");
+  await page.waitForFunction(() => /PTM/.test(document.getElementById("wkdays").innerText));
+  await page.locator("#wkdays button.ev.need").first().click();
+  const opts = await page.locator("#editbox .go button").allInnerTexts();
+  assert.ok(opts.some(x => /Pawan goes/.test(x)) && !opts.some(x => /Ajja|Nanny/.test(x)), "no helper offered for a PTM: " + opts.join("|"));
+  // archive the nanny: she leaves the Write choices
+  await page.click("#eclose");
+  await page.click("#addppl");
+  await page.click('#pplbox [data-person]:has-text("Nanny")');
+  await page.click("#pearch");
+  await page.waitForFunction(() => !document.getElementById("personbox"));
+  await openCol(page, "write");
+  assert.equal(await page.locator('#qwho [data-who]:has-text("Nanny")').count(), 0);
+  assert.equal(await page.locator('#qwho [data-who]:has-text("Ajja")').count(), 1);
+  assert.deepEqual(page.__errors, []);
+});
+
+test("many helpers are fine: the grid shows four and names the rest", async (t) => {
+  if (!browser) return t.skip("no browser");
+  const page = await newPage();
+  const id = await createCalendar(page);
+  for (const n of ["Nanny", "Ajja", "Ajji", "Driver", "Meera next door", "Cousin Ravi"]) {
+    await page.evaluate(([i, name]) => fetch("/.netlify/functions/family-calendar", { method: "POST", body: JSON.stringify({ action: "addPerson", id: i, name }) }), [id, n]);
+  }
+  await page.reload();
+  await page.waitForSelector("#wkgrid", { state: "attached" });
+  const labels = await page.locator("#wkgrid [data-person]").allInnerTexts();
+  assert.deepEqual(labels, ["Nanny", "Ajja", "Ajji", "Driver"]);
+  assert.match(await page.locator("#wkmore").innerText(), /Meera next door, Cousin Ravi/);
+  assert.deepEqual(page.__errors, []);
 });

@@ -84,6 +84,7 @@ function toEntries(parsed, source, who, today) {
       who: source === "parent" ? who : "school",
       title: r && r.title, date: r && r.date, endDate: r && r.endDate, start: r && r.start, end: r && r.end,
       needsParent: source === "school" && !!(r && r.needsParent),
+      parentOnly: source === "school" && !!(r && r.needsParent) && cal.guessParentOnly(r && r.title),
     });
     if (!e || e.date < lo || e.date > hi) { dropped++; continue; }
     delete e.id; // the calendar gives each entry its own id when it is saved

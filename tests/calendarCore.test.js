@@ -280,3 +280,64 @@ test("an entry for both parents makes both of them busy", () => {
   assert.equal(r.status, "nobody", "both are busy, so nobody is free");
   assert.deepStrictEqual(r.free, []);
 });
+
+// ---------- the Home team: helpers, days off, who takes her ----------
+const team = [{ id: "hnanny1", name: "Nanny" }, { id: "hajja22", name: "Ajja" }];
+const dance = { kind: "school", who: "school", title: "Dance class", date: "2026-10-30", start: "16:00", end: "17:30", needsParent: true };
+const off = (who, title) => ({ kind: "parent", who, title: title || "Off", date: "2026-10-30", off: true });
+
+test("a helper can be assigned, and is free unless busy or off", () => {
+  const e = C.sanitizeEvent({ ...dance, assignee: "hajja22" }, team);
+  assert.equal(e.assignee, "hajja22");
+  const r = C.analyse([e], "2026-10-30", "2026-10-30", team)[0];
+  assert.equal(r.status, "covered");
+  const rOff = C.analyse([e, C.sanitizeEvent(off("hajja22"), team)], "2026-10-30", "2026-10-30", team)[0];
+  assert.equal(rOff.status, "clash");
+});
+
+test("the nanny being off removes her from who is free, and the gap names who is left", () => {
+  const evs = [C.sanitizeEvent(dance, team), C.sanitizeEvent(off("hnanny1", "Unwell"), team),
+    C.sanitizeEvent({ kind: "parent", who: "p1", title: "Office", date: "2026-10-30" }, team),
+    C.sanitizeEvent({ kind: "parent", who: "p2", title: "Office", date: "2026-10-30", start: "09:00", end: "17:00" }, team)];
+  const r = C.analyse(evs, "2026-10-30", "2026-10-30", team)[0];
+  assert.equal(r.status, "open"); // not "nobody": Ajja is free
+  assert.deepEqual(r.free, ["hajja22"]);
+  const none = C.analyse(evs.concat(C.sanitizeEvent(off("hajja22"), team)), "2026-10-30", "2026-10-30", team)[0];
+  assert.equal(none.status, "nobody");
+});
+
+test("without a Home team the old behaviour holds: only the two parents count", () => {
+  const evs = [C.sanitizeEvent(dance), C.sanitizeEvent({ kind: "parent", who: "p1", title: "x", date: "2026-10-30" }), C.sanitizeEvent({ kind: "parent", who: "p2", title: "y", date: "2026-10-30" })];
+  assert.equal(C.analyse(evs, "2026-10-30", "2026-10-30")[0].status, "nobody");
+});
+
+test("a parent-only thing (a PTM) never offers a helper, and drops a helper assigned to it", () => {
+  const ptm = C.sanitizeEvent({ kind: "school", who: "school", title: "PTM", date: "2026-10-30", needsParent: true, parentOnly: true, assignee: "hnanny1" }, team);
+  assert.equal(ptm.assignee, null);
+  const r = C.analyse([ptm], "2026-10-30", "2026-10-30", team)[0];
+  assert.deepEqual(r.free, ["p1", "p2"]);
+  assert.equal(C.guessParentOnly("PTM on Friday"), true);
+  assert.equal(C.guessParentOnly("Dance class"), false);
+});
+
+test("an archived helper is not offered, but old entries naming them still read", () => {
+  const arch = [{ id: "hnanny1", name: "Nanny", archived: true }];
+  const e = C.sanitizeEvent({ ...dance, assignee: "hnanny1" }, arch);
+  assert.equal(e.assignee, "hnanny1");
+  assert.equal(C.analyse([C.sanitizeEvent(dance, arch)], "2026-10-30", "2026-10-30", arch)[0].free.includes("hnanny1"), false);
+});
+
+test("unknown helper ids are refused, and the people list is cleaned and capped", () => {
+  assert.equal(C.sanitizeEvent({ kind: "parent", who: "hnobody", title: "x", date: "2026-10-30" }, team), null);
+  const many = Array.from({ length: 40 }, (_, i) => ({ id: "h" + String(100000 + i), name: "P" + i }));
+  assert.equal(C.sanitizePeople(many).length, C.MAX_PEOPLE);
+  assert.deepEqual(C.sanitizePeople([{ id: "bad id", name: "x" }, { id: "hok123", name: "  Meera  " }, { id: "hok123", name: "dup" }]), [{ id: "hok123", name: "Meera" }]);
+  assert.match(C.newHelperId(), /^h[a-z0-9]{4,11}$/);
+});
+
+test("share text and the phone feed use the helper's name", () => {
+  const e = C.sanitizeEvent({ ...dance, assignee: "hajja22" }, team);
+  const txt = C.shareText([e], { p1: "Pawan", p2: "Vidya" }, "2026-10-30", "2026-10-30", team);
+  assert.match(txt, /Dance class, Fri 30 Oct, 4pm: Ajja is going/);
+  assert.match(C.toICS([e], { p1: "Pawan", p2: "Vidya" }, "x", "2026-10-30T00:00:00Z", team), /Dance class \(Ajja goes\)/);
+});

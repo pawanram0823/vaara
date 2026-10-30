@@ -18,6 +18,8 @@
   "use strict";
 
   const MEMBERS = ["p1", "p2"];
+  const MAX_PEOPLE = 25; // the Home team: nanny, grandparents, a neighbour; no real family reaches this
+  const HELPER_ID = /^h[a-z0-9]{4,11}$/;
   const MAX_TITLE = 120;
   const MAX_NOTE = 200;
   const MAX_SPAN_DAYS = 62;
@@ -58,16 +60,51 @@
     return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   }
 
+  // ---------- the Home team ----------
+  // Helpers are people other than the two parents who sometimes take the child
+  // (nanny, grandparent, a neighbour). Each has an id like "hk3m9x". A helper is
+  // never deleted, only archived, so old weeks still read right.
+  function sanitizePeople(list) {
+    const out = [], seen = new Set();
+    for (const raw of Array.isArray(list) ? list : []) {
+      if (!raw || typeof raw !== "object" || !HELPER_ID.test(String(raw.id || ""))) continue;
+      const name = cleanText(raw.name, 30);
+      if (!name || seen.has(raw.id)) continue;
+      seen.add(raw.id);
+      const p = { id: raw.id, name };
+      if (raw.archived === true) p.archived = true;
+      out.push(p);
+      if (out.length >= MAX_PEOPLE) break;
+    }
+    return out;
+  }
+  function newHelperId() { return "h" + genId().slice(0, 7); }
+  function isHelper(id, people) {
+    if (!HELPER_ID.test(String(id || ""))) return false;
+    return people ? people.some(p => p.id === id) : true;
+  }
+  // Names for every person, parents and helpers, keyed by id.
+  function allNames(names, people) {
+    const out = Object.assign({}, names || {});
+    for (const p of people || []) out[p.id] = p.name;
+    return out;
+  }
+  // Everyone who could take the child: both parents, then helpers not archived.
+  function candidates(people, parentOnly) {
+    return MEMBERS.concat(parentOnly ? [] : (people || []).filter(p => !p.archived).map(p => p.id));
+  }
+
   // ---------- entries ----------
   // Turns anything into a safe entry, or null if it cannot be one. Never trusts
   // the caller: the server runs every entry through this, the page does too.
-  function sanitizeEvent(raw) {
+  function sanitizeEvent(raw, people) {
     if (!raw || typeof raw !== "object") return null;
     const kind = raw.kind === "school" || raw.kind === "parent" ? raw.kind : null;
     if (!kind) return null;
     let who;
     if (kind === "school") who = "school";
     else if (MEMBERS.includes(raw.who) || raw.who === "both") who = raw.who; // "both" = it is for both parents
+    else if (isHelper(raw.who, people)) who = raw.who; // a helper on the Home team
     else return null;
     const title = cleanText(raw.title, MAX_TITLE);
     if (!title) return null;
@@ -81,7 +118,10 @@
     e.end = end;
     e.allDay = !start;
     e.needsParent = kind === "school" ? raw.needsParent === true || raw.needsParent === "true" : false;
-    e.assignee = kind === "school" && e.needsParent && (MEMBERS.includes(raw.assignee) || raw.assignee === "both") ? raw.assignee : null; // "both" = both parents go
+    e.assignee = kind === "school" && e.needsParent && (MEMBERS.includes(raw.assignee) || raw.assignee === "both" || isHelper(raw.assignee, people)) ? raw.assignee : null; // "both" = both parents go
+    e.parentOnly = kind === "school" && e.needsParent && (raw.parentOnly === true || raw.parentOnly === "true"); // a PTM: a helper cannot go
+    if (e.parentOnly && isHelper(e.assignee, people)) e.assignee = null;
+    e.off = kind === "parent" && (raw.off === true || raw.off === "true"); // a day off, not a meeting
     const note = cleanText(raw.note, MAX_NOTE);
     if (note) e.note = note;
     if (kind === "parent" && raw.src === "feed:" + who) e.src = raw.src; // came from a connected calendar
@@ -92,13 +132,13 @@
   }
   // Adds new entries to an existing list. Same entry added twice (re-uploading
   // the monthly schedule) is kept once. Returns { events, added, skipped }.
-  function mergeEvents(existing, incoming, max) {
+  function mergeEvents(existing, incoming, max, people) {
     const cap = max || 400;
     const out = existing.slice();
     const seen = new Set(out.map(dedupeKey));
     let added = 0, skipped = 0;
     for (const raw of incoming) {
-      const e = sanitizeEvent(raw);
+      const e = sanitizeEvent(raw, people);
       if (!e) { skipped++; continue; }
       const k = dedupeKey(e);
       if (seen.has(k) || out.length >= cap) { skipped++; continue; }
@@ -141,7 +181,8 @@
   // subscribe to. The parents' own busy time is left out on purpose: it is
   // already in their own calendars, and it is nobody else's business.
   // Times are written without a zone, so each phone shows them as local time.
-  function toICS(events, names, calName, nowIso) {
+  function toICS(events, names, calName, nowIso, people) {
+    names = allNames(names, people);
     const nm = m => (names && names[m]) || (m === "p1" ? "Parent 1" : "Parent 2");
     const stamp = (nowIso || new Date().toISOString()).replace(/[-:]/g, "").replace(/\.\d+/, "").replace(/Z?$/, "Z").slice(0, 16);
     const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Family calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -180,25 +221,30 @@
     return as < be && bs < ae;
   }
   function busyWith(events, member, entry) {
-    return events.filter(x => x.kind === "parent" && (x.who === member || x.who === "both") && overlaps(x, entry));
+    return events.filter(x => x.kind === "parent" && (x.who === member || (x.who === "both" && MEMBERS.includes(member))) && overlaps(x, entry));
   }
 
-  // For every school entry that needs a parent, work out who is free.
+  // For every school entry that needs someone, work out who is free. The people
+  // who count are both parents and, unless the entry is parentOnly, the Home
+  // team (helpers who are not archived).
   //   covered - someone is assigned and is free
-  //   clash   - someone is assigned but is busy at that time
-  //   open    - nobody assigned yet, at least one parent is free
-  //   nobody  - nobody assigned and both parents are busy
-  function analyse(events, fromDate, toDate) {
+  //   clash   - someone is assigned but is busy or off at that time
+  //   open    - nobody assigned yet, at least one person is free
+  //   nobody  - nobody assigned and everyone is busy or off
+  function analyse(events, fromDate, toDate, people) {
     const out = [];
     for (const e of events) {
       if (e.kind !== "school" || !e.needsParent) continue;
       const last = e.endDate || e.date;
       if (last < fromDate || e.date > toDate) continue;
-      const conflicts = { p1: busyWith(events, "p1", e), p2: busyWith(events, "p2", e) };
-      const free = MEMBERS.filter(m => conflicts[m].length === 0);
+      const pool = candidates(people, e.parentOnly);
+      const conflicts = {};
+      const ids = pool.concat(e.assignee && e.assignee !== "both" && !pool.includes(e.assignee) ? [e.assignee] : []);
+      for (const m of ids) conflicts[m] = busyWith(events, m, e);
+      const free = pool.filter(m => conflicts[m].length === 0);
       let status;
-      if (e.assignee === "both") status = free.length === MEMBERS.length ? "covered" : "clash";
-      else if (e.assignee) status = free.includes(e.assignee) ? "covered" : "clash";
+      if (e.assignee === "both") status = MEMBERS.every(m => free.includes(m)) ? "covered" : "clash";
+      else if (e.assignee) status = conflicts[e.assignee] && conflicts[e.assignee].length === 0 ? "covered" : "clash";
       else status = free.length ? "open" : "nobody";
       out.push({ event: e, status, free, conflicts });
     }
@@ -227,6 +273,9 @@
   // ---------- guessing whether a school entry needs a parent ----------
   const NEEDS = /\b(ptm|p\.t\.m|parent|parents|open house|annual day|sports day|concert|assembly|pick ?up|pickup|collect|early (dismissal|release|pick)|meeting|performance|workshop|fete|graduation|show and tell|exhibition|orientation|interview)\b/i;
   const NO_NEED = /\b(holiday|holidays|closed|no school|vacation|break|exam|exams|test|tests|festival|diwali|dussehra|pongal|onam|christmas|eid|republic day|independence day|gandhi jayanti|weekend|half[- ]day off)\b/i;
+  // A PTM or an interview is for a parent. Dance or swimming can be anyone.
+  const PARENT_ONLY = /\b(ptm|p\.t\.m|parent|parents|parent teacher|meeting|interview|orientation|admission)\b/i;
+  function guessParentOnly(title) { return PARENT_ONLY.test(String(title || "")); }
   function guessNeedsParent(title) {
     if (NEEDS.test(title)) return true;
     if (NO_NEED.test(title)) return false;
@@ -452,9 +501,10 @@
     return ((h + 11) % 12 + 1) + (m ? ":" + pad(m) : "") + (h < 12 ? "am" : "pm");
   }
   // Plain text for a WhatsApp message: what needs a parent, and who has it.
-  function shareText(events, names, fromDate, toDate) {
+  function shareText(events, names, fromDate, toDate, people) {
+    names = allNames(names, people);
     const lines = [];
-    const rows = analyse(events, fromDate, toDate);
+    const rows = analyse(events, fromDate, toDate, people);
     if (!rows.length) return "Nothing at school needs a parent between " + prettyDate(fromDate) + " and " + prettyDate(toDate) + ".";
     lines.push("School this week: who is going");
     for (const r of rows) {
@@ -474,6 +524,7 @@
   return {
     MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
     sanitizeEvent, mergeEvents, replaceFeed, toICS, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
-    guessNeedsParent, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
+    guessNeedsParent, guessParentOnly, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
+    MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
   };
 });

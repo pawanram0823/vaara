@@ -19,6 +19,8 @@
 // POST { action: "syncFeed", id, who }                                -> calendar + { synced }
 // POST { action: "disconnectFeed", id, who }                          -> calendar (the link and its entries are removed)
 // POST { action: "newFeedLink", id }                                  -> calendar (a new phone calendar link; the old one stops)
+// POST { action: "addPerson", id, name }                              -> calendar + { personId }  (the Home team: nanny, grandparent, anyone who helps; up to 25)
+// POST { action: "updatePerson", id, personId, name?, archived? }    -> calendar  (a person is archived, never deleted, so old weeks still read right)
 // POST { action: "deleteCalendar", id }                               -> { deleted: true }
 //
 // The pasted calendar link is a secret. It is stored here and never sent back
@@ -31,7 +33,7 @@ const { normaliseUrl } = require("./_calendar-fetch");
 
 const ID_RE = /^[a-z0-9]{12}$/;
 const MAX_EVENTS = sync.MAX_EVENTS;
-const PATCHABLE = ["title", "date", "endDate", "start", "end", "needsParent", "assignee", "note", "who"];
+const PATCHABLE = ["title", "date", "endDate", "start", "end", "needsParent", "assignee", "note", "who", "parentOnly", "off"];
 
 function genId() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike characters
@@ -76,7 +78,7 @@ exports.handler = async function (event) {
     try { body = JSON.parse(event.body || "{}"); } catch (e) { return reply(400, { error: "Invalid JSON" }); }
 
     if (body.action === "create") {
-      const doc = { names: cleanNames(body.names), child: clean(body.child, 30), events: [], feedToken: genToken(), createdAt: Date.now(), updatedAt: Date.now() };
+      const doc = { names: cleanNames(body.names), child: clean(body.child, 30), events: [], people: [], feedToken: genToken(), createdAt: Date.now(), updatedAt: Date.now() };
       for (let tries = 0; tries < 6; tries++) {
         const id = genId();
         if ((await s.get(id)) === null) {
@@ -93,6 +95,7 @@ exports.handler = async function (event) {
     const doc = await s.get(id, { type: "json" });
     if (!doc) return reply(404, { error: "Calendar not found" });
     if (!Array.isArray(doc.events)) doc.events = [];
+    doc.people = cal.sanitizePeople(doc.people);
     const save = async (extra) => { doc.updatedAt = Date.now(); await s.setJSON(id, doc); return reply(200, { ...sync.publicDoc(doc), ...(extra || {}) }); };
 
     const who = body.who === "p1" || body.who === "p2" ? body.who : null;
@@ -127,7 +130,7 @@ exports.handler = async function (event) {
       }
       case "addEvents": {
         if (!Array.isArray(body.events)) return reply(400, { error: "No entries sent" });
-        const r = cal.mergeEvents(doc.events, body.events.slice(0, 300), MAX_EVENTS);
+        const r = cal.mergeEvents(doc.events, body.events.slice(0, 300), MAX_EVENTS, doc.people);
         doc.events = r.events;
         return save({ added: r.added, skipped: r.skipped });
       }
@@ -138,7 +141,7 @@ exports.handler = async function (event) {
         const merged = { ...doc.events[i] };
         for (const k of PATCHABLE) if (k in patch) merged[k] = patch[k];
         if (patch.endDate === null || patch.endDate === "") delete merged.endDate;
-        const e = cal.sanitizeEvent(merged);
+        const e = cal.sanitizeEvent(merged, doc.people);
         if (!e) return reply(400, { error: "That entry is not valid" });
         e.id = doc.events[i].id;
         doc.events[i] = e;
@@ -163,6 +166,23 @@ exports.handler = async function (event) {
       case "setNames": {
         doc.names = cleanNames(body.names);
         if ("child" in body) doc.child = clean(body.child, 30);
+        return save();
+      }
+      case "addPerson": {
+        const name = clean(body.name, 30);
+        if (!name) return reply(400, { error: "Type a name" });
+        if (doc.people.length >= cal.MAX_PEOPLE) return reply(400, { error: "That is a lot of people. Archive one you no longer need." });
+        const dup = doc.people.find(p => !p.archived && p.name.toLowerCase() === name.toLowerCase());
+        if (dup) return save({ personId: dup.id }); // typed twice: the same person, not two
+        const personId = cal.newHelperId();
+        doc.people.push({ id: personId, name });
+        return save({ personId });
+      }
+      case "updatePerson": {
+        const p = doc.people.find(x => x.id === body.personId);
+        if (!p) return reply(404, { error: "Person not found" });
+        if ("name" in body) { const name = clean(body.name, 30); if (!name) return reply(400, { error: "Type a name" }); p.name = name; }
+        if ("archived" in body) { if (body.archived === true) p.archived = true; else delete p.archived; }
         return save();
       }
       case "deleteCalendar": {

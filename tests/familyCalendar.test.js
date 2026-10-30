@@ -133,3 +133,47 @@ test("responses are never cached", async () => {
   const id = await fresh();
   assert.strictEqual((await get(id)).headers["Cache-Control"], "no-store");
 });
+
+test("the Home team: add, rename, archive; duplicates, empty names and the cap are handled", async () => {
+  const id = await fresh();
+  assert.deepStrictEqual(json(await get(id)).people || [], []);
+  let r = json(await post({ action: "addPerson", id, name: "  Nanny  " }));
+  assert.strictEqual(r.people.length, 1);
+  assert.strictEqual(r.people[0].name, "Nanny");
+  assert.match(r.personId, /^h[a-z0-9]{4,11}$/);
+  const nanny = r.personId;
+  assert.strictEqual(json(await post({ action: "addPerson", id, name: "nanny" })).people.length, 1, "the same name twice is the same person");
+  assert.strictEqual((await post({ action: "addPerson", id, name: "   " })).statusCode, 400);
+  r = json(await post({ action: "updatePerson", id, personId: nanny, name: "Lakshmi" }));
+  assert.strictEqual(r.people[0].name, "Lakshmi");
+  r = json(await post({ action: "updatePerson", id, personId: nanny, archived: true }));
+  assert.strictEqual(r.people[0].archived, true);
+  r = json(await post({ action: "updatePerson", id, personId: nanny, archived: false }));
+  assert.strictEqual(r.people[0].archived, undefined);
+  assert.strictEqual((await post({ action: "updatePerson", id, personId: "hnobody", name: "x" })).statusCode, 404);
+  for (let i = 0; i < 30; i++) await post({ action: "addPerson", id, name: "Person " + i });
+  const full = json(await get(id)).people.length;
+  assert.strictEqual(full, 25);
+  assert.strictEqual((await post({ action: "addPerson", id, name: "One more" })).statusCode, 400);
+});
+
+test("a helper can be off, can be assigned, and an unknown helper id is refused", async () => {
+  const id = await fresh();
+  const nanny = json(await post({ action: "addPerson", id, name: "Nanny" })).personId;
+  const ajja = json(await post({ action: "addPerson", id, name: "Ajja" })).personId;
+  let r = json(await post({ action: "addEvents", id, events: [
+    { kind: "parent", who: nanny, title: "Unwell", date: "2026-10-30", off: true },
+    { kind: "parent", who: "hnobody", title: "Ghost", date: "2026-10-30" },
+    { kind: "school", title: "Dance class", date: "2026-10-30", start: "16:00", needsParent: true },
+  ] }));
+  assert.strictEqual(r.added, 2);
+  assert.strictEqual(r.skipped, 1);
+  const off = r.events.find(e => e.title === "Unwell");
+  assert.strictEqual(off.off, true);
+  assert.strictEqual(off.who, nanny);
+  const dance = r.events.find(e => e.title === "Dance class");
+  r = json(await post({ action: "updateEvent", id, eventId: dance.id, patch: { assignee: ajja } }));
+  assert.strictEqual(r.events.find(e => e.title === "Dance class").assignee, ajja);
+  assert.strictEqual((await post({ action: "updateEvent", id, eventId: dance.id, patch: { assignee: "hnobody" } })).statusCode, 200);
+  assert.strictEqual(json(await get(id)).events.find(e => e.title === "Dance class").assignee, null, "an unknown helper id is dropped, not saved");
+});
