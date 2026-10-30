@@ -109,6 +109,13 @@
   button.ev.need{border:1.5px dashed #C0392B;border-left:4px solid #C0392B;background:#fff;}
   button.ev .goes{color:var(--p1);font-weight:800;}
   .evmore{font-size:11px;color:var(--ink-soft);font-weight:700;}
+  .xl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:13px;color:var(--ink-soft);}
+  .xl button{font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .xlbox{border:1.5px solid var(--ink);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--cream);}
+  .xlbox textarea{min-height:140px;margin:8px 0;}
+  .vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;}
+  .vrow .btn{width:auto;}
+  .xlbox .btn:not(.ghost):not(.quiet),.editbox .btn:not(.ghost):not(.quiet){color:#fff;}
   .wkdays{display:none;}
   .wkempty{font-size:14.5px;color:var(--ink-soft);margin-top:10px;}
   .undo{display:flex;gap:10px;align-items:center;background:#EEF6E6;border:1.5px solid #CFE3BC;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:15px;flex-wrap:wrap;}
@@ -185,9 +192,11 @@
   var FN = "/.netlify/functions/family-calendar";
   var PARSE = "/.netlify/functions/calendar-parse";
   var SHEET = "/.netlify/functions/calendar-sheet";
+  var VOICE = "/.netlify/functions/calendar-voice";
+  var XLATE = "/.netlify/functions/calendar-translate";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, editId: null, editDel: false, undo: null, feedOpen: false, openCol: "write", built: false };
+  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, xl: null, editId: null, editDel: false, undo: null, feedOpen: false, openCol: "write", built: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -292,6 +301,8 @@
       '<button class="btn ghost" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">A file is read once and does not update. Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div></div></div></section>';
     var wr = '<section class="col' + (open === "write" ? " open" : "") + '" id="write" style="--k:var(--c7)">' + head("&#9999;&#65039;", "write", "Write", "Doctor, school meeting, anything. Type one or many, any day. Come back and add more whenever.", "Type one or many, any day") +
       '<div class="more"><textarea id="qtext" maxlength="1500" aria-label="What is coming up" placeholder="Tue dentist 4pm&#10;Wed PTM 10am"></textarea>' +
+      '<div class="vrow"><button type="button" class="btn small ghost" id="speak">Speak</button><label class="lnk" for="vfile">or upload a voice note</label><input type="file" class="sr" id="vfile" accept="audio/*,video/webm"></div>' +
+      '<div class="hint" id="vstat" role="status">Say it in Hindi, Kannada, Tamil, Malayalam or English. It turns into English text here for you to check, up to about 30 seconds.</div>' +
       '<div class="ask">Whose is it?</div><div class="pills" id="qwho" role="group">' + pills("data-who", [["p1", d.names.p1], ["p2", d.names.p2], ["both", "Both"], ["school", "School"]], S.who) + '</div>' +
       '<div id="wpv"></div><button class="btn" id="qgo" disabled>Add to my week</button><div class="error" id="adderr" role="alert"></div>' +
       '<div class="hint">One per line. Say the day and the time, like "Tue dentist 4pm".</div>' +
@@ -339,6 +350,83 @@
       toast("Added " + d.added + (d.skipped ? ", " + d.skipped + " already there" : ""));
       if (done) done();
     }).catch(function (e) { setErr("adderr", e.message); });
+  }
+  // ---------- voice: speak or upload a voice note, it lands in the Write box to be checked ----------
+  var VOICE_MSG = {
+    not_configured: "Voice is not switched on right now. You can still type.",
+    switched_off: "Voice is paused right now. You can still type.",
+    slow_down: "Too many tries just now. Wait a few minutes.",
+    too_big: "That recording is too long. Keep it under 30 seconds.",
+    no_speech: "I did not hear anything I could use. Try again, a little closer to the phone.",
+    api_call_failed: "Could not turn that into text. Try again in a minute.",
+    no_audio: "There was no sound in that recording.",
+    bad_type: "That file is not a sound file I can read."
+  };
+  function blobToB64(blob) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(",")[1] || ""); };
+      r.onerror = rej; r.readAsDataURL(blob);
+    });
+  }
+  function heard(text) {
+    var ta = $("qtext"), lines = String(text).trim().replace(/([.!?])\s+/g, "$1\n").split("\n").map(function (l) { return l.replace(/[.!?]+$/, "").trim(); }).filter(Boolean);
+    ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + lines.join("\n");
+    renderPreview();
+  }
+  function sendAudio(blob) {
+    if (!blob || !blob.size) { setErr("vstat", VOICE_MSG.no_audio); return; }
+    if (blob.size > 2200000) { setErr("vstat", VOICE_MSG.too_big); return; }
+    setErr("vstat", "Turning it into text...");
+    blobToB64(blob).then(function (b) { return call(VOICE, { audio: b, mimeType: blob.type || "" }); }).then(function (r) {
+      if (r.error) { setErr("vstat", VOICE_MSG[r.error] || "Could not read that. You can still type."); return; }
+      track("calendar_voice"); heard(r.text);
+      setErr("vstat", "Check it below, pick whose it is, then add it.");
+    }).catch(function (e) { setErr("vstat", (e && e.message) || "Could not turn that into text."); });
+  }
+  function bindVoice() {
+    var btn = $("speak"), rec = null;
+    btn.onclick = function () {
+      if (rec) { rec.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { setErr("vstat", "This browser cannot record. Use \"upload a voice note\" instead."); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var chunks = [], mr = new MediaRecorder(stream), tm;
+        rec = mr;
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); }); clearTimeout(tm); rec = null; btn.textContent = "Speak";
+          sendAudio(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+        };
+        mr.start(); btn.textContent = "Stop";
+        setErr("vstat", "Listening. Say it, then tap Stop.");
+        tm = setTimeout(function () { if (mr.state === "recording") mr.stop(); }, 28000);
+      }).catch(function () { setErr("vstat", "Vaara could not use the microphone. Allow it in your browser, or upload a voice note."); });
+    };
+    $("vfile").onchange = function () { var f = $("vfile").files[0]; $("vfile").value = ""; if (f) sendAudio(f); };
+  }
+  // ---------- the week, in the language the helper at home reads ----------
+  var LANGNAMES = [["hi", "हिन्दी"], ["kn", "ಕನ್ನಡ"], ["ta", "தமிழ்"], ["ml", "മലയാളം"]];
+  var XL_MSG = {
+    not_configured: "Translation is not switched on right now.",
+    switched_off: "Translation is paused right now.",
+    slow_down: "Too many tries just now. Wait a few minutes.",
+    too_long: "That week is too long to translate in one go.",
+    api_call_failed: "Could not translate that. Try again in a minute.",
+    empty: "Nothing is planned this week to send."
+  };
+  function weekText(ws) {
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var day = C.addDays(ws, i), parts = [];
+      S.doc.events.filter(function (e) { return !isFeed(e) && covers(e, day); }).sort(function (a, b) { return (a.start || "").localeCompare(b.start || ""); }).forEach(function (e) {
+        var t = e.title + (e.start ? " at " + C.prettyTime(e.start) : "");
+        if (e.kind === "school") t += ", school" + (e.needsParent ? (e.assignee === "both" ? ". " + nm("p1") + " and " + nm("p2") + " both go" : e.assignee ? ". " + nm(e.assignee) + " goes" : ". A parent needs to go") : "");
+        else t += ", " + (e.who === "both" ? nm("p1") + " and " + nm("p2") : nm(e.who));
+        parts.push(t);
+      });
+      if (parts.length) out.push(C.prettyDate(day) + ": " + parts.join(". "));
+    }
+    return out.length ? "This week\n" + out.join("\n") : "";
   }
   function bindWrite() {
     $("qtext").addEventListener("input", function () { setErr("adderr", ""); renderPreview(); });
@@ -693,6 +781,13 @@
     if (open.length) h += '<div class="wkneed" id="wkneed"><b>' + open.length + ' school thing' + (open.length === 1 ? "" : "s") + ' need' + (open.length === 1 ? "s" : "") + ' a parent.</b> ' + open.map(function (e) { var p = C.prettyDate(e.date).split(" "); return esc(p[0] + " " + p[1] + " " + e.title); }).join(", ") + '. Tap the dashed box to pick who goes.</div>';
     else if (inWeek.some(function (e) { return e.kind === "school" && e.needsParent; })) h += '<div class="wkneed ok" id="wkneed"><b>All sorted.</b> Every school thing this week has a parent going.</div>';
     h += '<div class="wkleg"><span style="--c:var(--p1)">' + esc(nm("p1")) + '</span><span style="--c:var(--p2)">' + esc(nm("p2")) + '</span><span style="--c:var(--school)">School</span><span style="--c:#B9A994">Striped is busy</span><span style="--c:#C0392B">Dashed needs a parent</span></div>';
+    h += '<div class="xl" id="xl"><span>Send this week to the helper at home in</span>' + LANGNAMES.map(function (l) { return '<button type="button" data-xl="' + l[0] + '"' + (S.xl && S.xl.lang === l[0] ? ' aria-pressed="true"' : '') + '>' + l[1] + '</button>'; }).join("") + '</div>';
+    if (S.xl) {
+      h += '<div class="xlbox" id="xlbox">' + (S.xl.busy ? 'Translating...' : S.xl.err ? '<div class="error">' + esc(S.xl.err) + '</div>' :
+        '<strong>Ready to send</strong><textarea id="xlout" readonly aria-label="The week in the chosen language">' + esc(S.xl.text) + '</textarea>' +
+        '<div class="acts"><a class="btn small" id="xlwa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(S.xl.text) + '">Open in WhatsApp</a><button class="btn small ghost" id="xlcopy" type="button">Copy</button><button class="lnk" id="xlclose" type="button">Close</button></div>' +
+        '<div class="hint">Machine translated. Names and times can come out oddly, so read it once before you send.</div>') + '</div>';
+    }
     h += '<div class="wkgrid" id="wkgrid"><div class="hd"></div>' + days.map(function (x) { var p = C.prettyDate(x).split(" "); return '<div class="hd' + (x === t ? " today" : "") + '">' + esc(p[0]) + '<big>' + esc(p[1]) + '</big></div>'; }).join("");
     ROWS.forEach(function (rw) {
       h += '<div style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '</div>';
@@ -771,10 +866,24 @@
   function renderStatus() { if ($("status")) { $("status").innerHTML = viewWeek() + viewStatus(); bindStatus(); } }
   function bindStatus() {
     var q = function (id) { return $("status").querySelector("#" + id); };
-    var go = function (n) { S.weekStart = C.addDays(weekStart(), n); S.editId = null; renderStatus(); };
+    var go = function (n) { S.weekStart = C.addDays(weekStart(), n); S.editId = null; S.xl = null; renderStatus(); };
     Array.prototype.forEach.call($("status").querySelectorAll("[data-rename]"), function (b) {
       b.onclick = function () { S.edit = true; renderFoot(); var f = $("namesform"); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "center" }); var i = $("e1"); if (i) i.focus(); };
     });
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-xl]"), function (b) {
+      b.onclick = function () {
+        var lang = b.getAttribute("data-xl"), text = weekText(weekStart());
+        if (!text) { S.xl = { lang: lang, err: XL_MSG.empty }; renderStatus(); return; }
+        S.xl = { lang: lang, busy: true }; renderStatus();
+        call(XLATE, { text: text, lang: lang }).then(function (r) {
+          S.xl = r.error ? { lang: lang, err: XL_MSG[r.error] || "Could not translate that." } : { lang: lang, text: r.text };
+          if (!r.error) track("calendar_translate");
+          renderStatus();
+        }).catch(function (e) { S.xl = { lang: lang, err: (e && e.message) || "Could not translate that." }; renderStatus(); });
+      };
+    });
+    var xc = q("xlcopy"); if (xc) xc.onclick = function () { copyText(S.xl.text, function (ok) { toast(ok ? "Copied. Paste it into WhatsApp." : "Could not copy."); }); };
+    var xx = q("xlclose"); if (xx) xx.onclick = function () { S.xl = null; renderStatus(); };
     if (q("wkprev")) q("wkprev").onclick = function () { go(-7); };
     if (q("wknext")) q("wknext").onclick = function () { go(7); };
     if (q("wktoday")) q("wktoday").onclick = function () { S.weekStart = null; S.editId = null; renderStatus(); };
@@ -886,7 +995,7 @@
     if (!S.built) S.openCol = hasSchool() ? "write" : "up";
     S.built = true;
     app.innerHTML = '<div id="top">' + viewTop() + '</div>' + viewCols() + '<div id="review">' + viewReview() + '</div><div id="status">' + viewWeek() + viewStatus() + '</div><div id="foot">' + viewFoot() + '</div>';
-    bindTop(); bindUpload(); bindConnect(); bindWrite(); bindSync(); bindStatus(); bindReview(); bindFoot();
+    bindTop(); bindUpload(); bindConnect(); bindWrite(); bindVoice(); bindSync(); bindStatus(); bindReview(); bindFoot();
     renderSync(); renderPreview();
     Array.prototype.forEach.call(app.querySelectorAll("[data-head]"), function (h) {
       h.onclick = function () {

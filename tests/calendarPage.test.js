@@ -29,6 +29,10 @@ const parseFn = require("../netlify/functions/calendar-parse.js");
 const feedFn = require("../netlify/functions/calendar-feed.js");
 const sheetFn = require("../netlify/functions/calendar-sheet.js");
 const sheetLib = require("../netlify/functions/_sheet-fetch.js");
+const voiceFn = require("../netlify/functions/calendar-voice.js");
+const xlateFn = require("../netlify/functions/calendar-translate.js");
+const sarvamLib = require("../netlify/functions/_sarvam.js");
+process.env.SARVAM_API_KEY = "test-key-not-real"; // the Sarvam network call itself is faked in each test
 Module.prototype.require = orig;
 const fetchLib = require("../netlify/functions/_calendar-fetch.js");
 
@@ -58,6 +62,8 @@ test.before(async () => {
     if (p === "/.netlify/functions/family-calendar") return lambda(calFn)(req, res);
     if (p === "/.netlify/functions/calendar-parse") return lambda(parseFn)(req, res);
     if (p === "/.netlify/functions/calendar-sheet") return lambda(sheetFn)(req, res);
+    if (p === "/.netlify/functions/calendar-voice") return lambda(voiceFn)(req, res);
+    if (p === "/.netlify/functions/calendar-translate") return lambda(xlateFn)(req, res);
     const m = p.match(/^\/cal\/([a-z0-9]{12})\/([A-Za-z0-9_-]+)\/vaara\.ics$/); // the same rewrite netlify.toml makes
     if (m) { req.url = "/x?id=" + m[1] + "&t=" + m[2]; return lambda(feedFn)(req, res); }
     const f = path.join(root, p === "/" ? "index.html" : p);
@@ -411,6 +417,83 @@ test("Write has a Both choice: the entry shows in both rows and blocks both pare
   await page.click('#ewho [data-ewho="p2"]');
   await page.click("#esave");
   await page.waitForFunction(() => document.querySelectorAll("#wkgrid [data-open]").length === 1);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("voice: a voice note becomes lines in the Write box to check, and a recording does the same", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  voiceFn._resetLimitForTest();
+  sarvamLib._setFetchForTest(async () => ({ ok: true, status: 200, json: async () => ({ transcript: "Dentist on Tuesday at 4 PM. Doctor on Wednesday 11 AM." }) }));
+  const page = await newPage();
+  await page.addInitScript(() => {
+    // a pretend microphone, so the Speak button's own code runs
+    navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
+    window.MediaRecorder = class { constructor() { this.state = "inactive"; this.mimeType = "audio/webm"; } start() { this.state = "recording"; } stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob(["abc"], { type: "audio/webm" }) }); this.onstop(); } };
+  });
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.setInputFiles("#vfile", { name: "note.webm", mimeType: "audio/webm", buffer: Buffer.from("fake audio") });
+  await page.waitForFunction(() => document.getElementById("qtext").value.length > 0);
+  const lines = (await page.inputValue("#qtext")).split("\n");
+  assert.equal(lines.length, 2, "each sentence is its own line");
+  assert.match(lines[0], /Dentist/);
+  assert.equal(await page.locator("#wpv .pvrow").count(), 2, "the Write box shows them for checking");
+  assert.match(await text(page, "#vstat"), /Check it below/);
+  await page.fill("#qtext", "");
+  await page.click("#speak");
+  assert.equal((await text(page, "#speak")).trim(), "Stop");
+  await page.click("#speak");
+  await page.waitForFunction(() => document.getElementById("qtext").value.length > 0);
+  assert.equal((await text(page, "#speak")).trim(), "Speak");
+  await page.click('#qwho [data-who="p2"]');
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
+  assert.match(await text(page, "#status"), /Dentist/);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("voice: when it cannot hear or is not switched on, the page says so and typing still works", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  voiceFn._resetLimitForTest();
+  sarvamLib._setFetchForTest(async () => ({ ok: true, status: 200, json: async () => ({ transcript: "" }) }));
+  const page = await newPage();
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.setInputFiles("#vfile", { name: "note.webm", mimeType: "audio/webm", buffer: Buffer.from("fake audio") });
+  await page.waitForFunction(() => /did not hear/.test(document.getElementById("vstat").innerText));
+  assert.equal(await page.inputValue("#qtext"), "");
+  await page.fill("#qtext", "Tue dentist 4pm");
+  assert.equal(await page.locator("#wpv .pvrow").count(), 1, "typing is unaffected");
+  await page.context().close();
+});
+
+test("translate: the week can be sent in Hindi, Kannada, Tamil or Malayalam, with a WhatsApp button", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  xlateFn._resetLimitForTest();
+  let sent = null;
+  sarvamLib._setFetchForTest(async (url, init) => { sent = JSON.parse(init.body); return { ok: true, status: 200, json: async () => ({ translated_text: "TRANSLATED WEEK" }) }; });
+  const page = await newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await createCalendar(page);
+  await quickAdd(page, "Dentist 28 Oct 4pm", "p2");
+  await quickAdd(page, "Dinner at the Raos 29 Oct 7pm", "both");
+  assert.equal(await page.locator("#xl [data-xl]").count(), 4, "four languages");
+  await page.click('#xl [data-xl="kn"]');
+  await page.waitForSelector("#xlout");
+  assert.equal(await page.inputValue("#xlout"), "TRANSLATED WEEK");
+  assert.equal(sent.target_language_code, "kn-IN");
+  assert.match(sent.input, /Dentist at 4pm, Vidya/);
+  assert.match(sent.input, /Dinner at the Raos at 7pm, Pawan and Vidya/);
+  assert.match(await page.getAttribute("#xlwa", "href"), /^https:\/\/wa\.me\/\?text=TRANSLATED%20WEEK/);
+  await page.click("#xlcopy");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "TRANSLATED WEEK");
+  await page.click("#wknext");
+  assert.equal(await page.locator("#xlbox").count(), 0, "a new week clears it");
+  await page.click('#xl [data-xl]');
+  await page.waitForSelector("#xlbox");
+  assert.match(await text(page, "#xlbox"), /Nothing is planned this week to send/);
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
 });
