@@ -133,10 +133,21 @@ test("two parents line up a PTM: add school and work entries, see the clash, ass
   await page.context().close(); await partner.context().close();
 });
 
+test("the holiday list upload is the first thing a parent sees, with no tab to find", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  assert.equal(await page.isVisible("#sfile"), true);
+  assert.equal(await page.isVisible("#stext"), true);
+  assert.equal(await page.isVisible("#sgo"), true);
+  assert.match(await text(page, "#add"), /holiday list/i);
+});
+
 test("a sentence with no date is flagged and cannot be added until it has one", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
+  await page.click('[data-mode="quick"]');
   await page.fill("#qtext", "something vague");
   await page.click("#qgo");
   await page.waitForSelector("#rvadd");

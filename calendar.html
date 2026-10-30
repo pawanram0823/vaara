@@ -75,6 +75,12 @@
   .foot{margin-top:30px;font-size:12.5px;color:var(--ink-soft);text-align:center;line-height:1.6;}
   .foot a{color:var(--ink-soft);}
   .sr{position:absolute;left:-9999px;}
+  .lead{font-size:15px;line-height:1.5;color:var(--ink);margin:0 0 4px;}
+  .drop{border:2px dashed var(--accent);background:var(--accent-light);border-radius:12px;padding:16px;text-align:center;}
+  .drop input[type=file]{width:100%;font-size:14px;}
+  .drop input[type=file]::file-selector-button{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 18px;font-weight:700;font-size:15px;font-family:inherit;margin-right:10px;cursor:pointer;}
+  .steps{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:16px 0 4px;font-size:13px;color:var(--ink-soft);counter-reset:s;}
+  .steps li{counter-increment:s;} .steps li:before{content:counter(s);display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--accent-light);color:var(--accent-dark);font-weight:700;font-size:12px;margin-right:6px;}
 </style>
 </head>
 <body>
@@ -82,7 +88,7 @@
   <div class="logo">vaara</div>
   <div class="tagline">your family's week, lined up</div>
   <div id="app"></div>
-  <div class="foot">Free for now. Part of <a href="/">Vaara</a>, for planning your whole week.</div>
+  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week.</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -95,7 +101,7 @@
   var PARSE = "/.netlify/functions/calendar-parse";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, week: null, mode: "quick", who: "school", icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false };
+  var S = { id: null, doc: null, week: null, mode: "school", who: "school", icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -278,24 +284,26 @@
   }
 
   // ---------- adding ----------
-  var MODES = [["quick", "Type or say it"], ["school", "School schedule"], ["ics", "Connect a calendar"], ["manual", "Fill a form"]];
+  var MODES = [["school", "School holiday list"], ["ics", "My calendar"], ["quick", "Type or say one"], ["manual", "Fill a form"]];
   function whoButtons(sel, id) {
     return '<div class="seg" id="' + id + '" role="group" aria-label="Whose is it">' + [["school", "School"], ["p1", S.doc.names.p1 + " is busy"], ["p2", S.doc.names.p2 + " is busy"]].map(function (x) {
       return '<button type="button" data-who="' + x[0] + '" aria-pressed="' + (sel === x[0]) + '">' + esc(x[1]) + '</button>';
     }).join("") + '</div>';
   }
   function viewAdd() {
-    var d = S.doc, h = '<div class="card"><h2>Add to the calendar</h2><div class="seg" role="tablist">' +
+    var d = S.doc, h = '<div class="card"><h2>' + (S.mode === "school" ? "Add the school\'s dates" : "Add to the calendar") + '</h2><div class="seg" role="tablist">' +
       MODES.map(function (m) { return '<button type="button" role="tab" data-mode="' + m[0] + '" aria-selected="' + (S.mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>';
     if (S.mode === "quick") {
       h += '<label class="fl" for="qtext">Say it or type it</label><div class="inrow"><input type="text" id="qtext" maxlength="200" placeholder="PTM Friday 4pm"><button type="button" class="btn ghost" id="mic" hidden aria-label="Speak">Speak</button></div>' +
         '<div class="fl">Whose is it?</div>' + whoButtons(S.who, "qwho") +
         '<button class="btn" id="qgo">Check it</button><div class="hint">Try: "dentist 12 Nov 3 to 4pm" or "annual day 5 December 10am". You check it before it is added.</div>';
     } else if (S.mode === "school") {
-      h += '<p class="hint" style="margin-top:0">Upload the school\'s schedule as a PDF, a photo, a spreadsheet or a calendar file, or paste the text. Vaara reads it and shows what it found. Nothing is added until you check it. The file itself is not kept.</p>' +
-        '<label class="fl" for="sfile">File</label><input type="file" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf">' +
+      h += '<p class="lead">Got the school\'s holiday list or yearly schedule? Add it here, and Vaara puts every date on your calendar.</p>' +
+        '<label class="fl" for="sfile">Choose the file</label><div class="drop"><input type="file" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf"><div class="hint" style="margin-top:6px">A PDF, a photo or screenshot, an Excel sheet, or a calendar file.</div></div>' +
         '<label class="fl" for="stext">Or paste the text</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
-        '<button class="btn" id="sgo">Read it</button><div class="hint" id="sstat" role="status"></div>';
+        '<button class="btn" id="sgo">Read it</button><div class="hint" id="sstat" role="status"></div>' +
+        '<ol class="steps"><li>Add the list</li><li>Check what Vaara found</li><li>Both parents see it</li></ol>' +
+        '<div class="hint">Nothing is added until you check it. The file itself is not kept.</div>';
     } else if (S.mode === "ics") {
       h += '<p class="hint" style="margin-top:0">Connect a calendar and Vaara keeps its busy time up to date by itself. Paste the private calendar link from Google Calendar, Outlook or Apple Calendar. Vaara reads the next 90 days every few hours. You can disconnect any time.</p>' +
         '<div class="fl">Whose calendar is it?</div><div class="seg" id="iwho">' + ["p1", "p2"].map(function (m) { return '<button type="button" data-iwho="' + m + '" aria-pressed="' + (S.icsWho === m) + '">' + esc(d.names[m]) + '</button>'; }).join("") + '</div>' +
