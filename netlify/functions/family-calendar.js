@@ -12,6 +12,7 @@
 // POST { action: "addEvents", id, events: [...] }                     -> calendar + { added, skipped }
 // POST { action: "updateEvent", id, eventId, patch: {...} }           -> calendar
 // POST { action: "deleteEvent", id, eventId }                         -> calendar
+// POST { action: "deleteEvents", id, eventIds: [...] }                -> calendar (undo of an upload)
 // POST { action: "clearSchool", id }                                  -> calendar (parent entries stay)
 // POST { action: "setNames", id, names: {p1, p2}, child? }            -> calendar
 // POST { action: "connectFeed", id, who, url, busyOnly?, tzOffsetMin? } -> calendar + { synced }  (reads the link once, keeps it only if it works)
@@ -30,7 +31,7 @@ const { normaliseUrl } = require("./_calendar-fetch");
 
 const ID_RE = /^[a-z0-9]{12}$/;
 const MAX_EVENTS = sync.MAX_EVENTS;
-const PATCHABLE = ["title", "date", "endDate", "start", "end", "needsParent", "assignee", "note"];
+const PATCHABLE = ["title", "date", "endDate", "start", "end", "needsParent", "assignee", "note", "who"];
 
 function genId() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike characters
@@ -147,6 +148,12 @@ exports.handler = async function (event) {
         const before = doc.events.length;
         doc.events = doc.events.filter(e => e.id !== body.eventId);
         if (doc.events.length === before) return reply(404, { error: "Entry not found" });
+        return save();
+      }
+      case "deleteEvents": { // undo of an upload: the ids the page was just given
+        if (!Array.isArray(body.eventIds)) return reply(400, { error: "No entries sent" });
+        const gone = new Set(body.eventIds.slice(0, 300).map(String));
+        doc.events = doc.events.filter(e => !gone.has(e.id));
         return save();
       }
       case "clearSchool": {

@@ -278,33 +278,97 @@ test("a sentence with no date cannot be added until it has one", async (t) => {
   await page.context().close();
 });
 
-test("school schedule: the model's answer is shown for checking, edited, and only ticked entries are added", async (t) => {
+test("school schedule: an upload goes straight onto the week grid, jumps to the right week, and can be undone", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   modelAnswer = { events: [
     { title: "PTM", date: "2026-11-05", start: "16:00", end: "17:00", needsParent: true },
     { title: "Diwali break", date: "2026-11-09", endDate: "2026-11-13", needsParent: false },
     { title: "Annual day", date: "2026-12-05", start: "10:00", needsParent: true },
-  ], notes: "One date was unclear" };
+  ], notes: "" };
   const page = await newPage();
   await createCalendar(page);
   await page.click("#showtext");
   await page.fill("#stext", "Nov 5 PTM 4pm to 5pm. Nov 9 to 13 Diwali break. Dec 5 Annual day 10am.");
   await page.click("#sgo");
-  await page.waitForSelector("#rvadd");
-  const review = await text(page, "#review");
-  assert.match(review, /Found 3 entries/);
-  assert.match(review, /One date was unclear/);
-  assert.match(review, /Runs until/);
-  await page.locator(".rv-inc").nth(2).uncheck(); // leave out the annual day
-  await page.locator(".rv-title").nth(0).fill("PTM with class teacher");
-  await page.click("#rvadd");
-  await page.waitForSelector("#rvadd", { state: "detached" });
-  const status = await text(page, "#status");
-  assert.match(status, /PTM with class teacher/);
-  assert.ok(!/Annual day/.test(status), "an unticked entry is not added");
-  assert.equal(await page.locator('#status [data-assign="p1"]').count(), 1, "a holiday needs no parent, so it gets no 'who goes' buttons");
-  assert.match(status, /Diwali break/);
+  await page.waitForSelector("#undobar");
+  assert.match(await text(page, "#undobar"), /Added 3 school dates/);
+  assert.equal(await page.locator("#review .rv").count(), 0, "no check-first card any more");
+  assert.equal((await text(page, "#wklabel")).trim(), "2 Nov to 8 Nov", "the grid jumped to the first week that has something");
+  assert.match(await text(page, "#wkdays"), /PTM/);
+  assert.match(await text(page, "#wkneed"), /1 school thing needs a parent/);
+  await page.click("#wknext");
+  assert.match(await text(page, "#wkdays"), /Diwali break/);
+  assert.ok(!/Annual day/.test(await text(page, "#wkdays")));
+  await page.click("#undo");
+  await page.waitForFunction(() => !document.getElementById("undobar"));
+  assert.ok(!/PTM|Diwali break|Annual day/.test(await text(page, "#status")), "undo took all three out");
   assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("tap a box to change it: rename, move the day, say who goes, remove", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  modelAnswer = { events: [{ title: "PTM", date: "2026-11-05", start: "16:00", end: "17:00", needsParent: true }], notes: "" };
+  const page = await newPage();
+  await createCalendar(page);
+  await page.click("#showtext"); await page.fill("#stext", "Nov 5 PTM"); await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.waitForSelector("#editbox");
+  await page.click('#editbox [data-assign="p1"]');
+  await page.waitForFunction(() => /Pawan goes/.test(document.getElementById("wkdays").innerText));
+  assert.match(await text(page, "#wkneed"), /All sorted/);
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.fill("#et", "PTM with class teacher");
+  await page.fill("#ed", "2026-11-06");
+  await page.click("#esave");
+  await page.waitForFunction(() => /PTM with class teacher/.test(document.getElementById("wkdays").innerText));
+  assert.match(await text(page, "#details"), /PTM with class teacher/, "the Details list shows the same change");
+  assert.equal(await page.locator("#editbox").count(), 0, "the box closes after saving");
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.click("#erm");
+  assert.equal(await page.locator("#editbox").count(), 1, "asks first");
+  await page.click("#ermyes");
+  await page.waitForFunction(() => !/PTM with class teacher/.test(document.getElementById("status").innerText));
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("a typed entry for someone else's week takes you to that week, and moving it between parents works", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await quickAdd(page, "Dentist 10 Nov 4pm", "p2");
+  assert.equal((await text(page, "#wklabel")).trim(), "9 Nov to 15 Nov");
+  assert.match(await text(page, "#wkdays"), /Dentist/);
+  await page.click("#wktoday");
+  assert.equal((await text(page, "#wklabel")).trim(), "26 Oct to 1 Nov");
+  assert.match(await text(page, "#wkempty"), /Next is .*10 Nov/);
+  await page.click("#wkjump");
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.click('#ewho [data-ewho="p1"]');
+  await page.click("#esave");
+  await page.waitForFunction(() => /Pawan/.test(document.querySelector("#wkdays .wkday:nth-child(2)").innerText));
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("desktop: one grid with a row for each person and a column for each day", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  modelAnswer = { events: [{ title: "Half day", date: "2026-11-13", start: "08:30", end: "11:30", needsParent: true }], notes: "" };
+  const page = await newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await createCalendar(page);
+  await page.click("#showtext"); await page.fill("#stext", "13 Nov half day"); await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  assert.equal(await page.locator("#wkgrid").isVisible(), true);
+  assert.equal(await page.locator("#wkdays").isVisible(), false, "the phone layout is hidden on a wide screen");
+  assert.equal(await page.locator("#wkgrid .hd").count(), 8, "a blank corner plus seven days");
+  const box = await page.locator("#wkgrid [data-open]").first().boundingBox();
+  assert.ok(box && box.width > 60, "a box is wide enough to read, not squeezed");
+  const ask = await page.locator("#wkgrid button.ev.need").count();
+  assert.equal(ask, 1, "the school thing that needs a parent is dashed");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.context().close();
 });
 
@@ -314,8 +378,8 @@ test("choosing a file reads it straight away", async (t) => {
   const page = await newPage();
   await createCalendar(page);
   await page.setInputFiles("#sfile", { name: "list.txt", mimeType: "text/plain", buffer: Buffer.from("20 Nov Sports day") });
-  await page.waitForSelector("#rvadd");
-  assert.equal(await page.locator(".rv-title").first().inputValue(), "Sports day");
+  await page.waitForSelector("#undobar");
+  assert.match(await text(page, "#wkdays"), /Sports day/, "it is on the grid without pressing anything else");
   await page.context().close();
 });
 
@@ -356,7 +420,7 @@ test("a calendar file adds one parent's busy time, with titles hidden by default
   await page.context().close();
 });
 
-test("pasting a Google Sheets link reads the sheet, skips months already over, and shows entries to check", async (t) => {
+test("pasting a Google Sheets link reads the sheet, skips months already over, and puts the entries on the grid", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
@@ -371,13 +435,11 @@ test("pasting a Google Sheets link reads the sheet, skips months already over, a
   await page.click("#showlink");
   await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit?gid=291461478#gid=291461478");
   await page.click("#sgo");
-  await page.waitForSelector("#review .rv");
-  assert.equal(await page.inputValue(".rv-title"), "Deepavali");
+  await page.waitForSelector("#undobar");
+  assert.match(await text(page, "#wkdays"), /Deepavali/);
   assert.match(asked, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1AbCdEf.*\/export\?format=xlsx$/, "the server fetched the export address");
   assert.ok(sawText.includes("Deepavali"), "this month onward is sent to the reader");
   assert.ok(!sawText.includes("OLDJUNEROW"), "a month that is already over is not sent");
-  await page.click("#rvadd");
-  await page.waitForSelector("#rvadd", { state: "detached" });
   assert.match(await text(page, "#status"), /Deepavali/);
   await page.context().close();
 });

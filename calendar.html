@@ -83,6 +83,46 @@
   .pvrow.need{flex-wrap:wrap;}
   .pvrow input[type=date]{order:5;flex:1 1 100%;width:100%;padding:8px;font-size:13px;}
   .pvrow .x{background:none;border:none;color:var(--ink-faint);font-size:20px;line-height:1;cursor:pointer;padding:0 4px;}
+
+  /* week grid */
+  .wknav{display:flex;align-items:center;gap:8px;margin:0 0 10px;}
+  .wknav b{font-family:var(--font-display);font-size:22px;flex:1;}
+  .wknav button{font-size:14px;font-weight:700;padding:5px 13px;border-radius:99px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .wkneed{background:#FFF1EE;border:1.5px solid #F4C7BD;border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:15px;}
+  .wkneed.ok{background:#EEF6E6;border-color:#CFE3BC;}
+  .wkneed b{color:#C0392B;} .wkneed.ok b{color:#2F4A0C;}
+  .wkleg{display:flex;gap:14px;font-size:13px;color:var(--ink-soft);margin-bottom:10px;flex-wrap:wrap;}
+  .wkleg span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:var(--c);vertical-align:-1px;}
+  .wkgrid{display:grid;grid-template-columns:74px repeat(7,minmax(0,1fr));border:1.5px solid var(--border);border-radius:18px;overflow:hidden;background:var(--white);}
+  .wkgrid>div{padding:8px 6px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-height:62px;min-width:0;}
+  .wkgrid>div:nth-child(8n){border-right:0}
+  .wkgrid>div:nth-last-child(-n+8){border-bottom:0}
+  .wkgrid .hd{text-align:center;font-size:11px;font-weight:800;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;min-height:0;padding:10px 4px;}
+  .wkgrid .hd big{display:block;font-family:var(--font-display);font-size:22px;color:var(--ink);letter-spacing:0;}
+  .wkgrid .hd.today big{color:#fff;background:var(--ink);border-radius:99px;width:34px;margin:2px auto 0;}
+  .wkwho{font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;}
+  .wkwho:before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);}
+  button.ev{display:block;width:100%;text-transform:none;letter-spacing:0;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;font-size:12px;line-height:1.25;border:0;border-left:4px solid var(--c);border-radius:8px;padding:5px 6px;margin-bottom:4px;background:color-mix(in srgb,var(--c) 18%,#fff);font-weight:600;overflow-wrap:anywhere;}
+  button.ev small{display:block;font-weight:500;color:var(--ink-soft);font-size:11px;}
+  button.ev.busy{background:repeating-linear-gradient(135deg,#F3ECE0 0 6px,#FFFDF8 6px 12px);border-left-color:#B9A994;color:var(--ink-soft);}
+  button.ev.need{border:1.5px dashed #C0392B;border-left:4px solid #C0392B;background:#fff;}
+  button.ev .goes{color:var(--p1);font-weight:800;}
+  .evmore{font-size:11px;color:var(--ink-soft);font-weight:700;}
+  .wkdays{display:none;}
+  .wkempty{font-size:14.5px;color:var(--ink-soft);margin-top:10px;}
+  .undo{display:flex;gap:10px;align-items:center;background:#EEF6E6;border:1.5px solid #CFE3BC;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:15px;flex-wrap:wrap;}
+  .editbox{border:1.5px solid var(--ink);border-radius:16px;padding:14px;margin-top:12px;background:var(--cream);}
+  @media (max-width:760px){
+    .wkgrid{display:none;}
+    .wkdays{display:block;}
+    .wkday{background:var(--white);border:1.5px solid var(--border);border-radius:16px;margin-bottom:10px;overflow:hidden;}
+    .wkday h3{margin:0;padding:10px 14px;font-size:14px;background:#F6EFE2;display:flex;justify-content:space-between;}
+    .wkday.today h3{background:var(--ink);color:#fff;}
+    .wkday .r{display:flex;gap:10px;padding:8px 14px;border-top:1px solid var(--border);align-items:flex-start;}
+    .wkday .r .wkwho{width:70px;flex:none;padding-top:4px;}
+    .wkday .r .evs{flex:1;min-width:0;}
+    .wkday .free{color:var(--ink-faint);font-size:13px;padding:10px 14px;}
+  }
   /* your week */
   .week{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:20px 18px;margin-bottom:16px;}
   .row{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1.5px dotted var(--border);}
@@ -146,7 +186,7 @@
   var SHEET = "/.netlify/functions/calendar-sheet";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, feedOpen: false, openCol: "write", built: false };
+  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, editId: null, editDel: false, undo: null, feedOpen: false, openCol: "write", built: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -285,7 +325,7 @@
   }
   function addEventsNow(events, done) {
     call(FN, { action: "addEvents", id: S.id, events: events }).then(function (d) {
-      track("calendar_add"); setDoc(d);
+      track("calendar_add"); jumpTo(events.map(function (e) { return e.date; }), true); setDoc(d);
       toast("Added " + d.added + (d.skipped ? ", " + d.skipped + " already there" : ""));
       if (done) done();
     }).catch(function (e) { setErr("adderr", e.message); });
@@ -474,10 +514,20 @@
       btn.disabled = false;
       try { $("sfile").value = ""; } catch (e) {}
       if (r.error) { status(PARSE_MSG[r.error] || "Could not read that. Try pasting the text."); return; }
-      if (!r.events.length) { status("Found no dated entries." + (r.notes ? " " + r.notes : "")); return; }
+      var ok = r.events.filter(function (e) { return e.title && C.isValidDate(e.date); });
+      if (!ok.length) { status("Found no dated entries." + (r.notes ? " " + r.notes : "")); return; }
       status("");
       track("calendar_read_school");
-      parsedToReview(r.events, "Found " + r.events.length + " entries." + (r.dropped ? " Left out " + r.dropped + " that looked wrong." : "") + (r.notes ? " " + r.notes : ""));
+      var before = {}; S.doc.events.forEach(function (e) { before[e.id] = true; });
+      btn.disabled = true;
+      call(FN, { action: "addEvents", id: S.id, events: ok.map(function (e) { return { kind: "school", who: "school", title: e.title, date: e.date, endDate: e.endDate || undefined, start: e.start || null, end: e.end || null, needsParent: !!e.needsParent }; }) }).then(function (d) {
+        btn.disabled = false;
+        var fresh = d.events.filter(function (e) { return !before[e.id]; }), ids = fresh.map(function (e) { return e.id; });
+        S.undo = ids.length ? { ids: ids, text: "Added " + ids.length + " school date" + (ids.length === 1 ? "" : "s") + (d.skipped ? ", " + d.skipped + " already there" : "") + "." + (r.dropped ? " Left out " + r.dropped + " that looked wrong." : "") } : null;
+        var needs = fresh.filter(function (e) { return e.needsParent; }); jumpTo((needs.length ? needs : fresh).map(function (e) { return e.date; }), true); setDoc(d); // land on the first week that needs a decision track("calendar_add");
+        if (!ids.length) toast("Those were already there");
+        var g = $("status"); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "start" });
+      }).catch(function (e) { btn.disabled = false; status(e.message); });
     }
     function send(extra) {
       status("Reading your schedule. This can take up to half a minute.");
@@ -557,13 +607,102 @@
       add.disabled = true;
       call(FN, { action: "addEvents", id: S.id, events: events }).then(function (d) {
         track("calendar_add");
-        S.review = null; $("review").innerHTML = ""; setDoc(d);
+        S.review = null; $("review").innerHTML = ""; jumpTo(events.map(function (e) { return e.date; }), true); setDoc(d);
         toast("Added " + d.added + (d.skipped ? ", " + d.skipped + " already there" : ""));
       }).catch(function (e) { add.disabled = false; setErr("rverr", e.message); });
     };
     Array.prototype.forEach.call($("review").querySelectorAll(".rv-inc"), function (c) {
       c.onchange = function () { c.closest(".rv").classList.toggle("off", !c.checked); };
     });
+  }
+
+  // ---------- the week grid ----------
+  var ROWS = [["p1", "var(--p1)"], ["p2", "var(--p2)"], ["school", "var(--school)"]];
+  function weekStart() { return S.weekStart || C.startOfWeek(todayISO()); }
+  function jumpTo(dates, quiet) { // picks the week to show; quiet = the caller redraws right after
+
+    var t = todayISO(), ds = (dates || []).filter(C.isValidDate).sort();
+    if (!ds.length) return;
+    var pick = ds.filter(function (d) { return d >= t; })[0] || ds[ds.length - 1];
+    S.weekStart = C.startOfWeek(pick); S.editId = null; if (!quiet) renderStatus();
+  }
+  function isFeed(e) { return /^feed:/.test(e.src || ""); }
+  function rowOf(e) { return e.kind === "school" ? "school" : e.who; }
+  function covers(e, d) { return e.date <= d && (e.endDate || e.date) >= d; }
+  function timeText(e) { return e.start ? C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "") : (e.endDate ? "until " + C.prettyDate(e.endDate) : ""); }
+  function chipHTML(e, res) {
+    var cls = "ev", sub = timeText(e), title = e.title;
+    if (isFeed(e)) { cls += " busy"; if (!S.showBusy) title = "Busy"; }
+    else if (e.kind === "school" && e.needsParent) {
+      if (res && res.status === "covered") sub = '<span class="goes">' + esc(nm(e.assignee)) + ' goes</span>' + (sub ? ", " + esc(sub) : "");
+      else { cls += " need"; sub = (res && res.status === "clash" ? esc(nm(e.assignee)) + " is busy then" : res && res.status === "nobody" ? "Nobody is free" : "Who goes? Tap to pick") + (sub ? ", " + esc(sub) : ""); }
+      return '<button type="button" class="' + cls + '" data-open="' + esc(e.id) + '">' + esc(title) + '<small>' + sub + '</small></button>';
+    }
+    return '<button type="button" class="' + cls + '" data-open="' + esc(e.id) + '">' + esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : "") + '</button>';
+  }
+  function cellHTML(list, results) {
+    var h = list.slice(0, 3).map(function (e) { return chipHTML(e, results[e.id]); }).join("");
+    if (list.length > 3) h += '<div class="evmore">+' + (list.length - 3) + ' more (see Details below)</div>';
+    return h;
+  }
+  function viewEdit() {
+    var e = S.editId && S.doc.events.filter(function (x) { return x.id === S.editId; })[0];
+    if (!e) return "";
+    var h = '<div class="editbox" id="editbox"><strong>' + (isFeed(e) ? "From " + esc(nm(e.who)) + "'s calendar" : "Change this") + '</strong>';
+    if (isFeed(e)) {
+      h += '<div class="hint">' + esc(e.title === "Busy" && !S.showBusy ? "Busy" : e.title) + ', ' + esc(whenText(e)) + '. It comes from the connected calendar, so change it there. Disconnect it under Connect to remove it.</div><div class="acts"><button class="btn small ghost" id="eclose" type="button">Close</button></div>';
+    } else {
+    h += '<label class="fl" for="et">What</label><input type="text" id="et" maxlength="120" value="' + esc(e.title) + '">' +
+      '<div class="row3" style="margin-top:8px"><div><label class="fl" for="ed">Day</label><input type="date" id="ed" value="' + esc(e.date) + '"></div>' +
+      '<div><label class="fl" for="es">From</label><input type="time" id="es" value="' + esc(e.start || "") + '" ' + (e.endDate ? "disabled" : "") + '></div>' +
+      '<div><label class="fl" for="ef">To</label><input type="time" id="ef" value="' + esc(e.end || "") + '" ' + (e.endDate ? "disabled" : "") + '></div></div>';
+    if (e.endDate) h += '<div class="hint">Runs until ' + esc(C.prettyDate(e.endDate)) + ' (all day).</div>';
+    if (e.kind === "school") {
+      h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> A parent needs to be there</label>';
+      if (e.needsParent) h += '<div class="go">' + ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(nm(m)) + ' goes</button>'; }).join("") + (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '">Change</button>' : "") + '</div>';
+    } else {
+      h += '<div class="fl">Whose is it</div><div class="go" id="ewho">' + ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.who === m ? "on" : "") + '" data-ewho="' + m + '">' + esc(nm(m)) + '</button>'; }).join("") + '</div>';
+    }
+    h += '<div class="acts"><button class="btn small" id="esave" type="button">Save</button><button class="btn small ghost" id="eclose" type="button">Cancel</button>' +
+      (S.editDel ? '<span class="hint">Remove it? <button class="btn small danger" id="ermyes" type="button">Yes</button> <button class="btn small quiet" id="ermno" type="button">No</button></span>' : '<button class="lnk" id="erm" type="button">Remove</button>') + '</div><div class="error" id="eerr" role="alert"></div>';
+    }
+    return h + '</div>';
+  }
+  function viewWeek() {
+    var d = S.doc, t = todayISO(), ws = weekStart(), we = C.addDays(ws, 6), days = [];
+    for (var i = 0; i < 7; i++) days.push(C.addDays(ws, i));
+    var results = {}; C.analyse(d.events, ws, we).forEach(function (r) { results[r.event.id] = r; });
+    var inWeek = d.events.filter(function (e) { return e.date <= we && (e.endDate || e.date) >= ws; });
+    inWeek.sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
+    var open = inWeek.filter(function (e) { var r = results[e.id]; return e.kind === "school" && e.needsParent && r && r.status !== "covered"; });
+    var h = '<div class="week wk">';
+    if (S.undo) h += '<div class="undo" id="undobar"><span>' + esc(S.undo.text) + '</span><button class="btn small ghost" id="undo" type="button">Undo</button><button class="lnk" id="undoclose" type="button">Keep</button></div>';
+    var lab = C.prettyDate(ws).split(" "), lab2 = C.prettyDate(we).split(" ");
+    h += '<h2>Your week</h2><div class="wknav"><button type="button" id="wkprev" aria-label="Earlier week">&lsaquo;</button><b id="wklabel">' + esc(lab[1] + " " + lab[2] + " to " + lab2[1] + " " + lab2[2]) + '</b><button type="button" id="wktoday">Today</button><button type="button" id="wknext" aria-label="Later week">&rsaquo;</button></div>';
+    if (open.length) h += '<div class="wkneed" id="wkneed"><b>' + open.length + ' school thing' + (open.length === 1 ? "" : "s") + ' need' + (open.length === 1 ? "s" : "") + ' a parent.</b> ' + open.map(function (e) { var p = C.prettyDate(e.date).split(" "); return esc(p[0] + " " + p[1] + " " + e.title); }).join(", ") + '. Tap the dashed box to pick who goes.</div>';
+    else if (inWeek.some(function (e) { return e.kind === "school" && e.needsParent; })) h += '<div class="wkneed ok" id="wkneed"><b>All sorted.</b> Every school thing this week has a parent going.</div>';
+    h += '<div class="wkleg"><span style="--c:var(--p1)">' + esc(nm("p1")) + '</span><span style="--c:var(--p2)">' + esc(nm("p2")) + '</span><span style="--c:var(--school)">School</span><span style="--c:#B9A994">Striped is busy</span><span style="--c:#C0392B">Dashed needs a parent</span></div>';
+    h += '<div class="wkgrid" id="wkgrid"><div class="hd"></div>' + days.map(function (x) { var p = C.prettyDate(x).split(" "); return '<div class="hd' + (x === t ? " today" : "") + '">' + esc(p[0]) + '<big>' + esc(p[1]) + '</big></div>'; }).join("");
+    ROWS.forEach(function (rw) {
+      h += '<div style="--c:' + rw[1] + '"><div class="wkwho">' + esc(nm(rw[0])) + '</div></div>';
+      days.forEach(function (x) {
+        h += '<div style="--c:' + rw[1] + '">' + cellHTML(inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); }), results) + '</div>';
+      });
+    });
+    h += '</div><div class="wkdays" id="wkdays">' + days.map(function (x) {
+      var p = C.prettyDate(x).split(" "), rows = "", n = 0;
+      ROWS.forEach(function (rw) {
+        var l = inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); });
+        if (l.length) { n += l.length; rows += '<div class="r" style="--c:' + rw[1] + '"><div class="wkwho">' + esc(nm(rw[0])) + '</div><div class="evs">' + cellHTML(l, results) + '</div></div>'; }
+      });
+      return '<div class="wkday' + (x === t ? " today" : "") + '"><h3><span>' + esc(p[0] + " " + p[1] + " " + p[2]) + '</span><span>' + (n ? n + (n === 1 ? " thing" : " things") : "Free") + '</span></h3>' + (rows || '<div class="free">Nothing planned</div>') + '</div>';
+    }).join("") + '</div>';
+    if (!inWeek.length) {
+      var next = d.events.filter(function (e) { return e.date > we && !isFeed(e); }).map(function (e) { return e.date; }).sort()[0];
+      h += '<div class="wkempty" id="wkempty">Nothing this week.' + (next ? ' <button class="lnk" id="wkjump" type="button" data-to="' + esc(next) + '">Next is ' + esc(C.prettyDate(next)) + '. Go there</button>' : " Add the school's dates, connect your calendar, or write something above.") + '</div>';
+    }
+    h += viewEdit();
+    return h + '</div>';
   }
 
   // ---------- your week ----------
@@ -597,7 +736,7 @@
       if (/^feed:/.test(e.src || "") && !S.showBusy) return false;
       return (e.endDate || e.date) >= today && e.date <= to;
     }).sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
-    var h = '<div class="week"><h2>Your week</h2>';
+    var h = '<div class="week" id="details"><h2>Details</h2>';
     if (!items.length) h += '<div class="empty">' + (hasSchool() ? "Nothing coming up that needs a parent." : "Nothing yet. Add the school's dates, connect your calendar, or write something above.") + '</div>';
     items.forEach(function (e) {
       var r = byId[e.id], col = e.kind === "school" ? "var(--school)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
@@ -618,8 +757,38 @@
     h += '<div class="acts">' + (items.length && S.days < 90 ? '<button class="btn small ghost" id="morewk">Show later dates</button>' : '') + (anyFeed ? '<button class="btn small quiet" id="showbusy">' + (S.showBusy ? "Hide my busy time" : "Show my busy time") + '</button>' : '') + '</div>';
     return h + '</div>';
   }
-  function renderStatus() { if ($("status")) { $("status").innerHTML = viewStatus(); bindStatus(); } }
+  function renderStatus() { if ($("status")) { $("status").innerHTML = viewWeek() + viewStatus(); bindStatus(); } }
   function bindStatus() {
+    var q = function (id) { return $("status").querySelector("#" + id); };
+    var go = function (n) { S.weekStart = C.addDays(weekStart(), n); S.editId = null; renderStatus(); };
+    if (q("wkprev")) q("wkprev").onclick = function () { go(-7); };
+    if (q("wknext")) q("wknext").onclick = function () { go(7); };
+    if (q("wktoday")) q("wktoday").onclick = function () { S.weekStart = null; S.editId = null; renderStatus(); };
+    if (q("wkjump")) q("wkjump").onclick = function () { S.weekStart = C.startOfWeek(q("wkjump").getAttribute("data-to")); renderStatus(); };
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-open]"), function (b) {
+      b.onclick = function () { S.editId = b.getAttribute("data-open"); S.editDel = false; renderStatus(); var eb = $("editbox"); if (eb && eb.scrollIntoView) eb.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    });
+    if (q("eclose")) q("eclose").onclick = function () { S.editId = null; S.editDel = false; renderStatus(); };
+    if (q("erm")) q("erm").onclick = function () { S.editDel = true; renderStatus(); };
+    if (q("ermno")) q("ermno").onclick = function () { S.editDel = false; renderStatus(); };
+    if (q("ermyes")) q("ermyes").onclick = function () { call(FN, { action: "deleteEvent", id: S.id, eventId: S.editId }).then(function (d) { S.editId = null; S.editDel = false; setDoc(d); toast("Removed"); }).catch(function (err) { toast(err.message); }); };
+    var ew = $("ewho"); if (ew) Array.prototype.forEach.call(ew.querySelectorAll("[data-ewho]"), function (b) {
+      b.onclick = function () { Array.prototype.forEach.call(ew.querySelectorAll("[data-ewho]"), function (x) { x.classList.toggle("on", x === b); }); };
+    });
+    if (q("esave")) q("esave").onclick = function () {
+      var title = $("et").value.trim(), date = $("ed").value;
+      if (!title || !C.isValidDate(date)) { setErr("eerr", "It needs a name and a day."); return; }
+      var patch = { title: title, date: date };
+      if (!$("es").disabled) { patch.start = $("es").value || null; patch.end = $("ef").value || null; }
+      var en = $("en"); if (en) patch.needsParent = en.checked;
+      var on = ew && ew.querySelector("[data-ewho].on"); if (on) patch.who = on.getAttribute("data-ewho");
+      call(FN, { action: "updateEvent", id: S.id, eventId: S.editId, patch: patch }).then(function (d) { track("calendar_edit"); S.editId = null; jumpTo([date], true); setDoc(d); toast("Saved"); }).catch(function (err) { setErr("eerr", err.message); });
+    };
+    if (q("undo")) q("undo").onclick = function () {
+      var ids = S.undo.ids; S.undo = null;
+      call(FN, { action: "deleteEvents", id: S.id, eventIds: ids }).then(function (d) { setDoc(d); toast("Undone"); }).catch(function (err) { toast(err.message); });
+    };
+    if (q("undoclose")) q("undoclose").onclick = function () { S.undo = null; renderStatus(); };
     Array.prototype.forEach.call($("status").querySelectorAll("[data-assign]"), function (btn) {
       btn.onclick = function () {
         var m = btn.getAttribute("data-assign") || null;
@@ -702,7 +871,7 @@
     var saved = mem("vaara_cal_who_" + S.id); if (!S.who && /^(p1|p2|school)$/.test(saved || "")) S.who = saved;
     if (!S.built) S.openCol = hasSchool() ? "write" : "up";
     S.built = true;
-    app.innerHTML = '<div id="top">' + viewTop() + '</div>' + viewCols() + '<div id="review">' + viewReview() + '</div><div id="status">' + viewStatus() + '</div><div id="foot">' + viewFoot() + '</div>';
+    app.innerHTML = '<div id="top">' + viewTop() + '</div>' + viewCols() + '<div id="review">' + viewReview() + '</div><div id="status">' + viewWeek() + viewStatus() + '</div><div id="foot">' + viewFoot() + '</div>';
     bindTop(); bindUpload(); bindConnect(); bindWrite(); bindSync(); bindStatus(); bindReview(); bindFoot();
     renderSync(); renderPreview();
     Array.prototype.forEach.call(app.querySelectorAll("[data-head]"), function (h) {
