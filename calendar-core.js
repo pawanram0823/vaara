@@ -81,7 +81,7 @@
     e.end = end;
     e.allDay = !start;
     e.needsParent = kind === "school" ? raw.needsParent === true || raw.needsParent === "true" : false;
-    e.assignee = kind === "school" && e.needsParent && MEMBERS.includes(raw.assignee) ? raw.assignee : null;
+    e.assignee = kind === "school" && e.needsParent && (MEMBERS.includes(raw.assignee) || raw.assignee === "both") ? raw.assignee : null; // "both" = both parents go
     const note = cleanText(raw.note, MAX_NOTE);
     if (note) e.note = note;
     if (kind === "parent" && raw.src === "feed:" + who) e.src = raw.src; // came from a connected calendar
@@ -149,7 +149,7 @@
     for (const e of events) {
       if (e.kind !== "school") continue;
       let title = e.title;
-      if (e.needsParent) title += e.assignee ? " (" + nm(e.assignee) + " goes)" : " (a parent needs to go)";
+      if (e.needsParent) title += e.assignee === "both" ? " (both parents go)" : e.assignee ? " (" + nm(e.assignee) + " goes)" : " (a parent needs to go)";
       L.push("BEGIN:VEVENT", "UID:" + e.id + "@getvaara.com", "DTSTAMP:" + stamp, "SUMMARY:" + icsEscape(title));
       if (e.allDay || e.endDate) {
         L.push("DTSTART;VALUE=DATE:" + stampDate(e.date), "DTEND;VALUE=DATE:" + stampDate(addDays(e.endDate || e.date, 1)));
@@ -197,7 +197,8 @@
       const conflicts = { p1: busyWith(events, "p1", e), p2: busyWith(events, "p2", e) };
       const free = MEMBERS.filter(m => conflicts[m].length === 0);
       let status;
-      if (e.assignee) status = free.includes(e.assignee) ? "covered" : "clash";
+      if (e.assignee === "both") status = free.length === MEMBERS.length ? "covered" : "clash";
+      else if (e.assignee) status = free.includes(e.assignee) ? "covered" : "clash";
       else status = free.length ? "open" : "nobody";
       out.push({ event: e, status, free, conflicts });
     }
@@ -460,8 +461,9 @@
       const e = r.event;
       const when = prettyDate(e.date) + (e.start ? ", " + prettyTime(e.start) : "");
       let who;
-      if (r.status === "covered") who = (names[e.assignee] || e.assignee) + " is going";
-      else if (r.status === "clash") who = (names[e.assignee] || e.assignee) + " is down to go but is busy: check";
+      const going = e.assignee === "both" ? "both of you" : (names[e.assignee] || e.assignee);
+      if (r.status === "covered") who = e.assignee === "both" ? "both of you are going" : going + " is going";
+      else if (r.status === "clash") who = e.assignee === "both" ? "both are down to go but " + MEMBERS.filter(m => r.conflicts[m].length).map(m => names[m] || m).join(" and ") + " is busy: check" : going + " is down to go but is busy: check";
       else if (r.status === "nobody") who = "nobody is free: needs a decision";
       else who = "not decided yet (" + r.free.map(f => names[f] || f).join(" or ") + (r.free.length === 1 ? " is free" : " can go") + ")";
       lines.push("- " + e.title + ", " + when + ": " + who);

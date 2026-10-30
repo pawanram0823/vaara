@@ -101,6 +101,7 @@
   .wkgrid .hd big{display:block;font-family:var(--font-display);font-size:22px;color:var(--ink);letter-spacing:0;}
   .wkgrid .hd.today big{color:#fff;background:var(--ink);border-radius:99px;width:34px;margin:2px auto 0;}
   .wkwho{font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;}
+  button.wkwho{background:none;border:0;padding:0;font-family:inherit;color:inherit;cursor:pointer;text-align:left;}
   .wkwho:before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);}
   button.ev{display:block;width:100%;text-transform:none;letter-spacing:0;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;font-size:12px;line-height:1.25;border:0;border-left:4px solid var(--c);border-radius:8px;padding:5px 6px;margin-bottom:4px;background:color-mix(in srgb,var(--c) 18%,#fff);font-weight:600;overflow-wrap:anywhere;}
   button.ev small{display:block;font-weight:500;color:var(--ink-soft);font-size:11px;}
@@ -196,7 +197,9 @@
   function mem(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   var toastTimer;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.className = "on"; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 3200); }
-  function nm(m) { return m === "school" ? "School" : (S.doc && S.doc.names[m]) || m; }
+  function nm(m) { return m === "school" ? "School" : m === "both" ? "Both" : (S.doc && S.doc.names[m]) || m; }
+  function goes(a) { return a === "both" ? "Both go" : nm(a) + " goes"; }
+  function busyThen(e, r) { var who = e.assignee === "both" ? ["p1", "p2"].filter(function (m) { return r.conflicts[m].length; }) : [e.assignee]; return who.map(nm).join(" and ") + (who.length > 1 ? " are" : " is") + " busy then"; }
   function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ""; }
   function hasSchool() { return S.doc.events.some(function (e) { return e.kind === "school"; }); }
 
@@ -228,6 +231,7 @@
   function bindSetup() {
     $("setup").addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!$("n1").value.trim() || !$("n2").value.trim()) { $("seterr").textContent = "Type both names, so the page can say who is who."; return; }
       var b = $("mk"); b.disabled = true; b.textContent = "Making it...";
       call(FN, { action: "create", names: { p1: $("n1").value, p2: $("n2").value }, child: $("kid").value })
         .then(function (d) { track("calendar_create"); mem(KEY, d.id); location.href = "/calendar.html?id=" + encodeURIComponent(d.id) + "&welcome=1"; })
@@ -241,11 +245,17 @@
   function viewTop() {
     var d = S.doc, h = "";
     if (S.welcome) h += '<div class="banner"><strong>Your calendar is ready.</strong> Send the link to ' + esc(d.names.p2) + ' so you both see the same one.</div>';
+    if (/^Parent [12]$/.test(d.names.p1) || /^Parent [12]$/.test(d.names.p2)) h += '<div class="card" id="namesbar"><strong>Put in your real names.</strong><div class="hint" style="margin:4px 0 10px">It says Parent 1 and Parent 2 right now. You can change them again any time.</div><div class="row2"><div><label class="fl" for="nb1">First parent</label><input type="text" id="nb1" maxlength="30" value="' + esc(/^Parent [12]$/.test(d.names.p1) ? "" : d.names.p1) + '" placeholder="e.g. Pawan"></div><div><label class="fl" for="nb2">Second parent</label><input type="text" id="nb2" maxlength="30" value="' + esc(/^Parent [12]$/.test(d.names.p2) ? "" : d.names.p2) + '" placeholder="e.g. Vidya"></div></div><div class="acts"><button class="btn small" id="nbsave" type="button">Save names</button></div><div class="error" id="nberr" role="alert"></div></div>';
     h += '<div class="sharerow"><a class="share" id="walink" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '">Share with ' + esc(d.names.p2) + '</a></div>' +
       '<h1>Sync your <em>week.</em></h1><p class="sub">Put the school\'s dates, your calendar and your own reminders in one place. Pick whichever is easiest.</p>';
     return h;
   }
   function bindTop() {
+    var nb = $("nbsave"); if (nb) nb.onclick = function () {
+      var a = $("nb1").value.trim(), b = $("nb2").value.trim();
+      if (!a || !b) { setErr("nberr", "Type both names."); return; }
+      call(FN, { action: "setNames", id: S.id, names: { p1: a, p2: b }, child: S.doc.child }).then(function (d) { setDoc(d); toast("Names saved"); }).catch(function (err) { setErr("nberr", err.message); });
+    };
     var wl = $("walink"); if (wl) wl.onclick = function () { mem(shareKey(), "1"); track("calendar_share"); };
   }
 
@@ -618,6 +628,7 @@
 
   // ---------- the week grid ----------
   var ROWS = [["p1", "var(--p1)"], ["p2", "var(--p2)"], ["school", "var(--school)"]];
+  function whoLabel(m) { return m === "school" ? '<div class="wkwho">School</div>' : '<button type="button" class="wkwho" data-rename="1" title="Change names">' + esc(nm(m)) + '</button>'; }
   function weekStart() { return S.weekStart || C.startOfWeek(todayISO()); }
   function jumpTo(dates, quiet) { // picks the week to show; quiet = the caller redraws right after
 
@@ -634,8 +645,8 @@
     var cls = "ev", sub = timeText(e), title = e.title;
     if (isFeed(e)) { cls += " busy"; if (!S.showBusy) title = "Busy"; }
     else if (e.kind === "school" && e.needsParent) {
-      if (res && res.status === "covered") sub = '<span class="goes">' + esc(nm(e.assignee)) + ' goes</span>' + (sub ? ", " + esc(sub) : "");
-      else { cls += " need"; sub = (res && res.status === "clash" ? esc(nm(e.assignee)) + " is busy then" : res && res.status === "nobody" ? "Nobody is free" : "Who goes? Tap to pick") + (sub ? ", " + esc(sub) : ""); }
+      if (res && res.status === "covered") sub = '<span class="goes">' + esc(goes(e.assignee)) + '</span>' + (sub ? ", " + esc(sub) : "");
+      else { cls += " need"; sub = (res && res.status === "clash" ? esc(busyThen(e, res)) : res && res.status === "nobody" ? "Nobody is free" : "Who goes? Tap to pick") + (sub ? ", " + esc(sub) : ""); }
       return '<button type="button" class="' + cls + '" data-open="' + esc(e.id) + '">' + esc(title) + '<small>' + sub + '</small></button>';
     }
     return '<button type="button" class="' + cls + '" data-open="' + esc(e.id) + '">' + esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : "") + '</button>';
@@ -659,7 +670,7 @@
     if (e.endDate) h += '<div class="hint">Runs until ' + esc(C.prettyDate(e.endDate)) + ' (all day).</div>';
     if (e.kind === "school") {
       h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> A parent needs to be there</label>';
-      if (e.needsParent) h += '<div class="go">' + ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(nm(m)) + ' goes</button>'; }).join("") + (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '">Change</button>' : "") + '</div>';
+      if (e.needsParent) h += '<div class="go">' + ["p1", "p2", "both"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(goes(m)) + '</button>'; }).join("") + (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '">Change</button>' : "") + '</div>';
     } else {
       h += '<div class="fl">Whose is it</div><div class="go" id="ewho">' + ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.who === m ? "on" : "") + '" data-ewho="' + m + '">' + esc(nm(m)) + '</button>'; }).join("") + '</div>';
     }
@@ -684,7 +695,7 @@
     h += '<div class="wkleg"><span style="--c:var(--p1)">' + esc(nm("p1")) + '</span><span style="--c:var(--p2)">' + esc(nm("p2")) + '</span><span style="--c:var(--school)">School</span><span style="--c:#B9A994">Striped is busy</span><span style="--c:#C0392B">Dashed needs a parent</span></div>';
     h += '<div class="wkgrid" id="wkgrid"><div class="hd"></div>' + days.map(function (x) { var p = C.prettyDate(x).split(" "); return '<div class="hd' + (x === t ? " today" : "") + '">' + esc(p[0]) + '<big>' + esc(p[1]) + '</big></div>'; }).join("");
     ROWS.forEach(function (rw) {
-      h += '<div style="--c:' + rw[1] + '"><div class="wkwho">' + esc(nm(rw[0])) + '</div></div>';
+      h += '<div style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '</div>';
       days.forEach(function (x) {
         h += '<div style="--c:' + rw[1] + '">' + cellHTML(inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); }), results) + '</div>';
       });
@@ -693,7 +704,7 @@
       var p = C.prettyDate(x).split(" "), rows = "", n = 0;
       ROWS.forEach(function (rw) {
         var l = inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); });
-        if (l.length) { n += l.length; rows += '<div class="r" style="--c:' + rw[1] + '"><div class="wkwho">' + esc(nm(rw[0])) + '</div><div class="evs">' + cellHTML(l, results) + '</div></div>'; }
+        if (l.length) { n += l.length; rows += '<div class="r" style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '<div class="evs">' + cellHTML(l, results) + '</div></div>'; }
       });
       return '<div class="wkday' + (x === t ? " today" : "") + '"><h3><span>' + esc(p[0] + " " + p[1] + " " + p[2]) + '</span><span>' + (n ? n + (n === 1 ? " thing" : " things") : "Free") + '</span></h3>' + (rows || '<div class="free">Nothing planned</div>') + '</div>';
     }).join("") + '</div>';
@@ -723,8 +734,8 @@
   }
   function chipFor(r) {
     var e = r.event;
-    if (r.status === "covered") return '<span class="chip ok">' + esc(nm(e.assignee)) + ' is going</span>';
-    if (r.status === "clash") return '<span class="chip bad">' + esc(nm(e.assignee)) + ' is busy then</span>';
+    if (r.status === "covered") return '<span class="chip ok">' + esc(e.assignee === "both" ? "Both are going" : nm(e.assignee) + " is going") + '</span>';
+    if (r.status === "clash") return '<span class="chip bad">' + esc(busyThen(e, r)) + '</span>';
     if (r.status === "nobody") return '<span class="chip bad">Nobody is free</span>';
     return '<span class="chip warn">Not decided</span>';
   }
@@ -749,7 +760,7 @@
       h += '<div class="row att" data-id="' + esc(e.id) + '"><div class="d">' + esc(tk[0]) + '<big>' + esc(tk[1]) + '</big>' + esc(tk[2]) + '</div><div class="t"><span class="dot" style="background:' + col + '"></span>' + esc(e.title) + '<span class="sm">' + esc(sub) + '</span>';
       if (r) {
         h += '<span class="who">' + chipFor(r) + '<br>' + busyText(r, "p1") + '<br>' + busyText(r, "p2") + '</span><div class="go">' +
-          ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(nm(m)) + ' goes' + (r.free.indexOf(m) < 0 ? ' (busy)' : '') + '</button>'; }).join("") +
+          ["p1", "p2", "both"].map(function (m) { var busy = m === "both" ? r.free.length < 2 : r.free.indexOf(m) < 0; return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(goes(m)) + (busy ? ' (busy)' : '') + '</button>'; }).join("") +
           (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '" aria-label="Change who goes to ' + esc(e.title) + '">Change</button>' : '') + '</div>';
       }
       h += '</div>' + rm + '</div>';
@@ -761,6 +772,9 @@
   function bindStatus() {
     var q = function (id) { return $("status").querySelector("#" + id); };
     var go = function (n) { S.weekStart = C.addDays(weekStart(), n); S.editId = null; renderStatus(); };
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-rename]"), function (b) {
+      b.onclick = function () { S.edit = true; renderFoot(); var f = $("namesform"); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "center" }); var i = $("e1"); if (i) i.focus(); };
+    });
     if (q("wkprev")) q("wkprev").onclick = function () { go(-7); };
     if (q("wknext")) q("wknext").onclick = function () { go(7); };
     if (q("wktoday")) q("wktoday").onclick = function () { S.weekStart = null; S.editId = null; renderStatus(); };

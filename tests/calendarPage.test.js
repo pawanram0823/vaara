@@ -334,6 +334,69 @@ test("tap a box to change it: rename, move the day, say who goes, remove", async
   await page.context().close();
 });
 
+test("a school thing can have both parents going, and it shows on the grid, the list and after a reload", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  modelAnswer = { events: [{ title: "Annual day", date: "2026-11-05", start: "10:00", end: "12:00", needsParent: true }], notes: "" };
+  const page = await newPage();
+  await createCalendar(page);
+  await page.click("#showtext"); await page.fill("#stext", "Nov 5 Annual day"); await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  await page.locator('#wkdays [data-open]').first().click();
+  assert.equal(await page.locator('#editbox [data-assign="both"]').count(), 1, "there is a Both go button");
+  await page.click('#editbox [data-assign="both"]');
+  await page.waitForFunction(() => /Both go/.test(document.getElementById("wkdays").innerText));
+  assert.match(await text(page, "#wkneed"), /All sorted/);
+  assert.match(await text(page, "#details"), /Both are going/);
+  await page.reload();
+  await page.waitForSelector("#wkdays");
+  await page.click("#wknext").catch(() => {});
+  const all = await text(page, "#status");
+  assert.match(all, /Both go|Both are going/, "it was saved");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("real names are required to start, and a calendar still on Parent 1 and Parent 2 asks for them", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await page.goto(BASE() + "/calendar.html");
+  await page.fill("#n1", "Pawan");
+  await page.click("#mk");
+  assert.match(await text(page, "#seterr"), /Type both names/, "one name is not enough");
+  assert.ok(!/id=/.test(page.url()), "nothing was created");
+  // a calendar made earlier with blank names
+  await page.evaluate(async () => {
+    const r = await fetch("/.netlify/functions/family-calendar", { method: "POST", body: JSON.stringify({ action: "create", names: {}, child: "" }) });
+    const d = await r.json(); location.href = "/calendar.html?id=" + d.id;
+  });
+  await page.waitForSelector("#namesbar");
+  assert.match(await text(page, "#wkgrid"), /Parent 1/);
+  await page.fill("#nb1", "Pawan");
+  await page.click("#nbsave");
+  assert.match(await text(page, "#namesbar"), /Type both names/);
+  await page.fill("#nb2", "Vidya");
+  await page.click("#nbsave");
+  await page.waitForFunction(() => !document.getElementById("namesbar"));
+  assert.ok(!/Parent [12]/.test(await text(page, "#status")), "the grid uses the real names");
+  assert.match(await text(page, "#top"), /Share with Vidya/);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("a name on the grid can be tapped to change the names", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await createCalendar(page);
+  await page.click('#wkgrid [data-rename]');
+  await page.waitForSelector("#namesform");
+  await page.fill("#e1", "Pawan R");
+  await page.click("#namesform button[type=submit]");
+  await page.waitForFunction(() => /Pawan R/.test(document.getElementById("wkgrid").innerText));
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
 test("a typed entry for someone else's week takes you to that week, and moving it between parents works", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();

@@ -255,3 +255,18 @@ test("shareText says who is going, with names, and has no dashes", () => {
   assert.ok(!/[\u2013\u2014]/.test(text));
   assert.match(C.shareText([], names, TODAY, "2026-11-30"), /Nothing at school needs a parent/);
 });
+
+test("both parents going: counts as covered only when both are free, and shows up in the share text and the phone feed", () => {
+  const names = { p1: "Pawan", p2: "Vidya" };
+  const school = C.sanitizeEvent({ kind: "school", who: "school", title: "Annual day", date: "2026-11-20", start: "10:00", end: "12:00", needsParent: true, assignee: "both" });
+  assert.equal(school.assignee, "both", "'both' is a valid choice");
+  assert.equal(C.sanitizeEvent({ kind: "school", title: "Annual day", date: "2026-11-20", needsParent: true, assignee: "everyone" }).assignee, null, "anything else is dropped");
+  assert.equal(C.sanitizeEvent({ kind: "school", title: "Holiday", date: "2026-11-20", needsParent: false, assignee: "both" }).assignee, null, "an entry that needs no parent has nobody assigned");
+  assert.equal(C.analyse([school], "2026-11-20", "2026-11-20")[0].status, "covered", "both free");
+  const busy = C.sanitizeEvent({ kind: "parent", who: "p2", title: "Dentist", date: "2026-11-20", start: "11:00", end: "11:30" });
+  const r = C.analyse([school, busy], "2026-11-20", "2026-11-20")[0];
+  assert.equal(r.status, "clash", "one of them is busy, so both cannot go");
+  assert.match(C.shareText([school], names, "2026-11-19", "2026-11-30"), /both of you are going/);
+  assert.match(C.shareText([school, busy], names, "2026-11-19", "2026-11-30"), /both are down to go but Vidya is busy/);
+  assert.match(C.toICS([school], names, "x", "2026-11-19T00:00:00Z"), /Annual day \(both parents go\)/);
+});
