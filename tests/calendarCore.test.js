@@ -163,6 +163,15 @@ test("parseQuick reads dates and times in everyday sentences", () => {
   for (const [text, want] of cases) assert.deepStrictEqual(C.parseQuick(text, TODAY), want, text);
 });
 
+test("parseQuick drops a weekday word left over next to an explicit date", () => {
+  const T = "2026-10-30";
+  assert.strictEqual(C.parseQuick("Thu 5 Nov Anagha swimming 5 to 6pm", T).title, "Anagha swimming");
+  assert.strictEqual(C.parseQuick("Sat 7 Nov birthday party 5pm", T).title, "birthday party");
+  assert.strictEqual(C.parseQuick("swimming 5 Nov Thursday", T).title, "swimming");
+  assert.strictEqual(C.parseQuick("Tue dentist 4pm", T).title, "dentist", "a weekday that gave the date is unchanged");
+  assert.strictEqual(C.parseQuick("5 Nov Thursday", T).title, "Thursday", "a title is never emptied");
+});
+
 test("parseQuick never invents a date or a time", () => {
   assert.deepStrictEqual(C.parseQuick("lunch at 4", TODAY), { title: "lunch at 4", date: null, start: null, end: null });
   assert.strictEqual(C.parseQuick("something", TODAY).date, null);

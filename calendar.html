@@ -7,7 +7,7 @@
 <meta name="description" content="Put the school's dates and both parents' busy times in one shared link. See who can go to the PTM and settle it before the day.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
   :root{
@@ -16,90 +16,121 @@
     --border:#eadfce;--cream:#fcf8f1;--white:#fffdf8;
     --p1:#3f9d9b;--p2:#a569b5;--school:#f08c3c;
     --c1:#e5604b;--c2:#f08c3c;--c3:#f1c244;--c4:#7ab55c;--c5:#3f9d9b;--c6:#5a6bc0;--c7:#a569b5;
-    --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
+    --font-display:'Fraunces',Georgia,serif;--font-body:'Inter',system-ui,sans-serif;
   }
   *{box-sizing:border-box}
-  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 70px;}
-  .wrap{max-width:600px;margin:0 auto;}
-  .logo{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--ink);letter-spacing:-.5px;margin-bottom:2px;}.logo i{font-style:normal;color:var(--c1);}
-  .rainbow{display:flex;height:6px;border-radius:99px;overflow:hidden;margin:6px 0 10px;}.rainbow span{flex:1;}
-  .tagline{font-size:13px;color:var(--ink-soft);margin-bottom:22px;}
-  h1{font-family:var(--font-display);font-size:30px;font-weight:700;margin:0 0 10px;line-height:1.2;letter-spacing:-.3px;}
+  body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:20px 16px 60px;line-height:1.55;}
+  .wrap{max-width:1000px;margin:0 auto;}
+  .logo{font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.5px;}.logo i{font-style:normal;color:var(--c1);}
+  .rainbow{display:flex;height:6px;border-radius:99px;overflow:hidden;margin:8px 0 26px;}.rainbow span{flex:1;}
+  h1{font-family:var(--font-display);font-size:40px;font-weight:700;margin:0 0 8px;line-height:1.1;letter-spacing:-.5px;}
   h1 em{font-style:italic;color:var(--c1);}
-  h2{font-family:var(--font-display);font-size:18px;font-weight:600;margin:0 0 10px;}
-  .sub{font-size:16px;color:var(--ink-soft);line-height:1.6;margin:0 0 20px;max-width:52ch;}
-  .card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:18px 16px;margin-bottom:16px;}
+  h2{font-family:var(--font-display);font-size:24px;font-weight:700;margin:0 0 6px;}
+  .sub{font-size:17px;color:var(--ink-soft);line-height:1.55;margin:0 0 22px;max-width:560px;}
+  .card{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:20px 18px;margin-bottom:16px;}
   .fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px;}
   .fl:first-child{margin-top:0}
-  input[type=text],input[type=date],input[type=time],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--white);}
-  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-  textarea{resize:vertical;line-height:1.5;min-height:90px;}
+  input[type=text],input[type=date],input[type=time],select,textarea{width:100%;padding:13px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;font-family:inherit;color:var(--ink);background:#fff;}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  textarea{resize:vertical;line-height:1.6;min-height:92px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .row3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;}
   @media (max-width:460px){.row2{grid-template-columns:1fr;} .row3{grid-template-columns:1fr 1fr;} .row3 > :first-child{grid-column:1 / -1;}}
-  .btn{padding:12px 16px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn{display:block;width:100%;padding:14px;background:var(--ink);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;text-align:center;text-decoration:none;}
   .btn:hover:not(:disabled){background:var(--accent-dark);}
-  .btn:disabled{opacity:.6;cursor:default;}
-  .btn.full{width:100%;margin-top:18px;}
-  .btn.ghost{background:var(--white);color:var(--accent-dark);border:1.5px solid var(--accent);}
-  .btn.small{padding:8px 12px;font-size:13px;}
+  .btn:disabled{opacity:.45;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink);}
+  .btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:13px;}
   .btn.quiet{background:none;border:none;color:var(--ink-soft);text-decoration:underline;font-weight:500;padding:6px 4px;}
   .btn.danger{background:#9C2B1F;}
-  .hint{font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:8px;}
-  .error{color:#9C2B1F;font-size:13.5px;margin-top:10px;}
-  .inrow{display:flex;gap:8px;}
-  .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
-  .seg button{padding:8px 12px;border:1px solid var(--border);background:var(--white);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;font-family:inherit;}
-  .seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--accent-light);border-color:var(--accent);color:var(--accent-dark);}
-  .chip{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;}
+  .btn.big{margin-top:8px;}
+  .lnk{background:none;border:none;color:var(--ink-soft);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:2px 4px;}
+  .hint{font-size:13px;color:var(--ink-soft);line-height:1.5;margin-top:8px;}
+  .error{color:#9C2B1F;font-size:13.5px;margin-top:8px;}
+  .chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;}
   .chip.ok{background:#E3F0D0;color:#2F4A0C;} .chip.warn{background:#FCEFD2;color:#6B4A00;} .chip.bad{background:#FADDD8;color:#8C2417;} .chip.plain{background:#F1EEE7;color:var(--ink-soft);}
-  .att{border-top:1px solid var(--border);padding:14px 0;} .att:first-of-type{border-top:none;padding-top:4px;}
-  .att .t{font-weight:700;font-size:15.5px;margin:6px 0 2px;} .att .w{font-size:13.5px;color:var(--ink-soft);}
-  .att .who{font-size:13px;color:var(--ink-soft);margin-top:6px;line-height:1.6;}
-  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;}
-  .day{border-top:1px solid var(--border);padding:10px 0;} .day:first-of-type{border-top:none;}
-  .day h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 6px;}
-  .day h3 .today{background:var(--accent);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;text-transform:none;letter-spacing:0;}
-  .item{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4;}
-  .item .tm{min-width:66px;color:var(--ink-soft);font-size:13px;}
-  .item .main{flex:1;} .item .sm{font-size:12px;color:var(--ink-soft);}
-  .empty{font-size:13.5px;color:var(--ink-faint);padding:4px 0;}
-  .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-  .rv{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--cream);}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;}
+  .banner{background:var(--accent-light);border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;margin-bottom:18px;}
+  .sharerow{display:flex;justify-content:flex-end;margin:-6px 0 6px;}
+  .share{font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--ink);border-radius:99px;padding:8px 16px;background:transparent;text-decoration:none;}
+  /* the three ways in */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:30px;align-items:start;}
+  .col{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:22px 18px 20px;position:relative;overflow:hidden;}
+  .col:before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:var(--k);}
+  .ic{width:46px;height:46px;border-radius:14px;background:var(--k);display:grid;place-items:center;font-size:22px;margin-bottom:10px;flex:none;}
+  .col .head p{margin:0 0 14px;font-size:15px;color:var(--ink-soft);}
+  .col .head p.short{display:none;}
+  .col .more{display:block;}
+  .filebox{border:2px dashed var(--c2);background:#fff6ea;border-radius:12px;padding:14px;text-align:center;}
+  .filebox:focus-within{outline:2px solid var(--ink);outline-offset:2px;}
+  .filebox label.btn{margin:0;cursor:pointer;}
+  .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;}
+  .small{font-size:13px;color:var(--ink-soft);margin-top:10px;text-align:center;line-height:1.9;}
+  .pills{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap;}
+  .pills button{font-size:13px;font-weight:700;padding:7px 13px;border-radius:99px;border:1.5px solid var(--border);background:#fff;color:var(--ink-soft);cursor:pointer;font-family:inherit;}
+  .pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .ask{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px;}
+  .ck{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:10px 0;color:var(--ink-soft);}
+  .sy{padding:8px 0;border-top:1.5px dotted var(--border);font-size:13.5px;color:var(--ink-soft);}
+  .sy b{color:var(--ink);}.sy .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;}
+  .more2{font-size:13px;color:var(--ink-soft);line-height:1.6;background:var(--accent-light);border-radius:12px;padding:10px 12px;margin-top:10px;text-align:left;}
+  .pv{margin:0 0 10px;border:1.5px solid var(--border);border-radius:12px;background:#fff;overflow:hidden;}
+  .pvrow{display:flex;gap:8px;align-items:center;padding:9px 10px;border-top:1.5px dotted var(--border);font-size:14px;}
+  .pvrow:first-child{border-top:0}
+  .pvrow.need{background:#fff3e0;}
+  .pvrow .w{flex:none;font-weight:800;font-size:12px;color:var(--ink-faint);text-transform:uppercase;width:64px;line-height:1.25;}
+  .pvrow .n{flex:1;font-weight:600;min-width:80px;overflow-wrap:anywhere;}.pvrow .n span{display:block;font-weight:400;font-size:12.5px;color:var(--ink-soft);}
+  .pvrow.need{flex-wrap:wrap;}
+  .pvrow input[type=date]{order:5;flex:1 1 100%;width:100%;padding:8px;font-size:13px;}
+  .pvrow .x{background:none;border:none;color:var(--ink-faint);font-size:20px;line-height:1;cursor:pointer;padding:0 4px;}
+  /* your week */
+  .week{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:20px 18px;margin-bottom:16px;}
+  .row{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1.5px dotted var(--border);}
+  .row:first-of-type{border-top:0}
+  .d{flex:none;width:54px;text-align:center;font-size:12px;font-weight:800;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;line-height:1.2;}
+  .d big{display:block;font-family:var(--font-display);font-size:26px;color:var(--ink);letter-spacing:0;}
+  .t{flex:1;font-size:16px;font-weight:600;min-width:0;overflow-wrap:anywhere;}
+  .t .sm{display:block;font-weight:400;font-size:14px;color:var(--ink-soft);}
+  .t .who{display:block;font-weight:400;font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.6;}
+  .go{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .go button{font-size:13px;font-weight:700;padding:7px 12px;border-radius:99px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .go button.on{background:var(--ink);color:#fff;}
+  .empty{font-size:14.5px;color:var(--ink-faint);padding:6px 0;}
+  .rv{border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--cream);}
   .rv.off{opacity:.5;}
-  .rv label.ck{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:8px 0 0;}
+  .rv label.ck{margin:8px 0 0;}
   .rv .until{font-size:12.5px;color:var(--ink-soft);margin-top:6px;}
-  .banner{background:var(--accent-light);border:1px solid #D5E2B8;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;margin-bottom:16px;}
-  .linkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-  .names{font-size:14px;color:var(--ink-soft);}
-  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;}
+  .acts .btn{width:auto;}
+  .foot2{margin-top:22px;font-size:13px;color:var(--ink-soft);text-align:center;line-height:2.1;}
+  .foot2 .hint{max-width:560px;margin:10px auto 0;}
+  #feedpanel{margin:12px auto 0;max-width:560px;text-align:left;}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:5;}
   #toast.on{opacity:1;}
   .foot{margin-top:30px;font-size:12.5px;color:var(--ink-soft);text-align:center;line-height:1.6;}
   .foot a{color:var(--ink-soft);}
-  .sr{position:absolute;left:-9999px;}
   .how{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:10px;}
   .how li{display:flex;gap:12px;align-items:center;background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;font-size:16px;font-weight:600;}
   .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;}
-  .next{border-width:2px;border-color:var(--ink);}
-  .next h2{font-size:21px;margin:0 0 6px;display:flex;gap:10px;align-items:center;}
-  .next p{font-size:16px;line-height:1.55;margin:0 0 12px;color:var(--ink-soft);}
-  .btn.big{display:block;width:100%;text-align:center;text-decoration:none;font-size:17px;padding:15px 16px;border-radius:14px;margin-top:8px;}
-  .more{margin-top:12px;font-size:13.5px;color:var(--ink-soft);line-height:1.55;}
-  .more summary{cursor:pointer;font-weight:700;}
-  .lead{font-size:15px;line-height:1.5;color:var(--ink);margin:0 0 4px;}
-  .drop{border:2px dashed var(--accent);background:var(--accent-light);border-radius:12px;padding:16px;text-align:center;}
-  .drop input[type=file]{width:100%;font-size:14px;}
-  .drop input[type=file]::file-selector-button{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 18px;font-weight:700;font-size:15px;font-family:inherit;margin-right:10px;cursor:pointer;}
-  .steps{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:16px 0 4px;font-size:13px;color:var(--ink-soft);counter-reset:s;}
-  .steps li{counter-increment:s;} .steps li:before{content:counter(s);display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--accent-light);color:var(--accent-dark);font-weight:700;font-size:12px;margin-right:6px;}
+  #setup{max-width:520px;}
+  @media(max-width:760px){
+    h1{font-size:32px;}
+    .cols{grid-template-columns:1fr;gap:10px;}
+    .col{padding:16px;}
+    .col .head{display:flex;gap:12px;align-items:center;cursor:pointer;}
+    .col .ic{margin:0;}
+    .col h2{font-size:22px;margin:0;}
+    .col .head p.long{display:none;}
+    .col .head p.short{display:block;margin:0;font-size:14px;}
+    .col .more{display:none;margin-top:14px;}
+    .col.open .more{display:block;}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="logo">vaa<i>r</i>a</div>
   <div class="rainbow" aria-hidden="true"><span style="background:#e5604b"></span><span style="background:#f08c3c"></span><span style="background:#f1c244"></span><span style="background:#7ab55c"></span><span style="background:#3f9d9b"></span><span style="background:#5a6bc0"></span><span style="background:#a569b5"></span></div>
-  <div class="tagline">Plan your family's week, so you can spend more time with them.</div>
   <div id="app"></div>
   <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week.</div>
 </div>
@@ -115,7 +146,7 @@
   var SHEET = "/.netlify/functions/calendar-sheet";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, week: null, mode: "school", who: "school", icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false };
+  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, feedOpen: false, openCol: "write", built: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -126,6 +157,8 @@
   var toastTimer;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.className = "on"; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 3200); }
   function nm(m) { return m === "school" ? "School" : (S.doc && S.doc.names[m]) || m; }
+  function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ""; }
+  function hasSchool() { return S.doc.events.some(function (e) { return e.kind === "school"; }); }
 
   function call(url, payload) {
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
@@ -139,7 +172,7 @@
     }).then(function (d) { if (d) { S.doc = d; S.err = ""; } });
   }
 
-  // ---------- setup ----------
+  // ---------- first screen ----------
   function numDot(n, c) { return '<span class="num" style="background:var(--c' + c + ')">' + n + '</span>'; }
   function viewSetup() {
     return '<h1>Who goes to the school meeting? <em>Sort it before the day.</em></h1>' +
@@ -162,117 +195,139 @@
     });
   }
 
-  // ---------- the calendar ----------
+  // ---------- top ----------
   function linkURL() { return location.origin + "/calendar.html?id=" + S.id; }
-  function viewTop() {
-    var d = S.doc, kid = d.child ? esc(d.child) + "'s school" : "School";
-    var h = "";
-    if (S.welcome) h += '<div class="banner"><strong>Your calendar is ready.</strong> Send the link to ' + esc(d.names.p2) + ' so you both see the same one.</div>';
-    h += '<div class="card"><div class="linkrow"><div class="names" style="flex:1;min-width:180px"><span class="dot" style="background:var(--p1)"></span>' + esc(d.names.p1) +
-      ' &nbsp; <span class="dot" style="background:var(--p2)"></span>' + esc(d.names.p2) + ' &nbsp; <span class="dot" style="background:var(--school)"></span>' + kid + '</div>' +
-      '<button class="btn small ghost" id="copylink">Copy link</button><a class="btn small" id="walink" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '" style="text-decoration:none;display:inline-block">Send on WhatsApp</a></div>';
-    if (S.edit) {
-      h += '<form id="namesform" style="margin-top:12px"><div class="row2"><div><label class="fl" for="e1">First parent</label><input type="text" id="e1" maxlength="30" value="' + esc(d.names.p1) + '"></div><div><label class="fl" for="e2">Second parent</label><input type="text" id="e2" maxlength="30" value="' + esc(d.names.p2) + '"></div></div>' +
-        '<label class="fl" for="e3">Child\'s first name</label><input type="text" id="e3" maxlength="30" value="' + esc(d.child) + '"><div class="acts"><button class="btn small" type="submit">Save names</button><button class="btn small quiet" type="button" id="editno">Cancel</button></div></form>';
-    } else h += '<button class="btn small quiet" id="editnames" style="margin-top:6px">Edit names</button>';
-    return h + '</div>';
-  }
-
   function shareKey() { return "vaara_cal_shared_" + S.id; }
-  function openIcs(who) {
-    S.mode = "ics"; S.icsWho = who; $("add").innerHTML = viewAdd(); bindAdd();
-    var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" });
-    var u = $("curl"); if (u) u.focus();
+  function viewTop() {
+    var d = S.doc, h = "";
+    if (S.welcome) h += '<div class="banner"><strong>Your calendar is ready.</strong> Send the link to ' + esc(d.names.p2) + ' so you both see the same one.</div>';
+    h += '<div class="sharerow"><a class="share" id="walink" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '">Share with ' + esc(d.names.p2) + '</a></div>' +
+      '<h1>Sync your <em>week.</em></h1><p class="sub">Put the school\'s dates, your calendar and your own reminders in one place. Pick whichever is easiest.</p>';
+    return h;
   }
-  function viewNext() {
-    var d = S.doc, feeds = d.feeds || {}, hasSchool = d.events.some(function (e) { return e.kind === "school"; });
-    var anyFeed = !!(feeds.p1 || feeds.p2), shared = mem(shareKey()) === "1";
-    if (!hasSchool) {
-      return '<div class="card next"><h2>' + numDot(1, 1) + 'Add the school\'s dates</h2><p>Do you have the school\'s holiday list? A PDF, a photo or an Excel sheet all work. Choose it in the box below and Vaara reads it for you.</p><button class="btn big" id="nextgo">Choose the list</button></div>';
-    }
-    if (!shared) {
-      return '<div class="card next"><h2>' + numDot(2, 3) + 'Send it to ' + esc(d.names.p2) + '</h2><p>So you both see the same calendar. Tap, and send it on WhatsApp.</p><a class="btn big" id="nextshare" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '">Send on WhatsApp</a></div>';
-    }
-    if (!anyFeed) {
-      return '<div class="card next"><h2>' + numDot(3, 5) + 'Add your own calendar</h2><p>Then Vaara can tell you when you are busy on a school day. You can skip this and add busy times by hand.</p><button class="btn big" id="nextcal">Add my calendar</button></div>';
-    }
-    return '<div class="card next"><h2>' + numDot("✓", 4) + 'You are all set</h2><p>Look at "Who is going" below. For each school event, tap the parent who will go.</p></div>';
+  function bindTop() {
+    var wl = $("walink"); if (wl) wl.onclick = function () { mem(shareKey(), "1"); track("calendar_share"); };
   }
-  function bindNext() {
-    var g = $("nextgo"); if (g) g.onclick = function () { S.mode = "school"; $("add").innerHTML = viewAdd(); bindAdd(); var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); var f = $("sfile"); if (f) f.focus(); };
-    var sh = $("nextshare"); if (sh) sh.onclick = function () { mem(shareKey(), "1"); track("calendar_share"); setTimeout(renderNext, 400); };
-    var cb = $("nextcal"); if (cb) cb.onclick = function () { openIcs("p1"); };
-  }
-  function renderNext() { if ($("next")) { $("next").innerHTML = viewNext(); bindNext(); } }
 
-  function whenText(e) {
-    var t = C.prettyDate(e.date);
-    if (e.endDate) t += " to " + C.prettyDate(e.endDate);
-    if (e.start) t += ", " + C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "");
-    return t;
+  // ---------- the three ways in ----------
+  function head(icon, k, name, long, short) {
+    return '<div class="head" data-head="' + k + '"><div class="ic">' + icon + '</div><div><h2>' + name + '</h2><p class="long">' + long + '</p><p class="short">' + short + '</p></div></div>';
   }
-  function busyText(r, m) {
-    var c = r.conflicts[m];
-    if (!c.length) {
-      var known = ((S.doc.feeds || {})[m]) || S.doc.events.some(function (e) { return e.kind === "parent" && e.who === m; });
-      return esc(nm(m)) + ": free" + (known ? "" : " (no calendar added)");
-    }
-    var x = c[0];
-    return esc(nm(m)) + ": busy" + (x.title && x.title !== "Busy" ? ", " + esc(x.title) : "") + (x.start ? " " + C.prettyTime(x.start) : "") + (c.length > 1 ? " and " + (c.length - 1) + " more" : "");
+  function pills(attr, items, selected) {
+    return items.map(function (x) { return '<button type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (selected === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("");
   }
-  function chipFor(r) {
-    var e = r.event;
-    if (r.status === "covered") return '<span class="chip ok">' + esc(nm(e.assignee)) + ' is going</span>';
-    if (r.status === "clash") return '<span class="chip bad">' + esc(nm(e.assignee)) + ' is busy then</span>';
-    if (r.status === "nobody") return '<span class="chip bad">Nobody is free</span>';
-    return '<span class="chip warn">Not decided</span>';
+  function viewCols() {
+    var d = S.doc, open = S.openCol;
+    var up = '<section class="col' + (open === "up" ? " open" : "") + '" id="up" style="--k:var(--c2)">' + head("&#128206;", "up", "Upload", "The school's holiday list. A PDF, photo, screenshot or Excel sheet.", "PDF, photo, screenshot or Excel") +
+      '<div class="more"><div class="filebox"><label class="btn" for="sfile">Choose a file</label><input type="file" class="sr" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf"></div>' +
+      '<div class="small"><button type="button" class="lnk" id="showlink">Paste a Google Sheets link</button> <button type="button" class="lnk" id="showtext">Paste the text</button></div>' +
+      '<div id="upmore" hidden><label class="fl" for="surl">Google Sheets link</label><input type="text" id="surl" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/...">' +
+      '<div class="hint">Works when the school shared the sheet as "Anyone with the link". Vaara only reads it.</div>' +
+      '<label class="fl" for="stext">Or the text itself</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
+      '<button class="btn big" id="sgo">Read it</button></div>' +
+      '<div class="hint" id="sstat" role="status">Nothing is added until you check it. The file itself is not kept.</div></div></section>';
+    var cn = '<section class="col' + (open === "conn" ? " open" : "") + '" id="conn" style="--k:var(--c5)">' + head("&#128279;", "conn", "Connect", "Your own calendar, so Vaara knows when you are busy.", "Google, Outlook or Apple calendar") +
+      '<div class="more"><div class="pills" id="iwho" role="group">' + pills("data-iwho", [["p1", d.names.p1], ["p2", d.names.p2]], S.icsWho) + '</div>' +
+      '<input type="text" id="curl" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="Paste your calendar link" aria-label="Calendar link">' +
+      '<label class="ck"><input type="checkbox" id="cbusy" checked> Show only as "Busy" (hides meeting names)</label>' +
+      '<button class="btn" id="cgo">Connect</button><div class="hint" id="cstat" role="status"></div>' +
+      '<div id="sync"></div>' +
+      '<div class="small"><button type="button" class="lnk" id="showhelp">Where do I find the link?</button> <button type="button" class="lnk" id="showics">Use a calendar file</button></div>' +
+      '<div id="chelp" class="more2" hidden><strong>Google Calendar</strong> (on a computer): Settings, pick the calendar, Integrate calendar, copy "Secret address in iCal format".<br>' +
+      '<strong>Outlook</strong>: Settings, Calendar, Shared calendars, Publish a calendar, copy the ICS link.<br>' +
+      '<strong>Apple Calendar</strong> (Mac): right click the calendar, Share Calendar, tick Public Calendar, copy the link. Anyone with that link can see the calendar, so prefer Google or Outlook if you can.<br>' +
+      'Treat the link like a password. Vaara keeps it private and never shows it again.</div>' +
+      '<div id="icsbox" hidden><label class="fl" for="ifile">Calendar file (.ics)</label><input type="file" id="ifile" accept=".ics,text/calendar" aria-label="Calendar file (.ics)">' +
+      '<label class="ck"><input type="checkbox" id="ibusy" checked> Show only as "Busy" (hides meeting names)</label>' +
+      '<button class="btn ghost" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">A file is read once and does not update. Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div></div></div></section>';
+    var wr = '<section class="col' + (open === "write" ? " open" : "") + '" id="write" style="--k:var(--c7)">' + head("&#9999;&#65039;", "write", "Write", "Doctor, school meeting, anything. Type one or many, any day. Come back and add more whenever.", "Type one or many, any day") +
+      '<div class="more"><textarea id="qtext" maxlength="1500" aria-label="What is coming up" placeholder="Tue dentist 4pm&#10;Wed PTM 10am"></textarea>' +
+      '<div class="ask">Whose is it?</div><div class="pills" id="qwho" role="group">' + pills("data-who", [["p1", d.names.p1], ["p2", d.names.p2], ["school", "School"]], S.who) + '</div>' +
+      '<div id="wpv"></div><button class="btn" id="qgo" disabled>Add to my week</button><div class="error" id="adderr" role="alert"></div>' +
+      '<div class="hint">One per line. Say the day and the time, like "Tue dentist 4pm".</div>' +
+      '<div class="small"><button type="button" class="lnk" id="showform">Prefer a form?</button></div>' +
+      '<div id="mform" hidden><label class="fl" for="mt">What is it?</label><input type="text" id="mt" maxlength="120" placeholder="Parent teacher meeting">' +
+      '<div class="row2"><div><label class="fl" for="md">Date</label><input type="date" id="md"></div><div><label class="fl" for="me">Until (optional)</label><input type="date" id="me"></div></div>' +
+      '<div class="row2"><div><label class="fl" for="ms">From (optional)</label><input type="time" id="ms"></div><div><label class="fl" for="mf">To (optional)</label><input type="time" id="mf"></div></div>' +
+      '<label class="ck" id="mneedrow"><input type="checkbox" id="mneed" checked> A parent needs to be there</label>' +
+      '<button class="btn" id="mgo">Add to my week</button></div></div></section>';
+    return '<div class="cols" id="cols">' + up + cn + wr + '</div>';
   }
-  function viewStatus() {
-    var d = S.doc, today = todayISO(), to = C.addDays(today, 60);
-    var rows = C.analyse(d.events, today, to);
-    var hasSchool = d.events.some(function (e) { return e.kind === "school"; });
-    var attn = rows.filter(function (r) { return r.status !== "covered"; }), done = rows.filter(function (r) { return r.status === "covered"; });
-    var h = '<div class="card"><h2>Who is going?</h2>';
-    if (!rows.length) {
-      h += '<div class="empty">' + (hasSchool ? "Nothing at school in the next 60 days needs a parent." : "Add the school's dates and Vaara will show who can go to what.") + '</div>';
-    }
-    attn.forEach(function (r) {
-      var e = r.event;
-      h += '<div class="att" data-id="' + esc(e.id) + '">' + chipFor(r) + '<div class="t">' + esc(e.title) + '</div><div class="w">' + esc(whenText(e)) + '</div>' +
-        '<div class="who">' + busyText(r, "p1") + '<br>' + busyText(r, "p2") + '</div><div class="acts">' +
-        ["p1", "p2"].map(function (m) { return '<button class="btn small' + (e.assignee === m ? "" : " ghost") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(nm(m)) + ' goes' + (r.free.indexOf(m) < 0 ? ' (busy)' : '') + '</button>'; }).join("") +
-        '</div></div>';
+
+  // ---------- write: several lines at once, checked before they are added ----------
+  function parseLines() {
+    var today = todayISO(), out = [];
+    $("qtext").value.split("\n").forEach(function (raw, i) {
+      var t = raw.trim(); if (!t) return;
+      var q = C.parseQuick(t, today), date = q.date || S.picks[t] || "";
+      out.push({ line: i, text: t, title: q.title, date: date, start: q.start, end: q.end, ok: !!(q.title && C.isValidDate(date)) });
     });
-    if (done.length) {
-      h += '<div class="hint" style="margin-top:12px"><strong>Sorted</strong></div>';
-      done.forEach(function (r) {
-        var e = r.event;
-        h += '<div class="item"><span class="main">' + esc(e.title) + '<div class="sm">' + esc(whenText(e)) + '</div></span><span class="chip ok">' + esc(nm(e.assignee)) + '</span><button class="btn small quiet" data-assign="" data-ev="' + esc(e.id) + '" aria-label="Change who goes to ' + esc(e.title) + '">Change</button></div>';
-      });
-    }
-    h += '</div>';
-
-    if (!d.events.length) return h;
-    var wk = S.week, days = C.agenda(d.events, wk, C.addDays(wk, 6));
-    h += '<div class="card"><div class="nav"><button class="btn small ghost" id="prevwk" aria-label="Previous 7 days">&larr;</button><h2 style="margin:0;font-size:16px;text-align:center">' + esc(C.prettyDate(wk)) + ' to ' + esc(C.prettyDate(C.addDays(wk, 6))) + '</h2><button class="btn small ghost" id="nextwk" aria-label="Next 7 days">&rarr;</button></div>';
-    days.forEach(function (day) {
-      h += '<div class="day"><h3>' + esc(C.prettyDate(day.date)) + (day.date === today ? '<span class="today">Today</span>' : '') + '</h3>';
-      if (!day.items.length) h += '<div class="empty">Nothing</div>';
-      day.items.forEach(function (it) {
-        var e = it.event, col = e.kind === "school" ? "var(--school)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
-        var tm = it.continued ? "continues" : (e.start ? C.prettyTime(e.start) : "all day");
-        var tag = e.kind === "school" ? (e.needsParent ? "School, a parent goes" : "School") : nm(e.who) + " is busy";
-        var rm = S.confirm === e.id
-          ? '<span class="sm">Remove? <button class="btn small danger" data-rm="' + esc(e.id) + '">Yes</button> <button class="btn small quiet" data-rmno="1">No</button></span>'
-          : '<button class="btn small quiet" data-rmask="' + esc(e.id) + '" aria-label="Remove ' + esc(e.title) + '">Remove</button>';
-        h += '<div class="item"><span class="tm">' + esc(tm) + '</span><span class="main"><span class="dot" style="background:' + col + '"></span>' + esc(e.title) + '<div class="sm">' + esc(tag) + '</div></span>' + rm + '</div>';
-      });
-      h += '</div>';
+    return out;
+  }
+  function renderPreview() {
+    var rows = parseLines(), ready = 0, h = "";
+    rows.forEach(function (r) {
+      if (r.ok) ready++;
+      var when = (r.start ? C.prettyTime(r.start) + (r.end ? " to " + C.prettyTime(r.end) : "") : "all day");
+      h += '<div class="pvrow' + (r.ok ? "" : " need") + '"><span class="w">' + (r.date ? esc(C.prettyDate(r.date)) : "?") + '</span>' +
+        '<span class="n">' + (r.title ? esc(r.title) : "Say what it is") + '<span>' + (r.date ? esc(when) : "No day found") + '</span></span>' +
+        (!r.date ? '<input type="date" class="wpick" data-t="' + esc(r.text) + '" aria-label="Pick a day for ' + esc(r.text) + '">' : '') +
+        '<button type="button" class="x" data-del="' + r.line + '" aria-label="Remove this line">&times;</button></div>';
     });
-    return h + '</div>';
+    $("wpv").innerHTML = h ? '<div class="pv">' + h + '</div>' : "";
+    var b = $("qgo"); b.disabled = ready === 0; b.textContent = ready ? "Add " + ready + " to my week" : "Add to my week";
+    Array.prototype.forEach.call($("wpv").querySelectorAll("[data-del]"), function (x) {
+      x.onclick = function () { var ls = $("qtext").value.split("\n"); ls.splice(+x.getAttribute("data-del"), 1); $("qtext").value = ls.join("\n"); renderPreview(); };
+    });
+    Array.prototype.forEach.call($("wpv").querySelectorAll(".wpick"), function (x) {
+      x.onchange = function () { if (x.value) { S.picks[x.getAttribute("data-t")] = x.value; renderPreview(); } };
+    });
+  }
+  function addEventsNow(events, done) {
+    call(FN, { action: "addEvents", id: S.id, events: events }).then(function (d) {
+      track("calendar_add"); setDoc(d);
+      toast("Added " + d.added + (d.skipped ? ", " + d.skipped + " already there" : ""));
+      if (done) done();
+    }).catch(function (e) { setErr("adderr", e.message); });
+  }
+  function bindWrite() {
+    $("qtext").addEventListener("input", function () { setErr("adderr", ""); renderPreview(); });
+    Array.prototype.forEach.call($("qwho").querySelectorAll("[data-who]"), function (b) {
+      b.onclick = function () {
+        S.who = b.getAttribute("data-who"); mem("vaara_cal_who_" + S.id, S.who); setErr("adderr", "");
+        Array.prototype.forEach.call($("qwho").querySelectorAll("[data-who]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        $("mneedrow").style.display = S.who === "school" ? "flex" : "none";
+      };
+    });
+    $("mneedrow").style.display = S.who === "school" ? "flex" : "none";
+    $("showform").onclick = function () { var f = $("mform"); f.hidden = !f.hidden; };
+    $("qgo").onclick = function () {
+      setErr("adderr", "");
+      if (!S.who) { setErr("adderr", "Pick whose it is first."); return; }
+      var school = S.who === "school", rows = parseLines().filter(function (r) { return r.ok; });
+      if (!rows.length) return;
+      var events = rows.map(function (r) { return { kind: school ? "school" : "parent", who: S.who, title: r.title, date: r.date, start: r.start || null, end: r.end || null, needsParent: school && C.guessNeedsParent(r.title) }; });
+      var added = {}; rows.forEach(function (r) { added[r.line] = true; });
+      addEventsNow(events, function () {
+        // lines that were added go; a line still waiting for a day stays where it is
+        $("qtext").value = $("qtext").value.split("\n").filter(function (l, i) { return !added[i]; }).join("\n");
+        S.picks = {}; renderPreview();
+      });
+    };
+    $("mgo").onclick = function () {
+      setErr("adderr", "");
+      var title = $("mt").value.trim(), date = $("md").value;
+      if (!S.who) { setErr("adderr", "Pick whose it is first."); return; }
+      if (!title) { setErr("adderr", "Say what it is."); return; }
+      if (!date) { setErr("adderr", "Pick a date."); return; }
+      var school = S.who === "school";
+      addEventsNow([{ kind: school ? "school" : "parent", who: S.who, title: title, date: date, endDate: $("me").value || null, start: $("ms").value || null, end: $("mf").value || null, needsParent: school && $("mneed").checked }], function () {
+        $("mt").value = ""; $("md").value = ""; $("me").value = ""; $("ms").value = ""; $("mf").value = "";
+      });
+    };
   }
 
-  // ---------- sync ----------
+  // ---------- connect ----------
   function ago(ms) {
     if (!ms) return "not yet";
     var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -281,34 +336,24 @@
     var h = Math.round(m / 60);
     return h < 24 ? h + " hour" + (h > 1 ? "s" : "") + " ago" : Math.round(h / 24) + " day" + (Math.round(h / 24) > 1 ? "s" : "") + " ago";
   }
-  function feedURL() { return location.origin + "/cal/" + S.id + "/" + S.doc.feedToken + "/vaara.ics"; }
   function viewSync() {
-    var d = S.doc, feeds = d.feeds || {};
-    var h = '<div class="card"><h2>Your own calendar</h2><div class="hint" style="margin:0 0 6px">Add your calendar so Vaara knows when you are busy. It only shows "busy", never what the meeting is.</div>';
+    var feeds = S.doc.feeds || {}, h = "";
     ["p1", "p2"].forEach(function (m) {
       var f = feeds[m];
-      h += '<div class="item" style="align-items:flex-start"><span class="main">' + esc(nm(m));
-      if (!f) h += '<div class="sm">No calendar connected</div></span><button class="btn small ghost" data-conn="' + m + '">Connect</button>';
+      h += '<div class="sy"><b>' + esc(nm(m)) + '</b> ';
+      if (!f) h += 'No calendar connected';
       else {
-        var st = f.paused ? "Paused after repeated problems. Connect again to restart it." : (f.error ? "Last try failed: " + f.error : "Synced " + ago(f.lastSync) + ", " + f.count + " busy entr" + (f.count === 1 ? "y" : "ies"));
-        h += '<div class="sm">' + esc(f.host) + (f.busyOnly ? ", titles hidden" : ", titles shown") + '</div><div class="sm"' + (f.error || f.paused ? ' style="color:#8C2417"' : '') + '>' + esc(st) + (f.skippedRepeats ? " " + esc(f.skippedRepeats) + " unusual repeating meeting" + (f.skippedRepeats > 1 ? "s were" : " was") + " skipped." : "") + '</div></span>' +
-          '<span class="acts" style="margin:0">' + (f.paused ? '<button class="btn small ghost" data-conn="' + m + '">Connect again</button>' : '<button class="btn small ghost" data-sync="' + m + '">Sync now</button>') + '<button class="btn small quiet" data-disc="' + m + '">Disconnect</button></span>';
+        var st = f.paused ? "Paused after repeated problems. Choose " + esc(nm(m)) + " above and connect again to restart it." : (f.error ? "Last try failed: " + esc(f.error) : "Synced " + ago(f.lastSync) + ", " + f.count + " busy entr" + (f.count === 1 ? "y" : "ies"));
+        h += esc(f.host) + (f.busyOnly ? ", titles hidden" : ", titles shown") + '<br><span' + (f.error || f.paused ? ' style="color:#8C2417"' : '') + '>' + st + (f.skippedRepeats ? " " + esc(f.skippedRepeats) + " unusual repeating meeting" + (f.skippedRepeats > 1 ? "s were" : " was") + " skipped." : "") + '</span>' +
+          '<div class="acts">' + (f.paused ? '' : '<button class="lnk" data-sync="' + m + '">Sync now</button>') + '<button class="lnk" data-disc="' + m + '">Disconnect</button></div>';
       }
       h += '</div>';
     });
-    h += '<div class="hint" style="margin:16px 0 6px"><strong>Put the school dates on your phone</strong></div>' +
-      '<div class="hint" style="margin:0 0 8px">Tap the button. The school dates, and who is going, show up in your phone\'s calendar and stay up to date by themselves.</div>' +
-      '<div class="acts" style="margin-top:0"><a class="btn small" id="feedadd" style="text-decoration:none;display:inline-block" title="Put the school dates on my phone" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Put it on my phone</a>' +
-      '<button class="btn small ghost" id="feedcopy">Copy link</button><button class="btn small quiet" id="feednew">Make a new link</button></div>' +
-      '<details class="more"><summary>Does it not work? Read this</summary>On an iPhone or Mac, tap the button. On Google Calendar, tap Copy link, then open Google Calendar on a computer, Other calendars, From URL, and paste it. The link only lets people read the school dates. They cannot change anything. If the link gets shared by mistake, tap Make a new link, and the old one stops.</details>';
-    return h + '</div>';
+    return h;
   }
   function renderSync() { var e = $("sync"); if (e) { e.innerHTML = viewSync(); bindSync(); } }
   function bindSync() {
     var root = $("sync"); if (!root) return;
-    Array.prototype.forEach.call(root.querySelectorAll("[data-conn]"), function (b) {
-      b.onclick = function () { S.mode = "ics"; S.icsWho = b.getAttribute("data-conn"); $("add").innerHTML = viewAdd(); bindAdd(); var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); var u = $("curl"); if (u) u.focus(); };
-    });
     Array.prototype.forEach.call(root.querySelectorAll("[data-sync]"), function (b) {
       b.onclick = function () {
         b.disabled = true; b.textContent = "Syncing...";
@@ -323,234 +368,22 @@
           .then(function (d) { setDoc(d); toast("Disconnected. Its entries were removed."); }).catch(function (e) { toast(e.message); });
       };
     });
-    var fc = $("feedcopy"); if (fc) fc.onclick = function () { copyText(feedURL(), function (ok) { toast(ok ? "Link copied. Paste it into your calendar app." : "Could not copy."); }); track("calendar_feed_copy"); };
-    var fa = $("feedadd"); if (fa) fa.onclick = function () { track("calendar_feed_add"); };
-    var fn = $("feednew"); if (fn) fn.onclick = function () {
-      call(FN, { action: "newFeedLink", id: S.id }).then(function (d) { setDoc(d); toast("New link made. Add it to your calendar again. The old one has stopped."); }).catch(function (e) { toast(e.message); });
-    };
   }
-
-  // ---------- adding ----------
-  var MODES = [["school", "School holiday list"], ["ics", "My calendar"], ["quick", "Type or say one"], ["manual", "Fill a form"]];
-  function whoButtons(sel, id) {
-    return '<div class="seg" id="' + id + '" role="group" aria-label="Whose is it">' + [["school", "School"], ["p1", S.doc.names.p1 + " is busy"], ["p2", S.doc.names.p2 + " is busy"]].map(function (x) {
-      return '<button type="button" data-who="' + x[0] + '" aria-pressed="' + (sel === x[0]) + '">' + esc(x[1]) + '</button>';
-    }).join("") + '</div>';
-  }
-  function viewAdd() {
-    var d = S.doc, h = '<div class="card"><h2>' + (S.mode === "school" ? "The holiday list" : "Add to the calendar") + '</h2><div class="seg" role="tablist">' +
-      MODES.map(function (m) { return '<button type="button" role="tab" data-mode="' + m[0] + '" aria-selected="' + (S.mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>';
-    if (S.mode === "quick") {
-      h += '<label class="fl" for="qtext">Say it or type it</label><div class="inrow"><input type="text" id="qtext" maxlength="200" placeholder="PTM Friday 4pm"><button type="button" class="btn ghost" id="mic" hidden aria-label="Speak">Speak</button></div>' +
-        '<div class="fl">Whose is it?</div>' + whoButtons(S.who, "qwho") +
-        '<button class="btn" id="qgo">Check it</button><div class="hint">Try: "dentist 12 Nov 3 to 4pm" or "annual day 5 December 10am". You check it before it is added.</div>';
-    } else if (S.mode === "school") {
-      h += '<p class="lead">Got the school\'s holiday list or yearly schedule? Add it here, and Vaara puts every date on your calendar.</p>' +
-        '<label class="fl" for="sfile">Choose the file</label><div class="drop"><input type="file" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf"><div class="hint" style="margin-top:6px">A PDF, a photo or screenshot, an Excel sheet, or a calendar file.</div></div>' +
-        '<label class="fl" for="surl">Or paste a Google Sheets link</label><input type="text" id="surl" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/...">' +
-        '<div class="hint">Works when the school shared the sheet as "Anyone with the link". Vaara only reads it.</div>' +
-        '<label class="fl" for="stext">Or paste the text</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
-        '<button class="btn" id="sgo">Read it</button><div class="hint" id="sstat" role="status"></div>' +
-        '<ol class="steps"><li>Add the list</li><li>Check what Vaara found</li><li>Both parents see it</li></ol>' +
-        '<div class="hint">Nothing is added until you check it. The file itself is not kept.</div>';
-    } else if (S.mode === "ics") {
-      h += '<p class="hint" style="margin-top:0">Add your own calendar so Vaara knows when you are busy. You paste one link, once. After that Vaara keeps it up to date by itself. You can stop any time.</p>' +
-        '<div class="fl">Whose calendar is it?</div><div class="seg" id="iwho">' + ["p1", "p2"].map(function (m) { return '<button type="button" data-iwho="' + m + '" aria-pressed="' + (S.icsWho === m) + '">' + esc(d.names[m]) + '</button>'; }).join("") + '</div>' +
-        '<label class="fl" for="curl">Calendar link</label><input type="text" id="curl" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">' +
-        '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="cbusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
-        '<button class="btn" id="cgo">Connect and keep it updated</button><div class="hint" id="cstat" role="status"></div>' +
-        '<details class="hint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Where do I find the link?</summary>' +
-        '<div style="margin-top:6px"><strong>Google Calendar</strong> (on a computer): Settings, pick the calendar, Integrate calendar, copy "Secret address in iCal format".<br>' +
-        '<strong>Outlook</strong>: Settings, Calendar, Shared calendars, Publish a calendar, copy the ICS link.<br>' +
-        '<strong>Apple Calendar</strong> (Mac): right click the calendar, Share Calendar, tick Public Calendar, copy the link. Anyone with that link can see the calendar, so prefer Google or Outlook if you can.<br>' +
-        'Treat the link like a password. Vaara keeps it private and never shows it again.</div></details>' +
-        '<div class="fl" style="margin-top:16px">Or add a calendar file once</div>' +
-        '<input type="file" id="ifile" accept=".ics,text/calendar" aria-label="Calendar file (.ics)">' +
-        '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="ibusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
-        '<button class="btn ghost" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">A file is read once and does not update. Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div>';
-    } else {
-      h += '<label class="fl" for="mt">What is it?</label><input type="text" id="mt" maxlength="120" placeholder="Parent teacher meeting">' + '<div class="fl">Whose is it?</div>' + whoButtons(S.who, "mwho") +
-        '<div class="row2"><div><label class="fl" for="md">Date</label><input type="date" id="md"></div><div><label class="fl" for="me">Until (optional)</label><input type="date" id="me"></div></div>' +
-        '<div class="row2"><div><label class="fl" for="ms">From (optional)</label><input type="time" id="ms"></div><div><label class="fl" for="mf">To (optional)</label><input type="time" id="mf"></div></div>' +
-        '<label class="ck" id="mneedrow" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="mneed" checked> A parent needs to be there</label>' +
-        '<button class="btn" id="mgo">Check it</button>';
-    }
-    return h + '<div class="error" id="adderr" role="alert"></div></div>';
-  }
-
-  function viewReview() {
-    var r = S.review; if (!r) return "";
-    var h = '<div class="card" id="reviewcard" style="border-color:var(--accent)"><h2>Check these before they are added</h2>';
-    if (r.note) h += '<div class="hint" style="margin:0 0 10px">' + esc(r.note) + '</div>';
-    r.items.forEach(function (it, i) {
-      h += '<div class="rv" data-i="' + i + '"><label class="ck" style="margin:0"><input type="checkbox" class="rv-inc" ' + (it.include ? "checked" : "") + '> Add this</label>' +
-        '<label class="sr" for="rt' + i + '">Title</label><input type="text" id="rt' + i + '" class="rv-title" maxlength="120" value="' + esc(it.title) + '" style="margin-top:8px">' +
-        '<div class="row3" style="margin-top:8px"><div><label class="sr" for="rd' + i + '">Date</label><input type="date" id="rd' + i + '" class="rv-date" value="' + esc(it.date || "") + '"></div>' +
-        '<div><label class="sr" for="rs' + i + '">From</label><input type="time" id="rs' + i + '" class="rv-start" value="' + esc(it.start || "") + '" ' + (it.endDate ? "disabled" : "") + '></div>' +
-        '<div><label class="sr" for="rf' + i + '">To</label><input type="time" id="rf' + i + '" class="rv-end" value="' + esc(it.end || "") + '" ' + (it.endDate ? "disabled" : "") + '></div></div>' +
-        (it.endDate ? '<div class="until">Runs until ' + esc(C.prettyDate(it.endDate)) + ' (all day)</div>' : '') +
-        (it.kind === "school" ? '<label class="ck"><input type="checkbox" class="rv-need" ' + (it.needsParent ? "checked" : "") + '> A parent needs to be there</label>' : '<div class="until">' + esc(nm(it.who)) + ' is busy</div>') +
-        (!it.date ? '<div class="error" style="margin-top:6px">No date found. Pick one, or untick this entry.</div>' : '') + '</div>';
+  function bindConnect() {
+    Array.prototype.forEach.call($("iwho").querySelectorAll("[data-iwho]"), function (b) {
+      b.onclick = function () { S.icsWho = b.getAttribute("data-iwho"); Array.prototype.forEach.call($("iwho").querySelectorAll("[data-iwho]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); }); };
     });
-    return h + '<div class="acts"><button class="btn" id="rvadd">Add to calendar</button><button class="btn ghost" id="rvno">Cancel</button></div><div class="error" id="rverr" role="alert"></div></div>';
-  }
-
-  function viewFoot() {
-    var d = S.doc, h = '<div class="card"><h2>Send or tidy up</h2><div class="acts" style="margin-top:0">' +
-      '<button class="btn small ghost" id="copyweek">Copy the next two weeks for WhatsApp</button>';
-    if (S.confirm === "clear") h += '<span class="hint">Remove all school entries? <button class="btn small danger" id="clearyes">Yes</button> <button class="btn small quiet" id="confno">No</button></span>';
-    else h += '<button class="btn small quiet" id="clearask">Replace the school schedule</button>';
-    if (S.confirm === "delete") h += '<span class="hint">Delete this calendar for both of you? <button class="btn small danger" id="delyes">Yes, delete</button> <button class="btn small quiet" id="confno">No</button></span>';
-    else h += '<button class="btn small quiet" id="delask">Delete this calendar</button>';
-    return h + '</div><p class="hint">Stored: the names above and the entries you add. Your school file is read and not kept. Anyone with the link can see and change this calendar.</p></div>';
-  }
-
-  // ---------- render ----------
-  function render() {
-    var app = $("app");
-    if (!S.id) { app.innerHTML = viewSetup(); bindSetup(); return; }
-    if (S.err === "notfound") {
-      app.innerHTML = '<h1>This calendar link does not work.</h1><p class="sub">It may have been deleted, or the link was cut short when it was shared. Ask for the link again, or start a new calendar.</p><button class="btn" id="startnew">Start a new calendar</button>';
-      $("startnew").onclick = function () { mem(KEY, null); location.href = "/calendar.html"; };
-      return;
-    }
-    if (!S.doc) { app.innerHTML = '<p class="sub">Opening your calendar...</p>' + (S.err === "network" ? '<div class="error">Could not reach Vaara. Check your connection and reload.</div>' : ""); return; }
-    var P = { next: '<div id="next">' + viewNext() + '</div>', top: '<div id="top">' + viewTop() + '</div>', status: '<div id="status">' + viewStatus() + '</div>', sync: '<div id="sync">' + viewSync() + '</div>',
-      add: '<div id="add">' + viewAdd() + '</div>', review: '<div id="review">' + viewReview() + '</div>', foot: '<div id="foot">' + viewFoot() + '</div>' };
-    var hasSchool = S.doc.events.some(function (e) { return e.kind === "school"; });
-    var order = hasSchool ? ["next", "top", "status", "sync", "add", "review", "foot"] : ["top", "next", "add", "review", "status", "sync", "foot"];
-    app.innerHTML = order.map(function (k) { return P[k]; }).join("");
-    bindAll();
-  }
-  function renderStatus() { if ($("status")) { $("status").innerHTML = viewStatus(); bindStatus(); } }
-  function renderTop() { $("top").innerHTML = viewTop(); bindTop(); }
-  function renderFoot() { $("foot").innerHTML = viewFoot(); bindFoot(); }
-  function renderReview() { $("review").innerHTML = viewReview(); bindReview(); var c = $("reviewcard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  function setDoc(d) { var keep = d; S.doc = keep; renderNext(); renderTop(); renderStatus(); renderSync(); renderFoot(); }
-
-  function copyText(text, done) {
-    function fallback() { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(true); } catch (e) { done(false); } document.body.removeChild(t); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
-  }
-
-  // ---------- binding ----------
-  function bindTop() {
-    var cl = $("copylink"); if (cl) cl.onclick = function () { copyText(linkURL(), function (ok) { toast(ok ? "Link copied. Send it to your partner." : "Could not copy. Long press the link to copy it."); }); mem(shareKey(), "1"); renderNext(); track("calendar_share"); };
-    var wl = $("walink"); if (wl) wl.onclick = function () { mem(shareKey(), "1"); setTimeout(renderNext, 400); };
-    var en = $("editnames"); if (en) en.onclick = function () { S.edit = true; renderTop(); };
-    var no = $("editno"); if (no) no.onclick = function () { S.edit = false; renderTop(); };
-    var f = $("namesform"); if (f) f.onsubmit = function (e) {
-      e.preventDefault();
-      call(FN, { action: "setNames", id: S.id, names: { p1: $("e1").value, p2: $("e2").value }, child: $("e3").value })
-        .then(function (d) { S.edit = false; S.doc = d; render(); toast("Names saved"); }).catch(function (err) { toast(err.message); });
-    };
-  }
-  function bindStatus() {
-    var b = $("app").querySelectorAll("[data-assign]");
-    Array.prototype.forEach.call(b, function (btn) {
-      btn.onclick = function () {
-        var m = btn.getAttribute("data-assign") || null;
-        call(FN, { action: "updateEvent", id: S.id, eventId: btn.getAttribute("data-ev"), patch: { assignee: m } })
-          .then(function (d) { track("calendar_assign"); setDoc(d); }).catch(function (err) { toast(err.message); });
-      };
-    });
-    var p = $("prevwk"), n = $("nextwk");
-    if (p) p.onclick = function () { S.week = C.addDays(S.week, -7); renderStatus(); };
-    if (n) n.onclick = function () { S.week = C.addDays(S.week, 7); renderStatus(); };
-    Array.prototype.forEach.call($("status").querySelectorAll("[data-rmask]"), function (x) { x.onclick = function () { S.confirm = x.getAttribute("data-rmask"); renderStatus(); }; });
-    Array.prototype.forEach.call($("status").querySelectorAll("[data-rmno]"), function (x) { x.onclick = function () { S.confirm = null; renderStatus(); }; });
-    Array.prototype.forEach.call($("status").querySelectorAll("[data-rm]"), function (x) {
-      x.onclick = function () { call(FN, { action: "deleteEvent", id: S.id, eventId: x.getAttribute("data-rm") }).then(function (d) { S.confirm = null; setDoc(d); toast("Removed"); }).catch(function (err) { toast(err.message); }); };
-    });
-  }
-  function bindFoot() {
-    var cw = $("copyweek"); if (cw) cw.onclick = function () {
-      var t = todayISO(), text = C.shareText(S.doc.events, S.doc.names, t, C.addDays(t, 13));
-      copyText(text, function (ok) { toast(ok ? "Copied. Paste it into WhatsApp." : "Could not copy."); }); track("calendar_copy_week");
-    };
-    var ca = $("clearask"); if (ca) ca.onclick = function () { S.confirm = "clear"; renderFoot(); };
-    var da = $("delask"); if (da) da.onclick = function () { S.confirm = "delete"; renderFoot(); };
-    var cn = $("confno"); if (cn) cn.onclick = function () { S.confirm = null; renderFoot(); };
-    var cy = $("clearyes"); if (cy) cy.onclick = function () { call(FN, { action: "clearSchool", id: S.id }).then(function (d) { S.confirm = null; setDoc(d); toast("School entries removed"); }).catch(function (e) { toast(e.message); }); };
-    var dy = $("delyes"); if (dy) dy.onclick = function () { call(FN, { action: "deleteCalendar", id: S.id }).then(function () { mem(KEY, null); location.href = "/calendar.html"; }).catch(function (e) { toast(e.message); }); };
-  }
-
-  function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ""; }
-  function parsedToReview(events, note) {
-    S.review = { note: note || "", items: events.map(function (e) {
-      return { include: true, kind: e.kind, who: e.who, title: e.title, date: e.date, endDate: e.endDate || null, start: e.start || "", end: e.end || "", needsParent: !!e.needsParent };
-    }) };
-    renderReview();
-  }
-  var PARSE_MSG = {
-    not_configured: "Reading files is not switched on right now. You can still type entries or use the form.",
-    switched_off: "Reading files is paused right now. You can still type entries or use the form.",
-    timeout: "That took too long. Try a smaller file, or paste the text.",
-    unreadable_reply: "Could not make sense of that file. Try pasting the text, or a clearer photo.",
-    too_long: "That schedule is too long to read in one go. Try one month at a time.",
-    api_call_failed: "Reading failed. Try again in a minute.",
-    server_exception: "Reading failed. Try again in a minute.",
-    slow_down: "Too many tries just now. Wait a few minutes."
-  };
-
-  function bindAdd() {
-    Array.prototype.forEach.call($("add").querySelectorAll("[data-mode]"), function (b) { b.onclick = function () { S.mode = b.getAttribute("data-mode"); $("add").innerHTML = viewAdd(); bindAdd(); }; });
-    Array.prototype.forEach.call($("add").querySelectorAll("[data-who]"), function (b) {
-      b.onclick = function () {
-        S.who = b.getAttribute("data-who");
-        Array.prototype.forEach.call(b.parentNode.querySelectorAll("[data-who]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        var nr = $("mneedrow"); if (nr) nr.style.display = S.who === "school" ? "flex" : "none";
-      };
-    });
-    Array.prototype.forEach.call($("add").querySelectorAll("[data-iwho]"), function (b) {
-      b.onclick = function () { S.icsWho = b.getAttribute("data-iwho"); Array.prototype.forEach.call(b.parentNode.querySelectorAll("[data-iwho]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); }); };
-    });
-    var nr = $("mneedrow"); if (nr) nr.style.display = S.who === "school" ? "flex" : "none";
-
-    var qg = $("qgo");
-    if (qg) {
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic");
-      if (SR && mic) {
-        mic.hidden = false;
-        mic.onclick = function () {
-          var rec = new SR(); rec.lang = "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
-          mic.textContent = "Listening..."; mic.disabled = true;
-          rec.onresult = function (ev) { $("qtext").value = ev.results[0][0].transcript; };
-          rec.onerror = function () { setErr("adderr", "Could not hear that. Try again, or type it."); };
-          rec.onend = function () { mic.textContent = "Speak"; mic.disabled = false; $("qtext").focus(); };
-          try { rec.start(); } catch (e) { mic.textContent = "Speak"; mic.disabled = false; }
-        };
-      }
-      qg.onclick = function () {
-        setErr("adderr", "");
-        var text = $("qtext").value.trim();
-        if (!text) { setErr("adderr", "Type or say something first."); return; }
-        var q = C.parseQuick(text, todayISO()), school = S.who === "school";
-        parsedToReview([{ kind: school ? "school" : "parent", who: school ? "school" : S.who, title: q.title || text, date: q.date, start: q.start, end: q.end, needsParent: school && C.guessNeedsParent(q.title || text) }],
-          q.date ? "" : "I could not find a date in that. Pick one below.");
-      };
-      $("qtext").addEventListener("keydown", function (e) { if (e.key === "Enter") qg.click(); });
-    }
-    var mg = $("mgo");
-    if (mg) mg.onclick = function () {
-      setErr("adderr", "");
-      var title = $("mt").value.trim(), date = $("md").value;
-      if (!title) { setErr("adderr", "Say what it is."); return; }
-      if (!date) { setErr("adderr", "Pick a date."); return; }
-      var school = S.who === "school";
-      parsedToReview([{ kind: school ? "school" : "parent", who: school ? "school" : S.who, title: title, date: date, endDate: $("me").value || null, start: $("ms").value, end: $("mf").value, needsParent: school && $("mneed").checked }], "");
-    };
-    var cg = $("cgo");
-    if (cg) cg.onclick = function () {
-      var url = $("curl").value.trim();
+    $("showhelp").onclick = function () { var e = $("chelp"); e.hidden = !e.hidden; };
+    $("showics").onclick = function () { var e = $("icsbox"); e.hidden = !e.hidden; };
+    $("cgo").onclick = function () {
+      var url = $("curl").value.trim(), cg = $("cgo");
       if (!url) { setErr("cstat", "Paste the calendar link first."); return; }
       setErr("cstat", ""); cg.disabled = true; cg.textContent = "Connecting...";
       call(FN, { action: "connectFeed", id: S.id, who: S.icsWho, url: url, busyOnly: $("cbusy").checked, tzOffsetMin: -new Date().getTimezoneOffset() })
-        .then(function (d) { track("calendar_feed_connect"); S.mode = "quick"; $("add").innerHTML = viewAdd(); bindAdd(); setDoc(d); toast("Connected. Found " + d.synced + " busy " + (d.synced === 1 ? "entry" : "entries") + " for " + nm(S.icsWho) + "."); })
-        .catch(function (e) { cg.disabled = false; cg.textContent = "Connect and keep it updated"; setErr("cstat", e.message); });
+        .then(function (d) { track("calendar_feed_connect"); $("curl").value = ""; cg.disabled = false; cg.textContent = "Connect"; setDoc(d); toast("Connected. Found " + d.synced + " busy " + (d.synced === 1 ? "entry" : "entries") + " for " + nm(S.icsWho) + "."); })
+        .catch(function (e) { cg.disabled = false; cg.textContent = "Connect"; setErr("cstat", e.message); });
     };
-    var ig = $("igo");
-    if (ig) ig.onclick = function () {
+    $("igo").onclick = function () {
       var f = $("ifile").files[0]; if (!f) { setErr("istat", "Choose a calendar file first."); return; }
       if (f.size > 8000000) { setErr("istat", "That file is too big. Export a shorter range."); return; }
       f.text().then(function (txt) {
@@ -561,10 +394,34 @@
         parsedToReview(ev, "Found " + ev.length + " busy entries for " + nm(S.icsWho) + "." + (r.skipped ? " Skipped " + r.skipped + " unusual repeating meeting" + (r.skipped > 1 ? "s" : "") + "." : "") + (r.events.length > 200 ? " Showing the first 200." : ""));
       }).catch(function () { setErr("istat", "Could not read that file."); });
     };
-    var sg = $("sgo");
-    if (sg) sg.onclick = readSchool;
   }
 
+  // ---------- upload ----------
+  function parsedToReview(events, note) {
+    S.review = { note: note || "", items: events.map(function (e) {
+      return { include: true, kind: e.kind, who: e.who, title: e.title, date: e.date, endDate: e.endDate || null, start: e.start || "", end: e.end || "", needsParent: !!e.needsParent };
+    }) };
+    renderReview();
+  }
+  var PARSE_MSG = {
+    not_configured: "Reading files is not switched on right now. You can still write entries by hand.",
+    switched_off: "Reading files is paused right now. You can still write entries by hand.",
+    timeout: "That took too long. Try a smaller file, or paste the text.",
+    unreadable_reply: "Could not make sense of that file. Try pasting the text, or a clearer photo.",
+    too_long: "That schedule is too long to read in one go. Try one month at a time.",
+    api_call_failed: "Reading failed. Try again in a minute.",
+    server_exception: "Reading failed. Try again in a minute.",
+    slow_down: "Too many tries just now. Wait a few minutes."
+  };
+  var SHEET_MSG = {
+    bad_link: "That does not look like a Google Sheets link. It starts with docs.google.com/spreadsheets",
+    private: "Vaara could not open that sheet. It may be private. Ask the school to share it as \"Anyone with the link\", or download it as an Excel file and upload that instead.",
+    too_big: "That sheet is too big to read. Download one month as an Excel file and upload that.",
+    timeout: "Google took too long to answer. Try again in a minute.",
+    unreachable: "Could not reach that sheet. Try again in a minute, or download it as an Excel file.",
+    slow_down: "Too many tries just now. Wait a few minutes.",
+    switched_off: "Reading sheets is paused right now. Download it as an Excel file and upload that."
+  };
   function b64(buf) { var s = "", u = new Uint8Array(buf), n = 0x8000; for (var i = 0; i < u.length; i += n) s += String.fromCharCode.apply(null, u.subarray(i, i + n)); return btoa(s); }
   function photo(file) {
     return new Promise(function (res, rej) {
@@ -608,21 +465,14 @@
   }
   function sheetToText(file) { return file.arrayBuffer().then(sheetBufToText); }
   function b64ToBuf(b64s) { var bin = atob(b64s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
-  var SHEET_MSG = {
-    bad_link: "That does not look like a Google Sheets link. It starts with docs.google.com/spreadsheets",
-    private: "Vaara could not open that sheet. It may be private. Ask the school to share it as \"Anyone with the link\", or download it as an Excel file and upload that instead.",
-    too_big: "That sheet is too big to read. Download one month as an Excel file and upload that.",
-    timeout: "Google took too long to answer. Try again in a minute.",
-    unreachable: "Could not reach that sheet. Try again in a minute, or download it as an Excel file.",
-    slow_down: "Too many tries just now. Wait a few minutes.",
-    switched_off: "Reading sheets is paused right now. Download it as an Excel file and upload that."
-  };
+
   function readSchool() {
-    var f = $("sfile").files[0], pasted = $("stext").value.trim(), btn = $("sgo"), link = $("surl") ? $("surl").value.trim() : "";
+    var f = $("sfile").files[0], pasted = $("stext").value.trim(), btn = $("sgo"), link = $("surl").value.trim();
     var body = { today: todayISO(), source: "school" };
     function status(m) { setErr("sstat", m); }
     function done(r) {
       btn.disabled = false;
+      try { $("sfile").value = ""; } catch (e) {}
       if (r.error) { status(PARSE_MSG[r.error] || "Could not read that. Try pasting the text."); return; }
       if (!r.events.length) { status("Found no dated entries." + (r.notes ? " " + r.notes : "")); return; }
       status("");
@@ -664,7 +514,31 @@
       f.text().then(function (txt) { send({ mode: "text", text: txt }); });
     } else { btn.disabled = false; status("That file type is not supported. Use a PDF, photo, spreadsheet, .ics or text."); }
   }
+  function bindUpload() {
+    $("sfile").onchange = function () { if ($("sfile").files[0]) readSchool(); };
+    $("sgo").onclick = readSchool;
+    $("showlink").onclick = function () { $("upmore").hidden = false; $("surl").focus(); };
+    $("showtext").onclick = function () { $("upmore").hidden = false; $("stext").focus(); };
+  }
 
+  // ---------- check before adding (upload and calendar file) ----------
+  function viewReview() {
+    var r = S.review; if (!r) return "";
+    var h = '<div class="card" id="reviewcard" style="border-color:var(--ink)"><h2>Check these before they are added</h2>';
+    if (r.note) h += '<div class="hint" style="margin:0 0 10px">' + esc(r.note) + '</div>';
+    r.items.forEach(function (it, i) {
+      h += '<div class="rv" data-i="' + i + '"><label class="ck" style="margin:0"><input type="checkbox" class="rv-inc" ' + (it.include ? "checked" : "") + '> Add this</label>' +
+        '<label class="sr" for="rt' + i + '">Title</label><input type="text" id="rt' + i + '" class="rv-title" maxlength="120" value="' + esc(it.title) + '" style="margin-top:8px">' +
+        '<div class="row3" style="margin-top:8px"><div><label class="sr" for="rd' + i + '">Date</label><input type="date" id="rd' + i + '" class="rv-date" value="' + esc(it.date || "") + '"></div>' +
+        '<div><label class="sr" for="rs' + i + '">From</label><input type="time" id="rs' + i + '" class="rv-start" value="' + esc(it.start || "") + '" ' + (it.endDate ? "disabled" : "") + '></div>' +
+        '<div><label class="sr" for="rf' + i + '">To</label><input type="time" id="rf' + i + '" class="rv-end" value="' + esc(it.end || "") + '" ' + (it.endDate ? "disabled" : "") + '></div></div>' +
+        (it.endDate ? '<div class="until">Runs until ' + esc(C.prettyDate(it.endDate)) + ' (all day)</div>' : '') +
+        (it.kind === "school" ? '<label class="ck"><input type="checkbox" class="rv-need" ' + (it.needsParent ? "checked" : "") + '> A parent needs to be there</label>' : '<div class="until">' + esc(nm(it.who)) + ' is busy</div>') +
+        (!it.date ? '<div class="error" style="margin-top:6px">No date found. Pick one, or untick this entry.</div>' : '') + '</div>';
+    });
+    return h + '<div class="acts"><button class="btn small" id="rvadd">Add to calendar</button><button class="btn small ghost" id="rvno">Cancel</button></div><div class="error" id="rverr" role="alert"></div></div>';
+  }
+  function renderReview() { $("review").innerHTML = viewReview(); bindReview(); var c = $("reviewcard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function bindReview() {
     var no = $("rvno"); if (no) no.onclick = function () { S.review = null; $("review").innerHTML = ""; };
     var add = $("rvadd");
@@ -685,14 +559,162 @@
         track("calendar_add");
         S.review = null; $("review").innerHTML = ""; setDoc(d);
         toast("Added " + d.added + (d.skipped ? ", " + d.skipped + " already there" : ""));
-        var q = $("qtext"); if (q) q.value = "";
       }).catch(function (e) { add.disabled = false; setErr("rverr", e.message); });
     };
     Array.prototype.forEach.call($("review").querySelectorAll(".rv-inc"), function (c) {
       c.onchange = function () { c.closest(".rv").classList.toggle("off", !c.checked); };
     });
   }
-  function bindAll() { bindNext(); bindTop(); bindStatus(); bindSync(); bindAdd(); bindReview(); bindFoot(); }
+
+  // ---------- your week ----------
+  function whenText(e) {
+    var t = C.prettyDate(e.date);
+    if (e.endDate) t += " to " + C.prettyDate(e.endDate);
+    if (e.start) t += ", " + C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "");
+    return t;
+  }
+  function busyText(r, m) {
+    var c = r.conflicts[m];
+    if (!c.length) {
+      var known = ((S.doc.feeds || {})[m]) || S.doc.events.some(function (e) { return e.kind === "parent" && e.who === m; });
+      return esc(nm(m)) + ": free" + (known ? "" : " (no calendar added)");
+    }
+    var x = c[0];
+    return esc(nm(m)) + ": busy" + (x.title && x.title !== "Busy" ? ", " + esc(x.title) : "") + (x.start ? " " + C.prettyTime(x.start) : "") + (c.length > 1 ? " and " + (c.length - 1) + " more" : "");
+  }
+  function chipFor(r) {
+    var e = r.event;
+    if (r.status === "covered") return '<span class="chip ok">' + esc(nm(e.assignee)) + ' is going</span>';
+    if (r.status === "clash") return '<span class="chip bad">' + esc(nm(e.assignee)) + ' is busy then</span>';
+    if (r.status === "nobody") return '<span class="chip bad">Nobody is free</span>';
+    return '<span class="chip warn">Not decided</span>';
+  }
+  function viewStatus() {
+    var d = S.doc, today = todayISO(), to = C.addDays(today, S.days);
+    var byId = {}; C.analyse(d.events, today, to).forEach(function (r) { byId[r.event.id] = r; });
+    var anyFeed = d.events.some(function (e) { return /^feed:/.test(e.src || ""); });
+    var items = d.events.filter(function (e) {
+      if (/^feed:/.test(e.src || "") && !S.showBusy) return false;
+      return (e.endDate || e.date) >= today && e.date <= to;
+    }).sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
+    var h = '<div class="week"><h2>Your week</h2>';
+    if (!items.length) h += '<div class="empty">' + (hasSchool() ? "Nothing coming up that needs a parent." : "Nothing yet. Add the school's dates, connect your calendar, or write something above.") + '</div>';
+    items.forEach(function (e) {
+      var r = byId[e.id], col = e.kind === "school" ? "var(--school)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
+      var tk = C.prettyDate(e.date).split(" "), tm = e.start ? C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "") : "all day";
+      var tag = e.kind === "school" ? (e.needsParent ? "School, a parent goes" : "School") : nm(e.who) + (/^feed:/.test(e.src || "") || e.title === "Busy" ? " is busy" : "");
+      var sub = tm + (e.endDate ? ", until " + C.prettyDate(e.endDate) : "") + ". " + tag;
+      var rm = S.confirm === e.id
+        ? '<span class="hint">Remove? <button class="btn small danger" data-rm="' + esc(e.id) + '">Yes</button> <button class="btn small quiet" data-rmno="1">No</button></span>'
+        : '<button class="lnk" data-rmask="' + esc(e.id) + '" aria-label="Remove ' + esc(e.title) + '">Remove</button>';
+      h += '<div class="row att" data-id="' + esc(e.id) + '"><div class="d">' + esc(tk[0]) + '<big>' + esc(tk[1]) + '</big>' + esc(tk[2]) + '</div><div class="t"><span class="dot" style="background:' + col + '"></span>' + esc(e.title) + '<span class="sm">' + esc(sub) + '</span>';
+      if (r) {
+        h += '<span class="who">' + chipFor(r) + '<br>' + busyText(r, "p1") + '<br>' + busyText(r, "p2") + '</span><div class="go">' +
+          ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(nm(m)) + ' goes' + (r.free.indexOf(m) < 0 ? ' (busy)' : '') + '</button>'; }).join("") +
+          (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '" aria-label="Change who goes to ' + esc(e.title) + '">Change</button>' : '') + '</div>';
+      }
+      h += '</div>' + rm + '</div>';
+    });
+    h += '<div class="acts">' + (items.length && S.days < 90 ? '<button class="btn small ghost" id="morewk">Show later dates</button>' : '') + (anyFeed ? '<button class="btn small quiet" id="showbusy">' + (S.showBusy ? "Hide my busy time" : "Show my busy time") + '</button>' : '') + '</div>';
+    return h + '</div>';
+  }
+  function renderStatus() { if ($("status")) { $("status").innerHTML = viewStatus(); bindStatus(); } }
+  function bindStatus() {
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-assign]"), function (btn) {
+      btn.onclick = function () {
+        var m = btn.getAttribute("data-assign") || null;
+        call(FN, { action: "updateEvent", id: S.id, eventId: btn.getAttribute("data-ev"), patch: { assignee: m } })
+          .then(function (d) { track("calendar_assign"); setDoc(d); }).catch(function (err) { toast(err.message); });
+      };
+    });
+    var mw = $("morewk"); if (mw) mw.onclick = function () { S.days = Math.min(90, S.days + 30); renderStatus(); };
+    var sb = $("showbusy"); if (sb) sb.onclick = function () { S.showBusy = !S.showBusy; renderStatus(); };
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-rmask]"), function (x) { x.onclick = function () { S.confirm = x.getAttribute("data-rmask"); renderStatus(); }; });
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-rmno]"), function (x) { x.onclick = function () { S.confirm = null; renderStatus(); }; });
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-rm]"), function (x) {
+      x.onclick = function () { call(FN, { action: "deleteEvent", id: S.id, eventId: x.getAttribute("data-rm") }).then(function (d) { S.confirm = null; setDoc(d); toast("Removed"); }).catch(function (err) { toast(err.message); }); };
+    });
+  }
+
+  // ---------- the small links at the bottom ----------
+  function feedURL() { return location.origin + "/cal/" + S.id + "/" + S.doc.feedToken + "/vaara.ics"; }
+  function viewFoot() {
+    var d = S.doc, h = '<div class="foot2"><button class="lnk" id="copyweek">Copy the next two weeks for WhatsApp</button> ' +
+      '<button class="lnk" id="feedtoggle">Put the school dates on my phone</button> ' +
+      '<button class="lnk" id="copylink">Copy the calendar link</button> ' +
+      '<button class="lnk" id="editnames">Change names</button> ';
+    if (S.confirm === "clear") h += '<span class="hint">Remove all school entries? <button class="btn small danger" id="clearyes">Yes</button> <button class="btn small quiet" id="confno">No</button></span> ';
+    else h += '<button class="lnk" id="clearask">Replace the school schedule</button> ';
+    if (S.confirm === "delete") h += '<span class="hint">Delete this calendar for both of you? <button class="btn small danger" id="delyes">Yes, delete</button> <button class="btn small quiet" id="confno">No</button></span>';
+    else h += '<button class="lnk" id="delask">Delete this calendar</button>';
+    if (S.feedOpen) {
+      h += '<div id="feedpanel" class="card"><strong>Put the school dates on your phone</strong><div class="hint">Tap the button. The school dates, and who is going, show up in your phone\'s calendar and stay up to date by themselves. Your busy time is never shared this way.</div>' +
+        '<div class="acts"><a class="btn small" id="feedadd" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Put it on my phone</a><button class="btn small ghost" id="feedcopy">Copy link</button><button class="btn small quiet" id="feednew">Make a new link</button></div>' +
+        '<details class="hint"><summary>Does it not work? Read this</summary>On an iPhone or Mac, tap the button. On Google Calendar, tap Copy link, then open Google Calendar on a computer, Other calendars, From URL, and paste it. The link only lets people read the school dates. They cannot change anything. If the link gets shared by mistake, tap Make a new link, and the old one stops.</details></div>';
+    }
+    if (S.edit) {
+      h += '<form id="namesform" class="card" style="max-width:560px;margin:12px auto 0;text-align:left"><div class="row2"><div><label class="fl" for="e1">First parent</label><input type="text" id="e1" maxlength="30" value="' + esc(d.names.p1) + '"></div><div><label class="fl" for="e2">Second parent</label><input type="text" id="e2" maxlength="30" value="' + esc(d.names.p2) + '"></div></div>' +
+        '<label class="fl" for="e3">Child\'s first name</label><input type="text" id="e3" maxlength="30" value="' + esc(d.child) + '"><div class="acts"><button class="btn small" type="submit">Save names</button><button class="btn small quiet" type="button" id="editno">Cancel</button></div></form>';
+    }
+    return h + '<p class="hint">Stored: the names, and the entries you add. A school file is read and not kept. Anyone with the link can see and change this calendar.</p></div>';
+  }
+  function renderFoot() { if ($("foot")) { $("foot").innerHTML = viewFoot(); bindFoot(); } }
+  function bindFoot() {
+    var cw = $("copyweek"); if (cw) cw.onclick = function () {
+      var t = todayISO(), text = C.shareText(S.doc.events, S.doc.names, t, C.addDays(t, 13));
+      copyText(text, function (ok) { toast(ok ? "Copied. Paste it into WhatsApp." : "Could not copy."); }); track("calendar_copy_week");
+    };
+    var cl = $("copylink"); if (cl) cl.onclick = function () { copyText(linkURL(), function (ok) { toast(ok ? "Link copied. Send it to your partner." : "Could not copy. Long press the link to copy it."); }); mem(shareKey(), "1"); track("calendar_share"); };
+    var ft = $("feedtoggle"); if (ft) ft.onclick = function () { S.feedOpen = !S.feedOpen; renderFoot(); };
+    var fc = $("feedcopy"); if (fc) fc.onclick = function () { copyText(feedURL(), function (ok) { toast(ok ? "Link copied. Paste it into your calendar app." : "Could not copy."); }); track("calendar_feed_copy"); };
+    var fa = $("feedadd"); if (fa) fa.onclick = function () { track("calendar_feed_add"); };
+    var fn = $("feednew"); if (fn) fn.onclick = function () {
+      call(FN, { action: "newFeedLink", id: S.id }).then(function (d) { setDoc(d); toast("New link made. Add it to your calendar again. The old one has stopped."); }).catch(function (e) { toast(e.message); });
+    };
+    var en = $("editnames"); if (en) en.onclick = function () { S.edit = !S.edit; renderFoot(); };
+    var no = $("editno"); if (no) no.onclick = function () { S.edit = false; renderFoot(); };
+    var f = $("namesform"); if (f) f.onsubmit = function (e) {
+      e.preventDefault();
+      call(FN, { action: "setNames", id: S.id, names: { p1: $("e1").value, p2: $("e2").value }, child: $("e3").value })
+        .then(function (d) { S.edit = false; S.doc = d; S.built = false; render(); toast("Names saved"); }).catch(function (err) { toast(err.message); });
+    };
+    var ca = $("clearask"); if (ca) ca.onclick = function () { S.confirm = "clear"; renderFoot(); };
+    var da = $("delask"); if (da) da.onclick = function () { S.confirm = "delete"; renderFoot(); };
+    var cn = $("confno"); if (cn) cn.onclick = function () { S.confirm = null; renderFoot(); };
+    var cy = $("clearyes"); if (cy) cy.onclick = function () { call(FN, { action: "clearSchool", id: S.id }).then(function (d) { S.confirm = null; setDoc(d); toast("School entries removed"); }).catch(function (e) { toast(e.message); }); };
+    var dy = $("delyes"); if (dy) dy.onclick = function () { call(FN, { action: "deleteCalendar", id: S.id }).then(function () { mem(KEY, null); location.href = "/calendar.html"; }).catch(function (e) { toast(e.message); }); };
+  }
+  function copyText(text, done) {
+    function fallback() { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(true); } catch (e) { done(false); } document.body.removeChild(t); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+  }
+
+  // ---------- render ----------
+  function render() {
+    var app = $("app");
+    if (!S.id) { app.innerHTML = viewSetup(); bindSetup(); return; }
+    if (S.err === "notfound") {
+      app.innerHTML = '<h1>This calendar link does not work.</h1><p class="sub">It may have been deleted, or the link was cut short when it was shared. Ask for the link again, or start a new calendar.</p><button class="btn" id="startnew" style="max-width:320px">Start a new calendar</button>';
+      $("startnew").onclick = function () { mem(KEY, null); location.href = "/calendar.html"; };
+      return;
+    }
+    if (!S.doc) { app.innerHTML = '<p class="sub">Opening your calendar...</p>' + (S.err === "network" ? '<div class="error">Could not reach Vaara. Check your connection and reload.</div>' : ""); return; }
+    var saved = mem("vaara_cal_who_" + S.id); if (!S.who && /^(p1|p2|school)$/.test(saved || "")) S.who = saved;
+    if (!S.built) S.openCol = hasSchool() ? "write" : "up";
+    S.built = true;
+    app.innerHTML = '<div id="top">' + viewTop() + '</div>' + viewCols() + '<div id="review">' + viewReview() + '</div><div id="status">' + viewStatus() + '</div><div id="foot">' + viewFoot() + '</div>';
+    bindTop(); bindUpload(); bindConnect(); bindWrite(); bindSync(); bindStatus(); bindReview(); bindFoot();
+    renderSync(); renderPreview();
+    Array.prototype.forEach.call(app.querySelectorAll("[data-head]"), function (h) {
+      h.onclick = function () {
+        if (window.innerWidth > 760) return;
+        var col = h.parentNode, was = col.classList.contains("open");
+        Array.prototype.forEach.call(app.querySelectorAll(".col"), function (x) { x.classList.remove("open"); });
+        if (!was) col.classList.add("open");
+      };
+    });
+  }
+  function setDoc(d) { S.doc = d; var t = $("top"); if (t) { t.innerHTML = viewTop(); bindTop(); } renderStatus(); renderSync(); renderFoot(); }
 
   // ---------- start ----------
   function refresh() {
@@ -703,7 +725,6 @@
     var q = new URLSearchParams(location.search);
     S.id = q.get("id"); S.welcome = q.get("welcome") === "1";
     if (!S.id) { var saved = mem(KEY); if (saved && /^[a-z0-9]{12}$/.test(saved)) { location.replace("/calendar.html?id=" + saved); return; } }
-    S.week = todayISO(); // a rolling 7 days from today, so past days do not clutter the view
     render();
     if (!S.id) return;
     load().then(function () { if (S.doc) mem(KEY, S.id); render(); })

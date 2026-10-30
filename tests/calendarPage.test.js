@@ -90,16 +90,21 @@ async function createCalendar(page, a = "Pawan", b = "Vidya", kid = "Anagha") {
   await page.waitForSelector("#status");
   return new URL(page.url()).searchParams.get("id");
 }
+// On a phone only one of the three columns is open at a time. This opens the one a test needs.
+async function openCol(page, id) {
+  if (await page.locator(`#${id} .more`).isVisible()) return;
+  await page.click(`#${id} [data-head]`);
+  await page.waitForSelector(`#${id} .more`, { state: "visible" });
+}
 async function quickAdd(page, text, who) {
-  await page.click('[data-mode="quick"]');
+  await openCol(page, "write");
   await page.fill("#qtext", text);
   await page.click(`#qwho [data-who="${who}"]`);
   await page.click("#qgo");
-  await page.waitForSelector("#rvadd");
-  await page.click("#rvadd");
-  await page.waitForSelector("#rvadd", { state: "detached" });
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
 }
 const text = (page, sel) => page.locator(sel).innerText();
+
 
 test("two parents line up a PTM: add school and work entries, see the clash, assign, partner sees it", async (t) => {
   if (!browser) return t.skip("no Chromium available");
@@ -120,101 +125,155 @@ test("two parents line up a PTM: add school and work entries, see the clash, ass
   await page.click('[data-assign="p1"]');
   await page.waitForFunction(() => /Pawan is busy then/.test(document.querySelector("#status").innerText));
   await page.click('[data-assign="p2"]');
-  await page.waitForFunction(() => /Sorted/.test(document.querySelector("#status").innerText));
+  await page.waitForFunction(() => /Vidya is going/.test(document.querySelector("#status").innerText));
   status = await text(page, "#status");
-  assert.match(status, /Vidya/);
   assert.ok(!/Pawan is busy then/.test(status));
 
   // The partner opens the same link on another device and sees the same thing.
   const partner = await newPage();
   await partner.goto(`${BASE()}/calendar.html?id=${id}`);
-  await partner.waitForSelector("#status");
+  await partner.waitForSelector("#status .att");
   assert.match(await text(partner, "#status"), /PTM/);
-  assert.match(await text(partner, "#status"), /Sorted/);
+  assert.match(await text(partner, "#status"), /Vidya is going/);
   assert.deepStrictEqual(page.__errors, []);
   assert.deepStrictEqual(partner.__errors, []);
   await page.context().close(); await partner.context().close();
 });
 
-test("the holiday list upload is the first thing a parent sees, with no tab to find", async (t) => {
+test("the first screen shows three ways in, and the upload is open and obvious", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
-  assert.equal(await page.isVisible("#sfile"), true);
-  assert.equal(await page.isVisible("#stext"), true);
-  assert.equal(await page.isVisible("#sgo"), true);
-  assert.match(await text(page, "#add"), /holiday list/i);
+  assert.match(await text(page, "h1"), /Sync your week/);
+  assert.equal((await page.locator(".col").count()), 3);
+  assert.deepStrictEqual(await page.locator(".col h2").allInnerTexts(), ["Upload", "Connect", "Write"]);
+  assert.equal(await page.isVisible('label[for="sfile"]'), true, "no school dates yet, so Upload is the open one");
+  assert.match(await text(page, "#up"), /Choose a file/);
+  assert.equal(await page.isVisible("#showlink"), true);
+  await page.context().close();
 });
 
-test("pasting a Google Sheets link reads the sheet, skips months already over, and shows entries to check", async (t) => {
+test("on a phone one column is open at a time, and tapping a heading opens it", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
-  // SheetJS comes from a CDN, which the tests block. A tiny stand-in with the same calls
-  // lets the page's own code run: one tab per month, text per tab.
-  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
-    'window.XLSX={read:function(){return{SheetNames:["June 2026","November 2026"],Sheets:{"June 2026":{__t:"OLDJUNEROW"},"November 2026":{__t:"9 November 2026,Monday,Deepavali"}}}},utils:{sheet_to_csv:function(w){return w.__t}}};' }));
-  let asked = null, sawText = "";
-  sheetLib._setFetcherForTest(async (u) => { asked = u; return Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.from("x")]); });
-  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
-  parseFn._setCallerForTest(async (content) => { sawText = content[0].text; return { text: JSON.stringify({ events: [{ title: "Deepavali", date: "2026-11-09", endDate: null, start: null, end: null, needsParent: false }], notes: "" }) }; });
-  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit?gid=291461478#gid=291461478");
-  await page.click("#sgo");
-  await page.waitForSelector("#review .rv");
-  assert.equal(await page.inputValue(".rv-title"), "Deepavali");
-  assert.match(asked, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1AbCdEf.*\/export\?format=xlsx$/, "the server fetched the export address");
-  assert.ok(sawText.includes("Deepavali"), "this month onward is sent to the reader");
-  assert.ok(!sawText.includes("OLDJUNEROW"), "a month that is already over is not sent");
-  await page.click("#rvadd");
-  await page.waitForSelector("#rvadd", { state: "detached" });
-  await page.click("#nextwk");
-  assert.match(await text(page, "#status"), /Deepavali/, "9 Nov is in the week after this one");
+  assert.equal(await page.isVisible("#qtext"), false);
+  await page.click("#write [data-head]");
+  assert.equal(await page.isVisible("#qtext"), true);
+  assert.equal(await page.isVisible('label[for="sfile"]'), false, "the other one closes");
+  await page.context().close();
 });
 
-test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
+test("Write takes several lines at once and shows each one for checking before it is added", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
-  sheetLib._setFetcherForTest(async () => Buffer.from("<html>Sign in</html>"));
-  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit");
-  await page.click("#sgo");
-  await page.waitForFunction(() => /Anyone with the link/.test(document.getElementById("sstat").innerText));
-  assert.match(await text(page, "#sstat"), /could not open that sheet/i);
-  await page.fill("#surl", "https://example.com/not-a-sheet");
-  await page.click("#sgo");
-  await page.waitForFunction(() => /does not look like a Google Sheets link/.test(document.getElementById("sstat").innerText));
-  assert.equal(await page.isEnabled("#sgo"), true, "the button comes back so the parent can try again");
-  assert.equal(page.__errors.length, 0, page.__errors.join("|"));
-});
-
-test("a parent is told the one next thing to do, step by step", async (t) => {
-  if (!browser) return t.skip("no Chromium available");
-  const page = await newPage();
-  await createCalendar(page);
-  assert.match(await text(page, "#next"), /Add the school's dates/, "step 1 first");
-  assert.equal(await page.isVisible("#nextgo"), true);
-  await quickAdd(page, "PTM Friday 4pm", "school");
-  assert.match(await text(page, "#next"), /Send it to Vidya/, "step 2 once the school dates are in");
-  await page.evaluate(() => { document.getElementById("nextshare").addEventListener("click", e => e.preventDefault()); });
-  await page.click("#nextshare");
-  await page.waitForFunction(() => /Add your own calendar/.test(document.getElementById("next").innerText));
-  assert.match(await text(page, "#next"), /Add your own calendar/, "step 3 once it has been sent");
-});
-
-test("a sentence with no date is flagged and cannot be added until it has one", async (t) => {
-  if (!browser) return t.skip("no Chromium available");
-  const page = await newPage();
-  await createCalendar(page);
-  await page.click('[data-mode="quick"]');
-  await page.fill("#qtext", "something vague");
+  await openCol(page, "write");
+  await page.fill("#qtext", "Tue dentist 4pm\nWed PTM 10am");
+  assert.equal(await page.locator(".pvrow").count(), 2);
+  const pv = await text(page, "#wpv");
+  assert.match(pv, /tue 3 nov/i); assert.match(pv, /dentist/); assert.match(pv, /wed 4 nov/i); assert.match(pv, /PTM/);
+  assert.match(await text(page, "#qgo"), /Add 2 to my week/);
   await page.click("#qgo");
-  await page.waitForSelector("#rvadd");
-  assert.match(await text(page, "#review"), /could not find a date/);
-  await page.click("#rvadd");
-  assert.match(await text(page, "#rverr"), /needs a title and a date/);
-  await page.fill(".rv-date", "2026-11-12");
-  await page.click("#rvadd");
-  await page.waitForSelector("#rvadd", { state: "detached" });
+  assert.match(await text(page, "#adderr"), /Pick whose it is first/);
+  assert.equal(await page.locator(".att").count(), 0, "nothing is added until whose it is is chosen");
+  await page.click('#qwho [data-who="p2"]');
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
+  const status = await text(page, "#status");
+  assert.match(status, /dentist/); assert.match(status, /PTM/); assert.match(status, /Vidya/);
+  assert.equal(await page.locator("#wpv .pvrow").count(), 0, "the box is ready for the next ones");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("a line with no day waits for one, and the other lines are not held up", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.fill("#qtext", "dentist Tue 4pm\nvet");
+  assert.match(await text(page, "#wpv"), /No day found/);
+  const box = await page.locator(".pvrow.need .n").boundingBox();
+  assert.ok(box.width >= 80, "the words are not squeezed by the date box: " + box.width);
+  assert.match(await text(page, "#qgo"), /Add 1 to my week/);
+  await page.click('#qwho [data-who="p1"]');
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "vet");
+  assert.match(await text(page, "#status"), /dentist/);
+  assert.match(await text(page, "#wpv"), /No day found/, "the waiting line stays");
+  await page.fill(".wpick", "2026-11-12");
+  assert.match(await text(page, "#qgo"), /Add 1 to my week/);
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
+  const status = await text(page, "#status");
+  assert.match(status, /vet/); assert.match(status, /dentist/, "the earlier entry is still there");
+  await page.context().close();
+});
+
+test("entries added on different days build up one list, nothing is replaced", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await quickAdd(page, "Tue dentist 4pm\nWed PTM 10am", "p1");
+  assert.equal(await page.locator("#status .att").count(), 2);
+  await quickAdd(page, "Fri vet 9am", "p1"); // thought of later in the week
+  assert.equal(await page.locator("#status .att").count(), 3);
+  const status = await text(page, "#status");
+  ["dentist", "PTM", "vet"].forEach(w => assert.match(status, new RegExp(w)));
+  // and it is all still there after a reload
+  await page.reload();
+  await page.waitForSelector("#status .att");
+  assert.equal(await page.locator("#status .att").count(), 3);
+  await page.context().close();
+});
+
+test("the cross removes a line, a leftover weekday is not kept in the title, and whose it is is remembered", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.fill("#qtext", "Thu 5 Nov Anagha swimming 5 to 6pm\nTue dentist 4pm");
+  assert.equal(await page.locator(".pvrow").count(), 2);
+  assert.match(await text(page, ".pvrow >> nth=0"), /^thu 5 nov\s+anagha swimming/i);
+  await page.locator(".pvrow .x").nth(1).click();
+  assert.equal(await page.locator(".pvrow").count(), 1);
+  assert.equal(await page.inputValue("#qtext"), "Thu 5 Nov Anagha swimming 5 to 6pm");
+  await page.click('#qwho [data-who="p2"]');
+  await page.reload();
+  await openCol(page, "write");
+  assert.equal(await page.locator('#qwho [data-who="p2"]').getAttribute("aria-pressed"), "true", "remembered on this phone");
+  await page.context().close();
+});
+
+test("the form is still there for entries with an end date and exact times", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.click('#qwho [data-who="school"]');
+  await page.click("#showform");
+  await page.fill("#mt", "Diwali break");
+  await page.fill("#md", "2026-11-09"); await page.fill("#me", "2026-11-13");
+  await page.click("#mgo");
+  await page.waitForFunction(() => /Diwali break/.test(document.getElementById("status").innerText));
+  assert.match(await text(page, "#status"), /until Fri 13 Nov/);
+  await page.context().close();
+});
+
+test("a sentence with no date cannot be added until it has one", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await openCol(page, "write");
+  await page.fill("#qtext", "something vague");
+  assert.match(await text(page, "#wpv"), /No day found/);
+  assert.equal(await page.isDisabled("#qgo"), true);
+  await page.fill(".wpick", "2026-11-12");
+  assert.equal(await page.isDisabled("#qgo"), false);
+  await page.click('#qwho [data-who="school"]');
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
   assert.match(await text(page, "#status"), /something vague/);
   await page.context().close();
 });
@@ -228,7 +287,7 @@ test("school schedule: the model's answer is shown for checking, edited, and onl
   ], notes: "One date was unclear" };
   const page = await newPage();
   await createCalendar(page);
-  await page.click('[data-mode="school"]');
+  await page.click("#showtext");
   await page.fill("#stext", "Nov 5 PTM 4pm to 5pm. Nov 9 to 13 Diwali break. Dec 5 Annual day 10am.");
   await page.click("#sgo");
   await page.waitForSelector("#rvadd");
@@ -243,24 +302,34 @@ test("school schedule: the model's answer is shown for checking, edited, and onl
   const status = await text(page, "#status");
   assert.match(status, /PTM with class teacher/);
   assert.ok(!/Annual day/.test(status), "an unticked entry is not added");
-  assert.ok(!/Diwali break/.test(status.split("Who is going")[1].split("Sorted")[0]), "a holiday needs no parent, so it is not in the decisions list");
-  await page.click("#nextwk"); await page.click("#nextwk"); // this week is 26 Oct, so two clicks reach 9 Nov
-  assert.match(await text(page, "#status"), /Diwali break/);
+  assert.equal(await page.locator('#status [data-assign="p1"]').count(), 1, "a holiday needs no parent, so it gets no 'who goes' buttons");
+  assert.match(status, /Diwali break/);
   assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("choosing a file reads it straight away", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  modelAnswer = { events: [{ title: "Sports day", date: "2026-11-20", needsParent: true }], notes: "" };
+  const page = await newPage();
+  await createCalendar(page);
+  await page.setInputFiles("#sfile", { name: "list.txt", mimeType: "text/plain", buffer: Buffer.from("20 Nov Sports day") });
+  await page.waitForSelector("#rvadd");
+  assert.equal(await page.locator(".rv-title").first().inputValue(), "Sports day");
   await page.context().close();
 });
 
 test("a model failure is explained in plain words and nothing is added", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   parseFn._setCallerForTest(async () => ({ error: "timeout" }));
+  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
   const page = await newPage();
   await createCalendar(page);
-  await page.click('[data-mode="school"]');
+  await page.click("#showtext");
   await page.fill("#stext", "Nov 5 PTM");
   await page.click("#sgo");
   await page.waitForFunction(() => /took too long/.test(document.querySelector("#sstat").innerText));
   assert.strictEqual(await page.locator("#rvadd").count(), 0);
-  parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) }));
   await page.context().close();
 });
 
@@ -268,8 +337,9 @@ test("a calendar file adds one parent's busy time, with titles hidden by default
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
   await createCalendar(page);
-  await page.click('[data-mode="ics"]');
-  await page.click('[data-iwho="p2"]');
+  await openCol(page, "conn");
+  await page.click("#showics");
+  await page.click('#iwho [data-iwho="p2"]');
   const ics = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "SUMMARY:Salary review with Meera", "DTSTART:20261104T043000Z", "DTEND:20261104T053000Z", "END:VEVENT",
     "BEGIN:VEVENT", "SUMMARY:Second Tuesday", "DTSTART:20261110T100000", "DTEND:20261110T110000", "RRULE:FREQ=MONTHLY;BYDAY=2TU", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   await page.setInputFiles("#ifile", { name: "work.ics", mimeType: "text/calendar", buffer: Buffer.from(ics) });
@@ -282,8 +352,51 @@ test("a calendar file adds one parent's busy time, with titles hidden by default
   assert.strictEqual(await page.locator(".rv-start").first().inputValue(), "10:00", "UTC time shown in the family's own time");
   await page.click("#rvadd");
   await page.waitForSelector("#rvadd", { state: "detached" });
-  await page.click("#nextwk"); // 4 Nov falls in the week of 2 Nov
   assert.match(await text(page, "#status"), /Vidya is busy/);
+  await page.context().close();
+});
+
+test("pasting a Google Sheets link reads the sheet, skips months already over, and shows entries to check", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  // SheetJS comes from a CDN, which the tests block. A tiny stand-in with the same calls
+  // lets the page's own code run: one tab per month, text per tab.
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'window.XLSX={read:function(){return{SheetNames:["June 2026","November 2026"],Sheets:{"June 2026":{__t:"OLDJUNEROW"},"November 2026":{__t:"9 November 2026,Monday,Deepavali"}}}},utils:{sheet_to_csv:function(w){return w.__t}}};' }));
+  let asked = null, sawText = "";
+  sheetLib._setFetcherForTest(async (u) => { asked = u; return Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.from("x")]); });
+  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
+  parseFn._setCallerForTest(async (content) => { sawText = content[0].text; return { text: JSON.stringify({ events: [{ title: "Deepavali", date: "2026-11-09", endDate: null, start: null, end: null, needsParent: false }], notes: "" }) }; });
+  await page.click("#showlink");
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit?gid=291461478#gid=291461478");
+  await page.click("#sgo");
+  await page.waitForSelector("#review .rv");
+  assert.equal(await page.inputValue(".rv-title"), "Deepavali");
+  assert.match(asked, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1AbCdEf.*\/export\?format=xlsx$/, "the server fetched the export address");
+  assert.ok(sawText.includes("Deepavali"), "this month onward is sent to the reader");
+  assert.ok(!sawText.includes("OLDJUNEROW"), "a month that is already over is not sent");
+  await page.click("#rvadd");
+  await page.waitForSelector("#rvadd", { state: "detached" });
+  assert.match(await text(page, "#status"), /Deepavali/);
+  await page.context().close();
+});
+
+test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  sheetLib._setFetcherForTest(async () => Buffer.from("<html>Sign in</html>"));
+  await page.click("#showlink");
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit");
+  await page.click("#sgo");
+  await page.waitForFunction(() => /Anyone with the link/.test(document.getElementById("sstat").innerText));
+  assert.match(await text(page, "#sstat"), /could not open that sheet/i);
+  await page.fill("#surl", "https://example.com/not-a-sheet");
+  await page.click("#sgo");
+  await page.waitForFunction(() => /does not look like a Google Sheets link/.test(document.getElementById("sstat").innerText));
+  assert.equal(await page.isEnabled("#sgo"), true, "the button comes back so the parent can try again");
+  assert.equal(page.__errors.length, 0, page.__errors.join("|"));
   await page.context().close();
 });
 
@@ -294,7 +407,8 @@ test("names with HTML in them are shown as text, never run", async (t) => {
   await quickAdd(page, "Check <b>this</b> Friday 4pm", "school");
   await page.waitForTimeout(300);
   assert.strictEqual(await page.evaluate(() => window.__p), undefined);
-  assert.match(await text(page, "#top"), /<img src=x onerror=__p=1>/);
+  assert.match(await text(page, "#top"), /<b>Bold<\/b>/);
+  assert.match(await page.locator("#qwho").innerText(), /<img src=x onerror=__p=1>/);
   assert.match(await text(page, "#status"), /Check <b>this<\/b>/);
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
@@ -331,6 +445,18 @@ test("copy for WhatsApp, remove with confirmation, replace school schedule, dele
   await page.context().close();
 });
 
+test("names can be changed from the bottom of the page", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  await page.click("#editnames");
+  await page.fill("#e2", "Meera");
+  await page.click("#namesform button[type=submit]");
+  await page.waitForFunction(() => /Share with Meera/.test(document.getElementById("top").innerText));
+  assert.match(await page.locator("#qwho").innerText(), /Meera/);
+  await page.context().close();
+});
+
 test("a wrong link says so and offers a fresh start; the layout fits a phone", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
@@ -338,12 +464,27 @@ test("a wrong link says so and offers a fresh start; the layout fits a phone", a
   await page.waitForSelector("#startnew");
   assert.match(await text(page, "#app"), /does not work/);
   const id = await createCalendar(page);
-  await quickAdd(page, "Very long title to push the layout around and see if anything overflows on a small phone Friday 4pm", "school");
+  await quickAdd(page, "Very long title to push the layout around and see if anything overflows on a small phone Friday 4pm\nanother-very-long-unbroken-word-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Tue 4pm", "school");
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   assert.strictEqual(w[0], w[1], "no sideways scroll at 390px");
   const withId = await page.evaluate(() => localStorage.getItem("vaara_family_calendar_id"));
   assert.strictEqual(withId, id, "the calendar is remembered on this device");
   await page.context().close();
+});
+
+test("desktop width shows all three columns side by side", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const ctx = await browser.newContext({ viewport: { width: 1060, height: 900 }, timezoneId: "Asia/Kolkata" });
+  const page = await ctx.newPage();
+  await page.route(/fonts\.googleapis|umami|cdnjs/, r => r.abort());
+  await createCalendar(page);
+  assert.equal(await page.isVisible("#qtext"), true);
+  assert.equal(await page.isVisible('label[for="sfile"]'), true);
+  assert.equal(await page.isVisible("#curl"), true);
+  const tops = await page.$$eval(".col", els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+  assert.ok(tops.every(x => x === tops[0]), "side by side: " + tops);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await ctx.close();
 });
 
 test("connect a calendar by link: busy time comes in, the link stays secret, a clash shows, disconnect cleans up, and the phone feed works", async (t) => {
@@ -356,10 +497,11 @@ test("connect a calendar by link: busy time comes in, the link stays secret, a c
   try {
     const page = await newPage();
     const id = await createCalendar(page);
+    await openCol(page, "conn");
     assert.match(await text(page, "#sync"), /No calendar connected/);
 
-    await page.click('[data-conn="p1"]');
-    assert.strictEqual(await page.locator('#iwho [data-iwho="p1"]').getAttribute("aria-pressed"), "true", "Connect picks the right parent");
+    await page.click('#iwho [data-iwho="p1"]');
+    assert.strictEqual(await page.locator('#iwho [data-iwho="p1"]').getAttribute("aria-pressed"), "true", "the right parent is picked");
     await page.fill("#curl", "http://not-secure.example.com/a.ics");
     await page.click("#cgo");
     await page.waitForFunction(() => /https/.test(document.getElementById("cstat").textContent));
@@ -379,6 +521,7 @@ test("connect a calendar by link: busy time comes in, the link stays secret, a c
     assert.match(await text(page, "#status"), /Pawan: busy 10:30am/);
 
     // the phone feed: school dates in, nobody's busy time out
+    await page.click("#feedtoggle");
     const feedHref = await page.locator("#feedadd").getAttribute("href");
     assert.match(feedHref, /^webcal:\/\/localhost:\d+\/cal\/[a-z0-9]{12}\/[A-Za-z0-9_-]{24}\/vaara\.ics$/);
     const httpUrl = feedHref.replace(/^webcal:/, "http:");
@@ -388,15 +531,22 @@ test("connect a calendar by link: busy time comes in, the link stays secret, a c
     assert.match(body, /SUMMARY:PTM \(a parent needs to go\)/);
     assert.ok(!/Busy/.test(body), "busy time is not published");
     await page.click("#feedcopy");
-    assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), httpUrl.replace(/^http:/, "http:"));
+    assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), httpUrl);
     await page.click("#feednew");
     await page.waitForFunction(old => document.getElementById("feedadd").getAttribute("href") !== old, feedHref);
     assert.strictEqual((await page.request.get(httpUrl)).status(), 404, "the old phone link stops working");
 
+    // busy time can be shown in the list, and is hidden by default
+    assert.equal(await page.locator("#status .att").count(), 1, "only the PTM is listed, not the busy entry");
+    await page.click("#showbusy");
+    assert.equal(await page.locator("#status .att").count(), 2, "now the busy entry is listed too");
+    assert.match(await text(page, "#status"), /Pawan is busy/);
+
     // sync now, then disconnect
+    await openCol(page, "conn");
     await page.click('[data-sync="p1"]').catch(() => {}); // within 30 seconds of connecting: refused politely, nothing breaks
     await page.click('[data-disc="p1"]');
-    await page.waitForSelector('[data-conn="p1"]'); // Pawan's row is back to "Connect" (Vidya's always was)
+    await page.waitForFunction(() => /Pawan\s*No calendar connected/.test(document.getElementById("sync").textContent));
     assert.match(await text(page, "#status"), /Pawan: free/, "its entries went with it");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll at 390px");
     assert.deepStrictEqual(page.__errors, []);

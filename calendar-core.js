@@ -260,7 +260,7 @@
   function parseQuick(text, today) {
     let s = " " + String(text || "").replace(/\s+/g, " ").trim() + " ";
     const lower = () => s.toLowerCase();
-    let date = null, start = null, end = null, m;
+    let date = null, start = null, end = null, m, byWeekday = false;
 
     // time range, with am/pm on one or both ends
     m = lower().match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*(?:-|to|until|till)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
@@ -320,7 +320,7 @@
         const target = WEEKDAYS[m[2]];
         let diff = (target - weekday(today) + 7) % 7;
         if (diff === 0 && m[1] !== "this") diff = 7;
-        date = addDays(today, diff); cut();
+        date = addDays(today, diff); cut(); byWeekday = true;
       }
     }
 
@@ -335,6 +335,12 @@
         .replace(/^\s*[,;:.\-]+\s*/, "")
         .trim();
     } while (title !== prev);
+    // "Thu 5 Nov swimming": the day-month already says when, so a weekday word left at either end of the title is noise.
+    if (date && !byWeekday) {
+      const lead = title.replace(new RegExp("^" + WD_RE + "\\b[,.]?\\s*", "i"), "").trim();
+      const tail = lead.replace(new RegExp("\\s*\\b" + WD_RE + "[,.]?$", "i"), "").trim();
+      if (tail) title = tail;
+    }
     return { title: cleanText(title, MAX_TITLE), date, start, end };
   }
 
