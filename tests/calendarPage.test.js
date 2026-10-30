@@ -799,16 +799,17 @@ test("the Home team: add the nanny and Ajja, mark the nanny off, and see who is 
   await page.waitForSelector("#wkdays button.ev.need");
   await quickAdd(page, "Fri office 9am to 6pm", "p1");
   await quickAdd(page, "Fri office 9am to 6pm", "p2");
-  // nanny is unwell today
-  await page.click("#offbtn");
-  await page.click('#offwho [data-offwho]:has-text("Nanny")');
-  await page.fill("#ofd", "2026-10-30"); await page.fill("#ofr", "Unwell");
-  await page.click("#ofsave");
-  await page.waitForFunction(() => /Unwell/.test(document.getElementById("wkdays").innerText));
+  // nanny is unwell today: written in the Write box against her name (a dedicated Away flow is still being thought through)
+  await openCol(page, "write");
+  await page.fill("#qtext", "Fri unwell");
+  await page.click('#qwho [data-who]:has-text("Nanny")');
+  await page.click("#qgo");
+  await page.waitForFunction(() => document.getElementById("qtext").value === "");
+  await page.waitForFunction(() => /unwell/i.test(document.getElementById("wkdays").innerText));
   let banner = await page.locator("#wkneed").innerText();
   assert.match(banner, /1 school thing needs someone/);
   assert.match(banner, /dance class \(free: Ajja\)/i, "only Ajja is free: both parents are busy and the nanny is off");
-  assert.ok(!/Nanny/.test(banner.replace(/Unwell/g, "")), "the nanny is off, so she is not offered");
+  assert.ok(!/Nanny/.test(banner.replace(/unwell/gi, "")), "the nanny is unavailable, so she is not offered");
   // pick Ajja
   await page.click("#wkdays button.ev.need");
   await page.click('#editbox .go button:has-text("Ajja goes")');

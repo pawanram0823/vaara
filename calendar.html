@@ -12,8 +12,8 @@
 <style>
   :root{
     --ink:#3a2e28;--ink-soft:#6e5f55;--ink-faint:#8f8174;
-    --accent:#3a2e28;--accent-light:#f6efe2;--accent-dark:#241a15;
-    --border:#eadfce;--cream:#fcf8f1;--white:#fffdf8;
+    --accent:#3a2e28;--accent-light:#f4f4f4;--accent-dark:#241a15;
+    --border:#e4e4e4;--cream:#ffffff;--white:#ffffff;
     --p1:#3f9d9b;--p2:#a569b5;--school:#f08c3c;
     --c1:#e5604b;--c2:#f08c3c;--c3:#f1c244;--c4:#7ab55c;--c5:#3f9d9b;--c6:#5a6bc0;--c7:#a569b5;
     --font-display:'Fraunces',Georgia,serif;--font-body:'Inter',system-ui,sans-serif;
@@ -126,7 +126,7 @@
     .wkgrid{display:none;}
     .wkdays{display:block;}
     .wkday{background:var(--white);border:1.5px solid var(--border);border-radius:16px;margin-bottom:10px;overflow:hidden;}
-    .wkday h3{margin:0;padding:10px 14px;font-size:14px;background:#F6EFE2;display:flex;justify-content:space-between;}
+    .wkday h3{margin:0;padding:10px 14px;font-size:14px;background:#f4f4f4;display:flex;justify-content:space-between;}
     .wkday.today h3{background:var(--ink);color:#fff;}
     .wkday .r{display:flex;gap:10px;padding:8px 14px;border-top:1px solid var(--border);align-items:flex-start;}
     .wkday .r .wkwho{width:70px;flex:none;padding-top:4px;}
@@ -871,7 +871,7 @@
 
   // ---------- the Home team: add people, mark days off ----------
   function viewTeam() {
-    var h = '<div class="hlprow"><button type="button" class="btn small ghost" id="addppl">Add to Home team</button><button type="button" class="btn small ghost" id="offbtn">Someone is off</button></div>';
+    var h = '<div class="hlprow"><button type="button" class="btn small ghost" id="addppl">Add to Home team</button></div>';
     if (S.team === "add") {
       h += '<div class="editbox" id="pplbox"><strong>Home team</strong> <span class="hint">(nanny, grandparent or anyone else who helps)</span>' +
         '<label class="fl" for="pn">Name</label><input type="text" id="pn" maxlength="30" placeholder="e.g. Nanny, Thatha, Meera next door">' +
@@ -885,17 +885,10 @@
         '<div class="acts"><button class="btn small" id="pesave" type="button">Save</button><button class="btn small ghost" id="pearch" type="button">' + (pp.archived ? "Bring back" : "Archive") + '</button><button class="btn small quiet" id="peclose" type="button">Close</button></div>' +
         '<div class="hint">Archiving takes them off the grid and out of who goes. Their old entries stay.</div><div class="error" id="perr" role="alert"></div></div>';
     }
-    if (S.team === "off") {
-      var who = S.offWho || (activePeople()[0] ? activePeople()[0].id : "p1");
-      h += '<div class="editbox" id="offbox"><strong>Who is off?</strong><div class="go" id="offwho">' + ["p1", "p2"].concat(activePeople().map(function (p) { return p.id; })).map(function (m) { return '<button type="button" class="' + (who === m ? "on" : "") + '" data-offwho="' + esc(m) + '">' + esc(nm(m)) + '</button>'; }).join("") + '</div>' +
-        '<div class="row3" style="margin-top:8px"><div><label class="fl" for="ofd">From</label><input type="date" id="ofd" value="' + esc(todayISO()) + '"></div><div><label class="fl" for="ofu">Until (optional)</label><input type="date" id="ofu"></div><div><label class="fl" for="ofr">Why (optional)</label><input type="text" id="ofr" maxlength="60" placeholder="Unwell, away"></div></div>' +
-        '<div class="acts"><button class="btn small" id="ofsave" type="button">Mark off</button><button class="btn small ghost" id="ofclose" type="button">Close</button></div><div class="error" id="oferr" role="alert"></div></div>';
-    }
     return h;
   }
   function bindTeam(q) {
     if (q("addppl")) q("addppl").onclick = function () { S.team = S.team === "add" ? null : "add"; S.personId = null; renderStatus(); if ($("pn")) $("pn").focus(); };
-    if (q("offbtn")) q("offbtn").onclick = function () { S.team = S.team === "off" ? null : "off"; S.personId = null; renderStatus(); };
     if (q("pnclose")) q("pnclose").onclick = function () { S.team = null; renderStatus(); };
     if (q("pnsave")) q("pnsave").onclick = function () {
       var name = $("pn").value.trim(); if (!name) { setErr("pnerr", "Type a name."); return; }
@@ -912,17 +905,6 @@
     if (q("pearch")) q("pearch").onclick = function () {
       var pp = peopleList().filter(function (p) { return p.id === S.personId; })[0];
       call(FN, { action: "updatePerson", id: S.id, personId: S.personId, archived: !(pp && pp.archived) }).then(function (d) { S.personId = null; setDoc(d); toast(pp && pp.archived ? "Back on the team" : "Archived"); }).catch(function (err) { setErr("perr", err.message); });
-    };
-    var ow = $("offwho"); if (ow) Array.prototype.forEach.call(ow.querySelectorAll("[data-offwho]"), function (b) {
-      b.onclick = function () { S.offWho = b.getAttribute("data-offwho"); Array.prototype.forEach.call(ow.querySelectorAll("[data-offwho]"), function (x) { x.classList.toggle("on", x === b); }); };
-    });
-    if (q("ofclose")) q("ofclose").onclick = function () { S.team = null; renderStatus(); };
-    if (q("ofsave")) q("ofsave").onclick = function () {
-      var on = ow && ow.querySelector("[data-offwho].on"), date = $("ofd").value, until = $("ofu").value, why = $("ofr").value.trim();
-      if (!on) { setErr("oferr", "Pick who is off."); return; }
-      if (!C.isValidDate(date)) { setErr("oferr", "Pick the first day."); return; }
-      var ev = { kind: "parent", who: on.getAttribute("data-offwho"), title: "Off", off: true, date: date, endDate: until && until > date ? until : undefined, note: why || undefined };
-      call(FN, { action: "addEvents", id: S.id, events: [ev] }).then(function (d) { track("calendar_off"); S.team = null; jumpTo([date], true); setDoc(d); toast(d.added ? "Marked off" : "Already marked off"); }).catch(function (err) { setErr("oferr", err.message); });
     };
   }
 
