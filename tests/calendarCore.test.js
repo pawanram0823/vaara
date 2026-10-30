@@ -270,3 +270,13 @@ test("both parents going: counts as covered only when both are free, and shows u
   assert.match(C.shareText([school, busy], names, "2026-11-19", "2026-11-30"), /both are down to go but Vidya is busy/);
   assert.match(C.toICS([school], names, "x", "2026-11-19T00:00:00Z"), /Annual day \(both parents go\)/);
 });
+
+test("an entry for both parents makes both of them busy", () => {
+  const dinner = C.sanitizeEvent({ kind: "parent", who: "both", title: "Dinner at the Rao's", date: "2026-11-20", start: "19:00", end: "21:00" });
+  assert.equal(dinner.who, "both");
+  assert.equal(C.sanitizeEvent({ kind: "parent", who: "everyone", title: "x", date: "2026-11-20" }), null, "any other name is refused");
+  const school = C.sanitizeEvent({ kind: "school", title: "Concert", date: "2026-11-20", start: "19:30", needsParent: true });
+  const r = C.analyse([school, dinner], "2026-11-20", "2026-11-20")[0];
+  assert.equal(r.status, "nobody", "both are busy, so nobody is free");
+  assert.deepStrictEqual(r.free, []);
+});

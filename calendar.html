@@ -292,7 +292,7 @@
       '<button class="btn ghost" id="igo">Read calendar file</button><div class="hint" id="istat" role="status">A file is read once and does not update. Repeating meetings are included. Unusual repeats, such as "second Tuesday of the month", are skipped, and you are told how many.</div></div></div></section>';
     var wr = '<section class="col' + (open === "write" ? " open" : "") + '" id="write" style="--k:var(--c7)">' + head("&#9999;&#65039;", "write", "Write", "Doctor, school meeting, anything. Type one or many, any day. Come back and add more whenever.", "Type one or many, any day") +
       '<div class="more"><textarea id="qtext" maxlength="1500" aria-label="What is coming up" placeholder="Tue dentist 4pm&#10;Wed PTM 10am"></textarea>' +
-      '<div class="ask">Whose is it?</div><div class="pills" id="qwho" role="group">' + pills("data-who", [["p1", d.names.p1], ["p2", d.names.p2], ["school", "School"]], S.who) + '</div>' +
+      '<div class="ask">Whose is it?</div><div class="pills" id="qwho" role="group">' + pills("data-who", [["p1", d.names.p1], ["p2", d.names.p2], ["both", "Both"], ["school", "School"]], S.who) + '</div>' +
       '<div id="wpv"></div><button class="btn" id="qgo" disabled>Add to my week</button><div class="error" id="adderr" role="alert"></div>' +
       '<div class="hint">One per line. Say the day and the time, like "Tue dentist 4pm".</div>' +
       '<div class="small"><button type="button" class="lnk" id="showform">Prefer a form?</button></div>' +
@@ -638,7 +638,7 @@
     S.weekStart = C.startOfWeek(pick); S.editId = null; if (!quiet) renderStatus();
   }
   function isFeed(e) { return /^feed:/.test(e.src || ""); }
-  function rowOf(e) { return e.kind === "school" ? "school" : e.who; }
+  function rowsOf(e) { return e.kind === "school" ? ["school"] : e.who === "both" ? ["p1", "p2"] : [e.who]; }
   function covers(e, d) { return e.date <= d && (e.endDate || e.date) >= d; }
   function timeText(e) { return e.start ? C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "") : (e.endDate ? "until " + C.prettyDate(e.endDate) : ""); }
   function chipHTML(e, res) {
@@ -672,7 +672,7 @@
       h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> A parent needs to be there</label>';
       if (e.needsParent) h += '<div class="go">' + ["p1", "p2", "both"].map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(goes(m)) + '</button>'; }).join("") + (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '">Change</button>' : "") + '</div>';
     } else {
-      h += '<div class="fl">Whose is it</div><div class="go" id="ewho">' + ["p1", "p2"].map(function (m) { return '<button type="button" class="' + (e.who === m ? "on" : "") + '" data-ewho="' + m + '">' + esc(nm(m)) + '</button>'; }).join("") + '</div>';
+      h += '<div class="fl">Whose is it</div><div class="go" id="ewho">' + ["p1", "p2", "both"].map(function (m) { return '<button type="button" class="' + (e.who === m ? "on" : "") + '" data-ewho="' + m + '">' + esc(nm(m)) + '</button>'; }).join("") + '</div>';
     }
     h += '<div class="acts"><button class="btn small" id="esave" type="button">Save</button><button class="btn small ghost" id="eclose" type="button">Cancel</button>' +
       (S.editDel ? '<span class="hint">Remove it? <button class="btn small danger" id="ermyes" type="button">Yes</button> <button class="btn small quiet" id="ermno" type="button">No</button></span>' : '<button class="lnk" id="erm" type="button">Remove</button>') + '</div><div class="error" id="eerr" role="alert"></div>';
@@ -697,16 +697,16 @@
     ROWS.forEach(function (rw) {
       h += '<div style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '</div>';
       days.forEach(function (x) {
-        h += '<div style="--c:' + rw[1] + '">' + cellHTML(inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); }), results) + '</div>';
+        h += '<div style="--c:' + rw[1] + '">' + cellHTML(inWeek.filter(function (e) { return rowsOf(e).indexOf(rw[0]) >= 0 && covers(e, x); }), results) + '</div>';
       });
     });
     h += '</div><div class="wkdays" id="wkdays">' + days.map(function (x) {
-      var p = C.prettyDate(x).split(" "), rows = "", n = 0;
+      var p = C.prettyDate(x).split(" "), rows = "", seen = {};
       ROWS.forEach(function (rw) {
-        var l = inWeek.filter(function (e) { return rowOf(e) === rw[0] && covers(e, x); });
-        if (l.length) { n += l.length; rows += '<div class="r" style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '<div class="evs">' + cellHTML(l, results) + '</div></div>'; }
+        var l = inWeek.filter(function (e) { return rowsOf(e).indexOf(rw[0]) >= 0 && covers(e, x); });
+        if (l.length) { l.forEach(function (z) { seen[z.id] = 1; }); rows += '<div class="r" style="--c:' + rw[1] + '">' + whoLabel(rw[0]) + '<div class="evs">' + cellHTML(l, results) + '</div></div>'; }
       });
-      return '<div class="wkday' + (x === t ? " today" : "") + '"><h3><span>' + esc(p[0] + " " + p[1] + " " + p[2]) + '</span><span>' + (n ? n + (n === 1 ? " thing" : " things") : "Free") + '</span></h3>' + (rows || '<div class="free">Nothing planned</div>') + '</div>';
+      return '<div class="wkday' + (x === t ? " today" : "") + '"><h3><span>' + esc(p[0] + " " + p[1] + " " + p[2]) + '</span><span>' + (Object.keys(seen).length ? Object.keys(seen).length + (Object.keys(seen).length === 1 ? " thing" : " things") : "Free") + '</span></h3>' + (rows || '<div class="free">Nothing planned</div>') + '</div>';
     }).join("") + '</div>';
     if (!inWeek.length) {
       var next = d.events.filter(function (e) { return e.date > we && !isFeed(e); }).map(function (e) { return e.date; }).sort()[0];
@@ -726,7 +726,7 @@
   function busyText(r, m) {
     var c = r.conflicts[m];
     if (!c.length) {
-      var known = ((S.doc.feeds || {})[m]) || S.doc.events.some(function (e) { return e.kind === "parent" && e.who === m; });
+      var known = ((S.doc.feeds || {})[m]) || S.doc.events.some(function (e) { return e.kind === "parent" && (e.who === m || e.who === "both"); });
       return esc(nm(m)) + ": free" + (known ? "" : " (no calendar added)");
     }
     var x = c[0];
@@ -750,7 +750,7 @@
     var h = '<div class="week" id="details"><h2>Details</h2>';
     if (!items.length) h += '<div class="empty">' + (hasSchool() ? "Nothing coming up that needs a parent." : "Nothing yet. Add the school's dates, connect your calendar, or write something above.") + '</div>';
     items.forEach(function (e) {
-      var r = byId[e.id], col = e.kind === "school" ? "var(--school)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
+      var r = byId[e.id], col = e.kind === "school" ? "var(--school)" : (e.who === "p2" ? "var(--p2)" : "var(--p1)");
       var tk = C.prettyDate(e.date).split(" "), tm = e.start ? C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "") : "all day";
       var tag = e.kind === "school" ? (e.needsParent ? "School, a parent goes" : "School") : nm(e.who) + (/^feed:/.test(e.src || "") || e.title === "Busy" ? " is busy" : "");
       var sub = tm + (e.endDate ? ", until " + C.prettyDate(e.endDate) : "") + ". " + tag;
@@ -882,7 +882,7 @@
       return;
     }
     if (!S.doc) { app.innerHTML = '<p class="sub">Opening your calendar...</p>' + (S.err === "network" ? '<div class="error">Could not reach Vaara. Check your connection and reload.</div>' : ""); return; }
-    var saved = mem("vaara_cal_who_" + S.id); if (!S.who && /^(p1|p2|school)$/.test(saved || "")) S.who = saved;
+    var saved = mem("vaara_cal_who_" + S.id); if (!S.who && /^(p1|p2|both|school)$/.test(saved || "")) S.who = saved;
     if (!S.built) S.openCol = hasSchool() ? "write" : "up";
     S.built = true;
     app.innerHTML = '<div id="top">' + viewTop() + '</div>' + viewCols() + '<div id="review">' + viewReview() + '</div><div id="status">' + viewWeek() + viewStatus() + '</div><div id="foot">' + viewFoot() + '</div>';

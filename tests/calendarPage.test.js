@@ -397,6 +397,24 @@ test("a name on the grid can be tapped to change the names", async (t) => {
   await page.context().close();
 });
 
+test("Write has a Both choice: the entry shows in both rows and blocks both parents", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await createCalendar(page);
+  await quickAdd(page, "Dinner at the Raos 10 Nov 7pm", "both");
+  await page.waitForSelector("#wkgrid [data-open]");
+  assert.equal(await page.locator("#wkgrid [data-open]").count(), 2, "one box in Pawan's row and one in Vidya's");
+  assert.match(await text(page, "#details"), /Dinner at the Raos/);
+  await page.locator("#wkgrid [data-open]").first().click();
+  assert.equal(await page.locator('#ewho [data-ewho="both"].on').count(), 1, "it is marked Both when you open it");
+  await page.click('#ewho [data-ewho="p2"]');
+  await page.click("#esave");
+  await page.waitForFunction(() => document.querySelectorAll("#wkgrid [data-open]").length === 1);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
 test("a typed entry for someone else's week takes you to that week, and moving it between parents works", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();

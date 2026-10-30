@@ -67,7 +67,7 @@
     if (!kind) return null;
     let who;
     if (kind === "school") who = "school";
-    else if (MEMBERS.includes(raw.who)) who = raw.who;
+    else if (MEMBERS.includes(raw.who) || raw.who === "both") who = raw.who; // "both" = it is for both parents
     else return null;
     const title = cleanText(raw.title, MAX_TITLE);
     if (!title) return null;
@@ -180,7 +180,7 @@
     return as < be && bs < ae;
   }
   function busyWith(events, member, entry) {
-    return events.filter(x => x.kind === "parent" && x.who === member && overlaps(x, entry));
+    return events.filter(x => x.kind === "parent" && (x.who === member || x.who === "both") && overlaps(x, entry));
   }
 
   // For every school entry that needs a parent, work out who is free.
