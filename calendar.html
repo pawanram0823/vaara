@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family calendar</title>
-<meta name="description" content="Put the school's dates and both parents' busy times in one shared link. See who can go to the PTM and settle it before the day.">
+<meta name="description" content="Put the school's dates, the tuition timetable and everyone's busy times in one shared link. See who can take the child where, and settle it before the day.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -212,7 +212,7 @@
   function peopleList() { return (S.doc && S.doc.people) || []; }
   function activePeople() { return peopleList().filter(function (p) { return !p.archived; }); }
   function nm(m) {
-    if (m === "school") return "School";
+    if (m === "school") return (S.doc && S.doc.child) || "School"; // the child's own things: school, tuition, classes
     if (m === "both") return "Both";
     var h = peopleList().filter(function (p) { return p.id === m; })[0];
     if (h) return h.name;
@@ -254,8 +254,8 @@
   function numDot(n, c) { return '<span class="num" style="background:var(--c' + c + ')">' + n + '</span>'; }
   function viewSetup() {
     return '<h1>Who goes to the school meeting? <em>Sort it before the day.</em></h1>' +
-      '<p class="sub">Put the school\'s dates and both parents\' busy times in one place. Then you can see who is free, and decide together.</p>' +
-      '<ol class="how"><li>' + numDot(1, 1) + 'Make your calendar</li><li>' + numDot(2, 3) + 'Add the school\'s holiday list</li><li>' + numDot(3, 5) + 'Send it to your partner</li></ol>' +
+      '<p class="sub">Put the school\'s dates, the tuition and activity timetables and everyone\'s busy times in one place. Then you can see who is free, and decide together.</p>' +
+      '<ol class="how"><li>' + numDot(1, 1) + 'Make your calendar</li><li>' + numDot(2, 3) + 'Add the timetables and holiday lists</li><li>' + numDot(3, 5) + 'Send it to your partner</li></ol>' +
       '<form id="setup" class="card" novalidate>' +
       '<label class="fl" for="n1">Your name</label><input type="text" id="n1" maxlength="30" autocomplete="given-name" placeholder="e.g. Pawan">' +
       '<label class="fl" for="n2">Your partner\'s name</label><input type="text" id="n2" maxlength="30" placeholder="e.g. Vidya">' +
@@ -303,11 +303,11 @@
   }
   function viewCols() {
     var d = S.doc, open = S.openCol;
-    var up = '<section class="col' + (open === "up" ? " open" : "") + '" id="up" style="--k:var(--c2)">' + head("&#128206;", "up", "Upload", "The school's holiday list. A PDF, photo, screenshot or Excel sheet.", "PDF, photo, screenshot or Excel") +
+    var up = '<section class="col' + (open === "up" ? " open" : "") + '" id="up" style="--k:var(--c2)">' + head("&#128206;", "up", "Upload", "Any timetable or list of dates: school holidays, tuition, sports, classes. A PDF, photo, screenshot or Excel sheet.", "PDF, photo, screenshot or Excel") +
       '<div class="more"><div class="filebox"><label class="btn" for="sfile">Choose a file</label><input type="file" class="sr" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf"></div>' +
       '<div class="small"><button type="button" class="lnk" id="showlink">Paste a Google Sheets link</button> <button type="button" class="lnk" id="showtext">Paste the text</button></div>' +
       '<div id="upmore" hidden><label class="fl" for="surl">Google Sheets link</label><input type="text" id="surl" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/...">' +
-      '<div class="hint">Works when the school shared the sheet as "Anyone with the link". Vaara only reads it.</div>' +
+      '<div class="hint">Works when whoever shared the sheet set it to "Anyone with the link". Vaara only reads it.</div>' +
       '<label class="fl" for="stext">Or the text itself</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
       '<button class="btn big" id="sgo">Read it</button></div>' +
       '<div class="hint" id="sstat" role="status">Nothing is added until you check it. The file itself is not kept.</div></div></section>';
@@ -454,7 +454,7 @@
     }
     return out.length ? "This week\n" + out.join("\n") : "";
   }
-  function whoPills() { return pills("data-who", [["p1", S.doc.names.p1], ["p2", S.doc.names.p2], ["both", "Both"], ["school", "School"]].concat(activePeople().map(function (p) { return [p.id, p.name]; })), S.who); }
+  function whoPills() { return pills("data-who", [["p1", S.doc.names.p1], ["p2", S.doc.names.p2], ["both", "Both"], ["school", nm("school")]].concat(activePeople().map(function (p) { return [p.id, p.name]; })), S.who); }
   function bindWho() {
     Array.prototype.forEach.call($("qwho").querySelectorAll("[data-who]"), function (b) {
       b.onclick = function () {
@@ -764,7 +764,7 @@
     return { rows: ids.map(function (id) { return [id, colourOf(id)]; }), hidden: hidden };
   }
   function whoLabel(m) {
-    if (m === "school") return '<div class="wkwho">School</div>';
+    if (m === "school") return '<div class="wkwho">' + esc(nm("school")) + '</div>';
     if (m === "p1" || m === "p2") return '<button type="button" class="wkwho" data-rename="1" title="Change names">' + esc(nm(m)) + '</button>';
     return '<button type="button" class="wkwho" data-person="' + esc(m) + '" title="Edit this person">' + esc(nm(m)) + '</button>';
   }
@@ -811,6 +811,8 @@
     if (e.endDate) h += '<div class="hint">Runs until ' + esc(C.prettyDate(e.endDate)) + ' (all day).</div>';
     if (e.kind === "school") {
       h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> Someone needs to be there</label>';
+      var same = S.doc.events.filter(function (x) { return x.kind === "school" && C.ruleKey(x.title) === C.ruleKey(e.title); }).length;
+      if (same > 1) h += '<label class="ck"><input type="checkbox" id="eall"> Same for all ' + same + ' "' + esc(e.title) + '" entries, and any I add later</label>';
       if (e.needsParent) h += '<label class="ck"><input type="checkbox" id="eponly" ' + (e.parentOnly ? "checked" : "") + '> Only a parent can do this (like a parent teacher meeting)</label>';
       if (e.needsParent) h += '<div class="go">' + assignOptions(e).map(function (m) { return '<button type="button" class="' + (e.assignee === m ? "on" : "") + '" data-assign="' + m + '" data-ev="' + esc(e.id) + '">' + esc(goes(m)) + (isBusyFor(er, m) ? " (busy)" : "") + '</button>'; }).join("") + (e.assignee ? '<button type="button" data-assign="" data-ev="' + esc(e.id) + '">Change</button>' : "") + '</div>';
     } else {
@@ -834,10 +836,10 @@
     if (S.undo) h += '<div class="undo" id="undobar"><span>' + esc(S.undo.text) + '</span><button class="btn small ghost" id="undo" type="button">Undo</button><button class="lnk" id="undoclose" type="button">Keep</button></div>';
     var lab = C.prettyDate(ws).split(" "), lab2 = C.prettyDate(we).split(" ");
     h += '<h2>Your week</h2><div class="wknav"><button type="button" id="wkprev" aria-label="Earlier week">&lsaquo;</button><b id="wklabel">' + esc(lab[1] + " " + lab[2] + " to " + lab2[1] + " " + lab2[2]) + '</b><button type="button" id="wktoday">Today</button><button type="button" id="wknext" aria-label="Later week">&rsaquo;</button></div>';
-    if (open.length) h += '<div class="wkneed" id="wkneed"><b>' + open.length + ' school thing' + (open.length === 1 ? "" : "s") + ' need' + (open.length === 1 ? "s" : "") + ' someone.</b> ' + open.map(function (e) { var p = C.prettyDate(e.date).split(" "), r = results[e.id], fr = r ? r.free.filter(function (m) { return m !== e.assignee; }).map(nm) : []; return esc(p[0] + " " + p[1] + " " + e.title) + (e.assignee && r && r.status === "clash" ? esc(" (" + busyThen(e, r) + ")") : fr.length ? esc(" (free: " + fr.join(", ") + ")") : " (nobody is free)"); }).join(", ") + '. Tap the dashed box to pick who goes.</div>';
-    else if (inWeek.some(function (e) { return e.kind === "school" && e.needsParent; })) h += '<div class="wkneed ok" id="wkneed"><b>All sorted.</b> Every school thing this week has someone going.</div>';
+    if (open.length) h += '<div class="wkneed" id="wkneed"><b>' + open.length + ' thing' + (open.length === 1 ? "" : "s") + ' need' + (open.length === 1 ? "s" : "") + ' someone.</b> ' + open.map(function (e) { var p = C.prettyDate(e.date).split(" "), r = results[e.id], fr = r ? r.free.filter(function (m) { return m !== e.assignee; }).map(nm) : []; return esc(p[0] + " " + p[1] + " " + e.title) + (e.assignee && r && r.status === "clash" ? esc(" (" + busyThen(e, r) + ")") : fr.length ? esc(" (free: " + fr.join(", ") + ")") : " (nobody is free)"); }).join(", ") + '. Tap the dashed box to pick who goes.</div>';
+    else if (inWeek.some(function (e) { return e.kind === "school" && e.needsParent; })) h += '<div class="wkneed ok" id="wkneed"><b>All sorted.</b> Everything this week has someone going.</div>';
     var RL = rowList(inWeek), ROWS = RL.rows;
-    h += '<div class="wkleg">' + ROWS.filter(function (rw) { return rw[0] !== "school"; }).map(function (rw) { return '<span style="--c:' + rw[1] + '">' + esc(nm(rw[0])) + '</span>'; }).join("") + '<span style="--c:var(--school)">School</span><span style="--c:#B9A994">Striped is busy or off</span><span style="--c:#C0392B">Dashed needs someone</span></div>' + viewTeam();
+    h += '<div class="wkleg">' + ROWS.filter(function (rw) { return rw[0] !== "school"; }).map(function (rw) { return '<span style="--c:' + rw[1] + '">' + esc(nm(rw[0])) + '</span>'; }).join("") + '<span style="--c:var(--school)">' + esc(nm("school")) + '</span><span style="--c:#B9A994">Striped is busy or off</span><span style="--c:#C0392B">Dashed needs someone</span></div>' + viewTeam();
     h += '<div class="xl" id="xl"><span>Send this week to the helper at home in</span>' + LANGNAMES.map(function (l) { return '<button type="button" data-xl="' + l[0] + '"' + (S.xl && S.xl.lang === l[0] ? ' aria-pressed="true"' : '') + '>' + l[1] + '</button>'; }).join("") + '</div>';
     if (S.xl) {
       h += '<div class="xlbox" id="xlbox">' + (S.xl.busy ? 'Translating...' : S.xl.err ? '<div class="error">' + esc(S.xl.err) + '</div>' :
@@ -862,7 +864,7 @@
     }).join("") + '</div>';
     if (!inWeek.length) {
       var next = d.events.filter(function (e) { return e.date > we && !isFeed(e); }).map(function (e) { return e.date; }).sort()[0];
-      h += '<div class="wkempty" id="wkempty">Nothing this week.' + (next ? ' <button class="lnk" id="wkjump" type="button" data-to="' + esc(next) + '">Next is ' + esc(C.prettyDate(next)) + '. Go there</button>' : " Add the school's dates, connect your calendar, or write something above.") + '</div>';
+      h += '<div class="wkempty" id="wkempty">Nothing this week.' + (next ? ' <button class="lnk" id="wkjump" type="button" data-to="' + esc(next) + '">Next is ' + esc(C.prettyDate(next)) + '. Go there</button>' : " Add a timetable, connect your calendar, or write something above.") + '</div>';
     }
     if (RL.hidden.length) h += '<div class="wkmore" id="wkmore">Also on the Home team: ' + esc(RL.hidden.join(", ")) + '. They show here in a week they have something.</div>';
     h += viewEdit();
@@ -940,7 +942,7 @@
       return (e.endDate || e.date) >= today && e.date <= to;
     }).sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
     var h = '<div class="week" id="details"><h2>Details</h2>';
-    if (!items.length) h += '<div class="empty">' + (hasSchool() ? "Nothing coming up that needs someone." : "Nothing yet. Add the school's dates, connect your calendar, or write something above.") + '</div>';
+    if (!items.length) h += '<div class="empty">' + (hasSchool() ? "Nothing coming up that needs someone." : "Nothing yet. Add a timetable, connect your calendar, or write something above.") + '</div>';
     items.forEach(function (e) {
       var r = byId[e.id], col = e.kind === "school" ? "var(--school)" : colourOf(e.who);
       var tk = C.prettyDate(e.date).split(" "), tm = e.start ? C.prettyTime(e.start) + (e.end ? " to " + C.prettyTime(e.end) : "") : "all day";
@@ -1004,7 +1006,11 @@
       var en = $("en"); if (en) patch.needsParent = en.checked;
       var epo = $("eponly"); if (epo) patch.parentOnly = epo.checked;
       var on = ew && ew.querySelector("[data-ewho].on"); if (on) patch.who = on.getAttribute("data-ewho");
-      call(FN, { action: "updateEvent", id: S.id, eventId: S.editId, patch: patch }).then(function (d) { track("calendar_edit"); S.editId = null; jumpTo([date], true); setDoc(d); toast("Saved"); }).catch(function (err) { setErr("eerr", err.message); });
+      var was = S.doc.events.filter(function (x) { return x.id === S.editId; })[0], all = $("eall");
+      var rule = en && all && all.checked && was ? { title: was.title, needsParent: en.checked } : null; // said once for the whole class
+      call(FN, { action: "updateEvent", id: S.id, eventId: S.editId, patch: patch }).then(function (d) {
+        return rule ? call(FN, { action: "setRule", id: S.id, title: rule.title, needsParent: rule.needsParent }) : d;
+      }).then(function (d) { track("calendar_edit"); S.editId = null; jumpTo([date], true); setDoc(d); toast("Saved"); }).catch(function (err) { setErr("eerr", err.message); });
     };
     if (q("undo")) q("undo").onclick = function () {
       var ids = S.undo.ids; S.undo = null;
@@ -1031,15 +1037,15 @@
   function feedURL() { return location.origin + "/cal/" + S.id + "/" + S.doc.feedToken + "/vaara.ics"; }
   function viewFoot() {
     var d = S.doc, h = '<div class="foot2"><button class="lnk" id="copyweek">Copy the next two weeks for WhatsApp</button> ' +
-      '<button class="lnk" id="feedtoggle">Put the school dates on my phone</button> ' +
+      '<button class="lnk" id="feedtoggle">Put these dates on my phone</button> ' +
       '<button class="lnk" id="copylink">Copy the calendar link</button> ' +
       '<button class="lnk" id="editnames">Change names</button> ';
     if (S.confirm === "clear") h += '<span class="hint">Remove all school entries? <button class="btn small danger" id="clearyes">Yes</button> <button class="btn small quiet" id="confno">No</button></span> ';
-    else h += '<button class="lnk" id="clearask">Replace the school schedule</button> ';
+    else h += '<button class="lnk" id="clearask">Replace the uploaded schedule</button> ';
     if (S.confirm === "delete") h += '<span class="hint">Delete this calendar for both of you? <button class="btn small danger" id="delyes">Yes, delete</button> <button class="btn small quiet" id="confno">No</button></span>';
     else h += '<button class="lnk" id="delask">Delete this calendar</button>';
     if (S.feedOpen) {
-      h += '<div id="feedpanel" class="card"><strong>Put the school dates on your phone</strong><div class="hint">Tap the button. The school dates, and who is going, show up in your phone\'s calendar and stay up to date by themselves. Your busy time is never shared this way.</div>' +
+      h += '<div id="feedpanel" class="card"><strong>Put these dates on your phone</strong><div class="hint">Tap the button. The dates, and who is going, show up in your phone\'s calendar and stay up to date by themselves. Your busy time is never shared this way.</div>' +
         '<div class="acts"><a class="btn small" id="feedadd" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Put it on my phone</a><button class="btn small ghost" id="feedcopy">Copy link</button><button class="btn small quiet" id="feednew">Make a new link</button></div>' +
         '<details class="hint"><summary>Does it not work? Read this</summary>On an iPhone or Mac, tap the button. On Google Calendar, tap Copy link, then open Google Calendar on a computer, Other calendars, From URL, and paste it. The link only lets people read the school dates. They cannot change anything. If the link gets shared by mistake, tap Make a new link, and the old one stops.</details></div>';
     }
@@ -1047,7 +1053,7 @@
       h += '<form id="namesform" class="card" style="max-width:560px;margin:12px auto 0;text-align:left"><div class="row2"><div><label class="fl" for="e1">First parent</label><input type="text" id="e1" maxlength="30" value="' + esc(d.names.p1) + '"></div><div><label class="fl" for="e2">Second parent</label><input type="text" id="e2" maxlength="30" value="' + esc(d.names.p2) + '"></div></div>' +
         '<label class="fl" for="e3">Child\'s first name</label><input type="text" id="e3" maxlength="30" value="' + esc(d.child) + '"><div class="acts"><button class="btn small" type="submit">Save names</button><button class="btn small quiet" type="button" id="editno">Cancel</button></div></form>';
     }
-    return h + '<p class="hint">Stored: the names, and the entries you add. A school file is read and not kept. Anyone with the link can see and change this calendar.</p></div>';
+    return h + '<p class="hint">Stored: the names, and the entries you add. An uploaded file is read and not kept. Anyone with the link can see and change this calendar.</p></div>';
   }
   function renderFoot() { if ($("foot")) { $("foot").innerHTML = viewFoot(); bindFoot(); } }
   function bindFoot() {

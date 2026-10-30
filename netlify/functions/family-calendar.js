@@ -21,6 +21,7 @@
 // POST { action: "newFeedLink", id }                                  -> calendar (a new phone calendar link; the old one stops)
 // POST { action: "addPerson", id, name }                              -> calendar + { personId }  (the Home team: nanny, grandparent, anyone who helps; up to 25)
 // POST { action: "updatePerson", id, personId, name?, archived? }    -> calendar  (a person is archived, never deleted, so old weeks still read right)
+// POST { action: "setRule", id, title, needsParent }                  -> calendar + { changed }  (every entry with that title, and new ones added later, need someone or not)
 // POST { action: "deleteCalendar", id }                               -> { deleted: true }
 //
 // The pasted calendar link is a secret. It is stored here and never sent back
@@ -96,6 +97,7 @@ exports.handler = async function (event) {
     if (!doc) return reply(404, { error: "Calendar not found" });
     if (!Array.isArray(doc.events)) doc.events = [];
     doc.people = cal.sanitizePeople(doc.people);
+    if (!doc.rules || typeof doc.rules !== "object") doc.rules = {};
     const save = async (extra) => { doc.updatedAt = Date.now(); await s.setJSON(id, doc); return reply(200, { ...sync.publicDoc(doc), ...(extra || {}) }); };
 
     const who = body.who === "p1" || body.who === "p2" ? body.who : null;
@@ -130,7 +132,7 @@ exports.handler = async function (event) {
       }
       case "addEvents": {
         if (!Array.isArray(body.events)) return reply(400, { error: "No entries sent" });
-        const r = cal.mergeEvents(doc.events, body.events.slice(0, 300), MAX_EVENTS, doc.people);
+        const r = cal.mergeEvents(doc.events, cal.applyRules(body.events.slice(0, 300), doc.rules), MAX_EVENTS, doc.people);
         doc.events = r.events;
         return save({ added: r.added, skipped: r.skipped });
       }
@@ -167,6 +169,19 @@ exports.handler = async function (event) {
         doc.names = cleanNames(body.names);
         if ("child" in body) doc.child = clean(body.child, 30);
         return save();
+      }
+      case "setRule": {
+        const key = cal.ruleKey(body.title);
+        if (!key || typeof body.needsParent !== "boolean") return reply(400, { error: "Say which class, and whether it needs someone" });
+        if (!(key in doc.rules) && Object.keys(doc.rules).length >= cal.MAX_RULES) return reply(400, { error: "That is a lot of saved classes" });
+        doc.rules[key] = { needsParent: body.needsParent };
+        let changed = 0;
+        doc.events = doc.events.map(e => {
+          if (e.kind !== "school" || cal.ruleKey(e.title) !== key || e.needsParent === body.needsParent) return e;
+          changed++;
+          return cal.sanitizeEvent({ ...e, needsParent: body.needsParent }, doc.people) || e;
+        });
+        return save({ changed });
       }
       case "addPerson": {
         const name = clean(body.name, 30);

@@ -94,6 +94,21 @@
     return MEMBERS.concat(parentOnly ? [] : (people || []).filter(p => !p.archived).map(p => p.id));
   }
 
+  // ---------- class rules ----------
+  // "Swimming needs someone every time" is said once per class, not once per week.
+  // The key is the title in lower case, so "Swimming" and "swimming " are one class.
+  const MAX_RULES = 100;
+  function ruleKey(title) { return cleanText(title, MAX_TITLE).toLowerCase(); }
+  // Applies a family's saved rules to entries about to be added.
+  function applyRules(events, rules) {
+    if (!rules) return events;
+    return events.map(e => {
+      if (!e || e.kind !== "school") return e;
+      const r = rules[ruleKey(e.title)];
+      return r && typeof r.needsParent === "boolean" ? Object.assign({}, e, { needsParent: r.needsParent }) : e;
+    });
+  }
+
   // ---------- entries ----------
   // Turns anything into a safe entry, or null if it cannot be one. Never trusts
   // the caller: the server runs every entry through this, the page does too.
@@ -525,6 +540,6 @@
     MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
     sanitizeEvent, mergeEvents, replaceFeed, toICS, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
     guessNeedsParent, guessParentOnly, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
-    MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
+    MAX_RULES, ruleKey, applyRules, MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
   };
 });

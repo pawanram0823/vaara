@@ -177,3 +177,23 @@ test("a helper can be off, can be assigned, and an unknown helper id is refused"
   assert.strictEqual((await post({ action: "updateEvent", id, eventId: dance.id, patch: { assignee: "hnobody" } })).statusCode, 200);
   assert.strictEqual(json(await get(id)).events.find(e => e.title === "Dance class").assignee, null, "an unknown helper id is dropped, not saved");
 });
+
+test("a class rule changes every entry with that title, drops their helper, and applies to entries added later", async () => {
+  const id = await fresh();
+  const ajja = json(await post({ action: "addPerson", id, name: "Thatha" })).personId;
+  let r = json(await post({ action: "addEvents", id, events: [
+    { kind: "school", title: "Swimming", date: "2026-11-03", start: "17:00", needsParent: true },
+    { kind: "school", title: "Swimming", date: "2026-11-10", start: "17:00", needsParent: true },
+    { kind: "school", title: "PTM", date: "2026-11-05", needsParent: true },
+  ] }));
+  const first = r.events.find(e => e.title === "Swimming");
+  await post({ action: "updateEvent", id, eventId: first.id, patch: { assignee: ajja } });
+  r = json(await post({ action: "setRule", id, title: "swimming ", needsParent: false }));
+  assert.strictEqual(r.changed, 2);
+  assert.deepStrictEqual(r.events.filter(e => e.title === "Swimming").map(e => [e.needsParent, e.assignee]), [[false, null], [false, null]]);
+  assert.strictEqual(r.events.find(e => e.title === "PTM").needsParent, true, "other classes are untouched");
+  r = json(await post({ action: "addEvents", id, events: [{ kind: "school", title: "Swimming", date: "2026-11-17", start: "17:00", needsParent: true }] }));
+  assert.strictEqual(r.events.find(e => e.date === "2026-11-17").needsParent, false, "a later upload follows the rule");
+  assert.strictEqual((await post({ action: "setRule", id, title: "", needsParent: true })).statusCode, 400);
+  assert.strictEqual((await post({ action: "setRule", id, title: "x", needsParent: "yes" })).statusCode, 400);
+});

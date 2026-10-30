@@ -67,8 +67,8 @@ Rules:
     return `The text or image below lists things that keep one adult busy (meetings, trips, appointments). ${common}
 - "needsParent" is always false.`;
   }
-  return `The text or image below is a school's calendar or schedule for a young child. Extract everything with a date. ${common}
-- "needsParent" is true when a parent has to be there or do something at a special time (parent teacher meeting, concert, annual day, sports day, open house, early pickup, a form due). It is false for holidays, closures, exams, themes of the week and normal classes.`;
+  return `The text or image below is a calendar, timetable or schedule for a child: school, tuition, a sport or any activity class. Extract everything with a date. ${common}
+- "needsParent" is true when a parent has to be there or do something at a special time (parent teacher meeting, concert, annual day, sports day, open house, early pickup, a form due, a recital, a match or a grading at an activity class). It is false for holidays, closures, exams, themes of the week and normal classes.`;
 }
 
 // Reads the model's JSON, turns each item into a safe entry, and drops what is

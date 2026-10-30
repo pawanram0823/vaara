@@ -301,7 +301,7 @@ test("school schedule: an upload goes straight onto the week grid, jumps to the 
   assert.equal(await page.locator("#review .rv").count(), 0, "no check-first card any more");
   assert.equal((await text(page, "#wklabel")).trim(), "2 Nov to 8 Nov", "the grid jumped to the first week that has something");
   assert.match(await text(page, "#wkdays"), /PTM/);
-  assert.match(await text(page, "#wkneed"), /1 school thing needs someone/);
+  assert.match(await text(page, "#wkneed"), /1 thing needs someone/);
   await page.click("#wknext");
   assert.match(await text(page, "#wkdays"), /Diwali break/);
   assert.ok(!/Annual day/.test(await text(page, "#wkdays")));
@@ -807,7 +807,7 @@ test("the Home team: add the nanny and Ajja, mark the nanny off, and see who is 
   await page.waitForFunction(() => document.getElementById("qtext").value === "");
   await page.waitForFunction(() => /unwell/i.test(document.getElementById("wkdays").innerText));
   let banner = await page.locator("#wkneed").innerText();
-  assert.match(banner, /1 school thing needs someone/);
+  assert.match(banner, /1 thing needs someone/);
   assert.match(banner, /dance class \(free: Ajja\)/i, "only Ajja is free: both parents are busy and the nanny is off");
   assert.ok(!/Nanny/.test(banner.replace(/unwell/gi, "")), "the nanny is unavailable, so she is not offered");
   // pick Ajja
@@ -830,6 +830,27 @@ test("the Home team: add the nanny and Ajja, mark the nanny off, and see who is 
   await openCol(page, "write");
   assert.equal(await page.locator('#qwho [data-who]:has-text("Nanny")').count(), 0);
   assert.equal(await page.locator('#qwho [data-who]:has-text("Ajja")').count(), 1);
+  assert.deepEqual(page.__errors, []);
+});
+
+test("a weekly class: say once that it does not need someone, for every week and for later uploads", async (t) => {
+  if (!browser) return t.skip("no browser");
+  const page = await newPage();
+  const id = await createCalendar(page);
+  await page.evaluate((i) => fetch("/.netlify/functions/family-calendar", { method: "POST", body: JSON.stringify({ action: "addEvents", id: i, events: [
+    { kind: "school", title: "Swimming", date: "2026-10-28", start: "17:00", needsParent: true },
+    { kind: "school", title: "Swimming", date: "2026-11-04", start: "17:00", needsParent: true },
+    { kind: "school", title: "Swimming", date: "2026-11-11", start: "17:00", needsParent: true }] }) }), id);
+  await page.reload();
+  await page.waitForSelector("#wkdays button.ev.need");
+  await page.locator("#wkdays button.ev.need").first().click();
+  assert.match(await page.locator("#eall").evaluate(n => n.parentElement.innerText), /Same for all 3 "Swimming" entries/);
+  await page.uncheck("#en");
+  await page.check("#eall");
+  await page.click("#esave");
+  await page.waitForFunction(() => !document.querySelector("#wkdays button.ev.need"));
+  const doc = await page.evaluate((i) => fetch("/.netlify/functions/family-calendar?id=" + i).then(r => r.json()), id);
+  assert.deepEqual(doc.events.map(e => e.needsParent), [false, false, false], "all three weeks changed, not only the one tapped");
   assert.deepEqual(page.__errors, []);
 });
 

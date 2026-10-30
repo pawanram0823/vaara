@@ -341,3 +341,17 @@ test("share text and the phone feed use the helper's name", () => {
   assert.match(txt, /Dance class, Fri 30 Oct, 4pm: Ajja is going/);
   assert.match(C.toICS([e], { p1: "Pawan", p2: "Vidya" }, "x", "2026-10-30T00:00:00Z", team), /Dance class \(Ajja goes\)/);
 });
+
+test("class rules: said once per class, case and spacing ignored, applied only to school entries", () => {
+  assert.equal(C.ruleKey("  Swimming  "), C.ruleKey("swimming"));
+  const rules = { swimming: { needsParent: false } };
+  const out = C.applyRules([
+    { kind: "school", who: "school", title: "Swimming", date: "2026-11-03", needsParent: true },
+    { kind: "school", who: "school", title: "PTM", date: "2026-11-04", needsParent: true },
+    { kind: "parent", who: "p1", title: "swimming", date: "2026-11-03" },
+  ], rules);
+  assert.equal(out[0].needsParent, false);
+  assert.equal(out[1].needsParent, true);
+  assert.equal(out[2].needsParent, undefined, "a parent's own entry is not a class");
+  assert.deepEqual(C.applyRules([{ kind: "school", title: "x" }], null), [{ kind: "school", title: "x" }]);
+});
