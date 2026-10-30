@@ -27,6 +27,8 @@ Module.prototype.require = function (id) { return id === "@netlify/blobs" ? { ge
 const calFn = require("../netlify/functions/family-calendar.js");
 const parseFn = require("../netlify/functions/calendar-parse.js");
 const feedFn = require("../netlify/functions/calendar-feed.js");
+const sheetFn = require("../netlify/functions/calendar-sheet.js");
+const sheetLib = require("../netlify/functions/_sheet-fetch.js");
 Module.prototype.require = orig;
 const fetchLib = require("../netlify/functions/_calendar-fetch.js");
 
@@ -55,6 +57,7 @@ test.before(async () => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/family-calendar") return lambda(calFn)(req, res);
     if (p === "/.netlify/functions/calendar-parse") return lambda(parseFn)(req, res);
+    if (p === "/.netlify/functions/calendar-sheet") return lambda(sheetFn)(req, res);
     const m = p.match(/^\/cal\/([a-z0-9]{12})\/([A-Za-z0-9_-]+)\/vaara\.ics$/); // the same rewrite netlify.toml makes
     if (m) { req.url = "/x?id=" + m[1] + "&t=" + m[2]; return lambda(feedFn)(req, res); }
     const f = path.join(root, p === "/" ? "index.html" : p);
@@ -141,6 +144,47 @@ test("the holiday list upload is the first thing a parent sees, with no tab to f
   assert.equal(await page.isVisible("#stext"), true);
   assert.equal(await page.isVisible("#sgo"), true);
   assert.match(await text(page, "#add"), /holiday list/i);
+});
+
+test("pasting a Google Sheets link reads the sheet, skips months already over, and shows entries to check", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  // SheetJS comes from a CDN, which the tests block. A tiny stand-in with the same calls
+  // lets the page's own code run: one tab per month, text per tab.
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'window.XLSX={read:function(){return{SheetNames:["June 2026","November 2026"],Sheets:{"June 2026":{__t:"OLDJUNEROW"},"November 2026":{__t:"9 November 2026,Monday,Deepavali"}}}},utils:{sheet_to_csv:function(w){return w.__t}}};' }));
+  let asked = null, sawText = "";
+  sheetLib._setFetcherForTest(async (u) => { asked = u; return Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.from("x")]); });
+  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
+  parseFn._setCallerForTest(async (content) => { sawText = content[0].text; return { text: JSON.stringify({ events: [{ title: "Deepavali", date: "2026-11-09", endDate: null, start: null, end: null, needsParent: false }], notes: "" }) }; });
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit?gid=291461478#gid=291461478");
+  await page.click("#sgo");
+  await page.waitForSelector("#review .rv");
+  assert.equal(await page.inputValue(".rv-title"), "Deepavali");
+  assert.match(asked, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1AbCdEf.*\/export\?format=xlsx$/, "the server fetched the export address");
+  assert.ok(sawText.includes("Deepavali"), "this month onward is sent to the reader");
+  assert.ok(!sawText.includes("OLDJUNEROW"), "a month that is already over is not sent");
+  await page.click("#rvadd");
+  await page.waitForSelector("#rvadd", { state: "detached" });
+  await page.click("#nextwk");
+  assert.match(await text(page, "#status"), /Deepavali/, "9 Nov is in the week after this one");
+});
+
+test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  sheetLib._setFetcherForTest(async () => Buffer.from("<html>Sign in</html>"));
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit");
+  await page.click("#sgo");
+  await page.waitForFunction(() => /Anyone with the link/.test(document.getElementById("sstat").innerText));
+  assert.match(await text(page, "#sstat"), /could not open that sheet/i);
+  await page.fill("#surl", "https://example.com/not-a-sheet");
+  await page.click("#sgo");
+  await page.waitForFunction(() => /does not look like a Google Sheets link/.test(document.getElementById("sstat").innerText));
+  assert.equal(await page.isEnabled("#sgo"), true, "the button comes back so the parent can try again");
+  assert.equal(page.__errors.length, 0, page.__errors.join("|"));
 });
 
 test("a parent is told the one next thing to do, step by step", async (t) => {

@@ -112,6 +112,7 @@
   var C = window.VaaraCal;
   var FN = "/.netlify/functions/family-calendar";
   var PARSE = "/.netlify/functions/calendar-parse";
+  var SHEET = "/.netlify/functions/calendar-sheet";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
   var S = { id: null, doc: null, week: null, mode: "school", who: "school", icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false };
@@ -346,6 +347,8 @@
     } else if (S.mode === "school") {
       h += '<p class="lead">Got the school\'s holiday list or yearly schedule? Add it here, and Vaara puts every date on your calendar.</p>' +
         '<label class="fl" for="sfile">Choose the file</label><div class="drop"><input type="file" id="sfile" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,.ics,image/*,application/pdf"><div class="hint" style="margin-top:6px">A PDF, a photo or screenshot, an Excel sheet, or a calendar file.</div></div>' +
+        '<label class="fl" for="surl">Or paste a Google Sheets link</label><input type="text" id="surl" maxlength="600" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/...">' +
+        '<div class="hint">Works when the school shared the sheet as "Anyone with the link". Vaara only reads it.</div>' +
         '<label class="fl" for="stext">Or paste the text</label><textarea id="stext" maxlength="40000" placeholder="Nov 5: PTM 4pm to 5pm&#10;Nov 9 to 13: Diwali break"></textarea>' +
         '<button class="btn" id="sgo">Read it</button><div class="hint" id="sstat" role="status"></div>' +
         '<ol class="steps"><li>Add the list</li><li>Check what Vaara found</li><li>Both parents see it</li></ol>' +
@@ -580,10 +583,21 @@
     if (window.XLSX) return Promise.resolve();
     return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = XLSX_SRC; s.onload = res; s.onerror = function () { rej(new Error("xlsx")); }; document.head.appendChild(s); });
   }
-  function sheetToText(file) {
-    return Promise.all([loadSheetJS(), file.arrayBuffer()]).then(function (a) {
-      var wb = window.XLSX.read(a[1], { type: "array", cellDates: true });
-      return wb.SheetNames.map(function (n) {
+  var MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  // A school workbook has one tab per month for the whole year. Past months only add noise
+  // (and make the reply too long to read), so tabs named "<Month> <Year>" before this month are left out.
+  function keepTab(name) {
+    var m = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b\s*,?\s*(\d{4})/i.exec(String(name || ""));
+    if (!m) return true;
+    var now = new Date();
+    return Number(m[2]) * 12 + MONTHS.indexOf(m[1].toLowerCase()) >= now.getFullYear() * 12 + now.getMonth();
+  }
+  function sheetBufToText(buf) {
+    return loadSheetJS().then(function () {
+      var wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+      var names = wb.SheetNames.filter(keepTab);
+      if (!names.length) names = wb.SheetNames;
+      return names.map(function (n) {
         var ws = wb.Sheets[n];
         // A date cell keeps the format it was saved with (often US month/day). Write
         // every real date cell as year-month-day so nothing is read the wrong way round.
@@ -592,8 +606,19 @@
       }).join("\n\n");
     });
   }
+  function sheetToText(file) { return file.arrayBuffer().then(sheetBufToText); }
+  function b64ToBuf(b64s) { var bin = atob(b64s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  var SHEET_MSG = {
+    bad_link: "That does not look like a Google Sheets link. It starts with docs.google.com/spreadsheets",
+    private: "Vaara could not open that sheet. It may be private. Ask the school to share it as \"Anyone with the link\", or download it as an Excel file and upload that instead.",
+    too_big: "That sheet is too big to read. Download one month as an Excel file and upload that.",
+    timeout: "Google took too long to answer. Try again in a minute.",
+    unreachable: "Could not reach that sheet. Try again in a minute, or download it as an Excel file.",
+    slow_down: "Too many tries just now. Wait a few minutes.",
+    switched_off: "Reading sheets is paused right now. Download it as an Excel file and upload that."
+  };
   function readSchool() {
-    var f = $("sfile").files[0], pasted = $("stext").value.trim(), btn = $("sgo");
+    var f = $("sfile").files[0], pasted = $("stext").value.trim(), btn = $("sgo"), link = $("surl") ? $("surl").value.trim() : "";
     var body = { today: todayISO(), source: "school" };
     function status(m) { setErr("sstat", m); }
     function done(r) {
@@ -609,8 +634,16 @@
       Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
       call(PARSE, body).then(done).catch(function (e) { btn.disabled = false; status(e.message); });
     }
-    if (!f && !pasted) { status("Choose a file or paste the schedule first."); return; }
+    if (!f && !pasted && !link) { status("Choose a file, paste a Google Sheets link, or paste the schedule first."); return; }
     btn.disabled = true;
+    if (!f && link) {
+      status("Opening the Google Sheet...");
+      call(SHEET, { url: link }).then(function (r) {
+        if (r.error) { btn.disabled = false; status(SHEET_MSG[r.error] || "Could not open that sheet."); return; }
+        return sheetBufToText(b64ToBuf(r.data)).then(function (txt) { send({ mode: "text", text: txt }); });
+      }).catch(function (e) { btn.disabled = false; status(e && e.message === "xlsx" ? "Could not open the sheet. Download it as an Excel file and upload that." : (e && e.message) || "Could not open that sheet."); });
+      return;
+    }
     if (!f) { send({ mode: "text", text: pasted }); return; }
     var name = f.name.toLowerCase();
     if (f.size > 8000000) { btn.disabled = false; status("That file is too big. Try one month at a time."); return; }
