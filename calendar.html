@@ -11,21 +11,24 @@
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
   :root{
-    --ink:#1C1917;--ink-soft:#57534E;--ink-faint:#78716C;
-    --accent:#5C7A29;--accent-light:#EEF3E2;--accent-dark:#425A16;
-    --border:#E7E2D8;--cream:#FBF9F4;--white:#FFFFFF;
-    --p1:#2F6B8A;--p2:#8A4F7D;
+    --ink:#3a2e28;--ink-soft:#6e5f55;--ink-faint:#8f8174;
+    --accent:#3a2e28;--accent-light:#f6efe2;--accent-dark:#241a15;
+    --border:#eadfce;--cream:#fcf8f1;--white:#fffdf8;
+    --p1:#3f9d9b;--p2:#a569b5;--school:#f08c3c;
+    --c1:#e5604b;--c2:#f08c3c;--c3:#f1c244;--c4:#7ab55c;--c5:#3f9d9b;--c6:#5a6bc0;--c7:#a569b5;
     --font-display:'Fraunces',serif;--font-body:'Inter',sans-serif;
   }
   *{box-sizing:border-box}
   body{font-family:var(--font-body);background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 70px;}
   .wrap{max-width:600px;margin:0 auto;}
-  .logo{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:2px;}
+  .logo{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--ink);letter-spacing:-.5px;margin-bottom:2px;}.logo i{font-style:normal;color:var(--c1);}
+  .rainbow{display:flex;height:6px;border-radius:99px;overflow:hidden;margin:6px 0 10px;}.rainbow span{flex:1;}
   .tagline{font-size:13px;color:var(--ink-soft);margin-bottom:22px;}
-  h1{font-family:var(--font-display);font-size:23px;font-weight:600;margin:0 0 6px;line-height:1.25;}
+  h1{font-family:var(--font-display);font-size:30px;font-weight:700;margin:0 0 10px;line-height:1.2;letter-spacing:-.3px;}
+  h1 em{font-style:italic;color:var(--c1);}
   h2{font-family:var(--font-display);font-size:18px;font-weight:600;margin:0 0 10px;}
-  .sub{font-size:14px;color:var(--ink-soft);line-height:1.55;margin:0 0 20px;max-width:52ch;}
-  .card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;}
+  .sub{font-size:16px;color:var(--ink-soft);line-height:1.6;margin:0 0 20px;max-width:52ch;}
+  .card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:18px 16px;margin-bottom:16px;}
   .fl{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px;}
   .fl:first-child{margin-top:0}
   input[type=text],input[type=date],input[type=time],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--white);}
@@ -75,6 +78,15 @@
   .foot{margin-top:30px;font-size:12.5px;color:var(--ink-soft);text-align:center;line-height:1.6;}
   .foot a{color:var(--ink-soft);}
   .sr{position:absolute;left:-9999px;}
+  .how{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:10px;}
+  .how li{display:flex;gap:12px;align-items:center;background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;font-size:16px;font-weight:600;}
+  .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;}
+  .next{border-width:2px;border-color:var(--ink);}
+  .next h2{font-size:21px;margin:0 0 6px;display:flex;gap:10px;align-items:center;}
+  .next p{font-size:16px;line-height:1.55;margin:0 0 12px;color:var(--ink-soft);}
+  .btn.big{display:block;width:100%;text-align:center;text-decoration:none;font-size:17px;padding:15px 16px;border-radius:14px;margin-top:8px;}
+  .more{margin-top:12px;font-size:13.5px;color:var(--ink-soft);line-height:1.55;}
+  .more summary{cursor:pointer;font-weight:700;}
   .lead{font-size:15px;line-height:1.5;color:var(--ink);margin:0 0 4px;}
   .drop{border:2px dashed var(--accent);background:var(--accent-light);border-radius:12px;padding:16px;text-align:center;}
   .drop input[type=file]{width:100%;font-size:14px;}
@@ -85,8 +97,9 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="logo">vaara</div>
-  <div class="tagline">your family's week, lined up</div>
+  <div class="logo">vaa<i>r</i>a</div>
+  <div class="rainbow" aria-hidden="true"><span style="background:#e5604b"></span><span style="background:#f08c3c"></span><span style="background:#f1c244"></span><span style="background:#7ab55c"></span><span style="background:#3f9d9b"></span><span style="background:#5a6bc0"></span><span style="background:#a569b5"></span></div>
+  <div class="tagline">Plan your family's week, so you can spend more time with them.</div>
   <div id="app"></div>
   <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week.</div>
 </div>
@@ -126,23 +139,25 @@
   }
 
   // ---------- setup ----------
+  function numDot(n, c) { return '<span class="num" style="background:var(--c' + c + ')">' + n + '</span>'; }
   function viewSetup() {
-    return '<h1>Line up school and work, once.</h1>' +
-      '<p class="sub">Add the school\'s dates and each parent\'s busy times. Vaara shows who can go to the PTM, the annual day or the early pickup, so you settle it before the day, not on it.</p>' +
+    return '<h1>Who goes to the school meeting? <em>Sort it before the day.</em></h1>' +
+      '<p class="sub">Put the school\'s dates and both parents\' busy times in one place. Then you can see who is free, and decide together.</p>' +
+      '<ol class="how"><li>' + numDot(1, 1) + 'Make your calendar</li><li>' + numDot(2, 3) + 'Add the school\'s holiday list</li><li>' + numDot(3, 5) + 'Send it to your partner</li></ol>' +
       '<form id="setup" class="card" novalidate>' +
       '<label class="fl" for="n1">Your name</label><input type="text" id="n1" maxlength="30" autocomplete="given-name" placeholder="e.g. Pawan">' +
       '<label class="fl" for="n2">Your partner\'s name</label><input type="text" id="n2" maxlength="30" placeholder="e.g. Vidya">' +
       '<label class="fl" for="kid">Child\'s first name (optional)</label><input type="text" id="kid" maxlength="30" placeholder="Shown on the page, nowhere else">' +
-      '<button type="submit" class="btn full" id="mk">Create our calendar</button><div class="error" id="seterr" role="alert"></div>' +
-      '<p class="hint">You get one link. Send it to your partner and you both see the same calendar. Anyone who has the link can see and change it, so share it only with them. You can delete the calendar at any time.</p></form>';
+      '<button type="submit" class="btn big" id="mk">Make our calendar</button><div class="error" id="seterr" role="alert"></div>' +
+      '<p class="hint">You get one link. Send it to your partner and you both see the same calendar. Only share it with them, because anyone with the link can see and change it. You can delete it any time.</p></form>';
   }
   function bindSetup() {
     $("setup").addEventListener("submit", function (e) {
       e.preventDefault();
-      var b = $("mk"); b.disabled = true; b.textContent = "Creating...";
+      var b = $("mk"); b.disabled = true; b.textContent = "Making it...";
       call(FN, { action: "create", names: { p1: $("n1").value, p2: $("n2").value }, child: $("kid").value })
         .then(function (d) { track("calendar_create"); mem(KEY, d.id); location.href = "/calendar.html?id=" + encodeURIComponent(d.id) + "&welcome=1"; })
-        .catch(function (err) { $("seterr").textContent = err.message; b.disabled = false; b.textContent = "Create our calendar"; });
+        .catch(function (err) { $("seterr").textContent = err.message; b.disabled = false; b.textContent = "Make our calendar"; });
     });
   }
 
@@ -151,9 +166,9 @@
   function viewTop() {
     var d = S.doc, kid = d.child ? esc(d.child) + "'s school" : "School";
     var h = "";
-    if (S.welcome) h += '<div class="banner"><strong>Your calendar is ready.</strong> Send the link to ' + esc(d.names.p2) + ' so you both see the same one. Then add the school\'s dates below.</div>';
+    if (S.welcome) h += '<div class="banner"><strong>Your calendar is ready.</strong> Send the link to ' + esc(d.names.p2) + ' so you both see the same one.</div>';
     h += '<div class="card"><div class="linkrow"><div class="names" style="flex:1;min-width:180px"><span class="dot" style="background:var(--p1)"></span>' + esc(d.names.p1) +
-      ' &nbsp; <span class="dot" style="background:var(--p2)"></span>' + esc(d.names.p2) + ' &nbsp; <span class="dot" style="background:var(--accent)"></span>' + kid + '</div>' +
+      ' &nbsp; <span class="dot" style="background:var(--p2)"></span>' + esc(d.names.p2) + ' &nbsp; <span class="dot" style="background:var(--school)"></span>' + kid + '</div>' +
       '<button class="btn small ghost" id="copylink">Copy link</button><a class="btn small" id="walink" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '" style="text-decoration:none;display:inline-block">Send on WhatsApp</a></div>';
     if (S.edit) {
       h += '<form id="namesform" style="margin-top:12px"><div class="row2"><div><label class="fl" for="e1">First parent</label><input type="text" id="e1" maxlength="30" value="' + esc(d.names.p1) + '"></div><div><label class="fl" for="e2">Second parent</label><input type="text" id="e2" maxlength="30" value="' + esc(d.names.p2) + '"></div></div>' +
@@ -161,6 +176,33 @@
     } else h += '<button class="btn small quiet" id="editnames" style="margin-top:6px">Edit names</button>';
     return h + '</div>';
   }
+
+  function shareKey() { return "vaara_cal_shared_" + S.id; }
+  function openIcs(who) {
+    S.mode = "ics"; S.icsWho = who; $("add").innerHTML = viewAdd(); bindAdd();
+    var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" });
+    var u = $("curl"); if (u) u.focus();
+  }
+  function viewNext() {
+    var d = S.doc, feeds = d.feeds || {}, hasSchool = d.events.some(function (e) { return e.kind === "school"; });
+    var anyFeed = !!(feeds.p1 || feeds.p2), shared = mem(shareKey()) === "1";
+    if (!hasSchool) {
+      return '<div class="card next"><h2>' + numDot(1, 1) + 'Add the school\'s dates</h2><p>Do you have the school\'s holiday list? A PDF, a photo or an Excel sheet all work. Choose it in the box below and Vaara reads it for you.</p><button class="btn big" id="nextgo">Choose the list</button></div>';
+    }
+    if (!shared) {
+      return '<div class="card next"><h2>' + numDot(2, 3) + 'Send it to ' + esc(d.names.p2) + '</h2><p>So you both see the same calendar. Tap, and send it on WhatsApp.</p><a class="btn big" id="nextshare" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Our family calendar: " + linkURL()) + '">Send on WhatsApp</a></div>';
+    }
+    if (!anyFeed) {
+      return '<div class="card next"><h2>' + numDot(3, 5) + 'Add your own calendar</h2><p>Then Vaara can tell you when you are busy on a school day. You can skip this and add busy times by hand.</p><button class="btn big" id="nextcal">Add my calendar</button></div>';
+    }
+    return '<div class="card next"><h2>' + numDot("✓", 4) + 'You are all set</h2><p>Look at "Who is going" below. For each school event, tap the parent who will go.</p></div>';
+  }
+  function bindNext() {
+    var g = $("nextgo"); if (g) g.onclick = function () { S.mode = "school"; $("add").innerHTML = viewAdd(); bindAdd(); var c = $("add"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); var f = $("sfile"); if (f) f.focus(); };
+    var sh = $("nextshare"); if (sh) sh.onclick = function () { mem(shareKey(), "1"); track("calendar_share"); setTimeout(renderNext, 400); };
+    var cb = $("nextcal"); if (cb) cb.onclick = function () { openIcs("p1"); };
+  }
+  function renderNext() { if ($("next")) { $("next").innerHTML = viewNext(); bindNext(); } }
 
   function whenText(e) {
     var t = C.prettyDate(e.date);
@@ -170,7 +212,10 @@
   }
   function busyText(r, m) {
     var c = r.conflicts[m];
-    if (!c.length) return esc(nm(m)) + ": free";
+    if (!c.length) {
+      var known = ((S.doc.feeds || {})[m]) || S.doc.events.some(function (e) { return e.kind === "parent" && e.who === m; });
+      return esc(nm(m)) + ": free" + (known ? "" : " (no calendar added)");
+    }
     var x = c[0];
     return esc(nm(m)) + ": busy" + (x.title && x.title !== "Busy" ? ", " + esc(x.title) : "") + (x.start ? " " + C.prettyTime(x.start) : "") + (c.length > 1 ? " and " + (c.length - 1) + " more" : "");
   }
@@ -186,9 +231,9 @@
     var rows = C.analyse(d.events, today, to);
     var hasSchool = d.events.some(function (e) { return e.kind === "school"; });
     var attn = rows.filter(function (r) { return r.status !== "covered"; }), done = rows.filter(function (r) { return r.status === "covered"; });
-    var h = '<div class="card"><h2>Who is going</h2>';
+    var h = '<div class="card"><h2>Who is going?</h2>';
     if (!rows.length) {
-      h += '<div class="empty">' + (hasSchool ? "Nothing at school in the next 60 days needs a parent." : "Add the school's dates below and Vaara will show who can go to what.") + '</div>';
+      h += '<div class="empty">' + (hasSchool ? "Nothing at school in the next 60 days needs a parent." : "Add the school's dates and Vaara will show who can go to what.") + '</div>';
     }
     attn.forEach(function (r) {
       var e = r.event;
@@ -206,13 +251,14 @@
     }
     h += '</div>';
 
+    if (!d.events.length) return h;
     var wk = S.week, days = C.agenda(d.events, wk, C.addDays(wk, 6));
     h += '<div class="card"><div class="nav"><button class="btn small ghost" id="prevwk" aria-label="Previous 7 days">&larr;</button><h2 style="margin:0;font-size:16px;text-align:center">' + esc(C.prettyDate(wk)) + ' to ' + esc(C.prettyDate(C.addDays(wk, 6))) + '</h2><button class="btn small ghost" id="nextwk" aria-label="Next 7 days">&rarr;</button></div>';
     days.forEach(function (day) {
       h += '<div class="day"><h3>' + esc(C.prettyDate(day.date)) + (day.date === today ? '<span class="today">Today</span>' : '') + '</h3>';
       if (!day.items.length) h += '<div class="empty">Nothing</div>';
       day.items.forEach(function (it) {
-        var e = it.event, col = e.kind === "school" ? "var(--accent)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
+        var e = it.event, col = e.kind === "school" ? "var(--school)" : (e.who === "p1" ? "var(--p1)" : "var(--p2)");
         var tm = it.continued ? "continues" : (e.start ? C.prettyTime(e.start) : "all day");
         var tag = e.kind === "school" ? (e.needsParent ? "School, a parent goes" : "School") : nm(e.who) + " is busy";
         var rm = S.confirm === e.id
@@ -237,7 +283,7 @@
   function feedURL() { return location.origin + "/cal/" + S.id + "/" + S.doc.feedToken + "/vaara.ics"; }
   function viewSync() {
     var d = S.doc, feeds = d.feeds || {};
-    var h = '<div class="card"><h2>Keep it in sync</h2><div class="hint" style="margin:0 0 6px"><strong>Your calendars, coming in</strong></div>';
+    var h = '<div class="card"><h2>Your own calendar</h2><div class="hint" style="margin:0 0 6px">Add your calendar so Vaara knows when you are busy. It only shows "busy", never what the meeting is.</div>';
     ["p1", "p2"].forEach(function (m) {
       var f = feeds[m];
       h += '<div class="item" style="align-items:flex-start"><span class="main">' + esc(nm(m));
@@ -249,11 +295,11 @@
       }
       h += '</div>';
     });
-    h += '<div class="hint" style="margin:16px 0 6px"><strong>School dates, going out to your phone</strong></div>' +
-      '<div class="hint" style="margin:0 0 8px">Add this to your own calendar app and the school\'s dates, and who is going, show up there and stay current. Your busy time is never shared this way.</div>' +
-      '<div class="acts" style="margin-top:0"><a class="btn small" id="feedadd" style="text-decoration:none;display:inline-block" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Add to my calendar</a>' +
+    h += '<div class="hint" style="margin:16px 0 6px"><strong>Put the school dates on your phone</strong></div>' +
+      '<div class="hint" style="margin:0 0 8px">Tap the button. The school dates, and who is going, show up in your phone\'s calendar and stay up to date by themselves.</div>' +
+      '<div class="acts" style="margin-top:0"><a class="btn small" id="feedadd" style="text-decoration:none;display:inline-block" title="Put the school dates on my phone" href="' + esc(feedURL().replace(/^https?:/, "webcal:")) + '">Put it on my phone</a>' +
       '<button class="btn small ghost" id="feedcopy">Copy link</button><button class="btn small quiet" id="feednew">Make a new link</button></div>' +
-      '<div class="hint">On an iPhone or Mac, tap Add to my calendar. On Google Calendar, copy the link, then Other calendars, From URL. The link only lets people read the school dates, not change anything. If it gets shared by mistake, make a new one and the old one stops.</div>';
+      '<details class="more"><summary>Does it not work? Read this</summary>On an iPhone or Mac, tap the button. On Google Calendar, tap Copy link, then open Google Calendar on a computer, Other calendars, From URL, and paste it. The link only lets people read the school dates. They cannot change anything. If the link gets shared by mistake, tap Make a new link, and the old one stops.</details>';
     return h + '</div>';
   }
   function renderSync() { var e = $("sync"); if (e) { e.innerHTML = viewSync(); bindSync(); } }
@@ -291,7 +337,7 @@
     }).join("") + '</div>';
   }
   function viewAdd() {
-    var d = S.doc, h = '<div class="card"><h2>' + (S.mode === "school" ? "Add the school\'s dates" : "Add to the calendar") + '</h2><div class="seg" role="tablist">' +
+    var d = S.doc, h = '<div class="card"><h2>' + (S.mode === "school" ? "The holiday list" : "Add to the calendar") + '</h2><div class="seg" role="tablist">' +
       MODES.map(function (m) { return '<button type="button" role="tab" data-mode="' + m[0] + '" aria-selected="' + (S.mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>';
     if (S.mode === "quick") {
       h += '<label class="fl" for="qtext">Say it or type it</label><div class="inrow"><input type="text" id="qtext" maxlength="200" placeholder="PTM Friday 4pm"><button type="button" class="btn ghost" id="mic" hidden aria-label="Speak">Speak</button></div>' +
@@ -305,16 +351,16 @@
         '<ol class="steps"><li>Add the list</li><li>Check what Vaara found</li><li>Both parents see it</li></ol>' +
         '<div class="hint">Nothing is added until you check it. The file itself is not kept.</div>';
     } else if (S.mode === "ics") {
-      h += '<p class="hint" style="margin-top:0">Connect a calendar and Vaara keeps its busy time up to date by itself. Paste the private calendar link from Google Calendar, Outlook or Apple Calendar. Vaara reads the next 90 days every few hours. You can disconnect any time.</p>' +
+      h += '<p class="hint" style="margin-top:0">Add your own calendar so Vaara knows when you are busy. You paste one link, once. After that Vaara keeps it up to date by itself. You can stop any time.</p>' +
         '<div class="fl">Whose calendar is it?</div><div class="seg" id="iwho">' + ["p1", "p2"].map(function (m) { return '<button type="button" data-iwho="' + m + '" aria-pressed="' + (S.icsWho === m) + '">' + esc(d.names[m]) + '</button>'; }).join("") + '</div>' +
         '<label class="fl" for="curl">Calendar link</label><input type="text" id="curl" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">' +
         '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="cbusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
         '<button class="btn" id="cgo">Connect and keep it updated</button><div class="hint" id="cstat" role="status"></div>' +
-        '<details class="hint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Where do I find this link?</summary>' +
+        '<details class="hint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Where do I find the link?</summary>' +
         '<div style="margin-top:6px"><strong>Google Calendar</strong> (on a computer): Settings, pick the calendar, Integrate calendar, copy "Secret address in iCal format".<br>' +
         '<strong>Outlook</strong>: Settings, Calendar, Shared calendars, Publish a calendar, copy the ICS link.<br>' +
         '<strong>Apple Calendar</strong> (Mac): right click the calendar, Share Calendar, tick Public Calendar, copy the link. Anyone with that link can see the calendar, so prefer Google or Outlook if you can.<br>' +
-        'Treat the link like a password. Vaara keeps it private on its server and never shows it again.</div></details>' +
+        'Treat the link like a password. Vaara keeps it private and never shows it again.</div></details>' +
         '<div class="fl" style="margin-top:16px">Or add a calendar file once</div>' +
         '<input type="file" id="ifile" accept=".ics,text/calendar" aria-label="Calendar file (.ics)">' +
         '<label class="ck" style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="ibusy" checked> Show only as "Busy" (hides meeting titles)</label>' +
@@ -347,8 +393,8 @@
   }
 
   function viewFoot() {
-    var d = S.doc, h = '<div class="card"><h2>Share and tidy up</h2><div class="acts" style="margin-top:0">' +
-      '<button class="btn small ghost" id="copyweek">Copy this fortnight for WhatsApp</button>';
+    var d = S.doc, h = '<div class="card"><h2>Send or tidy up</h2><div class="acts" style="margin-top:0">' +
+      '<button class="btn small ghost" id="copyweek">Copy the next two weeks for WhatsApp</button>';
     if (S.confirm === "clear") h += '<span class="hint">Remove all school entries? <button class="btn small danger" id="clearyes">Yes</button> <button class="btn small quiet" id="confno">No</button></span>';
     else h += '<button class="btn small quiet" id="clearask">Replace the school schedule</button>';
     if (S.confirm === "delete") h += '<span class="hint">Delete this calendar for both of you? <button class="btn small danger" id="delyes">Yes, delete</button> <button class="btn small quiet" id="confno">No</button></span>';
@@ -366,14 +412,18 @@
       return;
     }
     if (!S.doc) { app.innerHTML = '<p class="sub">Opening your calendar...</p>' + (S.err === "network" ? '<div class="error">Could not reach Vaara. Check your connection and reload.</div>' : ""); return; }
-    app.innerHTML = '<div id="top">' + viewTop() + '</div><div id="status">' + viewStatus() + '</div><div id="sync">' + viewSync() + '</div><div id="add">' + viewAdd() + '</div><div id="review">' + viewReview() + '</div><div id="foot">' + viewFoot() + '</div>';
+    var P = { next: '<div id="next">' + viewNext() + '</div>', top: '<div id="top">' + viewTop() + '</div>', status: '<div id="status">' + viewStatus() + '</div>', sync: '<div id="sync">' + viewSync() + '</div>',
+      add: '<div id="add">' + viewAdd() + '</div>', review: '<div id="review">' + viewReview() + '</div>', foot: '<div id="foot">' + viewFoot() + '</div>' };
+    var hasSchool = S.doc.events.some(function (e) { return e.kind === "school"; });
+    var order = hasSchool ? ["next", "top", "status", "sync", "add", "review", "foot"] : ["top", "next", "add", "review", "status", "sync", "foot"];
+    app.innerHTML = order.map(function (k) { return P[k]; }).join("");
     bindAll();
   }
   function renderStatus() { if ($("status")) { $("status").innerHTML = viewStatus(); bindStatus(); } }
   function renderTop() { $("top").innerHTML = viewTop(); bindTop(); }
   function renderFoot() { $("foot").innerHTML = viewFoot(); bindFoot(); }
   function renderReview() { $("review").innerHTML = viewReview(); bindReview(); var c = $("reviewcard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  function setDoc(d) { var keep = d; S.doc = keep; renderTop(); renderStatus(); renderSync(); renderFoot(); }
+  function setDoc(d) { var keep = d; S.doc = keep; renderNext(); renderTop(); renderStatus(); renderSync(); renderFoot(); }
 
   function copyText(text, done) {
     function fallback() { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(true); } catch (e) { done(false); } document.body.removeChild(t); }
@@ -382,7 +432,8 @@
 
   // ---------- binding ----------
   function bindTop() {
-    var cl = $("copylink"); if (cl) cl.onclick = function () { copyText(linkURL(), function (ok) { toast(ok ? "Link copied. Send it to your partner." : "Could not copy. Long press the link to copy it."); }); track("calendar_share"); };
+    var cl = $("copylink"); if (cl) cl.onclick = function () { copyText(linkURL(), function (ok) { toast(ok ? "Link copied. Send it to your partner." : "Could not copy. Long press the link to copy it."); }); mem(shareKey(), "1"); renderNext(); track("calendar_share"); };
+    var wl = $("walink"); if (wl) wl.onclick = function () { mem(shareKey(), "1"); setTimeout(renderNext, 400); };
     var en = $("editnames"); if (en) en.onclick = function () { S.edit = true; renderTop(); };
     var no = $("editno"); if (no) no.onclick = function () { S.edit = false; renderTop(); };
     var f = $("namesform"); if (f) f.onsubmit = function (e) {
@@ -608,7 +659,7 @@
       c.onchange = function () { c.closest(".rv").classList.toggle("off", !c.checked); };
     });
   }
-  function bindAll() { bindTop(); bindStatus(); bindSync(); bindAdd(); bindReview(); bindFoot(); }
+  function bindAll() { bindNext(); bindTop(); bindStatus(); bindSync(); bindAdd(); bindReview(); bindFoot(); }
 
   // ---------- start ----------
   function refresh() {

@@ -143,6 +143,20 @@ test("the holiday list upload is the first thing a parent sees, with no tab to f
   assert.match(await text(page, "#add"), /holiday list/i);
 });
 
+test("a parent is told the one next thing to do, step by step", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page);
+  assert.match(await text(page, "#next"), /Add the school's dates/, "step 1 first");
+  assert.equal(await page.isVisible("#nextgo"), true);
+  await quickAdd(page, "PTM Friday 4pm", "school");
+  assert.match(await text(page, "#next"), /Send it to Vidya/, "step 2 once the school dates are in");
+  await page.evaluate(() => { document.getElementById("nextshare").addEventListener("click", e => e.preventDefault()); });
+  await page.click("#nextshare");
+  await page.waitForFunction(() => /Add your own calendar/.test(document.getElementById("next").innerText));
+  assert.match(await text(page, "#next"), /Add your own calendar/, "step 3 once it has been sent");
+});
+
 test("a sentence with no date is flagged and cannot be added until it has one", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();
