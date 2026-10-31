@@ -22,9 +22,7 @@ const GOOD = { name: "Ragi dosa day", items: [
 ] };
 
 test("suggest: scales per child to the class with a spare tenth, rounded up", async () => {
-  cm._setCallerForTest(say({ menus: [GOOD] }));
-  const out = json(await cm.handler(req({ mode: "suggest", kids: 29 })));
-  assert.strictEqual(out.kids, 29);
+  const out = cm._buildSuggest({ menus: [GOOD] }, 29);
   const ragi = out.menus[0].items[0].ingredients[0];
   assert.deepStrictEqual(ragi, { name: "ragi flour", amount: 800, unit: "g" }); // 25 x 29 x 1.1 = 797.5 -> 800
   const banana = out.menus[0].shopping.find(s => s.name === "banana");
@@ -33,20 +31,17 @@ test("suggest: scales per child to the class with a spare tenth, rounded up", as
   assert.deepStrictEqual(curd, { name: "curd", amount: 1.92, unit: "l" }); // 60 x 29 x 1.1 = 1914 -> 1920 ml
 });
 
-test("suggest: a menu that breaks a rule is dropped even if the model thought it fine", async () => {
+test("suggest: a menu that breaks a rule is dropped even if it was listed as fine", async () => {
   const bad = { name: "Pasta", items: [{ dish: "White sauce pasta", group: "curry", ingredients: [ing("pasta", 60)] }] };
   const sweet = { name: "Sweet", items: [{ dish: "Rice", group: "rice", ingredients: [ing("rice", 40), ing("jaggery", 5)] }] };
-  cm._setCallerForTest(say({ menus: [bad, sweet, GOOD] }));
-  const out = json(await cm.handler(req({ mode: "suggest", kids: 29 })));
-  assert.strictEqual(out.kids, 29);
+  const out = cm._buildSuggest({ menus: [bad, sweet, GOOD] }, 29);
   assert.strictEqual(out.menus.length, 1);
   assert.strictEqual(out.menus[0].name, "Ragi dosa day");
 });
 
 test("suggest: nonsense amounts and units are dropped, not passed on", async () => {
   const m = { name: "x", items: [{ dish: "Rice", group: "rice", ingredients: [ing("rice", 5000), ing("dal", 10, "cup"), ing("salt", -1), ing("ghee", 5)] }] };
-  cm._setCallerForTest(say({ menus: [m] }));
-  const out = json(await cm.handler(req({ mode: "suggest", kids: 10 })));
+  const out = cm._buildSuggest({ menus: [m] }, 10);
   assert.deepStrictEqual(out.menus[0].items[0].ingredients.map(i => i.name), ["ghee"]);
 });
 
@@ -110,4 +105,50 @@ test("the class size has no default: missing or silly numbers are asked for agai
   assert.strictEqual(called, false, "the model is not called without a class size");
   cm._setCallerForTest(say({ menus: [GOOD] }));
   assert.strictEqual(json(await cm.handler(req({ mode: "suggest", kids: 12 }))).kids, 12);
+});
+
+// ---- the ready-made library: no model, instant ----
+const { MENUS } = require("../netlify/functions/_meal-library.js");
+
+test("library: 100 different menus, every one follows the school's rules", () => {
+  assert.strictEqual(MENUS.length, 100);
+  assert.strictEqual(new Set(MENUS.map(m => m.name)).size, 100, "no two menus are the same");
+  for (const m of MENUS) {
+    const text = m.name + " " + m.items.map(i => i.dish + " " + i.ingredients.map(g => g.name).join(" ")).join(" ");
+    assert.deepStrictEqual(cm._scan(text), [], m.name + " breaks a rule");
+    const fruit = m.items.filter(i => i.group === "fruit");
+    assert.strictEqual(fruit.length, 1, m.name + " has exactly one variety of fruit");
+    assert.ok(m.items.some(i => i.group === "roti" || i.group === "rice"), m.name + " has a carbohydrate");
+    assert.ok(m.items.some(i => i.group === "curd" || i.ingredients.some(g => g.name === "curd")), m.name + " has curd (curd rice has it inside)");
+    assert.ok(!/ [\u2013\u2014] /.test(m.name), "no dashes in the name");
+  }
+});
+
+test("library: Suggest answers at once from the library, never calls the model, and gives three different menus", async () => {
+  let called = false;
+  cm._setCallerForTest(async () => { called = true; return { text: "{}" }; });
+  const t0 = Date.now();
+  const out = json(await cm.handler(req({ mode: "suggest", kids: 24 })));
+  assert.ok(Date.now() - t0 < 1000, "instant");
+  assert.strictEqual(called, false);
+  assert.strictEqual(out.kids, 24);
+  assert.strictEqual(out.menus.length, 3);
+  assert.strictEqual(new Set(out.menus.map(m => m.name)).size, 3);
+  assert.ok(out.menus[0].shopping.length > 3);
+  // 24 children: a quantity is worked out for 24, not for a default
+  const curd = out.menus[0].shopping.find(s => s.name === "curd");
+  assert.ok(curd && curd.unit === "l" && curd.amount === 1.32, "50 ml x 24 x 1.1 = 1320 ml");
+});
+
+test("library: dishes the parent wants to avoid are left out when there are enough others", () => {
+  for (let i = 0; i < 20; i++) {
+    const got = cm._pickMenus(3, ["idli", "ragi", "pumpkin"]);
+    for (const m of got) assert.ok(!/idli|ragi|pumpkin/i.test(JSON.stringify(m)), m.name);
+  }
+});
+
+test("library: the menus change from one tap to the next", () => {
+  const seen = new Set();
+  for (let i = 0; i < 10; i++) cm._pickMenus(3, []).forEach(m => seen.add(m.name));
+  assert.ok(seen.size > 10, "10 taps show more than 10 different menus");
 });

@@ -212,7 +212,7 @@
   }
 
   function run(btn, errId, body, ok) {
-    btn.disabled = true; var old = btn.textContent; btn.textContent = "Working. This can take half a minute.";
+    btn.disabled = true; var old = btn.textContent; btn.textContent = body.mode === "suggest" ? "Picking menus..." : "Checking. This can take half a minute.";
     post(body).then(function (d) { btn.disabled = false; btn.textContent = old; say(errId, d); if (!d.error) ok(d); })
       .catch(function () { btn.disabled = false; btn.textContent = old; $(errId).textContent = "Could not reach the helper. Check your connection."; });
   }
