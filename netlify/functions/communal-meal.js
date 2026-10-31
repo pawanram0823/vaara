@@ -18,7 +18,6 @@ const allowedOrigins = require("./_allowed-origins");
 const MODEL = "claude-sonnet-5";
 const CALL_MS = 25000;
 const MAX_PLAN = 3000;
-const DEFAULT_KIDS = 29;
 const SPARE = 1.1; // a tenth extra: spills, second helpings, a child who is extra hungry
 
 // The school's rules, from its Communal Meal Plan document and its update of 28 May 2026.
@@ -191,7 +190,7 @@ exports.handler = async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || "{}"); } catch (e) { return reply(400, { error: "bad_json" }); }
   const kidsN = Math.round(Number(body.kids));
-  const kids = isFinite(kidsN) && kidsN >= 1 && kidsN <= 80 ? kidsN : DEFAULT_KIDS;
+  const kids = isFinite(kidsN) && kidsN >= 1 && kidsN <= 80 ? kidsN : 0; // the class size changes, so there is no default
   let prompt, plan = "";
   if (body.mode === "suggest") {
     const avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(0, 8).map(s => String(s).replace(/[^\p{L}\p{N} ,'-]/gu, "").trim().slice(0, 40)).filter(Boolean);
@@ -206,6 +205,7 @@ exports.handler = async (event) => {
 
   const ip = h["x-nf-client-connection-ip"] || h["x-forwarded-for"] || "unknown";
   if (tooMany(ip)) return reply(429, { error: "slow_down" });
+  if (!kids) return reply(400, { error: "need_kids" });
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey && !callerOverride) return reply(200, { error: "not_configured" });
 

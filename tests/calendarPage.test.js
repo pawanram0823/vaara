@@ -636,6 +636,37 @@ test("a communal meal roster: only this child's days are kept, they are read in 
   await page.context().close();
 });
 
+test("communal meal day: the parent can write an 'I have got it' or a swap note for the parents group, nothing is sent", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  modelAnswer = { events: [{ title: "Communal meal", date: "2026-11-03", start: "08:45", end: "10:45", needsParent: true }], notes: "" };
+  const page = await newPage();
+  await createCalendar(page); // the child is Anagha
+  await page.click("#showtext"); await page.fill("#stext", "Nov 3 Communal meal"); await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.waitForSelector("#editbox");
+  await page.click('#editbox [data-mm="got"]');
+  let msg = await page.inputValue("#mmtext");
+  assert.match(msg, /Anagha's family has the communal meal on .*3 Nov.* covered/);
+  assert.match(msg, /8:45/);
+  await page.click('#editbox [data-mm="swap"]');
+  await page.fill("#mmwhy", "travelling");
+  await page.fill("#mmalt", "2026-11-10");
+  msg = await page.inputValue("#mmtext");
+  assert.match(msg, /can't do the communal meal on .*3 Nov.* \(travelling\)\. Could anyone swap with us\?/);
+  assert.match(msg, /can take .*10 Nov.* instead/);
+  assert.ok(!/school/i.test(msg), "the school is not part of this note");
+  assert.ok(!/[\u2013\u2014]/.test(msg), "no en or em dashes");
+  const href = await page.getAttribute("#mmwa", "href");
+  assert.ok(href.startsWith("https://wa.me/?text="), "opens WhatsApp with the note and the parent picks the group");
+  assert.strictEqual(decodeURIComponent(href.split("text=")[1]), msg);
+  await page.click("#eclose");
+  await page.locator('#wkdays [data-open]').first().click();
+  assert.strictEqual(await page.locator("#mmtext").count(), 0, "closing the box clears the note");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
 test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();

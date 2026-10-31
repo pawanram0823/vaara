@@ -65,7 +65,7 @@
 
   <div class="card">
     <label for="kids">Children in the class</label>
-    <input type="text" inputmode="numeric" id="kids" class="kids" value="29" maxlength="2" autocomplete="off">
+    <input type="text" inputmode="numeric" id="kids" class="kids" value="" placeholder="e.g. 24" maxlength="2" autocomplete="off">
     <div class="hint">The roster says how many meals to send. Amounts include a small spare.</div>
   </div>
 
@@ -126,7 +126,7 @@
   function $(id) { return document.getElementById(id); }
   function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function kids() { var n = parseInt($("kids").value, 10); return n >= 1 && n <= 80 ? n : 29; }
+  function kids() { var n = parseInt($("kids").value, 10); return n >= 1 && n <= 80 ? n : 0; }
   function amt(a) { return a.amount + " " + (a.unit === "count" ? "" : a.unit); }
   function line(a) { return a.name + ": " + amt(a).trim(); }
   try { var qk = parseInt(new URLSearchParams(location.search).get("kids"), 10); if (qk >= 1 && qk <= 80) $("kids").value = qk; } catch (e) {}
@@ -145,7 +145,8 @@
     switched_off: "This is paused right now.",
     not_configured: "This is not switched on yet.",
     slow_down: "That is a lot of tries in an hour. Wait a bit and try again.",
-    nothing_to_check: "Write your plan first."
+    nothing_to_check: "Write your plan first.",
+    need_kids: "Type how many children are eating first, at the top."
   };
   function say(id, d) { $(id).textContent = d && d.error ? (MSG[d.error] || "Something went wrong. Try again.") : ""; }
 
@@ -216,6 +217,8 @@
       .catch(function () { btn.disabled = false; btn.textContent = old; $(errId).textContent = "Could not reach the helper. Check your connection."; });
   }
   $("goCook").onclick = function () {
+    if (!kids()) { $("errCook").textContent = MSG.need_kids; $("kids").focus(); return; }
+    $("errCook").textContent = "";
     track("meal_suggest");
     var avoid = $("avoid").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
     run($("goCook"), "errCook", { mode: "suggest", kids: kids(), avoid: avoid }, showMenus);
@@ -223,6 +226,7 @@
   $("goCheck").onclick = function () {
     var plan = $("plan").value.trim();
     if (!plan) { $("errCheck").textContent = MSG.nothing_to_check; return; }
+    if (!kids()) { $("errCheck").textContent = MSG.need_kids; $("kids").focus(); return; }
     track("meal_check");
     run($("goCheck"), "errCheck", { mode: "check", kids: kids(), plan: plan }, showResult);
   };

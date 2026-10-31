@@ -198,7 +198,7 @@
   var XLATE = "/.netlify/functions/calendar-translate";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, xl: null, editId: null, editDel: false, undo: null, feedOpen: false, openCol: "write", built: false };
+  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, xl: null, editId: null, editDel: false, mm: null, undo: null, feedOpen: false, openCol: "write", built: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -812,6 +812,27 @@
     if (list.length > 3) h += '<div class="evmore">+' + (list.length - 3) + ' more (see Details below)</div>';
     return h;
   }
+  function mealMessage(e, m) {
+    var kid = (S.doc && S.doc.child) || "our child", day = C.prettyDate(e.date);
+    var tail = " Groceries go with " + kid + " by 8:45 and lunch is due by 10:45.";
+    if (m.kind === "got") return "Hi all, " + kid + "'s family has the communal meal on " + day + " covered." + tail;
+    return "Hi all, " + kid + "'s family can't do the communal meal on " + day + (m.why ? " (" + m.why + ")" : "") + ". Could anyone swap with us?" + (m.alt ? " We can take " + C.prettyDate(m.alt) + " instead." : "") + " Thank you!";
+  }
+  function viewMealMsg(e) {
+    var m = S.mm && S.mm.id === e.id ? S.mm : null;
+    var h = '<div class="mm" style="margin-top:10px"><div class="fl">Tell the other parents</div><div class="go">' +
+      '<button type="button" class="' + (m && m.kind === "got" ? "on" : "") + '" data-mm="got">I have got this day</button>' +
+      '<button type="button" class="' + (m && m.kind === "swap" ? "on" : "") + '" data-mm="swap">I need to swap</button></div>';
+    if (m && m.kind === "swap") h += '<div class="row3" style="margin-top:8px"><div style="grid-column:span 2"><label class="fl" for="mmwhy">Why (optional)</label><input type="text" id="mmwhy" maxlength="60" placeholder="travelling, unwell, work" value="' + esc(m.why || "") + '"></div>' +
+      '<div><label class="fl" for="mmalt">Day we can do instead</label><input type="date" id="mmalt" value="' + esc(m.alt || "") + '"></div></div>';
+    if (m) {
+      var msg = mealMessage(e, m);
+      h += '<textarea id="mmtext" rows="5" readonly style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid #e5ded3;border-radius:12px;font:inherit;font-size:14px;line-height:1.5;background:#fffdf8">' + esc(msg) + '</textarea>' +
+        '<div class="acts"><button class="btn small" id="mmcopy" type="button">Copy</button> <a class="btn small ghost" id="mmwa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Open WhatsApp</a></div>' +
+        '<div class="hint">Nothing is sent for you. You choose the group.</div>';
+    }
+    return h + '</div>';
+  }
   function viewEdit() {
     var e = S.editId && S.doc.events.filter(function (x) { return x.id === S.editId; })[0];
     if (!e) return "";
@@ -825,7 +846,7 @@
       '<div><label class="fl" for="es">From</label><input type="time" id="es" value="' + esc(e.start || "") + '" ' + (e.endDate ? "disabled" : "") + '></div>' +
       '<div><label class="fl" for="ef">To</label><input type="time" id="ef" value="' + esc(e.end || "") + '" ' + (e.endDate ? "disabled" : "") + '></div></div>';
     if (e.endDate) h += '<div class="hint">Runs until ' + esc(C.prettyDate(e.endDate)) + ' (all day).</div>';
-    if (e.kind === "school" && /^communal meal$/i.test(e.title)) { var km = /(\d+) meals/.exec(e.note || ""); h += '<div class="hint"><a href="/communal-meal.html' + (km ? '?kids=' + km[1] : '') + '">Plan this meal: what to cook, the rules and the quantities</a></div>'; }
+    if (e.kind === "school" && /^communal meal$/i.test(e.title)) { var km = /(\d+) meals/.exec(e.note || ""); h += '<div class="hint"><a href="/communal-meal.html' + (km ? '?kids=' + km[1] : '') + '">Plan this meal: what to cook, the rules and the quantities</a></div>' + viewMealMsg(e); }
     if (e.kind === "school") {
       h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> Someone needs to be there</label>';
       var same = S.doc.events.filter(function (x) { return x.kind === "school" && C.ruleKey(x.title) === C.ruleKey(e.title); }).length;
@@ -1008,7 +1029,18 @@
     Array.prototype.forEach.call($("status").querySelectorAll("[data-open]"), function (b) {
       b.onclick = function () { S.editId = b.getAttribute("data-open"); S.editDel = false; renderStatus(); var eb = $("editbox"); if (eb && eb.scrollIntoView) eb.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
     });
-    if (q("eclose")) q("eclose").onclick = function () { S.editId = null; S.editDel = false; renderStatus(); };
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-mm]"), function (b) {
+      b.onclick = function () { S.mm = { id: S.editId, kind: b.getAttribute("data-mm"), why: S.mm && S.mm.id === S.editId ? S.mm.why : "", alt: S.mm && S.mm.id === S.editId ? S.mm.alt : "" }; track("calendar_meal_msg_" + S.mm.kind); renderStatus(); };
+    });
+    var mmUpd = function () {
+      var ev = S.doc.events.filter(function (x) { return x.id === S.editId; })[0]; if (!ev || !S.mm) return;
+      if (q("mmwhy")) S.mm.why = q("mmwhy").value.trim(); if (q("mmalt")) S.mm.alt = q("mmalt").value;
+      var msg = mealMessage(ev, S.mm); q("mmtext").value = msg; q("mmwa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+    };
+    if (q("mmwhy")) q("mmwhy").oninput = mmUpd;
+    if (q("mmalt")) q("mmalt").onchange = mmUpd;
+    if (q("mmcopy")) q("mmcopy").onclick = function () { copyText(q("mmtext").value, function (ok) { toast(ok ? "Copied. Paste it into the parents group." : "Could not copy."); }); track("calendar_meal_msg_copy"); };
+    if (q("eclose")) q("eclose").onclick = function () { S.editId = null; S.editDel = false; S.mm = null; renderStatus(); };
     if (q("erm")) q("erm").onclick = function () { S.editDel = true; renderStatus(); };
     if (q("ermno")) q("ermno").onclick = function () { S.editDel = false; renderStatus(); };
     if (q("ermyes")) q("ermyes").onclick = function () { call(FN, { action: "deleteEvent", id: S.id, eventId: S.editId }).then(function (d) { S.editId = null; S.editDel = false; setDoc(d); toast("Removed"); }).catch(function (err) { toast(err.message); }); };
