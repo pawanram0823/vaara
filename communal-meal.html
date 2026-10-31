@@ -10,25 +10,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
-  :root{--ink:#3a2e28;--ink-soft:#6e5f55;--border:#e4e4e4;--bg:#ffffff;--ok:#2f6b2f;--okbg:#eef6e8;--bad:#b3342a;--badbg:#fbeeeb;--font-display:'Fraunces',Georgia,serif;--font-body:'Inter',system-ui,sans-serif;}
+  :root{--ink:#3a2e28;--ink-soft:#6e5f55;--border:#e4e4e4;--bg:#ffffff;--ok:#2f6b2f;--okbg:#eef6e8;--bad:#b3342a;--badbg:#fbeeeb;--c1:#e5604b;--c2:#f08c3c;--c3:#f1c244;--c4:#7ab55c;--c5:#3f9d9b;--c6:#5a6bc0;--c7:#a569b5;--font-display:'Fraunces',Georgia,serif;--font-body:'Inter',system-ui,sans-serif;}
   *{box-sizing:border-box}
   body{font-family:var(--font-body);background:var(--bg);color:var(--ink);margin:0;padding:20px 16px 60px;line-height:1.55;}
   .wrap{max-width:720px;margin:0 auto;}
-  .logo{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:22px;}
+  .logo{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:-.5px;}
+  .rainbow{display:flex;height:6px;border-radius:99px;overflow:hidden;margin:8px 0 22px;}.rainbow span{flex:1;}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;}
+  .nav a{padding:8px 14px;border-radius:99px;border:1.5px solid var(--border);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;}
+  .nav a.here{background:var(--c2);border-color:var(--c2);color:#fff;}
   h1{font-family:var(--font-display);font-size:34px;font-weight:700;margin:0 0 8px;line-height:1.12;letter-spacing:-.5px;}
+  h1 em{font-style:italic;color:var(--c1);}
   h2{font-family:var(--font-display);font-size:21px;margin:0 0 4px;}
   .sub{font-size:17px;color:var(--ink-soft);margin:0 0 22px;}
-  .card{border:1.5px solid var(--border);border-radius:20px;padding:18px;margin-bottom:16px;}
+  .card{border:1.5px solid var(--border);border-left:6px solid var(--c5);border-radius:20px;padding:18px;margin-bottom:16px;}
+  #menus .card:nth-child(3n+1){border-left-color:var(--c2);}#menus .card:nth-child(3n+2){border-left-color:var(--c4);}#menus .card:nth-child(3n){border-left-color:var(--c6);}
   label{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px;}
   input,textarea{width:100%;padding:13px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;font-family:inherit;color:var(--ink);background:#fff;}
   textarea{min-height:110px;resize:vertical;line-height:1.6;}
   input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
   .tabs{display:flex;gap:8px;margin:0 0 16px;}
   .tabs button{flex:1;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font:700 15px var(--font-body);color:var(--ink);cursor:pointer;}
-  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink);}
-  .btn{display:block;width:100%;padding:14px;background:var(--ink);color:#fff;border:none;border-radius:12px;font:800 16px var(--font-body);cursor:pointer;margin-top:12px;}
+  .tabs button.on{background:var(--c1);color:#fff;border-color:var(--c1);}
+  .btn{display:block;width:100%;padding:14px;background:var(--c1);color:#fff;border:none;border-radius:12px;font:800 16px var(--font-body);cursor:pointer;margin-top:12px;}
   .btn:disabled{opacity:.55;cursor:default;}
-  .ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink);font-size:14px;padding:10px 14px;display:inline-block;width:auto;margin:10px 8px 0 0;}
+  .ghost{background:#fff;color:var(--c1);border:1.5px solid var(--c1);font-size:14px;padding:10px 14px;display:inline-block;width:auto;margin:10px 8px 0 0;}
   .kids{max-width:140px;}
   .hint{font-size:13px;color:var(--ink-soft);margin-top:6px;}
   .err{color:var(--bad);font-size:14px;margin-top:10px;}
@@ -52,7 +58,9 @@
 <body>
 <div class="wrap">
   <div class="logo">Vaara</div>
-  <h1>Your turn to cook for the whole class</h1>
+  <div class="rainbow" aria-hidden="true"><span style="background:#e5604b"></span><span style="background:#f08c3c"></span><span style="background:#f1c244"></span><span style="background:#7ab55c"></span><span style="background:#3f9d9b"></span><span style="background:#5a6bc0"></span><span style="background:#a569b5"></span></div>
+  <div class="nav"><a href="/calendar.html">The family calendar</a><a class="here" href="/communal-meal.html">Communal meal</a><a href="/">Meal planner</a></div>
+  <h1>Your turn to cook for the <em>whole class</em></h1>
   <p class="sub">See what to cook, check a plan against the school's rules, and get the quantities for every child.</p>
 
   <div class="card">
@@ -97,7 +105,7 @@
   </details>
 
   <div class="note">This is a suggestion, not the school's approval. The school decides what is accepted.</div>
-  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week. <a href="/calendar.html">The family calendar</a></div>
+  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week.</div>
 </div>
 
 <script>
@@ -121,6 +129,7 @@
   function kids() { var n = parseInt($("kids").value, 10); return n >= 1 && n <= 80 ? n : 29; }
   function amt(a) { return a.amount + " " + (a.unit === "count" ? "" : a.unit); }
   function line(a) { return a.name + ": " + amt(a).trim(); }
+  try { var qk = parseInt(new URLSearchParams(location.search).get("kids"), 10); if (qk >= 1 && qk <= 80) $("kids").value = qk; } catch (e) {}
   RULES.forEach(function (r) { $("rulelist").appendChild(el("li", "", r)); });
 
   function post(body) {

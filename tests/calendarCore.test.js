@@ -355,3 +355,86 @@ test("class rules: said once per class, case and spacing ignored, applied only t
   assert.equal(out[2].needsParent, undefined, "a parent's own entry is not a class");
   assert.deepEqual(C.applyRules([{ kind: "school", title: "x" }], null), [{ kind: "school", title: "x" }]);
 });
+
+// ---------- communal meal roster ----------
+const HEAD = ["Date", "Name of the Child", "Contribution of Veggies/Fruits/Seeds etc", "Days", "No of Meals to be sent"];
+const rosterSheet = (name, title, body) => ({ name, rows: [[title, "", "Children House Communal Meal", "", ""], HEAD].concat(body) });
+
+test("roster: picks only the child's own days, with the groceries and the times", () => {
+  const sheet = rosterSheet("December 2025", "December", [
+    [1, "Anagha", "Flowers with stem - 10, Bananas - 2", "Monday", 28],
+    [2, "Anika", "Cucumber - 1, Tomato - 1", "Tuesday", 28],
+    [3, "Niranthara", "Carrots 1/4 kg", "Wednesday", 28],
+  ]);
+  const r = C.parseRoster([sheet], "Anagha", "2025-11-30");
+  assert.strictEqual(r.isRoster, true);
+  assert.strictEqual(r.events.length, 1);
+  const e = r.events[0];
+  assert.strictEqual(e.date, "2025-12-01");
+  assert.strictEqual(e.title, "Communal meal");
+  assert.strictEqual(e.start, "08:45");
+  assert.strictEqual(e.end, "10:45");
+  assert.strictEqual(e.needsParent, true);
+  assert.match(e.note, /Flowers with stem - 10/);
+  assert.match(e.note, /28 meals/);
+  assert.ok(!JSON.stringify(r).includes("Anika") && !JSON.stringify(r).includes("Niranthara")); // other children never leave
+});
+
+test("roster: matches on first name and tolerates 'Aaryaveer B'", () => {
+  const sheet = rosterSheet("July 25", "July 2025", [[1, "Aaryaveer B", "Cucumber - 1", "Tuesday", 27], [2, "Atharva Amogh", "Carrots", "Wednesday", 27]]);
+  assert.strictEqual(C.parseRoster([sheet], "Aaryaveer", "2025-06-01").events.length, 1);
+  assert.strictEqual(C.parseRoster([sheet], "aaryaveer", "2025-06-01").events.length, 1);
+});
+
+test("roster: a tab for two months moves on when the day number drops, and the weekday keeps it honest", () => {
+  const sheet = rosterSheet("March and April 2026", "March 2026 & April 2026", [
+    [30, "Tarini", "x", "Monday", 29],
+    [31, "Saanvi", "y", "Tuesday", 29],
+    [1, "Tarini", "z", "Wednesday", 29], // 1 April 2026 is a Wednesday
+    [2, "Anagha", "w", "Thursday", 29],
+  ]);
+  const r = C.parseRoster([sheet], "Tarini", "2026-03-01");
+  assert.deepStrictEqual(r.events.map(e => e.date), ["2026-03-30", "2026-04-01"]);
+  const a = C.parseRoster([sheet], "Anagha", "2026-03-01");
+  assert.deepStrictEqual(a.events.map(e => e.date), ["2026-04-02"]);
+});
+
+test("roster: a month label row moves to that month, and December into January rolls the year", () => {
+  const sheet = rosterSheet("May & June 25", "May and June 2025", [
+    ["May", "", "", "", ""],
+    [30, "Riyanshika", "a", "Friday", 27],
+    ["June", "", "", "", ""],
+    [2, "Anagha", "b", "Monday", 27],
+  ]);
+  assert.deepStrictEqual(C.parseRoster([sheet], "Anagha", "2025-05-01").events.map(e => e.date), ["2025-06-02"]);
+  const wrap = rosterSheet("December 2025 & January 2026", "December 2025 & January 2026", [
+    [31, "Anagha", "a", "Wednesday", 28],
+    [2, "Anagha", "b", "Friday", 28], // 2 January 2026 is a Friday
+  ]);
+  assert.deepStrictEqual(C.parseRoster([wrap], "Anagha", "2025-12-01").events.map(e => e.date), ["2025-12-31", "2026-01-02"]);
+});
+
+test("roster: days already gone are left out, a swapped day says so", () => {
+  const sheet = rosterSheet("October 2025", "Oct-25", [
+    [7, "Farah", "Cucumber", "Tuesday", 28, "swapped"],
+    [14, "Farah", "Carrots", "Tuesday", 28],
+  ]);
+  const r = C.parseRoster([sheet], "Farah", "2025-10-10");
+  assert.deepStrictEqual(r.events.map(e => e.date), ["2025-10-14"]);
+  const all = C.parseRoster([sheet], "Farah", "2025-10-01");
+  assert.match(all.events[0].note, /Swapped/);
+});
+
+test("roster: a sheet that is not a roster is not mistaken for one, and no child name means no rows", () => {
+  const other = { name: "Holidays", rows: [["Date", "Holiday"], ["2026-11-09", "Diwali"]] };
+  assert.strictEqual(C.parseRoster([other], "Anagha", "2026-10-01").isRoster, false);
+  const sheet = rosterSheet("December 2025", "December", [[1, "Anagha", "x", "Monday", 28]]);
+  const none = C.parseRoster([sheet], "", "2025-11-01");
+  assert.strictEqual(none.isRoster, true);
+  assert.strictEqual(none.events.length, 0);
+});
+
+test("roster: a row whose weekday does not fit the date is skipped, not guessed", () => {
+  const sheet = rosterSheet("December 2025", "December", [[1, "Anagha", "x", "Thursday", 28]]); // 1 Dec 2025 is a Monday
+  assert.strictEqual(C.parseRoster([sheet], "Anagha", "2025-11-01").events.length, 0);
+});

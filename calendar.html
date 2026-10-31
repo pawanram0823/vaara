@@ -182,7 +182,7 @@
   <div class="logo">vaa<i>r</i>a</div>
   <div class="rainbow" aria-hidden="true"><span style="background:#e5604b"></span><span style="background:#f08c3c"></span><span style="background:#f1c244"></span><span style="background:#7ab55c"></span><span style="background:#3f9d9b"></span><span style="background:#5a6bc0"></span><span style="background:#a569b5"></span></div>
   <div id="app"></div>
-  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week.</div>
+  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week. <a href="/communal-meal.html">Cooking for the class? Communal meal helper</a></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -654,7 +654,7 @@
       track("calendar_read_school");
       var before = {}; S.doc.events.forEach(function (e) { before[e.id] = true; });
       btn.disabled = true;
-      call(FN, { action: "addEvents", id: S.id, events: ok.map(function (e) { return { kind: "school", who: "school", title: e.title, date: e.date, endDate: e.endDate || undefined, start: e.start || null, end: e.end || null, needsParent: !!e.needsParent }; }) }).then(function (d) {
+      call(FN, { action: "addEvents", id: S.id, events: ok.map(function (e) { return { kind: "school", who: "school", title: e.title, date: e.date, endDate: e.endDate || undefined, start: e.start || null, end: e.end || null, needsParent: !!e.needsParent, note: e.note || undefined }; }) }).then(function (d) {
         btn.disabled = false;
         var fresh = d.events.filter(function (e) { return !before[e.id]; }), ids = fresh.map(function (e) { return e.id; });
         S.undo = ids.length ? { ids: ids, text: "Added " + ids.length + " school date" + (ids.length === 1 ? "" : "s") + (d.skipped ? ", " + d.skipped + " already there" : "") + "." + (r.dropped ? " Left out " + r.dropped + " that looked wrong." : "") } : null;
@@ -662,6 +662,22 @@
         if (!ids.length) toast("Those were already there");
         var g = $("status"); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "start" });
       }).catch(function (e) { btn.disabled = false; status(e.message); });
+    }
+    // The school's communal meal roster is a sheet of every child's turn. Read it here in the browser,
+    // keep only this child's days, and never send the other names anywhere.
+    function tryRoster(buf) {
+      return loadSheetJS().then(function () {
+        var wb = window.XLSX.read(buf, { type: "array" });
+        var sheets = wb.SheetNames.map(function (n) { return { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; });
+        var child = S.doc && S.doc.child;
+        var r = C.parseRoster(sheets, child, todayISO());
+        if (!r.isRoster) return false;
+        if (!child) { btn.disabled = false; status("This is the communal meal roster. Add your child's first name first (Change names), then read it again."); return true; }
+        if (!r.events.length) { btn.disabled = false; status("This is the communal meal roster, but I found no coming days for " + child + ". Check the first name matches the sheet."); return true; }
+        track("calendar_read_roster");
+        done({ events: r.events.map(function (e) { return { kind: "school", who: "school", title: e.title, date: e.date, start: e.start, end: e.end, needsParent: true, note: e.note }; }), dropped: 0, notes: "" });
+        return true;
+      }).catch(function () { return false; }); // anything odd: carry on with the ordinary reader
     }
     function send(extra) {
       status("Reading your schedule. This can take up to half a minute.");
@@ -674,7 +690,7 @@
       status("Opening the Google Sheet...");
       call(SHEET, { url: link }).then(function (r) {
         if (r.error) { btn.disabled = false; status(SHEET_MSG[r.error] || "Could not open that sheet."); return; }
-        return sheetBufToText(b64ToBuf(r.data)).then(function (txt) { send({ mode: "text", text: txt }); });
+        var buf = b64ToBuf(r.data); return tryRoster(buf).then(function (handled) { if (handled) return; return sheetBufToText(buf).then(function (txt) { send({ mode: "text", text: txt }); }); });
       }).catch(function (e) { btn.disabled = false; status(e && e.message === "xlsx" ? "Could not open the sheet. Download it as an Excel file and upload that." : (e && e.message) || "Could not open that sheet."); });
       return;
     }
@@ -693,7 +709,7 @@
       photo(f).then(function (data) { send({ mode: "image", data: data, mediaType: "image/jpeg" }); }).catch(function () { btn.disabled = false; status("Could not open that photo. Try a screenshot or a PDF."); });
     } else if (/\.(xlsx|xls)$/.test(name)) {
       status("Opening the spreadsheet...");
-      sheetToText(f).then(function (txt) { send({ mode: "text", text: txt }); }).catch(function () { btn.disabled = false; status("Could not open the spreadsheet. Save it as CSV, or paste the text."); });
+      f.arrayBuffer().then(function (buf) { return tryRoster(buf).then(function (handled) { if (handled) return; return sheetBufToText(buf).then(function (txt) { send({ mode: "text", text: txt }); }); }); }).catch(function () { btn.disabled = false; status("Could not open the spreadsheet. Save it as CSV, or paste the text."); });
     } else if (/\.(csv|txt)$/.test(name) || /^text\//.test(f.type)) {
       f.text().then(function (txt) { send({ mode: "text", text: txt }); });
     } else { btn.disabled = false; status("That file type is not supported. Use a PDF, photo, spreadsheet, .ics or text."); }
@@ -809,6 +825,7 @@
       '<div><label class="fl" for="es">From</label><input type="time" id="es" value="' + esc(e.start || "") + '" ' + (e.endDate ? "disabled" : "") + '></div>' +
       '<div><label class="fl" for="ef">To</label><input type="time" id="ef" value="' + esc(e.end || "") + '" ' + (e.endDate ? "disabled" : "") + '></div></div>';
     if (e.endDate) h += '<div class="hint">Runs until ' + esc(C.prettyDate(e.endDate)) + ' (all day).</div>';
+    if (e.kind === "school" && /^communal meal$/i.test(e.title)) { var km = /(\d+) meals/.exec(e.note || ""); h += '<div class="hint"><a href="/communal-meal.html' + (km ? '?kids=' + km[1] : '') + '">Plan this meal: what to cook, the rules and the quantities</a></div>'; }
     if (e.kind === "school") {
       h += '<label class="ck"><input type="checkbox" id="en" ' + (e.needsParent ? "checked" : "") + '> Someone needs to be there</label>';
       var same = S.doc.events.filter(function (x) { return x.kind === "school" && C.ruleKey(x.title) === C.ruleKey(e.title); }).length;

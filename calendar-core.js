@@ -536,10 +536,104 @@
     return lines.join("\n");
   }
 
+
+  // ---------- communal meal roster ----------
+  // A school sheet with one tab per month: Date, Name of the Child, what to send, Day, number of meals.
+  // Read here in the browser so other children's names never leave the page. Only rows for the
+  // parent's own child are kept.
+  const MONTH_RE = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi;
+  const MONTH_NUM = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const DAY_NUM = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+  function monthsIn(text) {
+    const out = []; let m; const re = new RegExp(MONTH_RE.source, "gi");
+    while ((m = re.exec(String(text || "")))) { const n = MONTH_NUM[m[1].slice(0, 3).toLowerCase()]; if (out.indexOf(n) < 0) out.push(n); }
+    return out;
+  }
+  function yearIn(text) {
+    const t = String(text || "");
+    let m = /\b(20\d\d)\b/.exec(t); if (m) return Number(m[1]);
+    m = /(?:[a-z]\s*[- ]\s*|\b)(2\d)\b(?!\d)/i.exec(t); if (m) return 2000 + Number(m[1]);
+    return null;
+  }
+  function cell(v) { return v == null ? "" : String(v).trim(); }
+  function findCols(rows) {
+    for (let i = 0; i < Math.min(rows.length, 8); i++) {
+      const r = rows[i].map(c => cell(c).toLowerCase());
+      const nameCol = r.findIndex(c => /name of the child|child'?s? name/.test(c));
+      const whatCol = r.findIndex(c => /contribution|provisions/.test(c));
+      if (nameCol >= 0 && whatCol >= 0) {
+        const dayCol = r.findIndex(c => /^days?$/.test(c));
+        const mealsCol = r.findIndex(c => /no\.? of meals|meals to be sent/.test(c));
+        let dateCol = r.findIndex(c => /^date$/.test(c));
+        if (dateCol < 0) dateCol = 0; // some tabs leave the Date heading blank
+        return { header: i, nameCol, whatCol, dayCol, mealsCol, dateCol };
+      }
+    }
+    return null;
+  }
+  function firstToken(s) { return cell(s).toLowerCase().split(/\s+/)[0] || ""; }
+  // sheets: [{ name, rows: [[cell, ...], ...] }]. Returns { isRoster, events, matchedNames, sheets }.
+  function parseRoster(sheets, child, today) {
+    const want = firstToken(child);
+    const out = { isRoster: false, events: [], matchedNames: [] };
+    const thisYear = Number(String(today || "").slice(0, 4)) || new Date().getUTCFullYear();
+    for (const sh of Array.isArray(sheets) ? sheets : []) {
+      const rows = Array.isArray(sh.rows) ? sh.rows : [];
+      const cols = findCols(rows);
+      if (!cols) continue;
+      out.isRoster = true;
+      if (!want) continue;
+      const title = String(sh.name || "") + " " + cell(rows[0] && rows[0][0]);
+      let months = monthsIn(title);
+      if (!months.length) continue;
+      let year = yearIn(title);
+      if (year == null) year = thisYear;
+      let mi = 0, prevDay = 0, curYear = year;
+      for (let i = cols.header + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const first = cell(r[cols.dateCol]);
+        const nameCell = cell(r[cols.nameCol]);
+        if (!nameCell) { // a month label row, like "June", moves to that month
+          const lab = monthsIn(first); const only = r.filter(c => cell(c)).length === 1;
+          if (only && lab.length === 1) { const k = months.indexOf(lab[0]); if (k >= 0) { mi = k; prevDay = 0; } }
+          continue;
+        }
+        const d = parseInt(first, 10);
+        if (!(d >= 1 && d <= 31)) continue;
+        const dayWord = cols.dayCol >= 0 ? cell(r[cols.dayCol]).slice(0, 3).toLowerCase() : "";
+        const wantDow = dayWord in DAY_NUM ? DAY_NUM[dayWord] : null;
+        // work out the month: stay in this one, or move on when the day number drops back; the weekday settles any doubt
+        let pick = null;
+        const order = [mi]; if (mi + 1 < months.length) order.push(mi + 1);
+        if (d < prevDay && mi + 1 < months.length) order.reverse();
+        for (const k of order) {
+          let y = curYear; if (k > 0 && months[k] < months[0]) y = year + 1;
+          const iso = y + "-" + pad(months[k]) + "-" + pad(d);
+          if (!isValidDate(iso)) continue;
+          if (wantDow == null || weekday(iso) === wantDow) { pick = { k, iso }; break; }
+        }
+        if (!pick) continue;
+        mi = pick.k; prevDay = d;
+        if (firstToken(nameCell) !== want) continue;
+        if (today && pick.iso < today) continue;
+        if (out.matchedNames.indexOf(nameCell) < 0) out.matchedNames.push(nameCell);
+        const what = cell(r[cols.whatCol]);
+        const meals = cols.mealsCol >= 0 ? parseInt(cell(r[cols.mealsCol]), 10) : NaN;
+        const swapped = r.some((c, j) => j > Math.max(cols.whatCol, cols.dayCol, cols.mealsCol) && /swap/i.test(cell(c)));
+        let note = "Groceries by 8:45 with the child" + (what ? ": " + what : "") + ". Lunch by 10:45." + (meals ? " " + meals + " meals." : "") + (swapped ? " Swapped." : "");
+        if (note.length > MAX_NOTE) note = note.slice(0, MAX_NOTE - 1).trim() + "…";
+        out.events.push({ title: "Communal meal", date: pick.iso, start: "08:45", end: "10:45", needsParent: true, note });
+      }
+    }
+    const seen = new Set();
+    out.events = out.events.filter(e => (seen.has(e.date) ? false : (seen.add(e.date), true)));
+    return out;
+  }
+
   return {
     MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
     sanitizeEvent, mergeEvents, replaceFeed, toICS, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
     guessNeedsParent, guessParentOnly, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
-    MAX_RULES, ruleKey, applyRules, MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
+    parseRoster, MAX_RULES, ruleKey, applyRules, MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
   };
 });

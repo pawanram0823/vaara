@@ -608,6 +608,34 @@ test("pasting a Google Sheets link reads the sheet, skips months already over, a
   await page.context().close();
 });
 
+test("a communal meal roster: only this child's days are kept, they are read in the browser, and the model never sees the sheet", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page); // the child is Anagha
+  const rows = [
+    ["November 2026", "", "Children House Communal Meal", "", ""],
+    ["Date", "Name of the Child", "Contribution of Veggies/Fruits/Seeds etc", "Days", "No of Meals to be sent"],
+    [2, "Farah", "Cucumber - 1", "Monday", 29],
+    [3, "Anagha", "Carrots 1/4 kg, Beans 1/4 kg", "Tuesday", 29],
+    [4, "Tarini", "Seeded Dates", "Wednesday", 29],
+  ];
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'window.XLSX={read:function(){return{SheetNames:["November 2026"],Sheets:{"November 2026":{}}}},utils:{sheet_to_json:function(){return ' + JSON.stringify(rows) + '},sheet_to_csv:function(){return "x"}}};' }));
+  sheetLib._setFetcherForTest(async () => Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.from("x")]));
+  let modelCalled = false;
+  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
+  parseFn._setCallerForTest(async () => { modelCalled = true; return { text: '{"events":[],"notes":""}' }; });
+  await page.click("#showlink");
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit");
+  await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  assert.match(await text(page, "#wkdays"), /Communal meal/);
+  const all = await text(page, "body");
+  assert.ok(!/Farah|Tarini/.test(all), "other children's names are not on the page");
+  assert.strictEqual(modelCalled, false, "the roster is never sent to the model");
+  await page.context().close();
+});
+
 test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();

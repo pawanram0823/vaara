@@ -128,7 +128,12 @@ function hasActiveSubscription(){
 }
 
 // True if the user can generate new plans / use gated features right now
+// Payments are paused for now: everything is free. Set to false to bring the trial and paywall back.
+// The Razorpay and PayPal links, the webhook and the Subscribe tab content are untouched.
+const FREE_FOR_NOW = true;
+
 function canUseGatedFeatures(){
+  if(FREE_FOR_NOW) return true;
   if(isOwner()) return true;
   return hasActiveSubscription() || !isTrialExpired();
 }
@@ -136,6 +141,7 @@ function canUseGatedFeatures(){
 function renderTrialStatus(){
   const el = document.getElementById("trial-status");
   const bannerEl = document.getElementById("trial-status-banner");
+  if(FREE_FOR_NOW){ if(el) el.innerHTML = ""; if(bannerEl) bannerEl.innerHTML = ""; return; }
   let html = "";
   if(isOwner()){
     html = `<span style="font-size:12px;background:#F0FDF4;color:#166534;padding:4px 10px;border-radius:8px;font-weight:600">👑 Owner access</span>`;
