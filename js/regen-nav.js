@@ -20,7 +20,12 @@ function regenMeal(di, field){
   else return;
   const usedInWeek = getUsedInWeek(field, di);
   const available = pool.filter(p=>!usedInWeek.has(p.name));
-  const finalPool = available.length>0 ? available : pool;
+  const finalPool0 = available.length>0 ? available : pool;
+  // Refresh must change the dish. The day being refreshed is skipped by getUsedInWeek, so its own dish was
+  // still in the pool and could come straight back. Only when it is the one dish left does it stay.
+  const shownNow = plan[di][field];
+  const notShown = finalPool0.filter(p=>p.name!==shownNow);
+  const finalPool = notShown.length ? notShown : finalPool0;
   const chosen = pick(finalPool);
   if(!chosen){ toast("No dish fits your settings for that meal. Loosen an exclusion in Settings."); return; }
   plan[di][field] = chosen.name;
@@ -37,9 +42,11 @@ function regenDay(i){
   const bPoolAvail=bPoolFull.filter(p=>!usedB.has(p.name));
   const lPoolAvail=lPoolFull.filter(p=>!usedLu.has(p.name));
   const dPoolAvail=dPoolFull.filter(p=>!usedD.has(p.name));
-  const bPool=bPoolAvail.length>0?bPoolAvail:bPoolFull;
-  const lPool=lPoolAvail.length>0?lPoolAvail:lPoolFull;
-  const dPool=dPoolAvail.length>0?dPoolAvail:dPoolFull;
+  // Refreshing a day must change it: leave out what this day already shows, unless nothing else is left.
+  const notNow = (pool, shown) => { const o = pool.filter(p=>p.name!==shown); return o.length ? o : pool; };
+  const bPool=notNow(bPoolAvail.length>0?bPoolAvail:bPoolFull, plan[i].bfastName);
+  const lPool=notNow(lPoolAvail.length>0?lPoolAvail:lPoolFull, plan[i].lunch);
+  const dPool=notNow(dPoolAvail.length>0?dPoolAvail:dPoolFull, plan[i].dinner);
   const b=pickDish(bPool),d=pickDish(dPool);
   planBlockers=computePlanBlockers(bPoolFull,lPoolFull,dPoolFull);
   const month=startDate.getMonth();const fruits=FRUITS[month]||[];

@@ -191,12 +191,33 @@ const DAILY_EXTRA_BY_KEY = {
   rice:    ["Lemon Rice + Curd|rice|6","Curd Rice + Pickle|dal|8","Tomato Rice + Raita|dal|8","Vegetable Pulao + Raita|dal|8"],
 };
 
+// Different ways to cook the same eggs, each with chapati. The egg count is the household's own.
+function eggDinnerVariants(){
+  const n = Math.max(1, Math.min(6, parseInt(profile && profile.eggCount, 10) || 3));
+  const g = n * 6;
+  return [
+    `${n}-Egg Masala Omelette + 2 Chapati|eggs|${g}`,
+    `Egg Bhurji (${n} eggs) + 2 Chapati|eggs|${g}`,
+    `${n}-Egg Onion Omelette + 2 Chapati + Raita|eggs|${g}`,
+    `${n} Boiled Eggs Masala + 2 Chapati|eggs|${g}`,
+    `${n}-Egg Pepper Scramble + 2 Chapati|eggs|${g}`,
+    `Egg Tomato Bhurji (${n} eggs) + 2 Chapati + Raita|eggs|${g}`,
+    `${n}-Egg Capsicum Omelette + 2 Chapati|eggs|${g}`,
+    `Egg Podimas (${n} eggs) + 2 Chapati|eggs|${g}`,
+    `Egg Masala Fry (${n} eggs) + 2 Chapati|eggs|${g}`,
+    `${n}-Egg Spinach Omelette + 2 Chapati + Raita|eggs|${g}`,
+  ];
+}
+
 function extraPoolFor(meal, rules){
   const picks = [];
   if(meal === "bfast" && rules.smoothieBreakfast) picks.push(...DAILY_EXTRA.smoothieBreakfast);
   if(meal === "lunch" && rules.rasamSambar) picks.push(...DAILY_EXTRA.rasamSambar);
   if(meal === "dinner" && rules.eggProtein && rules.curry) picks.push(...DAILY_EXTRA.curryDinner);
   if(meal === "dinner" && rules.curry) picks.push(...DAILY_EXTRA.vegCurryDinner);
+  // "Eggs daily" (with or without chapati) used to leave ONE egg dish in the pool, so the same
+  // dinner showed on all seven days. These give a full week of different egg dinners.
+  if(meal === "dinner" && rules.eggProtein && !rules.curry) picks.push(...eggDinnerVariants());
   (rules.items || []).forEach(it => {
     if((it.meals || []).includes(meal) && DAILY_EXTRA_BY_KEY[it.key]) picks.push(...DAILY_EXTRA_BY_KEY[it.key]);
   });
