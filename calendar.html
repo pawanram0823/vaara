@@ -839,7 +839,7 @@
     if (open.length) h += '<div class="wkneed" id="wkneed"><b>' + open.length + ' thing' + (open.length === 1 ? "" : "s") + ' need' + (open.length === 1 ? "s" : "") + ' someone.</b> ' + open.map(function (e) { var p = C.prettyDate(e.date).split(" "), r = results[e.id], fr = r ? r.free.filter(function (m) { return m !== e.assignee; }).map(nm) : []; return esc(p[0] + " " + p[1] + " " + e.title) + (e.assignee && r && r.status === "clash" ? esc(" (" + busyThen(e, r) + ")") : fr.length ? esc(" (free: " + fr.join(", ") + ")") : " (nobody is free)"); }).join(", ") + '. Tap the dashed box to pick who goes.</div>';
     else if (inWeek.some(function (e) { return e.kind === "school" && e.needsParent; })) h += '<div class="wkneed ok" id="wkneed"><b>All sorted.</b> Everything this week has someone going.</div>';
     var RL = rowList(inWeek), ROWS = RL.rows;
-    h += '<div class="wkleg">' + ROWS.filter(function (rw) { return rw[0] !== "school"; }).map(function (rw) { return '<span style="--c:' + rw[1] + '">' + esc(nm(rw[0])) + '</span>'; }).join("") + '<span style="--c:var(--school)">' + esc(nm("school")) + '</span><span style="--c:#B9A994">Striped is busy or off</span><span style="--c:#C0392B">Dashed needs someone</span></div>' + viewTeam();
+    h += viewTeam();
     h += '<div class="xl" id="xl"><span>Send this week to the helper at home in</span>' + LANGNAMES.map(function (l) { return '<button type="button" data-xl="' + l[0] + '"' + (S.xl && S.xl.lang === l[0] ? ' aria-pressed="true"' : '') + '>' + l[1] + '</button>'; }).join("") + '</div>';
     if (S.xl) {
       h += '<div class="xlbox" id="xlbox">' + (S.xl.busy ? 'Translating...' : S.xl.err ? '<div class="error">' + esc(S.xl.err) + '</div>' :
@@ -1124,7 +1124,7 @@
     if (!S.id) { var saved = mem(KEY); if (saved && /^[a-z0-9]{12}$/.test(saved)) { location.replace("/calendar.html?id=" + saved); return; } }
     render();
     if (!S.id) return;
-    load().then(function () { if (S.doc) mem(KEY, S.id); render(); })
+    load().then(function () { if (S.doc) { mem(KEY, S.id); if (!S.welcome) track("calendar_open"); } render(); })
       .catch(function () { S.err = "network"; render(); });
     setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refresh(); });
