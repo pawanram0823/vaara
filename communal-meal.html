@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communal meal helper</title>
+<meta name="description" content="Your turn to cook the school's communal meal. See what to cook, check a plan against the school's rules, and get the quantities for the whole class.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
+<style>
+  :root{--ink:#3a2e28;--ink-soft:#6e5f55;--border:#e4e4e4;--bg:#ffffff;--ok:#2f6b2f;--okbg:#eef6e8;--bad:#b3342a;--badbg:#fbeeeb;--font-display:'Fraunces',Georgia,serif;--font-body:'Inter',system-ui,sans-serif;}
+  *{box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--bg);color:var(--ink);margin:0;padding:20px 16px 60px;line-height:1.55;}
+  .wrap{max-width:720px;margin:0 auto;}
+  .logo{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:22px;}
+  h1{font-family:var(--font-display);font-size:34px;font-weight:700;margin:0 0 8px;line-height:1.12;letter-spacing:-.5px;}
+  h2{font-family:var(--font-display);font-size:21px;margin:0 0 4px;}
+  .sub{font-size:17px;color:var(--ink-soft);margin:0 0 22px;}
+  .card{border:1.5px solid var(--border);border-radius:20px;padding:18px;margin-bottom:16px;}
+  label{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px;}
+  input,textarea{width:100%;padding:13px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;font-family:inherit;color:var(--ink);background:#fff;}
+  textarea{min-height:110px;resize:vertical;line-height:1.6;}
+  input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .tabs{display:flex;gap:8px;margin:0 0 16px;}
+  .tabs button{flex:1;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font:700 15px var(--font-body);color:var(--ink);cursor:pointer;}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn{display:block;width:100%;padding:14px;background:var(--ink);color:#fff;border:none;border-radius:12px;font:800 16px var(--font-body);cursor:pointer;margin-top:12px;}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink);font-size:14px;padding:10px 14px;display:inline-block;width:auto;margin:10px 8px 0 0;}
+  .kids{max-width:140px;}
+  .hint{font-size:13px;color:var(--ink-soft);margin-top:6px;}
+  .err{color:var(--bad);font-size:14px;margin-top:10px;}
+  ul.dishes{margin:6px 0 0;padding-left:18px;}
+  ul.dishes li{margin:6px 0;}
+  .qty{color:var(--ink-soft);font-size:14px;}
+  .shop{margin-top:12px;padding-top:10px;border-top:1.5px dashed var(--border);}
+  .shop b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
+  .verdict{border-radius:14px;padding:14px 16px;font-weight:600;}
+  .verdict.ok{background:var(--okbg);color:var(--ok);}
+  .verdict.bad{background:var(--badbg);color:var(--bad);}
+  .issue{border-left:4px solid var(--bad);padding:6px 12px;margin:12px 0;}
+  .issue small{display:block;color:var(--ink-soft);}
+  details{margin-top:6px;} summary{cursor:pointer;font-weight:700;font-size:14px;}
+  details ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--ink-soft);}
+  .note{font-size:13px;color:var(--ink-soft);margin-top:10px;}
+  .foot{margin-top:28px;font-size:14px;color:var(--ink-soft);} .foot a{color:var(--ink);}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Vaara</div>
+  <h1>Your turn to cook for the whole class</h1>
+  <p class="sub">See what to cook, check a plan against the school's rules, and get the quantities for every child.</p>
+
+  <div class="card">
+    <label for="kids">Children in the class</label>
+    <input type="text" inputmode="numeric" id="kids" class="kids" value="29" maxlength="2" autocomplete="off">
+    <div class="hint">The roster says how many meals to send. Amounts include a small spare.</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabcook" class="on" role="tab" aria-selected="true">What to cook</button>
+    <button type="button" id="tabcheck" role="tab" aria-selected="false">Check my plan</button>
+  </div>
+
+  <section id="paneCook">
+    <div class="card">
+      <h2>Three ideas that follow the rules</h2>
+      <div class="hint">Home style, simple, for children aged 3 to 6. Each one shows what to buy.</div>
+      <label for="avoid" style="margin-top:14px">Dishes sent recently (optional)</label>
+      <input type="text" id="avoid" maxlength="120" placeholder="For example: ragi dosa, lemon rice" autocomplete="off">
+      <button type="button" class="btn" id="goCook">Suggest menus</button>
+      <div class="err" id="errCook" role="alert"></div>
+    </div>
+    <div id="menus"></div>
+  </section>
+
+  <section id="paneCheck" hidden>
+    <div class="card">
+      <h2>Will it be sent back?</h2>
+      <div class="hint">Write what you plan to send, in your own words. Both the groceries and the lunch.</div>
+      <label for="plan" style="margin-top:14px">Your plan</label>
+      <textarea id="plan" maxlength="3000" placeholder="For example: Ragi dosa with coconut chutney, pumpkin sambar, curd rice, one banana"></textarea>
+      <button type="button" class="btn" id="goCheck">Check against the rules</button>
+      <div class="err" id="errCheck" role="alert"></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <details class="card" id="rules">
+    <summary>The rules this checks against</summary>
+    <ul id="rulelist"></ul>
+    <div class="note">These come from the Montessori school's communal meal guidelines and its update of 28 May 2026. Your school's rules may differ. The guideline document still asks for a salad with each meal, while the update says no raw salad. Please confirm that one with the school.</div>
+  </details>
+
+  <div class="note">This is a suggestion, not the school's approval. The school decides what is accepted.</div>
+  <div class="foot">Part of <a href="/">Vaara</a>, for planning your whole week. <a href="/calendar.html">The family calendar</a></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var FN = "/.netlify/functions/communal-meal";
+  var RULES = [
+    "Strictly vegetarian: no meat, fish or egg.",
+    "No sugar of any kind: refined, jaggery or honey. Fruit is fine.",
+    "No refined flour (maida), and no pasta, noodles, pizza base, pav, bread or processed cheese.",
+    "Nothing fried in oil: no puri, papad, boondi, bhujia, vada, pakoda or similar.",
+    "No artificial colours or flavours.",
+    "No raw salad in any form. Every vegetable is steamed or sauteed.",
+    "No plastic containers. Groceries go in cloth or paper bags.",
+    "Balanced and simple, without too many varieties. One variety of fruit only.",
+    "Prefer unrefined oils: coconut, sesame, groundnut, ghee or mustard."
+  ];
+  function $(id) { return document.getElementById(id); }
+  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function kids() { var n = parseInt($("kids").value, 10); return n >= 1 && n <= 80 ? n : 29; }
+  function amt(a) { return a.amount + " " + (a.unit === "count" ? "" : a.unit); }
+  function line(a) { return a.name + ": " + amt(a).trim(); }
+  RULES.forEach(function (r) { $("rulelist").appendChild(el("li", "", r)); });
+
+  function post(body) {
+    return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { return d; }); });
+  }
+  var MSG = {
+    api_call_failed: "The helper could not answer just now. Try again in a minute.",
+    timeout: "That took too long. Try again.",
+    too_long: "That was too long to answer. Try a shorter plan.",
+    unreadable_reply: "I could not read the answer. Try again.",
+    no_valid_menu: "None of the ideas followed the rules this time. Try again.",
+    switched_off: "This is paused right now.",
+    not_configured: "This is not switched on yet.",
+    slow_down: "That is a lot of tries in an hour. Wait a bit and try again.",
+    nothing_to_check: "Write your plan first."
+  };
+  function say(id, d) { $(id).textContent = d && d.error ? (MSG[d.error] || "Something went wrong. Try again.") : ""; }
+
+  function copyText(t, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  function dishList(items) {
+    var ul = el("ul", "dishes");
+    items.forEach(function (d) {
+      var li = el("li", "", d.dish);
+      li.appendChild(el("div", "qty", d.ingredients.map(line).join(", ")));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function shopBlock(shopping) {
+    var b = el("div", "shop");
+    b.appendChild(el("b", "", "Buy for " + kids() + " children"));
+    b.appendChild(el("div", "qty", shopping.map(line).join(", ")));
+    return b;
+  }
+  function plainText(title, items, shopping) {
+    var t = [title, ""];
+    items.forEach(function (d) { t.push(d.dish + ": " + d.ingredients.map(line).join(", ")); });
+    t.push("", "Buy for " + kids() + " children:");
+    shopping.forEach(function (s) { t.push("- " + line(s)); });
+    return t.join("\n");
+  }
+  function copyBtn(text, label) {
+    var b = el("button", "btn ghost", label); b.type = "button";
+    b.onclick = function () { copyText(text, function (ok) { b.textContent = ok ? "Copied. Paste it into WhatsApp." : "Could not copy."; }); track("meal_copy"); };
+    return b;
+  }
+
+  function showMenus(d) {
+    var host = $("menus"); host.textContent = "";
+    d.menus.forEach(function (m) {
+      var c = el("div", "card"); c.appendChild(el("h2", "", m.name));
+      c.appendChild(dishList(m.items)); c.appendChild(shopBlock(m.shopping));
+      c.appendChild(copyBtn(plainText(m.name, m.items, m.shopping), "Copy this"));
+      host.appendChild(c);
+    });
+  }
+  function showResult(d) {
+    var host = $("result"); host.textContent = "";
+    var v = el("div", "verdict " + (d.ok ? "ok" : "bad"), d.ok ? "This follows the rules I checked." : d.issues.length + (d.issues.length === 1 ? " thing" : " things") + " to fix before it goes.");
+    host.appendChild(v);
+    d.issues.forEach(function (i) {
+      var x = el("div", "issue");
+      x.appendChild(el("b", "", (i.dish ? i.dish + ": " : "") + i.problem));
+      if (i.fix) x.appendChild(el("small", "", "Try: " + i.fix));
+      x.appendChild(el("small", "", i.rule));
+      host.appendChild(x);
+    });
+    if (d.summary && d.ok) host.appendChild(el("div", "note", d.summary));
+    if (d.items && d.items.length) {
+      var c = el("div", "card"); c.style.marginTop = "16px"; c.appendChild(el("h2", "", "Quantities"));
+      c.appendChild(dishList(d.items)); c.appendChild(shopBlock(d.shopping));
+      c.appendChild(copyBtn(plainText("Communal meal plan", d.items, d.shopping), "Copy this"));
+      host.appendChild(c);
+    }
+  }
+
+  function run(btn, errId, body, ok) {
+    btn.disabled = true; var old = btn.textContent; btn.textContent = "Working. This can take half a minute.";
+    post(body).then(function (d) { btn.disabled = false; btn.textContent = old; say(errId, d); if (!d.error) ok(d); })
+      .catch(function () { btn.disabled = false; btn.textContent = old; $(errId).textContent = "Could not reach the helper. Check your connection."; });
+  }
+  $("goCook").onclick = function () {
+    track("meal_suggest");
+    var avoid = $("avoid").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    run($("goCook"), "errCook", { mode: "suggest", kids: kids(), avoid: avoid }, showMenus);
+  };
+  $("goCheck").onclick = function () {
+    var plan = $("plan").value.trim();
+    if (!plan) { $("errCheck").textContent = MSG.nothing_to_check; return; }
+    track("meal_check");
+    run($("goCheck"), "errCheck", { mode: "check", kids: kids(), plan: plan }, showResult);
+  };
+  function tab(which) {
+    var cook = which === "cook";
+    $("paneCook").hidden = !cook; $("paneCheck").hidden = cook;
+    $("tabcook").className = cook ? "on" : ""; $("tabcheck").className = cook ? "" : "on";
+    $("tabcook").setAttribute("aria-selected", cook); $("tabcheck").setAttribute("aria-selected", !cook);
+  }
+  $("tabcook").onclick = function () { tab("cook"); };
+  $("tabcheck").onclick = function () { tab("check"); };
+})();
+</script>
+</body>
+</html>
