@@ -575,7 +575,10 @@
   // sheets: [{ name, rows: [[cell, ...], ...] }]. Returns { isRoster, events, matchedNames, sheets }.
   function parseRoster(sheets, child, today) {
     const want = firstToken(child);
-    const out = { isRoster: false, events: [], matchedNames: [] };
+    // out.roster holds every upcoming day for the whole class (other families included). The school
+    // already shares this sheet with all parents, but it is read in the browser and used only to let
+    // a parent pick someone to swap with. It is never saved to the doc or sent to the server or model.
+    const out = { isRoster: false, events: [], matchedNames: [], roster: [] };
     const thisYear = Number(String(today || "").slice(0, 4)) || new Date().getUTCFullYear();
     for (const sh of Array.isArray(sheets) ? sheets : []) {
       const rows = Array.isArray(sh.rows) ? sh.rows : [];
@@ -614,6 +617,10 @@
         }
         if (!pick) continue;
         mi = pick.k; prevDay = d;
+        const upcoming = !today || pick.iso >= today;
+        const mealsAll = cols.mealsCol >= 0 ? parseInt(cell(r[cols.mealsCol]), 10) : NaN;
+        // The whole class's upcoming days, for the swap picker (browser only, never persisted or sent).
+        if (upcoming) out.roster.push({ date: pick.iso, name: nameCell.slice(0, 60), mine: firstToken(nameCell) === want, meals: isFinite(mealsAll) ? mealsAll : null });
         if (firstToken(nameCell) !== want) continue;
         if (today && pick.iso < today) continue;
         if (out.matchedNames.indexOf(nameCell) < 0) out.matchedNames.push(nameCell);
@@ -627,6 +634,7 @@
     }
     const seen = new Set();
     out.events = out.events.filter(e => (seen.has(e.date) ? false : (seen.add(e.date), true)));
+    out.roster.sort((a, b) => a.date.localeCompare(b.date));
     return out;
   }
 

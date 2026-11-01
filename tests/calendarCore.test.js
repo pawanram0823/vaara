@@ -377,7 +377,26 @@ test("roster: picks only the child's own days, with the groceries and the times"
   assert.strictEqual(e.needsParent, true);
   assert.match(e.note, /Flowers with stem - 10/);
   assert.match(e.note, /28 meals/);
-  assert.ok(!JSON.stringify(r).includes("Anika") && !JSON.stringify(r).includes("Niranthara")); // other children never leave
+  // The calendar entries (the part saved to the doc and synced to the server) carry only my child.
+  // Other children appear only in roster (read in the browser for the swap picker) -- see the next test.
+  assert.ok(!JSON.stringify(r.events).includes("Anika") && !JSON.stringify(r.events).includes("Niranthara"), "other children never enter the saved calendar entries");
+  assert.ok(!r.matchedNames.some(n => /Anika|Niranthara/.test(n)), "other children are not among the matched names");
+});
+
+test("roster: other children appear only in the browser-only roster, never in the saved calendar entries", () => {
+  // Anagha is the LAST row on purpose: by the time her saved event is built the roster already holds the
+  // others, so any leak of class data into the saved entry would show up here.
+  const sheet = rosterSheet("December 2025", "December", [
+    [1, "Anika", "Cucumber", "Monday", 28],
+    [2, "Niranthara", "Carrots", "Tuesday", 28],
+    [3, "Anagha", "Flowers", "Wednesday", 28],
+  ]);
+  const r = C.parseRoster([sheet], "Anagha", "2025-11-30");
+  assert.strictEqual(r.events.length, 1, "only my child's day becomes a saved entry");
+  // roster (for the picker) does carry the class, by the user's explicit choice to allow direct swaps
+  assert.ok(r.roster.some(x => x.name === "Anika") && r.roster.some(x => x.name === "Niranthara"), "the picker sees the class");
+  // but the events (persisted + synced) never do, whatever the row order
+  assert.ok(!JSON.stringify(r.events).includes("Anika") && !JSON.stringify(r.events).includes("Niranthara"), "saved entries stay private to my child");
 });
 
 test("roster: matches on first name and tolerates 'Aaryaveer B'", () => {
@@ -437,4 +456,22 @@ test("roster: a sheet that is not a roster is not mistaken for one, and no child
 test("roster: a row whose weekday does not fit the date is skipped, not guessed", () => {
   const sheet = rosterSheet("December 2025", "December", [[1, "Anagha", "x", "Thursday", 28]]); // 1 Dec 2025 is a Monday
   assert.strictEqual(C.parseRoster([sheet], "Anagha", "2025-11-01").events.length, 0);
+});
+
+test("roster: the whole class's upcoming days come back for the swap picker, mine is flagged, past days dropped", () => {
+  const sheet = rosterSheet("November 2026", "November 2026", [
+    [2, "Farah", "Cucumber", "Monday", 29],
+    [3, "Anagha", "Carrots", "Tuesday", 29],
+    [4, "Tarini", "Dates", "Wednesday", 29],
+    [5, "Ishaan", "Beans", "Thursday", 29],
+  ]);
+  const r = C.parseRoster([sheet], "Anagha", "2026-11-01");
+  assert.strictEqual(r.roster.length, 4, "every upcoming family is listed");
+  assert.deepStrictEqual(r.roster.map(x => x.date), ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"], "sorted by date");
+  const mine = r.roster.filter(x => x.mine);
+  assert.deepStrictEqual(mine.map(x => x.name), ["Anagha"], "only my child is flagged mine");
+  assert.ok(r.roster.every(x => typeof x.name === "string" && x.name.length), "each row carries the child's name for the picker");
+  // past days are not offered as swap targets
+  const later = C.parseRoster([sheet], "Anagha", "2026-11-04");
+  assert.deepStrictEqual(later.roster.map(x => x.date), ["2026-11-04", "2026-11-05"], "days already gone are left out of the picker too");
 });

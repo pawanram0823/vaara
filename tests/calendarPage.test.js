@@ -667,6 +667,52 @@ test("communal meal day: the parent can write an 'I have got it' or a swap note 
   await page.context().close();
 });
 
+test("targeted swap: after reading the roster, the parent can ask one family to swap by date, and no other child's name is saved or sent", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const page = await newPage();
+  await createCalendar(page); // the child is Anagha
+  const rows = [
+    ["November 2026", "", "Children House Communal Meal", "", ""],
+    ["Date", "Name of the Child", "Contribution", "Days", "No of Meals to be sent"],
+    [2, "Farah", "Cucumber", "Monday", 29],
+    [3, "Anagha", "Carrots", "Tuesday", 29],
+    [4, "Tarini", "Seeded Dates", "Wednesday", 29],
+    [5, "Ishaan", "Beans", "Thursday", 29],
+  ];
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'window.XLSX={read:function(){return{SheetNames:["November 2026"],Sheets:{"November 2026":{}}}},utils:{sheet_to_json:function(){return ' + JSON.stringify(rows) + '},sheet_to_csv:function(){return "x"}}};' }));
+  sheetLib._setFetcherForTest(async () => Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.from("x")]));
+  t.after(() => { parseFn._setCallerForTest(async () => ({ text: JSON.stringify(modelAnswer) })); });
+  parseFn._setCallerForTest(async () => { throw new Error("model must not be called for a roster"); });
+  await page.click("#showlink");
+  await page.fill("#surl", "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/edit");
+  await page.click("#sgo");
+  await page.waitForSelector("#undobar");
+  // open Anagha's communal meal day (Tue 3 Nov) and start a swap
+  await page.locator('#wkdays [data-open]').first().click();
+  await page.waitForSelector("#editbox");
+  await page.click('#editbox [data-mm="swap"]');
+  await page.waitForSelector("#mmroster");
+  // the picker offers only families AFTER my day: Tarini (4 Nov) and Ishaan (5 Nov), not Farah (2 Nov, already gone past my day)
+  const picker = await text(page, "#mmroster");
+  assert.ok(/Tarini/.test(picker) && /Ishaan/.test(picker), "the picker shows who is on each later day");
+  assert.ok(!/Farah/.test(picker), "a family before my own day is not offered");
+  await page.click('#mmroster [data-swapdate="2026-11-04"]');
+  const msg = await page.inputValue("#mmtext");
+  assert.match(msg, /Could whoever has .*4 Nov.* swap with us/, "the ask is by date");
+  assert.ok(!/Tarini|Farah|Ishaan/.test(msg), "the outgoing message never names another child");
+  assert.ok(!/[\u2013\u2014]/.test(msg), "no en or em dashes");
+  // nothing other than my own child is saved: reload (re-fetches from the server) and the class is gone
+  await page.click("#eclose");
+  await page.reload();
+  await page.waitForSelector("#status");
+  const afterReload = await text(page, "body");
+  assert.ok(/Communal meal/.test(afterReload), "my own meal day is still saved");
+  assert.ok(!/Farah|Tarini|Ishaan/.test(afterReload), "other children never enter the saved, synced calendar");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
 test("a private sheet or a wrong link gets a plain message, not a failure", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const page = await newPage();

@@ -198,7 +198,7 @@
   var XLATE = "/.netlify/functions/calendar-translate";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var KEY = "vaara_family_calendar_id";
-  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, xl: null, editId: null, editDel: false, mm: null, undo: null, feedOpen: false, openCol: "write", built: false };
+  var S = { id: null, doc: null, who: null, icsWho: "p1", review: null, confirm: null, edit: false, err: "", welcome: false, picks: {}, showBusy: false, days: 30, weekStart: null, xl: null, editId: null, editDel: false, mm: null, roster: [], undo: null, feedOpen: false, openCol: "write", built: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -675,6 +675,7 @@
         if (!child) { btn.disabled = false; status("This is the communal meal roster. Add your child's first name first (Change names), then read it again."); return true; }
         if (!r.events.length) { btn.disabled = false; status("This is the communal meal roster, but I found no coming days for " + child + ". Check the first name matches the sheet."); return true; }
         track("calendar_read_roster");
+        S.roster = r.roster || []; // whole class, in memory only, for the swap picker; never saved or sent
         done({ events: r.events.map(function (e) { return { kind: "school", who: "school", title: e.title, date: e.date, start: e.start, end: e.end, needsParent: true, note: e.note }; }), dropped: 0, notes: "" });
         return true;
       }).catch(function () { return false; }); // anything odd: carry on with the ordinary reader
@@ -812,10 +813,16 @@
     if (list.length > 3) h += '<div class="evmore">+' + (list.length - 3) + ' more (see Details below)</div>';
     return h;
   }
+  function otherRoster(e) {
+    // Upcoming days belonging to other families, from the roster read this session (browser only).
+    return (S.roster || []).filter(function (x) { return !x.mine && x.date > e.date; });
+  }
   function mealMessage(e, m) {
     var kid = (S.doc && S.doc.child) || "our child", day = C.prettyDate(e.date);
     var tail = " Groceries go with " + kid + " by 8:45 and lunch is due by 10:45.";
     if (m.kind === "got") return "Hi all, " + kid + "'s family has the communal meal on " + day + " covered." + tail;
+    // Targeted swap: refer to the other day by its date, not the child's name, even though the picker shows the name.
+    if (m.target) return "Hi all, " + kid + "'s family can't do the communal meal on " + day + (m.why ? " (" + m.why + ")" : "") + ". Could whoever has " + C.prettyDate(m.target) + " swap with us? We will take your day and you take ours. Thank you!";
     return "Hi all, " + kid + "'s family can't do the communal meal on " + day + (m.why ? " (" + m.why + ")" : "") + ". Could anyone swap with us?" + (m.alt ? " We can take " + C.prettyDate(m.alt) + " instead." : "") + " Thank you!";
   }
   function viewMealMsg(e) {
@@ -823,8 +830,18 @@
     var h = '<div class="mm" style="margin-top:10px"><div class="fl">Tell the other parents</div><div class="go">' +
       '<button type="button" class="' + (m && m.kind === "got" ? "on" : "") + '" data-mm="got">I have got this day</button>' +
       '<button type="button" class="' + (m && m.kind === "swap" ? "on" : "") + '" data-mm="swap">I need to swap</button></div>';
-    if (m && m.kind === "swap") h += '<div class="row3" style="margin-top:8px"><div style="grid-column:span 2"><label class="fl" for="mmwhy">Why (optional)</label><input type="text" id="mmwhy" maxlength="60" placeholder="travelling, unwell, work" value="' + esc(m.why || "") + '"></div>' +
-      '<div><label class="fl" for="mmalt">Day we can do instead</label><input type="date" id="mmalt" value="' + esc(m.alt || "") + '"></div></div>';
+    if (m && m.kind === "swap") {
+      h += '<div class="row3" style="margin-top:8px"><div style="grid-column:span 2"><label class="fl" for="mmwhy">Why (optional)</label><input type="text" id="mmwhy" maxlength="60" placeholder="travelling, unwell, work" value="' + esc(m.why || "") + '"></div>' +
+        '<div><label class="fl" for="mmalt">Day we can do instead</label><input type="date" id="mmalt" value="' + esc(m.alt || "") + '"></div></div>';
+      var others = otherRoster(e);
+      if (others.length) {
+        h += '<div class="fl" style="margin-top:8px">Or ask a family directly to swap</div><div class="go" id="mmroster">' +
+          others.slice(0, 40).map(function (x) { return '<button type="button" class="' + (m.target === x.date ? "on" : "") + '" data-swapdate="' + esc(x.date) + '">' + esc(C.prettyDate(x.date)) + ' · ' + esc(x.name) + '</button>'; }).join("") +
+          (m.target ? '<button type="button" data-swapdate="">Clear</button>' : "") + '</div><div class="hint">You see who is on each day. The message names only the date, not the child.</div>';
+      } else {
+        h += '<div class="hint" style="margin-top:8px">To ask one family directly, read the communal meal roster sheet (Upload) first.</div>';
+      }
+    }
     if (m) {
       var msg = mealMessage(e, m);
       h += '<textarea id="mmtext" rows="5" readonly style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid #e5ded3;border-radius:12px;font:inherit;font-size:14px;line-height:1.5;background:#fffdf8">' + esc(msg) + '</textarea>' +
@@ -1030,7 +1047,10 @@
       b.onclick = function () { S.editId = b.getAttribute("data-open"); S.editDel = false; renderStatus(); var eb = $("editbox"); if (eb && eb.scrollIntoView) eb.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
     });
     Array.prototype.forEach.call($("status").querySelectorAll("[data-mm]"), function (b) {
-      b.onclick = function () { S.mm = { id: S.editId, kind: b.getAttribute("data-mm"), why: S.mm && S.mm.id === S.editId ? S.mm.why : "", alt: S.mm && S.mm.id === S.editId ? S.mm.alt : "" }; track("calendar_meal_msg_" + S.mm.kind); renderStatus(); };
+      b.onclick = function () { S.mm = { id: S.editId, kind: b.getAttribute("data-mm"), why: S.mm && S.mm.id === S.editId ? S.mm.why : "", alt: S.mm && S.mm.id === S.editId ? S.mm.alt : "", target: null }; track("calendar_meal_msg_" + S.mm.kind); renderStatus(); };
+    });
+    Array.prototype.forEach.call($("status").querySelectorAll("[data-swapdate]"), function (b) {
+      b.onclick = function () { if (!S.mm) return; var d = b.getAttribute("data-swapdate"); S.mm.target = d || null; if (d) track("calendar_meal_swap_target"); renderStatus(); };
     });
     var mmUpd = function () {
       var ev = S.doc.events.filter(function (x) { return x.id === S.editId; })[0]; if (!ev || !S.mm) return;
