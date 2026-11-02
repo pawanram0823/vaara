@@ -1,7 +1,7 @@
-// The shared rota page, driven in a real browser. Two separate parents (two
-// browser contexts, so separate localStorage) go through the whole flow: one
-// seeds the schedule from a sheet and asks the group to take a day; the other
-// opens the same link and takes it; the first reloads and sees it moved.
+// The shared rota page as a November calendar, driven in a real browser. Two separate
+// parents (two browser contexts) go through the whole flow: one seeds the schedule and
+// proposes a swap by moving their day onto another's; the other opens the same link and
+// accepts; both then see the two names traded.
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("http");
@@ -10,8 +10,6 @@ const path = require("path");
 const Module = require("module");
 
 const root = path.join(__dirname, "..");
-
-// in-memory Blobs, shared with the function module
 const stores = {};
 function fakeGetStore({ name }) {
   if (!stores[name]) stores[name] = {};
@@ -41,12 +39,17 @@ function lambda(fn) {
   };
 }
 
+// A real-looking November tab: tab name carries the year, A1 carries the month word.
 const ROWS = [
-  ["November 2026", "", "Children House Communal Meal", "", ""],
+  ["Nov", "", "Children House Communal Meal", "", ""],
   ["Date", "Name of the Child", "Contribution", "Days", "No of Meals to be sent"],
-  [3, "Anagha", "Carrots", "Tuesday", 29],
-  [4, "Farah", "Cucumber", "Wednesday", 29],
-  [5, "Ishaan", "Beans", "Thursday", 29],
+  [2, "Aryaveer", "x", "Monday", 29],
+  [3, "Farah", "x", "Tuesday", 29],
+  [4, "Simar", "x", "Wednesday", 29],
+  [5, "Ayansh", "x", "Thursday", 29],
+  [6, "Anagha", "Beans, potato, paneer", "Friday", 29],
+  [11, "Liya", "x", "Wednesday", 29],
+  [12, "Anika", "x", "Thursday", 29],
 ];
 
 let server, port, browser;
@@ -76,67 +79,76 @@ async function openPage() {
   const page = await ctx.newPage();
   page.__errors = [];
   page.on("pageerror", e => page.__errors.push(String(e)));
-  page.on("dialog", d => d.accept());
-  // Stub the SheetJS CDN: whatever file is uploaded, return our rows.
   await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
-    'window.XLSX={read:function(){return{SheetNames:["November 2026"],Sheets:{"November 2026":{}}}},utils:{sheet_to_json:function(){return ' + JSON.stringify(ROWS) + '}}};' }));
+    'window.XLSX={read:function(){return{SheetNames:["Nov 2026"],Sheets:{"Nov 2026":{}}}},utils:{sheet_to_json:function(){return ' + JSON.stringify(ROWS) + '}}};' }));
   await page.route(/fonts\.googleapis|umami/, r => r.abort());
   return page;
 }
+const cell = (page, name) => page.locator(".cell.has", { hasText: name });
 
-test("two parents: seed the schedule, ask the group to take a day, another parent takes it", async (t) => {
+test("two parents: seed a November calendar, propose a swap by moving a day, the other accepts", async (t) => {
   if (!browser) return t.skip("no Chromium available");
 
-  // Parent 1 (Anagha's family) sets up the schedule from the sheet
+  // Parent 1 (Anagha) sets up the schedule
   const p1 = await openPage();
   await p1.goto(BASE() + "/meal-rota.html");
   await p1.waitForSelector("#setup");
   await p1.fill("#mychild", "Anagha");
   await p1.setInputFiles("#file", { name: "rota.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]) });
   await p1.click("#create");
-  await p1.waitForSelector("#sched", { timeout: 15000 });
+  await p1.waitForSelector("#months", { timeout: 15000 });
   const url = p1.url();
-  assert.match(url, /\?id=[a-z0-9]{4,}/, "redirected to the shared link");
+  assert.match(url, /\?id=[a-z0-9]{4,}/);
 
-  // the full class is on the schedule
-  let body = await p1.locator("#rows").innerText();
-  assert.ok(/Anagha/.test(body) && /Farah/.test(body) && /Ishaan/.test(body), "the whole class shows");
+  // it reads like a calendar: a November heading and the class in day cells
+  assert.match(await p1.locator("#months").innerText(), /November 2026/);
+  const body = await p1.locator("#months").innerText();
+  assert.ok(/Anagha/.test(body) && /Anika/.test(body) && /Farah/.test(body), "the class is on the calendar");
 
-  // Parent 1 says which child is theirs, then their own day offers a swap
+  // Parent 1 says which child is theirs; their day is tagged You
   await p1.selectOption("#mePick", "Anagha");
   await p1.click("#meSave");
   await p1.waitForSelector("#meBadge");
-  // Anagha's row (3 Nov) is the only one with an "Ask to swap" button
-  const askButtons = p1.locator('#rows button', { hasText: "Ask to swap" });
-  assert.strictEqual(await askButtons.count(), 1, "only my own day can be offered");
-  await askButtons.first().click();
-  await p1.waitForSelector("#swapBox");
-  const swapMsg = await p1.inputValue("#swapText");
-  assert.match(swapMsg, /can anyone take .*3 Nov/, "the broadcast names my date");
-  assert.match(swapMsg, /\?id=/, "and carries the link");
-  assert.ok(!/[–—]/.test(swapMsg), "no en or em dashes");
-  assert.ok(/needs someone/.test(await p1.locator("#rows").innerText()), "my day is flagged open");
+  assert.match(await cell(p1, "Anagha").innerText(), /You/, "my own day is marked");
 
-  // Parent 2 (Ishaan's family) opens the same link fresh, sees the open day, takes it
+  // open my day, start a swap, pick Anika's day as the target
+  await cell(p1, "Anagha").click();
+  await p1.waitForSelector(".sheet");
+  await p1.locator(".sheet button", { hasText: "Swap this day" }).click();
+  await p1.waitForSelector("#swapHelp:visible");
+  await cell(p1, "Anika").click();                       // the target day
+  await p1.waitForSelector(".sheet", { timeout: 5000 });
+  assert.match(await p1.locator(".sheet").innerText(), /Swap these two days/);
+  await p1.locator(".sheet button", { hasText: "Propose and message" }).click();
+  // the proposal message is offered to send to Anika
+  await p1.waitForSelector("#swapText");
+  const msg = await p1.inputValue("#swapText");
+  assert.match(msg, /take your .*12 Nov/);
+  assert.match(msg, /take our .*6 Nov/);
+  assert.match(msg, /\?id=/);
+  assert.ok(!/[–—]/.test(msg), "no en or em dashes");
+  // names have NOT changed yet; both days show pending
+  assert.match(await cell(p1, "Anagha").innerText(), /swap\?/, "my day is pending, not moved");
+
+  // Parent 2 (Anika) opens the same link, accepts the swap
   const p2 = await openPage();
   await p2.goto(url);
-  await p2.waitForSelector("#sched");
-  assert.ok(/needs someone/.test(await p2.locator("#rows").innerText()), "the open request is visible to everyone");
-  await p2.selectOption("#mePick", "Ishaan");
+  await p2.waitForSelector("#months");
+  await p2.selectOption("#mePick", "Anika");
   await p2.click("#meSave");
   await p2.waitForSelector("#meBadge");
-  const take = p2.locator('#rows button', { hasText: "I'll take it" });
-  assert.strictEqual(await take.count(), 1, "exactly one open day to take");
-  await take.first().click();
-  await p2.waitForFunction(() => /swapped/.test(document.getElementById("rows").innerText));
-  assert.ok(/Ishaan/.test(await p2.locator("#rows").innerText()));
+  await p2.locator(".cell.pending", { hasText: "Anika" }).first().click();
+  await p2.waitForSelector(".sheet");
+  await p2.locator(".sheet button", { hasText: "Accept the swap" }).click();
+  // the two names have traded for everyone
+  await p2.waitForFunction(() => /swapped/.test(document.getElementById("months").innerText));
+  assert.match(await cell(p2, "Anika").innerText(), /\b6\b/, "Anika now holds 6 Nov");
 
-  // Parent 1 reloads and sees the day has moved to Ishaan
+  // Parent 1 reloads and sees the trade
   await p1.reload();
-  await p1.waitForSelector("#sched");
-  const after = await p1.locator("#rows").innerText();
+  await p1.waitForSelector("#months");
+  const after = await p1.locator("#months").innerText();
   assert.ok(/swapped/.test(after), "the swap shows for the first parent too");
-  assert.ok(/was Anagha/.test(after), "and remembers who had it");
 
   assert.deepStrictEqual(p1.__errors, []);
   assert.deepStrictEqual(p2.__errors, []);

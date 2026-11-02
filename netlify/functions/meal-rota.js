@@ -1,36 +1,39 @@
 // Communal meal rota -- one shared schedule for a Children's House, on a single
 // link the class passes around (same trust model as their WhatsApp group: the
 // random id in the link is the only key). It replaces "open the school excel,
-// then message the group to swap": everyone sees the same rota here, and a swap
-// happens on the page.
+// then message the group to swap": everyone sees the same rota here, laid out
+// like a calendar, and a swap happens on the page.
 //
 // The schedule is public to anyone holding the link, by design -- the school
 // already shares the same sheet with every parent. No accounts.
 //
-// Swap model (the one the class asked for): a parent marks their day "needs
-// someone", which the whole class sees; whoever taps "I'll take it" becomes the
-// cook for that day, and the rota updates for everyone.
+// Swap model (the one the class chose): a direct trade between two days that
+// BOTH parents agree to. A parent proposes "I take your day, you take mine";
+// it sits pending and the other parent is messaged; the two names only trade
+// once that parent taps Accept. Nobody's day changes without their yes.
 //
-// GET  /.netlify/functions/meal-rota?id=...                               -> rota
-// POST { action: "create", school?, days: [{date, child, weekday?, meals?}] } -> { id }
-// POST { action: "askSwap", id, date }                                   -> rota
-// POST { action: "takeDay", id, date, taker }                            -> rota
-// POST { action: "cancelSwap", id, date }                                -> rota
+// GET  /.netlify/functions/meal-rota?id=...                                     -> rota
+// POST { action: "create", school?, days: [{date, child, weekday?, meals?}] }   -> { id }
+// POST { action: "proposeSwap", id, fromDate, toDate, byChild }                 -> rota
+// POST { action: "acceptSwap", id, pid, byChild }                               -> rota
+// POST { action: "declineSwap", id, pid, byChild }                              -> rota
 const { getStore } = require("@netlify/blobs");
 
 const MAX_DAYS = 400;              // a rota rarely runs past a school year
 const MAX_NAME = 60;
 const MAX_SCHOOL = 80;
+const MAX_PROPOSALS = 200;
 const ID_RE = /^[a-z0-9]{4,32}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function genId() {
+function genId(n) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // no ambiguous chars
   let s = "";
-  for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < (n || 8); i++) s += chars[Math.floor(Math.random() * chars.length)];
   return s;
 }
 function clean(s, max) { return String(s == null ? "" : s).trim().slice(0, max); }
+function sameName(a, b) { return clean(a, MAX_NAME).toLowerCase() === clean(b, MAX_NAME).toLowerCase(); }
 function validDate(s) {
   if (!DATE_RE.test(s)) return false;
   const d = new Date(s + "T00:00:00Z");
@@ -58,13 +61,17 @@ function cleanDays(raw) {
       original: child,                                   // who the sheet first assigned
       weekday: clean(d && d.weekday, 12),
       meals: Number.isFinite(meals) && meals > 0 && meals <= 200 ? Math.round(meals) : null,
-      open: false,                                       // true while asking the group for a swap
       swapped: false,
     });
     if (out.length >= MAX_DAYS) break;
   }
   out.sort((a, b) => a.date.localeCompare(b.date));
   return out;
+}
+
+// A day is locked while it sits in a pending proposal, so one day is never in two trades at once.
+function inProposal(rota, date) {
+  return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
 }
 
 function reply(code, obj) {
@@ -80,6 +87,7 @@ exports.handler = async function (event) {
       if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });
       const rota = await s.get(id, { type: "json" });
       if (!rota) return reply(404, { error: "not_found" });
+      if (!Array.isArray(rota.proposals)) rota.proposals = []; // older rotas
       return reply(200, rota);
     }
 
@@ -91,7 +99,7 @@ exports.handler = async function (event) {
     if (body.action === "create") {
       const days = cleanDays(body.days);
       if (!days.length) return reply(400, { error: "no_days" });
-      const rota = { school: clean(body.school, MAX_SCHOOL), days, createdAt: Date.now() };
+      const rota = { school: clean(body.school, MAX_SCHOOL), days, proposals: [], createdAt: Date.now() };
       let id = genId(), made = false;
       for (let i = 0; i < 6 && !made; i++) {
         if ((await s.get(id)) === null) { await s.setJSON(id, rota); made = true; } else { id = genId(); }
@@ -100,34 +108,55 @@ exports.handler = async function (event) {
       return reply(200, { id });
     }
 
-    // the three actions below all change one day of an existing rota
     const id = String(body.id || "");
     if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });
-    const date = clean(body.date, 10);
-    if (!validDate(date)) return reply(400, { error: "bad_date" });
     const rota = await s.get(id, { type: "json" });
     if (!rota || !Array.isArray(rota.days)) return reply(404, { error: "not_found" });
-    const day = rota.days.find((d) => d.date === date);
-    if (!day) return reply(404, { error: "no_such_day" });
+    if (!Array.isArray(rota.proposals)) rota.proposals = [];
+    const dayOf = (date) => rota.days.find(d => d.date === date);
 
-    if (body.action === "askSwap") {
-      day.open = true;
+    // Propose a trade: I (byChild, who must hold fromDate) offer to swap my day with another day.
+    if (body.action === "proposeSwap") {
+      const fromDate = clean(body.fromDate, 10), toDate = clean(body.toDate, 10);
+      const byChild = clean(body.byChild, MAX_NAME);
+      if (!validDate(fromDate) || !validDate(toDate)) return reply(400, { error: "bad_date" });
+      if (fromDate === toDate) return reply(400, { error: "same_day" });
+      if (!byChild) return reply(400, { error: "no_who" });
+      const a = dayOf(fromDate), b = dayOf(toDate);
+      if (!a || !b) return reply(404, { error: "no_such_day" });
+      if (!sameName(a.child, byChild)) return reply(403, { error: "not_your_day" }); // you can only offer your own day
+      if (sameName(a.child, b.child)) return reply(400, { error: "same_person" });
+      if (inProposal(rota, fromDate) || inProposal(rota, toDate)) return reply(409, { error: "already_pending" });
+      if (rota.proposals.length >= MAX_PROPOSALS) return reply(409, { error: "too_many" });
+      rota.proposals.push({ pid: genId(6), aDate: fromDate, aChild: a.child, bDate: toDate, bChild: b.child, at: Date.now() });
       await s.setJSON(id, rota);
       return reply(200, rota);
     }
-    if (body.action === "cancelSwap") {
-      day.open = false;
+
+    // Accept a trade: only the person whose day is being asked for (bChild) can accept.
+    if (body.action === "acceptSwap") {
+      const pid = clean(body.pid, 16), byChild = clean(body.byChild, MAX_NAME);
+      const p = rota.proposals.find(x => x.pid === pid);
+      if (!p) return reply(409, { error: "no_such_proposal" }); // cancelled or already handled
+      if (!sameName(p.bChild, byChild)) return reply(403, { error: "not_yours_to_accept" });
+      const a = dayOf(p.aDate), b = dayOf(p.bDate);
+      if (!a || !b) { rota.proposals = rota.proposals.filter(x => x.pid !== pid); await s.setJSON(id, rota); return reply(409, { error: "no_such_day" }); }
+      // trade the two names; remember who had each before and that it was swapped
+      a.prev = a.child; b.prev = b.child;
+      const tmp = a.child; a.child = b.child; b.child = tmp;
+      a.swapped = true; b.swapped = true;
+      rota.proposals = rota.proposals.filter(x => x.pid !== pid);
       await s.setJSON(id, rota);
       return reply(200, rota);
     }
-    if (body.action === "takeDay") {
-      const taker = clean(body.taker, MAX_NAME);
-      if (!taker) return reply(400, { error: "no_taker" });
-      if (!day.open) return reply(409, { error: "not_open" }); // someone else got there first
-      day.prev = day.child;      // who had it before this swap
-      day.child = taker;
-      day.open = false;
-      day.swapped = true;
+
+    // Decline or cancel: either party in the trade can clear it.
+    if (body.action === "declineSwap") {
+      const pid = clean(body.pid, 16), byChild = clean(body.byChild, MAX_NAME);
+      const p = rota.proposals.find(x => x.pid === pid);
+      if (!p) return reply(200, rota); // already gone; nothing to do
+      if (!sameName(p.aChild, byChild) && !sameName(p.bChild, byChild)) return reply(403, { error: "not_in_this_swap" });
+      rota.proposals = rota.proposals.filter(x => x.pid !== pid);
       await s.setJSON(id, rota);
       return reply(200, rota);
     }
