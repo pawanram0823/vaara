@@ -680,6 +680,13 @@
     days.forEach(d => { const iso = yr + "-" + pad(mo) + "-" + pad(d); if (isValidDate(iso) && out.indexOf(iso) < 0) out.push(iso); });
     return out;
   }
+  // A real date cell arrives from the spreadsheet reader as an Excel serial number (days since
+  // 1899-12-30) or a Date, not as text. Turn either into a yyyy-mm-dd string; leave text alone.
+  function dateCellText(v) {
+    if (v instanceof Date && !isNaN(v.getTime())) return toISO(v);
+    if (typeof v === "number" && isFinite(v) && v >= 20000 && v <= 80000) return toISO(new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000));
+    return cell(v);
+  }
   function parseSchoolEvents(sheets, today) {
     const out = { isEvents: false, events: [] };
     const seen = new Set();
@@ -701,7 +708,9 @@
         const r = rows[i] || [];
         const ev = cleanEventTitle(cell(r[evCol]));
         if (!ev || /^-+$/.test(ev)) continue;
-        const dates = datesInCell(cell(r[dateCol]), ctxMonth, ctxYear);
+        const dtext = dateCellText(r[dateCol]);
+        const direct = /^\d{4}-\d{2}-\d{2}$/.test(dtext) && isValidDate(dtext) ? [dtext] : null;
+        const dates = direct || datesInCell(dtext, ctxMonth, ctxYear);
         for (const date of dates) {
           if (today && date < today) continue;
           const type = eventType(ev);

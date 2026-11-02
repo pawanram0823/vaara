@@ -515,3 +515,31 @@ test("school events: a sheet with no Events column is not treated as an events c
   const notEvents = { name: "x", rows: [["Date", "Name of the Child", "Contribution", "Days"], [2, "Anagha", "x", "Monday"]] };
   assert.strictEqual(C.parseSchoolEvents([notEvents], "2026-11-01").isEvents, false);
 });
+
+test("events sheet: real Excel date cells (serial numbers or Dates) are read, not just typed text", () => {
+  // Shaped like the school's real November tab as the browser reads it: date cells are serial
+  // numbers (46335 = 9 Nov 2026), plus one typed-text list row, and a header title row above.
+  const serial = (iso) => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 86400000);
+  assert.strictEqual(serial("2026-11-09"), 46335);
+  const sheet = { name: "November 2026", rows: [
+    ["CH Month of November 2026", "", "", "", ""],
+    ["", "", "", "", ""],
+    ["Date", "Day", "Events", "Mode", "Location"],
+    [serial("2026-11-01"), "Sunday", "Kannada Rajyotsava", "-", "-"],
+    ["2nd, 16th, 23rd, 30th November", "Monday", "Stand up Meeting", "Onsite", "Respective environment"],
+    [serial("2026-11-09"), "Monday", "Deepavali", "-", "-"],
+    [serial("2026-11-10"), "Tuesday", "Balipadyami", "-", "-"],
+    [serial("2026-11-13"), "Friday", "Professional Development Day\n(Half Day for Children)\n8:30 - 11:30 am\n", "-", "-"],
+    [new Date(Date.UTC(2026, 10, 14)), "Saturday", "CH GPTM ", "Onsite", ""],
+  ] };
+  const r = C.parseSchoolEvents([sheet], "2026-11-02");
+  const by = (d) => r.events.filter(e => e.date === d);
+  assert.strictEqual(by("2026-11-09")[0].title, "Deepavali");
+  assert.strictEqual(by("2026-11-09")[0].type, "holiday");
+  assert.strictEqual(by("2026-11-10")[0].title, "Balipadyami");
+  assert.strictEqual(by("2026-11-13")[0].type, "halfday");
+  assert.strictEqual(by("2026-11-13")[0].half, true);
+  assert.strictEqual(by("2026-11-14")[0].title, "CH GPTM", "a Date object works too");
+  assert.strictEqual(by("2026-11-02").length, 1, "the typed list row still works");
+  assert.strictEqual(by("2026-11-01").length, 0, "past days are dropped");
+});
