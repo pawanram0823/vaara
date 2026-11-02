@@ -92,7 +92,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
 
   // Parent 1 (Anagha) sets up the schedule
   const p1 = await openPage();
-  await p1.goto(BASE() + "/meal-rota.html");
+  await p1.goto(BASE() + "/meal-rota.html?setup=1");
   await p1.waitForSelector("#setup");
   await p1.fill("#mychild", "Anagha");
   await p1.setInputFiles("#file", { name: "rota.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]) });
@@ -127,7 +127,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   const msg = await p1.inputValue("#swapText");
   assert.match(msg, /take your .*12 Nov/);
   assert.match(msg, /take our .*6 Nov/);
-  assert.match(msg, /\?id=/);
+  assert.match(msg, /\/rota\/[a-z0-9]{4,}/, "the message carries the clean share link");
   assert.ok(!/[–—]/.test(msg), "no en or em dashes");
   // names have NOT changed yet; both days show pending
   assert.strictEqual(await p1.locator(".row.pending").count(), 2, "both days show pending, nothing moved");
@@ -229,4 +229,31 @@ test("wide screen keeps the month grid and hides the phone list", async (t) => {
   assert.strictEqual(await page.locator(".grid").first().isVisible(), true);
   assert.strictEqual(await page.locator(".rows").first().isVisible(), false);
   await ctx.close();
+});
+
+test("the bare page opens the class schedule: parents see the names first, never a setup form", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  // before any default schedule exists the organiser gets the setup form
+  delete store["kvhgc967"];
+  let page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html");
+  await page.waitForSelector("#setup:visible");
+  await page.context().close();
+  // once the class schedule exists, the bare page shows it straight away
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1,
+    days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false },
+           { date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false }] };
+  page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html");
+  await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#setup").isVisible(), false, "no setup form for parents");
+  const names = await page.locator(".row .rname").allInnerTexts();
+  assert.deepStrictEqual(names, ["Anagha's family", "Anika's family"]);
+  // the Copy link button gives the clean short link
+  await page.click("#shareBtn");
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/rota\/kvhgc967$/);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  delete store["kvhgc967"];
 });

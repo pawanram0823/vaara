@@ -114,6 +114,7 @@
   <!-- SET UP a new shared rota -->
   <div id="setup" style="display:none">
     <h1>Set up the communal meal schedule</h1>
+    <p class="muted" style="margin:0 0 6px">For whoever organises it. Parents never see this page.</p>
     <p class="sub">One shared link for the whole class, laid out like a calendar. Everyone sees the same rota and swaps here, instead of digging through the school sheet and messaging the group.</p>
     <div class="card">
       <label for="school">Children's House (optional)</label>
@@ -190,6 +191,8 @@
   var SHEET = "/.netlify/functions/calendar-sheet";
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var C = window.VaaraCal || null;
+  // The class schedule the bare page opens. Created once by the organiser (setup at ?setup=1).
+  var DEFAULT_ID = "kvhgc967";
   var S = { id: null, rota: null, me: null, swapFrom: null };
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var WDFULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -516,8 +519,9 @@
     host.appendChild(box);
   }
 
+  function shareUrl() { return location.origin + "/rota/" + S.id; }
   function swapText(aDate, bDate, aChild, bChild) {
-    var url = location.origin + location.pathname + "?id=" + S.id;
+    var url = shareUrl();
     return firstName(aChild) + "'s family would like to swap communal meal days: we take your " + pretty(bDate) + ", you take our " + pretty(aDate) + ". Tap Accept on the schedule: " + url + " Thank you!";
   }
   function waMsg(text) {
@@ -580,19 +584,26 @@
 
   // ---------- boot ----------
   function boot() {
-    var id = new URLSearchParams(location.search).get("id");
+    // Parents never see the setup form: the bare page opens the class schedule. Setup is for
+    // whoever organises it, at ?setup=1.
+    var qs = new URLSearchParams(location.search);
+    var explicit = qs.get("id");
+    var id = explicit || (qs.has("setup") ? "" : DEFAULT_ID);
     hide("loading");
     if (!C || !C.parseRoster) { show("err"); $("err").textContent = "Could not load. Refresh the page."; return; }
     if (!id) { show("setup"); $("create").onclick = doCreate; return; }
     S.id = id;
     getRota(id).then(function (r) {
-      if (!r.ok || !r.j || r.j.error) { show("err"); $("err").textContent = r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."; return; }
+      if (!r.ok || !r.j || r.j.error) {
+        if (!explicit && r.j && r.j.error === "not_found") { show("setup"); $("create").onclick = doCreate; return; } // default schedule gone: let the organiser set it up again
+        show("err"); $("err").textContent = r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."; return;
+      }
       S.rota = r.j; S.me = loadMe();
       show("sched"); render();
       $("meSave").onclick = function () { var v = $("mePick").value; if (!v) { fail("Pick your child first."); return; } S.me = v; saveMe(v); render(); };
       $("meChange").onclick = function () { S.me = null; saveMe(null); S.swapFrom = null; render(); };
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
-      $("shareBtn").onclick = function () { copy(location.origin + location.pathname + "?id=" + S.id); };
+      $("shareBtn").onclick = function () { copy(shareUrl()); };
     }).catch(function () { show("err"); $("err").textContent = "Could not reach the server."; });
   }
   boot();
