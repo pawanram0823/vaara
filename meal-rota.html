@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communal meal schedule</title>
+<meta name="description" content="One shared communal meal rota for the class. See whose day is which, and swap on the page.">
+<style>
+  :root { --ink:#2b2320; --soft:#7a6f68; --line:#ece4d8; --paper:#fffdf8; --card:#fff; --coral:#e8744f; --coralsoft:#fff1ea; --go:#2f9e6f; --open:#d9534f; --opensoft:#fdeeee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#faf5ee; line-height:1.5; }
+  .bar { height:6px; background:linear-gradient(90deg,#e8744f,#e8b04f,#6fae5f,#4f9ee8,#8a6fe8); }
+  .wrap { max-width:640px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:22px; margin:14px 0 2px; }
+  .sub { color:var(--soft); font-size:14px; margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  label { display:block; font-size:13px; color:var(--soft); margin:10px 0 4px; }
+  input[type=text], input[type=file] { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:15px; background:var(--paper); }
+  .btn { appearance:none; border:0; border-radius:12px; padding:11px 16px; font:inherit; font-size:15px; font-weight:600; background:var(--coral); color:#fff; cursor:pointer; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .btn.small { padding:7px 11px; font-size:13px; }
+  .btn.go { background:var(--go); }
+  .err { color:#b23b2e; font-size:14px; margin-top:10px; min-height:1px; }
+  .muted { color:var(--soft); font-size:13px; }
+  .rows { margin-top:8px; }
+  .row { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .date { min-width:78px; font-weight:600; font-size:15px; }
+  .who { flex:1; min-width:0; }
+  .who .name { font-size:15px; }
+  .who .meta { font-size:12px; color:var(--soft); }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+  .tag.you { background:var(--coralsoft); color:var(--coral); }
+  .tag.open { background:var(--opensoft); color:var(--open); }
+  .tag.swapped { background:#eef4ff; color:#4f7fe8; }
+  .act { white-space:nowrap; }
+  .hint { font-size:13px; color:var(--soft); margin-top:8px; }
+  .msg { margin-top:10px; }
+  textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; background:var(--paper); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13px; }
+  .center { text-align:center; padding:40px 0; color:var(--soft); }
+  .foot { margin-top:26px; font-size:13px; color:var(--soft); }
+  a { color:var(--coral); }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="wrap">
+
+  <div id="loading" class="center">Loading the schedule...</div>
+
+  <!-- SET UP a new shared rota -->
+  <div id="setup" style="display:none">
+    <h1>Set up the communal meal schedule</h1>
+    <p class="sub">One shared link for the whole class. Everyone sees the same rota and swaps here, instead of digging through the school sheet and messaging the group.</p>
+    <div class="card">
+      <label for="school">Children's House (optional)</label>
+      <input type="text" id="school" maxlength="80" placeholder="e.g. Brahmakamala" autocomplete="off">
+      <label for="mychild">Your child's first name</label>
+      <input type="text" id="mychild" maxlength="40" placeholder="so your own days are marked" autocomplete="off">
+      <label for="surl">Paste the school's Google Sheet link</label>
+      <input type="text" id="surl" placeholder="https://docs.google.com/spreadsheets/..." autocomplete="off">
+      <label for="file">Or upload the Excel file</label>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      <div style="margin-top:14px"><button class="btn" id="create" type="button">Create the shared schedule</button></div>
+      <div class="err" id="setupErr" role="alert"></div>
+      <div class="hint">The sheet is read in your browser. The schedule is shared with anyone who has the link, like the school's own sheet.</div>
+    </div>
+  </div>
+
+  <!-- VIEW / use a shared rota -->
+  <div id="sched" style="display:none">
+    <div class="top">
+      <div><h1 id="schoolName" style="margin-bottom:0">Communal meal schedule</h1><p class="sub" id="schoolSub">Shared with the class</p></div>
+      <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
+    </div>
+
+    <div class="card" id="meCard">
+      <label for="mePick" style="margin-top:0">Which child is yours?</label>
+      <div style="display:flex; gap:8px; align-items:flex-start">
+        <select id="mePick" style="flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:15px; background:var(--paper)"></select>
+        <button class="btn small" id="meSave" type="button">That's me</button>
+      </div>
+      <div class="hint">This marks your days and lets you offer a swap. Only on this device.</div>
+    </div>
+
+    <div class="pill" id="meBadge" style="display:none">You are <b id="meName" style="margin:0 2px"></b> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px">change</button></div>
+
+    <div class="card">
+      <div id="rows" class="rows"></div>
+      <div id="empty" class="center" style="display:none">No upcoming days in this schedule.</div>
+    </div>
+
+    <div class="foot">
+      Need help cooking your day? The <a href="/communal-meal.html">communal meal helper</a> gives you a menu within the school's rules and the quantities for the class.
+    </div>
+  </div>
+
+  <div class="err" id="err" role="alert" style="display:none"></div>
+</div>
+
+<script src="/calendar-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var FN = "/.netlify/functions/meal-rota";
+  var SHEET = "/.netlify/functions/calendar-sheet";
+  var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  var C = window.VaaraCal || null;
+  var S = { id: null, rota: null, me: null, swapFor: null };
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function show(id) { $(id).style.display = ""; }
+  function hide(id) { $(id).style.display = "none"; }
+  function todayISO() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function pretty(iso) { var d = new Date(iso + "T00:00:00"); if (isNaN(d.getTime())) return iso; return WD[d.getDay()] + " " + d.getDate() + " " + MO[d.getMonth()]; }
+  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+
+  function api(body) {
+    return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function getRota(id) {
+    return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+
+  // ---------- sheet reading (browser only) ----------
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = XLSX_SRC; s.onload = res; s.onerror = function () { rej(new Error("xlsx")); }; document.head.appendChild(s); });
+  }
+  function b64ToBuf(b64s) { var bin = atob(b64s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  function parseBuf(buf, child) {
+    return loadSheetJS().then(function () {
+      var wb = window.XLSX.read(buf, { type: "array" });
+      var sheets = wb.SheetNames.map(function (n) { return { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; });
+      return C.parseRoster(sheets, child, todayISO());
+    });
+  }
+
+  // ---------- setup ----------
+  function doCreate() {
+    var school = $("school").value.trim();
+    var child = $("mychild").value.trim();
+    var link = $("surl").value.trim();
+    var file = $("file").files[0];
+    $("setupErr").textContent = "";
+    if (!child) { $("setupErr").textContent = "Add your child's first name, so the sheet can be read and your days marked."; return; }
+    if (!link && !file) { $("setupErr").textContent = "Paste the Google Sheet link, or upload the Excel file."; return; }
+    var btn = $("create"); btn.disabled = true; var old = btn.textContent; btn.textContent = "Reading the sheet...";
+    var fail = function (m) { btn.disabled = false; btn.textContent = old; $("setupErr").textContent = m; };
+    var fromRoster = function (r) {
+      if (!r || !r.isRoster) { fail("That does not look like the communal meal roster. Check the sheet."); return; }
+      var days = (r.roster || []).map(function (x) { return { date: x.date, child: x.name, weekday: pretty(x.date).slice(0, 3), meals: x.meals }; });
+      if (!days.length) { fail("No upcoming days found in the sheet. Check your child's name matches, and that there are future dates."); return; }
+      api({ action: "create", school: school, days: days }).then(function (res) {
+        if (res.error || !res.id) { fail("Could not create the schedule. Try again."); return; }
+        track("rota_create");
+        location.href = "?id=" + res.id;
+      }).catch(function () { fail("Could not reach the server. Check your connection."); });
+    };
+    if (file) {
+      file.arrayBuffer().then(function (buf) { return parseBuf(buf, child).then(fromRoster); }).catch(function () { fail("Could not read that file. Upload the Excel (.xlsx) version."); });
+    } else {
+      api2Sheet(link).then(function (buf) { return parseBuf(buf, child).then(fromRoster); }).catch(function (e) { fail(e && e.message === "sheet" ? "Could not open that Google Sheet. Make sure it is shared as 'Anyone with the link', or upload the Excel instead." : "Could not read the sheet. Upload the Excel instead."); });
+    }
+  }
+  function api2Sheet(link) {
+    return fetch(SHEET, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.error || !r.data) throw new Error("sheet"); return b64ToBuf(r.data); });
+  }
+
+  // ---------- schedule view ----------
+  function meKey() { return "vaara_rota_me_" + S.id; }
+  function loadMe() { try { return localStorage.getItem(meKey()) || null; } catch (e) { return null; } }
+  function saveMe(v) { try { if (v) localStorage.setItem(meKey(), v); else localStorage.removeItem(meKey()); } catch (e) {} }
+
+  function distinctChildren() {
+    var seen = {}, out = [];
+    (S.rota.days || []).forEach(function (d) { var k = (d.original || d.child); if (k && !seen[k.toLowerCase()]) { seen[k.toLowerCase()] = 1; out.push(k); } });
+    out.sort(function (a, b) { return a.localeCompare(b); });
+    return out;
+  }
+  function renderMe() {
+    if (S.me) { hide("meCard"); $("meName").textContent = S.me; show("meBadge"); }
+    else {
+      show("meCard"); hide("meBadge");
+      var sel = $("mePick"); sel.textContent = "";
+      sel.appendChild(el("option", "", "Pick your child"));
+      distinctChildren().forEach(function (n) { var o = el("option", "", n); o.value = n; sel.appendChild(o); });
+    }
+  }
+  function isMine(d) { return S.me && (d.child || "").toLowerCase() === S.me.toLowerCase(); }
+  function isMineOriginal(d) { return S.me && (d.original || "").toLowerCase() === S.me.toLowerCase(); }
+
+  function render() {
+    renderMe();
+    $("schoolName").textContent = S.rota.school ? S.rota.school + " communal meal" : "Communal meal schedule";
+    var host = $("rows"); host.textContent = "";
+    var today = todayISO();
+    var upcoming = (S.rota.days || []).filter(function (d) { return d.date >= today; });
+    if (!upcoming.length) { show("empty"); return; }
+    hide("empty");
+    upcoming.forEach(function (d) {
+      var row = el("div", "row");
+      row.appendChild(el("div", "date", pretty(d.date)));
+      var who = el("div", "who");
+      var nm = el("div", "name"); nm.appendChild(document.createTextNode(d.child));
+      if (isMine(d)) nm.appendChild(tag("you", "You"));
+      if (d.open) nm.appendChild(tag("open", "needs someone"));
+      if (d.swapped && !d.open) nm.appendChild(tag("swapped", "swapped"));
+      who.appendChild(nm);
+      var metaBits = [];
+      if (d.weekday) metaBits.push(d.weekday);
+      if (d.meals) metaBits.push(d.meals + " meals");
+      if (d.swapped && d.prev) metaBits.push("was " + d.prev);
+      if (metaBits.length) who.appendChild(el("div", "meta", metaBits.join(" · ")));
+      row.appendChild(who);
+      row.appendChild(actionFor(d));
+      host.appendChild(row);
+    });
+  }
+  function tag(cls, text) { var t = el("span", "tag " + cls, text); return t; }
+
+  function actionFor(d) {
+    var wrap = el("div", "act");
+    if (d.open) {
+      if (isMine(d)) {
+        wrap.appendChild(mkBtn("btn ghost small", "Cancel", function () { act({ action: "cancelSwap", id: S.id, date: d.date }); }));
+      } else if (S.me) {
+        wrap.appendChild(mkBtn("btn go small", "I'll take it", function () {
+          if (!confirm("Take the communal meal on " + pretty(d.date) + "? You become the cook for that day.")) return;
+          act({ action: "takeDay", id: S.id, date: d.date, taker: S.me }, "rota_take");
+        }));
+      } else {
+        wrap.appendChild(el("span", "muted", "pick your child to help"));
+      }
+    } else if (isMine(d)) {
+      wrap.appendChild(mkBtn("btn small", "Ask to swap", function () { askSwap(d); }));
+    }
+    return wrap;
+  }
+  function mkBtn(cls, label, fn) { var b = el("button", cls, label); b.type = "button"; b.onclick = fn; return b; }
+
+  function askSwap(d) {
+    act({ action: "askSwap", id: S.id, date: d.date }, "rota_ask", function () { showSwapMsg(d.date); });
+  }
+  function showSwapMsg(date) {
+    var kid = S.me || "our child";
+    var url = location.origin + location.pathname + "?id=" + S.id;
+    var msg = "Communal meal: can anyone take " + pretty(date) + "? " + kid + "'s family can't do it. Tap \"I'll take it\" on the schedule: " + url + " Thank you!";
+    var box = el("div", "card msg");
+    box.appendChild(el("div", "muted", "Marked as needing someone. Post this to the parents group:"));
+    var ta = el("textarea"); ta.rows = 4; ta.readOnly = true; ta.value = msg; ta.id = "swapText"; box.appendChild(ta);
+    var acts = el("div"); acts.style.marginTop = "8px";
+    acts.appendChild(mkBtn("btn small", "Copy", function () { copy(msg); }));
+    var wa = el("a", "btn ghost small", "Open WhatsApp"); wa.href = "https://wa.me/?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.style.marginLeft = "8px";
+    acts.appendChild(wa);
+    box.appendChild(acts);
+    var old = $("swapBox"); if (old) old.remove();
+    box.id = "swapBox";
+    $("rows").parentNode.appendChild(box);
+  }
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flash("Copied. Paste it into the parents group."); }, function () { flash("Could not copy."); });
+    else flash("Could not copy.");
+  }
+  function flash(m) { var e = $("err"); e.style.display = ""; e.style.color = "#2f9e6f"; e.textContent = m; setTimeout(function () { e.style.display = "none"; e.style.color = ""; }, 2600); }
+  function fail(m) { var e = $("err"); e.style.display = ""; e.textContent = m; }
+
+  function act(body, ev, after) {
+    api(body).then(function (res) {
+      if (res.error) {
+        if (res.error === "not_open") { fail("Someone already took that day. Refreshing."); refresh(); return; }
+        fail("That did not go through. Try again."); return;
+      }
+      if (ev) track(ev);
+      S.rota = res; render();
+      if (after) after();
+    }).catch(function () { fail("Could not reach the server. Check your connection."); });
+  }
+  function refresh() { getRota(S.id).then(function (r) { if (r.ok) { S.rota = r.j; render(); } }); }
+
+  // ---------- boot ----------
+  function boot() {
+    var id = new URLSearchParams(location.search).get("id");
+    hide("loading");
+    if (!C || !C.parseRoster) { show("err"); $("err").textContent = "Could not load. Refresh the page."; return; }
+    if (!id) { show("setup"); $("create").onclick = doCreate; return; }
+    S.id = id;
+    getRota(id).then(function (r) {
+      if (!r.ok || !r.j || r.j.error) { show("err"); $("err").textContent = r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."; return; }
+      S.rota = r.j; S.me = loadMe();
+      show("sched"); render();
+      $("meSave").onclick = function () { var v = $("mePick").value; if (!v) { fail("Pick your child first."); return; } S.me = v; saveMe(v); render(); };
+      $("meChange").onclick = function () { S.me = null; saveMe(null); render(); };
+      $("shareBtn").onclick = function () { copy(location.origin + location.pathname + "?id=" + S.id); };
+    }).catch(function () { show("err"); $("err").textContent = "Could not reach the server."; });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

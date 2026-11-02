@@ -54,6 +54,12 @@
   to = "/guest-board.html?id=:id"
   status = 200
 
+# Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path).
+[[redirects]]
+  from = "/rota/:id"
+  to = "/meal-rota.html?id=:id"
+  status = 200
+
 [[redirects]]
   from = "/tell"
   to = "https://docs.google.com/forms/d/e/1FAIpQLSejlAf5VY5f--MyKLtNZhhWlusHkjgbv5GjBWLYK1VrCwiBDA/viewform?usp=publish-editor"

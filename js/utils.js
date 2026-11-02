@@ -381,7 +381,13 @@ function urlBase64ToUint8Array(base64String){
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(err => {
-      trackEvent("js_error", { message: "SW registration failed: " + String(err && err.message || err).slice(0,300), screen: currentScreenLabel() });
+      // A browser or private mode that blocks service workers (SecurityError /
+      // NotSupportedError) is not a bug in the app, so don't log it as one and
+      // alarm the daily report. Record the error's name on real failures so the
+      // report says what actually went wrong instead of us guessing.
+      var name = (err && err.name) || "";
+      if (name === "SecurityError" || name === "NotSupportedError") return;
+      trackEvent("js_error", { message: "SW registration failed (" + (name || "Error") + "): " + String(err && err.message || err).slice(0,250), screen: currentScreenLabel() });
     });
   });
 }

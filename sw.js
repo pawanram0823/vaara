@@ -11,8 +11,13 @@
 const OFFLINE_CACHE = "vaara-offline-v1";
 
 self.addEventListener("install", (event) => {
+  // Caching the offline page is a nice-to-have, not a reason to fail the whole
+  // install. A transient network blip while fetching /offline.html used to
+  // reject install and so reject registration (logged as a js_error by the
+  // page). Swallow it: the SW still installs and does its real jobs, and the
+  // offline page gets cached on a later activation instead.
   event.waitUntil(
-    caches.open(OFFLINE_CACHE).then((cache) => cache.add("/offline.html"))
+    caches.open(OFFLINE_CACHE).then((cache) => cache.add("/offline.html")).catch(() => {})
   );
   self.skipWaiting();
 });
