@@ -69,6 +69,28 @@ function cleanDays(raw) {
   return out;
 }
 
+// School events (holidays, stand-ups, meetings, half-days, outings) shown on the same calendar.
+// Display-only: no swaps, just clear labels. The client parses them from the school's events sheet.
+const EVENT_TYPES = ["standup", "holiday", "halfday", "meeting", "outing", "event"];
+const MAX_EVENTS = 600;
+function cleanEvents(raw) {
+  const out = [];
+  const seen = new Set();
+  for (const e of Array.isArray(raw) ? raw : []) {
+    const date = clean(e && e.date, 10);
+    const title = clean(e && e.title, 80);
+    if (!validDate(date) || !title) continue;
+    const key = date + "|" + title.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const type = EVENT_TYPES.indexOf(clean(e && e.type, 12)) >= 0 ? clean(e.type, 12) : "event";
+    out.push({ date, title, type, half: !!(e && e.half) });
+    if (out.length >= MAX_EVENTS) break;
+  }
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  return out;
+}
+
 // A day is locked while it sits in a pending proposal, so one day is never in two trades at once.
 function inProposal(rota, date) {
   return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
@@ -88,6 +110,7 @@ exports.handler = async function (event) {
       const rota = await s.get(id, { type: "json" });
       if (!rota) return reply(404, { error: "not_found" });
       if (!Array.isArray(rota.proposals)) rota.proposals = []; // older rotas
+      if (!Array.isArray(rota.events)) rota.events = [];
       return reply(200, rota);
     }
 
@@ -99,7 +122,7 @@ exports.handler = async function (event) {
     if (body.action === "create") {
       const days = cleanDays(body.days);
       if (!days.length) return reply(400, { error: "no_days" });
-      const rota = { school: clean(body.school, MAX_SCHOOL), days, proposals: [], createdAt: Date.now() };
+      const rota = { school: clean(body.school, MAX_SCHOOL), days, events: cleanEvents(body.events), proposals: [], createdAt: Date.now() };
       let id = genId(), made = false;
       for (let i = 0; i < 6 && !made; i++) {
         if ((await s.get(id)) === null) { await s.setJSON(id, rota); made = true; } else { id = genId(); }
@@ -169,4 +192,5 @@ exports.handler = async function (event) {
 
 // test seams
 exports._cleanDays = cleanDays;
+exports._cleanEvents = cleanEvents;
 exports._validDate = validDate;

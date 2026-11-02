@@ -638,10 +638,88 @@
     return out;
   }
 
+  // ---------- school events calendar ----------
+  // A second school sheet, one tab per month: Date, Day, Events, ... (holidays, stand-up
+  // meetings, PTMs, half-days, outings). Read in the browser and shown alongside the meal
+  // rota so parents see the whole month at a glance. Messier than the meal sheet: a date
+  // cell can be one date ("9 November 2026"), a list ("2nd, 16th, 23rd, 30th November"),
+  // or a range ("24th August to 28th August 2026").
+  function eventType(title) {
+    const t = String(title || "").toLowerCase();
+    if (/stand ?up/.test(t)) return "standup";
+    if (/half day|professional development|\bpdd\b/.test(t)) return "halfday";
+    if (/holiday|deepavali|diwali|rajyotsava|balipadyami|jayanti|chaturthi|habba|gowri|muharram|christmas|sankranti|republic|gandhi|varamahalakshmi|milad|mahashivaratri|shivaratri|ramzan|ramadan|id\b|eid|good friday|amavasya|navratri|dussehra|dusshera|ugadi|onam|pongal/.test(t)) return "holiday";
+    if (/gptm|\bptms?\b|meeting|montessori for families|orientation|workshop|parenting/.test(t)) return "meeting";
+    if (/outing|gathering|community|photo|picnic|outdoor|day out|reopen/.test(t)) return "outing";
+    return "event";
+  }
+  function cleanEventTitle(s) {
+    let t = String(s || "").replace(/\s+/g, " ").trim();
+    t = t.replace(/\(half day[^)]*\)/i, "").replace(/\d{1,2}[:.]\d{2}\s*[-\u2013]\s*\d{1,2}[:.]\d{2}\s*(am|pm)?/i, "");
+    t = t.replace(/\s*[-\u2013]\s*$/, "").replace(/\s+/g, " ").trim();
+    return t.slice(0, 80);
+  }
+  // Pull every calendar day a date cell refers to, resolving month/year from the cell or the tab.
+  function datesInCell(text, ctxMonth, ctxYear) {
+    const raw = String(text || "");
+    if (!raw.trim()) return [];
+    const monthsHere = monthsIn(raw);
+    const yr = yearIn(raw) || ctxYear;
+    if (!yr) return [];
+    const nums = (raw.replace(/(\d+)(st|nd|rd|th)/gi, "$1").match(/\b([1-9]|[12]\d|3[01])\b/g) || []).map(Number);
+    if (!nums.length) return [];
+    // a single-month "X to Y" range (even with the month word between the two numbers) expands to every day
+    let days = nums;
+    const hasRange = /\bto\b|through|\u2013|\u2014/i.test(raw) || /\d\s*-\s*\d/.test(raw);
+    if (hasRange && nums.length === 2 && nums[1] > nums[0] && nums[1] - nums[0] <= 20 && monthsHere.length <= 1) {
+      days = []; for (let d = nums[0]; d <= nums[1]; d++) days.push(d);
+    }
+    const mo = monthsHere.length === 1 ? monthsHere[0] : (ctxMonth || monthsHere[0]);
+    if (!mo) return [];
+    const out = [];
+    days.forEach(d => { const iso = yr + "-" + pad(mo) + "-" + pad(d); if (isValidDate(iso) && out.indexOf(iso) < 0) out.push(iso); });
+    return out;
+  }
+  function parseSchoolEvents(sheets, today) {
+    const out = { isEvents: false, events: [] };
+    const seen = new Set();
+    for (const sh of Array.isArray(sheets) ? sheets : []) {
+      const rows = Array.isArray(sh.rows) ? sh.rows : [];
+      // header row has an Events column (and usually Date + Day)
+      let header = -1, dateCol = 0, evCol = -1;
+      for (let i = 0; i < Math.min(rows.length, 8); i++) {
+        const r = rows[i].map(c => cell(c).toLowerCase());
+        const e = r.findIndex(c => /^events?$/.test(c));
+        if (e >= 0) { header = i; evCol = e; const d = r.findIndex(c => /^date$/.test(c)); dateCol = d >= 0 ? d : 0; break; }
+      }
+      if (header < 0) continue;
+      out.isEvents = true;
+      const title = String(sh.name || "") + " " + cell(rows[0] && rows[0][0]);
+      const ctxMonths = monthsIn(title), ctxYear = yearIn(title);
+      const ctxMonth = ctxMonths.length === 1 ? ctxMonths[0] : null;
+      for (let i = header + 1; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const ev = cleanEventTitle(cell(r[evCol]));
+        if (!ev || /^-+$/.test(ev)) continue;
+        const dates = datesInCell(cell(r[dateCol]), ctxMonth, ctxYear);
+        for (const date of dates) {
+          if (today && date < today) continue;
+          const type = eventType(ev);
+          const half = /half day|professional development/i.test(cell(r[evCol]));
+          const key = date + "|" + ev.toLowerCase();
+          if (seen.has(key)) continue; seen.add(key);
+          out.events.push({ date: date, title: ev, type: type, half: half });
+        }
+      }
+    }
+    out.events.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+    return out;
+  }
+
   return {
     MEMBERS, isValidDate, addDays, daysBetween, weekday, startOfWeek, datesBetween, toISO, isTime, toMin, fromMin,
     sanitizeEvent, mergeEvents, replaceFeed, toICS, dedupeKey, overlaps, analyse, needsAttention, agenda, coversDate,
     guessNeedsParent, guessParentOnly, parseQuick, parseICS, shareText, prettyDate, prettyTime, genId,
-    parseRoster, MAX_RULES, ruleKey, applyRules, MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
+    parseRoster, parseSchoolEvents, MAX_RULES, ruleKey, applyRules, MAX_PEOPLE, sanitizePeople, newHelperId, isHelper, allNames, candidates,
   };
 });

@@ -475,3 +475,43 @@ test("roster: the whole class's upcoming days come back for the swap picker, min
   const later = C.parseRoster([sheet], "Anagha", "2026-11-04");
   assert.deepStrictEqual(later.roster.map(x => x.date), ["2026-11-04", "2026-11-05"], "days already gone are left out of the picker too");
 });
+
+test("school events: single dates, multi-date cells and ranges all resolve, with types", () => {
+  const sheet = { name: "November 2026", rows: [
+    ["CH Month of November 2026", "", "", "", ""],
+    ["Date", "Day", "Events", "Mode", "Location"],
+    ["1 November 2026", "Sunday", "Kannada Rajyotsava", "-", "-"],
+    ["2nd, 16th, 23rd, 30th November", "Monday", "Stand up Meeting", "Onsite", "-"],
+    ["9 November 2026", "Monday", "Deepavali", "-", "-"],
+    ["13 November 2026", "Friday", "Professional Development Day (Half Day for Children) 8:30 - 11:30 am", "-", "-"],
+    ["14 November 2026", "Saturday", "CH GPTM", "Onsite", "-"],
+  ] };
+  const r = C.parseSchoolEvents([sheet], "2026-11-02");
+  assert.strictEqual(r.isEvents, true);
+  const byDate = {}; r.events.forEach(e => { byDate[e.date] = e; });
+  // the multi-date stand-up cell expands to each listed Monday that is still upcoming
+  assert.deepStrictEqual(r.events.filter(e => e.type === "standup").map(e => e.date), ["2026-11-02", "2026-11-16", "2026-11-23", "2026-11-30"]);
+  assert.strictEqual(byDate["2026-11-09"].type, "holiday");
+  assert.strictEqual(byDate["2026-11-13"].type, "halfday");
+  assert.strictEqual(byDate["2026-11-13"].half, true);
+  assert.match(byDate["2026-11-13"].title, /Professional Development Day/);
+  assert.ok(!/8:30/.test(byDate["2026-11-13"].title), "times are stripped from the title");
+  assert.strictEqual(byDate["2026-11-14"].type, "meeting");
+  assert.ok(!byDate["2026-11-01"], "a date already past is dropped");
+});
+
+test("school events: a date range expands to every day in it", () => {
+  const sheet = { name: "August 2026", rows: [
+    ["CALENDAR EVENTS FOR THE MONTH OF AUGUST 2026", "", "", ""],
+    ["Date", "Day", "Events", "Mode"],
+    ["24th August to 26th August 2026", "Monday to Wednesday", "Individual PTMs", "Onsite"],
+  ] };
+  const r = C.parseSchoolEvents([sheet], "2026-08-01");
+  assert.deepStrictEqual(r.events.map(e => e.date), ["2026-08-24", "2026-08-25", "2026-08-26"]);
+  assert.strictEqual(r.events[0].type, "meeting");
+});
+
+test("school events: a sheet with no Events column is not treated as an events calendar", () => {
+  const notEvents = { name: "x", rows: [["Date", "Name of the Child", "Contribution", "Days"], [2, "Anagha", "x", "Monday"]] };
+  assert.strictEqual(C.parseSchoolEvents([notEvents], "2026-11-01").isEvents, false);
+});

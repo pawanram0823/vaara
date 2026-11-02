@@ -27,25 +27,71 @@
   .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .pill { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13px; margin:2px 0 6px; }
 
-  /* calendar */
-  .month { margin-top:14px; }
-  .month h2 { font-size:16px; margin:0 0 8px; }
-  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
-  .dow { font-size:11px; font-weight:700; color:var(--soft); text-align:center; text-transform:uppercase; letter-spacing:.04em; padding-bottom:2px; }
-  .cell { min-height:68px; border:1px solid var(--line); border-radius:12px; background:#fff; padding:6px 6px 7px; display:flex; flex-direction:column; gap:2px; text-align:left; font:inherit; cursor:default; overflow:hidden; }
-  .cell.empty { background:#fbf7f0; border-style:dashed; }
+  /* calendar: a full month, Mon to Sun */
+  .month { margin-top:16px; }
+  .month h2 { font-size:17px; margin:0 0 8px; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .dow { font-size:10px; font-weight:700; color:var(--soft); text-align:center; text-transform:uppercase; letter-spacing:.03em; padding-bottom:1px; }
+  .cell { min-height:62px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:4px 4px 5px; display:flex; flex-direction:column; gap:2px; text-align:left; font:inherit; cursor:default; overflow:hidden; }
+  .cell.blank { background:transparent; border:0; }
+  .cell.wend { background:#faf6ef; }
   .cell.has { cursor:pointer; }
-  .cell .dnum { font-size:13px; font-weight:700; color:var(--ink); }
-  .cell .who { font-size:12.5px; line-height:1.25; word-break:break-word; }
-  .cell.mine { background:var(--coralsoft); border-color:#f3c3b0; }
-  .cell.mine .who { color:#b8502f; font-weight:600; }
-  .cell.pending { background:var(--warnsoft); border-color:#eccf94; }
-  .cell.pick { background:var(--picksoft); border-color:#bcd4f5; cursor:pointer; }
-  .cell.dim { opacity:.4; }
-  .cell .flag { font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 6px; align-self:flex-start; margin-top:auto; }
+  .cell .dnum { font-size:12px; font-weight:700; color:var(--ink); line-height:1; }
+  .cell.past { opacity:.45; }
+  .meal { font-size:11px; line-height:1.15; background:#f0ece4; color:#5a5048; border-radius:5px; padding:1px 4px; word-break:break-word; }
+  .cell.mine .meal { background:var(--coralsoft); color:#b8502f; font-weight:700; }
+  .cell.pending .meal { background:var(--warnsoft); color:#7a561a; }
+  .cell.pick { background:var(--picksoft); border-color:#9dc1f0; cursor:pointer; }
+  .cell.selected { background:var(--coralsoft); border-color:#e8744f; }
+  .cell.dim { opacity:.35; }
+  .ev { font-size:9.5px; line-height:1.15; border-radius:5px; padding:1px 4px; word-break:break-word; font-weight:600; }
+  .ev.standup { background:#eaf2fd; color:#2d63a6; }
+  .ev.holiday { background:#fdeeee; color:#b23b2e; }
+  .ev.halfday { background:#fdf3e3; color:#8a6318; }
+  .ev.meeting { background:#f1ecfb; color:#6a4bb0; }
+  .ev.outing  { background:#eaf7f0; color:#1f7a53; }
+  .ev.event   { background:#f0ece4; color:#5a5048; }
+  .ev.more { background:transparent; color:var(--soft); padding:0 2px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 10px; margin:8px 2px 0; font-size:11px; color:var(--soft); }
+  .legend span { display:inline-flex; align-items:center; gap:4px; }
+  .legend i { width:9px; height:9px; border-radius:3px; display:inline-block; }
+  .help { border:1px solid var(--line); border-radius:14px; background:#fff; padding:0 14px; margin:10px 0; }
+  .help summary { cursor:pointer; font-weight:600; font-size:14px; padding:12px 0; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  .help summary::-webkit-details-marker { display:none; }
+  .help summary::after { content:"Show"; font-size:12px; font-weight:600; color:var(--soft); }
+  .help[open] summary::after { content:"Hide"; }
+  .help ol { margin:2px 0 10px; padding-left:20px; font-size:13.5px; line-height:1.6; }
+  .help li { margin:3px 0; }
+  .flag { font-size:10px; font-weight:700; border-radius:999px; padding:1px 7px; }
   .flag.you { background:#f3c3b0; color:#8f3c20; }
-  .flag.pend { background:#eccf94; color:#7a561a; }
   .flag.swapd { background:#cfe3f8; color:#345e93; }
+
+  /* phone-first list: one row per school day. The month grid is for wide screens only. */
+  .rows { display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; cursor:pointer; color:var(--ink); }
+  .row .rdate { width:44px; text-align:center; flex:none; line-height:1.1; }
+  .row .rdate small { display:block; font-size:11px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.04em; }
+  .row .rdate b { font-size:22px; }
+  .row .rmain { flex:1; min-width:0; }
+  .row .rname { font-size:16px; font-weight:600; }
+  .row .rsub { font-size:12.5px; color:var(--soft); margin-top:1px; }
+  .row .evs { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .row .evs .ev { font-size:12px; padding:2px 8px; }
+  .row.mine { background:var(--coralsoft); border-color:#f0b9a2; }
+  .row.mine .rname { color:#b8502f; }
+  .row.pending { background:var(--warnsoft); border-color:#ecd29d; }
+  .row.pick { background:var(--picksoft); border-color:#9dc1f0; }
+  .row.selected { background:var(--coralsoft); border-color:#e8744f; }
+  .row.dim { opacity:.35; }
+  .row.evonly .rname { font-size:14px; font-weight:600; color:var(--soft); }
+  .row.wend { background:#faf6ef; }
+  .yours { background:var(--coralsoft); border-color:#f0b9a2; }
+  .yours .lbl { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b8502f; }
+  .yours .big { font-size:26px; font-weight:800; margin:2px 0 0; }
+  .yours .what { font-size:14px; color:var(--ink); margin:2px 0 10px; }
+  .ask { background:var(--warnsoft); border-color:#ecd29d; }
+  @media (min-width:760px) { .rows { display:none; } }
+  @media (max-width:759px) { .grid { display:none; } }
 
   /* bottom sheet */
   .sheet { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.12); padding:16px 16px 22px; max-width:720px; margin:0 auto; }
@@ -78,7 +124,11 @@
       <input type="text" id="surl" placeholder="https://docs.google.com/spreadsheets/..." autocomplete="off">
       <label for="file">Or upload the Excel file</label>
       <input type="file" id="file" accept=".xlsx,.xls,.csv">
-      <button class="btn block" id="create" type="button">Create the shared schedule</button>
+      <label for="evurl" style="margin-top:14px">School events sheet link (optional)</label>
+      <input type="text" id="evurl" placeholder="holidays, stand-ups, meetings, PTMs..." autocomplete="off">
+      <input type="file" id="evfile" accept=".xlsx,.xls,.csv" style="margin-top:6px">
+      <div class="muted" style="margin:4px 0 0">Add the school's monthly events sheet and the calendar shows holidays, stand-ups and meetings alongside the meals.</div>
+      <button class="btn block" id="create" type="button" style="margin-top:14px">Create the shared schedule</button>
       <div class="err" id="setupErr" role="alert"></div>
       <div class="muted" style="margin-top:8px">The sheet is read in your browser. The schedule starts at the current month and is shared with anyone who has the link, like the school's own sheet.</div>
     </div>
@@ -101,6 +151,18 @@
     </div>
 
     <div class="pill" id="meBadge" style="display:none">You are <b id="meName" style="margin:0 3px"></b> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
+
+    <div id="yourDay"></div>
+
+    <details class="help">
+      <summary>How swapping works</summary>
+      <ol>
+        <li>Tap your own day (the one marked <b>You</b>), then <b>Swap this day</b>.</li>
+        <li>Pick the family you want to swap with. The page writes a WhatsApp message for you to send them.</li>
+        <li>Nothing changes until they tap <b>Accept</b>. If they say no, your day stays yours.</li>
+      </ol>
+      <p class="muted" style="margin:0 0 12px">The coloured chips are school events: holidays, stand-ups, meetings, half-days and outings.</p>
+    </details>
 
     <div id="swapHelp" class="banner" style="display:none">
       <span id="swapHelpText">Pick the day you want to swap into.</span>
@@ -129,7 +191,7 @@
   var XLSX_SRC = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   var C = window.VaaraCal || null;
   var S = { id: null, rota: null, me: null, swapFrom: null };
-  var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var WDFULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var MOSHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -169,25 +231,47 @@
       .then(function (r) { if (r.error || !r.data) throw new Error("sheet"); return b64ToBuf(r.data); });
   }
 
+  // a sheet source (uploaded file or link) -> array of { name, rows } for the browser parsers
+  function sheetsFrom(file, link) {
+    var toSheets = function (buf) {
+      return loadSheetJS().then(function () {
+        var wb = window.XLSX.read(buf, { type: "array" });
+        return wb.SheetNames.map(function (n) { return { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; });
+      });
+    };
+    if (file) return file.arrayBuffer().then(toSheets);
+    return sheetFromLink(link).then(toSheets);
+  }
+
   // ---------- setup ----------
   function doCreate() {
-    var school = $("school").value.trim(), child = $("mychild").value.trim(), link = $("surl").value.trim(), file = $("file").files[0];
+    var school = $("school").value.trim(), child = $("mychild").value.trim();
+    var link = $("surl").value.trim(), file = $("file").files[0];
+    var evlink = $("evurl").value.trim(), evfile = $("evfile").files[0];
     $("setupErr").textContent = "";
     if (!child) { $("setupErr").textContent = "Add your child's first name, so the sheet can be read and your days marked."; return; }
     if (!link && !file) { $("setupErr").textContent = "Paste the Google Sheet link, or upload the Excel file."; return; }
     var btn = $("create"); btn.disabled = true; var old = btn.textContent; btn.textContent = "Reading the sheet...";
     var fail = function (m) { btn.disabled = false; btn.textContent = old; $("setupErr").textContent = m; };
-    var fromRoster = function (r) {
+    sheetsFrom(file, link).then(function (sheets) {
+      var r = C.parseRoster(sheets, child, todayISO());
       if (!r || !r.isRoster) { fail("That does not look like the communal meal roster. Check the sheet."); return; }
       var days = (r.roster || []).map(function (x) { return { date: x.date, child: x.name, weekday: WDFULL[parseISO(x.date).getUTCDay()], meals: x.meals }; });
       if (!days.length) { fail("No upcoming days found. Check your child's name matches the sheet, and that there are dates from this month on."); return; }
-      api({ action: "create", school: school, days: days }).then(function (res) {
-        if (res.error || !res.id) { fail("Could not create the schedule. Try again."); return; }
-        track("rota_create"); location.href = "?id=" + res.id;
-      }).catch(function () { fail("Could not reach the server. Check your connection."); });
-    };
-    if (file) file.arrayBuffer().then(function (buf) { return parseBuf(buf, child).then(fromRoster); }).catch(function () { fail("Could not read that file. Upload the Excel (.xlsx) version."); });
-    else sheetFromLink(link).then(function (buf) { return parseBuf(buf, child).then(fromRoster); }).catch(function (e) { fail(e && e.message === "sheet" ? "Could not open that Google Sheet. Share it as 'Anyone with the link', or upload the Excel instead." : "Could not read the sheet. Upload the Excel instead."); });
+      // optional second sheet: school events
+      var evStep = (evlink || evfile)
+        ? sheetsFrom(evfile, evlink).then(function (es) { var e = C.parseSchoolEvents(es, todayISO()); return e.isEvents ? e.events : []; }).catch(function () { return []; })
+        : Promise.resolve([]);
+      evStep.then(function (events) {
+        btn.textContent = "Creating...";
+        api({ action: "create", school: school, days: days, events: events }).then(function (res) {
+          if (res.error || !res.id) { fail("Could not create the schedule. Try again."); return; }
+          track("rota_create"); location.href = "?id=" + res.id;
+        }).catch(function () { fail("Could not reach the server. Check your connection."); });
+      });
+    }).catch(function (e) {
+      fail(file ? "Could not read that file. Upload the Excel (.xlsx) version." : (e && e.message === "sheet" ? "Could not open that Google Sheet. Share it as 'Anyone with the link', or upload the Excel instead." : "Could not read the sheet. Upload the Excel instead."));
+    });
   }
 
   // ---------- identity ----------
@@ -220,80 +304,183 @@
 
     var host = $("months"); host.textContent = "";
     var today = todayISO();
-    var days = (S.rota.days || []).filter(function (d) { return d.date >= today; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
-    if (!days.length) { show("empty"); return; }
+    S.byDate = {}; (S.rota.days || []).forEach(function (d) { if (d.date >= today) S.byDate[d.date] = d; });
+    S.evByDate = {}; (S.rota.events || []).forEach(function (e) { if (e.date >= today) { (S.evByDate[e.date] = S.evByDate[e.date] || []).push(e); } });
+    renderYourDay();
+    var keys = Object.keys(S.byDate).concat(Object.keys(S.evByDate));
+    if (!keys.length) { show("empty"); return; }
     hide("empty");
-    var byDate = {}; days.forEach(function (d) { byDate[d.date] = d; });
 
-    // group into months, each rendered as a Mon-Fri grid
-    var months = [];
-    days.forEach(function (d) { var k = d.date.slice(0, 7); if (!months.length || months[months.length - 1].k !== k) months.push({ k: k, first: d.date, last: d.date }); else months[months.length - 1].last = d.date; });
+    // every month that has a meal or an event, in order
+    var monthSet = {}; keys.forEach(function (k) { monthSet[k.slice(0, 7)] = 1; });
+    var months = Object.keys(monthSet).sort();
 
-    months.forEach(function (m) {
+    months.forEach(function (mk) {
       var wrap = el("div", "month");
-      var y = +m.k.slice(0, 4), mo = +m.k.slice(5, 7) - 1;
+      var y = +mk.slice(0, 4), mo = +mk.slice(5, 7) - 1;
       wrap.appendChild(el("h2", "", MO[mo] + " " + y));
       var grid = el("div", "grid");
       DOW.forEach(function (w) { grid.appendChild(el("div", "dow", w)); });
-      // weeks from the Monday of the first meal to the Friday covering the last
-      var start = mondayOf(parseISO(m.first)), end = parseISO(m.last);
-      for (var cur = new Date(start.getTime()); cur <= end; cur = addDays(cur, 1)) {
-        var wd = cur.getUTCDay();
-        if (wd === 0 || wd === 6) continue; // Mon-Fri only
-        grid.appendChild(cellFor(iso(cur), byDate, mo));
+      var monthStart = new Date(Date.UTC(y, mo, 1));
+      var gridStart = mondayOf(monthStart);
+      var last = new Date(Date.UTC(y, mo + 1, 0)); // last day of month
+      for (var cur = new Date(gridStart.getTime()); cur <= last || cur.getUTCDay() !== 1; cur = addDays(cur, 1)) {
+        grid.appendChild(cellFor(iso(cur), mo));
+        if (cur.getUTCDay() === 0 && cur > last) break; // stop after the week that holds the last day
       }
+      var rows = el("div", "rows");
+      var dates = Object.keys(S.byDate).concat(Object.keys(S.evByDate)).filter(function (k, i, a) { return k.slice(0, 7) === mk && a.indexOf(k) === i; }).sort();
+      dates.forEach(function (dt) { rows.appendChild(rowFor(dt)); });
+      wrap.appendChild(rows);
       wrap.appendChild(grid);
       host.appendChild(wrap);
     });
+    host.appendChild(legend());
   }
 
-  function cellFor(date, byDate, monthIdx) {
-    var d = byDate[date];
-    var inMonth = parseISO(date).getUTCMonth() === monthIdx;
-    if (!d || !inMonth) {
-      var e = el("div", "cell empty");
-      if (inMonth) e.appendChild(el("div", "dnum", String(parseISO(date).getUTCDate())));
-      return e;
-    }
-    var p = proposalFor(date);
-    var cls = "cell has";
+  function rowFor(date) {
+    var dt = parseISO(date), wd = dt.getUTCDay();
+    var d = S.byDate[date], evs = S.evByDate[date] || [], p = d ? proposalFor(date) : null;
+    var cls = "row has";
+    if (!d) cls += " evonly";
+    if (wd === 0 || wd === 6) cls += " wend";
     if (S.swapFrom) {
-      if (date === S.swapFrom) cls += " mine";
-      else if (!p && !isMe(d.child)) cls += " pick";
+      if (date === S.swapFrom) cls += " selected";
+      else if (d && !p && !isMe(d.child)) cls += " pick";
       else cls += " dim";
     } else {
-      if (isMe(d.child)) cls += " mine";
+      if (d && isMe(d.child)) cls += " mine";
+      if (p) cls += " pending";
+    }
+    var r = el("button", cls); r.type = "button";
+    var dd = el("div", "rdate"); dd.appendChild(el("small", "", DOW[(wd + 6) % 7])); dd.appendChild(el("b", "", String(dt.getUTCDate()))); r.appendChild(dd);
+    var main = el("div", "rmain");
+    if (d) {
+      main.appendChild(el("div", "rname", (isMe(d.child) ? "Your family" : firstName(d.child) + "'s family")));
+      main.appendChild(el("div", "rsub", "brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
+    }
+    if (evs.length) { var ev = el("div", "evs"); evs.forEach(function (e) { ev.appendChild(el("span", "ev " + e.type, e.title)); }); main.appendChild(ev); }
+    r.appendChild(main);
+    if (!S.swapFrom && d) {
+      if (p) r.appendChild(el("span", "flag", "swap?"));
+      else if (isMe(d.child)) r.appendChild(el("span", "flag you", "You"));
+      else if (d.swapped) r.appendChild(el("span", "flag swapd", "⇄"));
+    }
+    r.onclick = function () { onCell(date, d, evs, p); };
+    return r;
+  }
+
+  // The first thing a parent sees: their own day, with the swap button right there,
+  // and any swap another family has asked them for.
+  function renderYourDay() {
+    var host = $("yourDay"); host.textContent = "";
+    if (!S.me || S.swapFrom) return;
+    (S.rota.proposals || []).filter(function (p) { return isMe(p.bChild); }).forEach(function (p) {
+      var c = el("div", "card ask");
+      c.appendChild(el("div", "lbl", "A family is asking you"));
+      c.appendChild(el("div", "what", firstName(p.aChild) + "'s family would like your " + pretty(p.bDate) + ". They would take their " + pretty(p.aDate) + " to you. Nothing changes unless you accept."));
+      var acts = el("div", "row-acts");
+      var acc = el("button", "btn go", "Accept the swap"); acc.type = "button";
+      acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_accept", function () {}); };
+      var dec = el("button", "btn ghost", "Decline"); dec.type = "button";
+      dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_decline", function () {}); };
+      acts.appendChild(acc); acts.appendChild(dec); c.appendChild(acts); host.appendChild(c);
+    });
+    var mine = Object.keys(S.byDate).sort().filter(function (k) { return isMe(S.byDate[k].child); })[0];
+    var c = el("div", "card yours");
+    c.appendChild(el("div", "lbl", "Your day"));
+    if (!mine) { c.appendChild(el("div", "what", "You have no upcoming day on this schedule.")); host.appendChild(c); return; }
+    var d = S.byDate[mine], p = proposalFor(mine);
+    c.appendChild(el("div", "big", pretty(mine)));
+    c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
+    if (p) {
+      var other = isMe(p.aChild) ? p.bChild : p.aChild;
+      c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));
+    } else {
+      var sw = el("button", "btn block", "Swap this day"); sw.type = "button";
+      sw.onclick = function () { S.swapFrom = mine; track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      c.appendChild(sw);
+    }
+    host.appendChild(c);
+  }
+
+  function legend() {
+    var box = el("div", "legend");
+    [["You cook", "#f3c3b0"], ["Holiday", "#f5c6c1"], ["Stand-up", "#bcd4f5"], ["Meeting", "#d6c6f2"], ["Half-day", "#f0d7a3"], ["Outing", "#b6e0cb"]].forEach(function (p) {
+      var s = el("span"); var i = el("i"); i.style.background = p[1]; s.appendChild(i); s.appendChild(document.createTextNode(p[0])); box.appendChild(s);
+    });
+    return box;
+  }
+
+  function cellFor(date, monthIdx) {
+    var dt = parseISO(date), inMonth = dt.getUTCMonth() === monthIdx, wd = dt.getUTCDay();
+    if (!inMonth) return el("div", "cell blank");
+    var d = S.byDate[date], evs = S.evByDate[date] || [], p = d ? proposalFor(date) : null;
+    var past = date < todayISO();
+    var cls = "cell has";
+    if (wd === 0 || wd === 6) cls += " wend";
+    if (past) cls += " past";
+    if (S.swapFrom) {
+      if (date === S.swapFrom) cls += " selected";
+      else if (d && !p && !isMe(d.child) && !past) cls += " pick";
+      else cls += " dim";
+    } else {
+      if (d && isMe(d.child)) cls += " mine";
       if (p) cls += " pending";
     }
     var cell = el("button", cls); cell.type = "button";
-    cell.appendChild(el("div", "dnum", String(parseISO(date).getUTCDate())));
-    cell.appendChild(el("div", "who", firstName(d.child)));
-    if (!S.swapFrom) {
-      if (p) cell.appendChild(el("div", "flag pend", "swap?"));
-      else if (isMe(d.child)) cell.appendChild(el("div", "flag you", "You"));
-      else if (d.swapped) cell.appendChild(el("div", "flag swapd", "swapped"));
+    var top = el("div"); top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    top.appendChild(el("div", "dnum", String(dt.getUTCDate())));
+    if (!S.swapFrom && d) {
+      if (p) top.appendChild(el("span", "flag", "swap?"));
+      else if (isMe(d.child)) top.appendChild(el("span", "flag you", "You"));
+      else if (d.swapped) top.appendChild(el("span", "flag swapd", "⇄"));
     }
-    cell.onclick = function () { onCell(date, d, p); };
+    cell.appendChild(top);
+    if (d) cell.appendChild(el("div", "meal", firstName(d.child)));
+    evs.slice(0, d ? 1 : 2).forEach(function (e) { cell.appendChild(el("div", "ev " + e.type, shortEvent(e))); });
+    var extra = evs.length - (d ? 1 : 2);
+    if (extra > 0) cell.appendChild(el("div", "ev more", "+" + extra + " more"));
+    cell.onclick = function () { onCell(date, d, evs, p); };
     return cell;
   }
+  function shortEvent(e) {
+    if (e.type === "standup") return "Stand-up";
+    if (e.type === "holiday") return e.title.length > 14 ? "Holiday" : e.title;
+    if (e.type === "halfday") return "Half-day";
+    return e.title.length > 16 ? e.title.slice(0, 15) + "…" : e.title;
+  }
 
-  function onCell(date, d, p) {
+  function onCell(date, d, evs, p) {
     if (S.swapFrom) {
-      if (date === S.swapFrom) { S.swapFrom = null; render(); return; } // tapping your own day again cancels
-      if (p || isMe(d.child)) return; // not a valid target
+      if (date === S.swapFrom) { S.swapFrom = null; render(); return; }
+      if (!d || p || isMe(d.child) || date < todayISO()) return; // not a valid swap target
       confirmPropose(S.swapFrom, date);
       return;
     }
-    openSheet(date, d, p);
+    openSheet(date, d, evs || [], p);
   }
 
   // ---------- bottom sheet ----------
   function closeSheet() { $("sheetHost").textContent = ""; }
-  function openSheet(date, d, p) {
+  function openSheet(date, d, evs, p) {
     var host = $("sheetHost"); host.textContent = "";
     var box = el("div", "sheet");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", pretty(date)));
+
+    // school events on this day
+    (evs || []).forEach(function (e) {
+      var tag = el("span", "ev " + e.type, e.title); tag.style.display = "inline-block"; tag.style.marginRight = "6px"; tag.style.fontSize = "12px"; tag.style.padding = "2px 8px";
+      var row = el("div"); row.style.margin = "6px 0"; row.appendChild(tag);
+      if (e.half) row.appendChild(el("span", "muted", " half day for children"));
+      box.appendChild(row);
+    });
+
+    if (!d) {
+      if (!(evs && evs.length)) box.appendChild(el("div", "muted", "Nothing on this day."));
+      host.appendChild(box); return;
+    }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
 

@@ -153,3 +153,32 @@ test("names and the school label are length-capped, meals validated", () => {
   assert.strictEqual(out[1].meals, null);
   assert.strictEqual(out[2].meals, 30);
 });
+
+test("school events are stored on create, cleaned and typed, and come back on read", async () => {
+  const r = await post({ action: "create", school: "Brahmakamala",
+    days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }],
+    events: [
+      { date: "2026-11-09", title: "Deepavali", type: "holiday" },
+      { date: "bad-date", title: "junk" },
+      { date: "2026-11-16", title: "Stand up Meeting", type: "standup", half: false },
+      { date: "2026-11-16", title: "Stand up Meeting", type: "standup" }, // duplicate dropped
+      { date: "2026-11-13", title: "PDD", type: "not-a-type" },           // bad type -> event
+    ] });
+  const id = json(r).id;
+  const b = json(await get(id));
+  assert.strictEqual(b.events.length, 3, "bad date and duplicate dropped");
+  assert.deepStrictEqual(b.events.map(e => e.date), ["2026-11-09", "2026-11-13", "2026-11-16"]);
+  assert.strictEqual(b.events.find(e => e.date === "2026-11-13").type, "event", "an unknown type falls back to event");
+  assert.strictEqual(b.events.find(e => e.date === "2026-11-09").type, "holiday");
+});
+
+test("a rota created without events still works and reads back an empty events list", async () => {
+  const id = await make();
+  assert.deepStrictEqual(json(await get(id)).events, []);
+});
+
+test("_cleanEvents caps the list and keeps only valid rows", () => {
+  const many = [];
+  for (let i = 0; i < 700; i++) many.push({ date: "2026-11-06", title: "e" + i, type: "event" });
+  assert.ok(rota._cleanEvents(many).length <= 600);
+});
