@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Communal meal schedule</title>
@@ -93,8 +95,82 @@
   @media (min-width:760px) { .rows { display:none; } }
   @media (max-width:759px) { .grid { display:none; } }
 
+  /* the meal helper, inside the Your day card */
+  .brk { background:#fff7ef; border:1px solid #f0d9c4; border-radius:16px; padding:14px 16px; margin:16px 0; }
+  .brk .k { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#b8502f; }
+  .brk .t { font-size:18px; font-weight:700; margin:2px 0 2px; }
+  .brk .s { font-size:14px; color:var(--soft); margin:0 0 12px; }
+  .brk .ages { display:flex; gap:8px; }
+  .brk .ages a { flex:1; text-align:center; text-decoration:none; font-weight:700; font-size:15px; padding:11px 6px; border-radius:12px; background:#fff; border:1.5px solid #e9b99b; color:#8f3d1f; }
+  .brk .ages a small { display:block; font-weight:500; font-size:11px; color:var(--soft); margin-top:1px; }
+  .brk .wa2 { display:inline-block; margin-top:12px; font-size:14px; font-weight:600; color:#1b7f46; text-decoration:none; }
+  .plan { margin-top:12px; border-top:1px dashed #f0b9a2; padding-top:10px; }
+  .plan > summary { cursor:pointer; font-weight:700; font-size:15px; color:#b8502f; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  .plan > summary::-webkit-details-marker { display:none; }
+  .plan > summary::after { content:"Open"; font-size:12px; color:var(--soft); }
+  .plan[open] > summary::after { content:"Close"; }
+  .savephone { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin:0 0 12px; }
+  .savephone summary { cursor:pointer; font-weight:700; font-size:14.5px; color:#8f3d1f; }
+  .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
+  .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
+  .fb { text-align:center; margin:22px 0 8px; }
+  .fb-t { font-size:13.5px; color:var(--soft); margin-bottom:8px; }
+  .fb .btn { display:inline-block; text-decoration:none; padding:11px 18px; }
+  .k { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#b8502f; }
+  .big2 { font-size:22px; font-weight:800; margin:3px 0 12px; }
+  .chips2 { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip2 { font:inherit; font-size:15px; font-weight:700; padding:11px 15px; border-radius:99px; border:1.5px solid #e9b99b; background:#fff; color:#8f3d1f; cursor:pointer; }
+  .chip2:active { background:#fde8dd; }
+  .hero { background:#d9532e; color:#fff; border-radius:18px; padding:18px; margin:12px 0 0; }
+  .hero .k { color:#ffd9c9; } .hero .big { font-size:26px; font-weight:800; margin:3px 0 0; }
+  .hero p { margin:6px 0 14px; font-size:14px; line-height:1.4; color:#ffe9de; }
+  .hero .btn { display:block; width:100%; background:#fff; color:#b8402a; font-size:16px; font-weight:800; border:0; }
+  .herobody { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:8px 0 0; }
+  .mh-season { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
+  .mh-season-k { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); margin-right:2px; }
+  .mh-chip { background:#fdeee4; color:#8f3d1f; border-radius:99px; padding:3px 10px; font-size:12.5px; font-weight:600; }
+  .mh-kidsline { font-size:14px; margin:4px 0 8px; }
+  .mh-kidsline .mh-kids { display:inline-block; max-width:80px; margin-left:6px; }
+  .mh-kidsline [hidden] { display:none !important; }
+  .mh-link { background:none; border:0; padding:0; font:inherit; font-size:14px; font-weight:600; color:#b8502f; text-decoration:underline; cursor:pointer; margin-top:10px; }
+  .mh-ok { color:#2a6b4c; font-size:13px; font-weight:700; margin-top:8px; }
+  .mh-chosen { border:2px solid #d9532e; }
+  .mh-chosen .btn { display:block; width:100%; box-sizing:border-box; text-align:center; text-decoration:none; margin-top:12px; }
+  .mh-chosen .mh-link { display:block; margin:16px auto 2px; }
+  .mh-card .btn.block { margin-top:10px; }
+  .mh-check, .mh-avoid { margin-top:14px; } .mh-check summary, .mh-avoid summary { cursor:pointer; font-weight:600; font-size:14px; color:#8f3d1f; }
+  .mh label { margin:12px 0 4px; }
+  .mh input[type=text], .mh textarea { background:#fff; }
+  .mh textarea { min-height:90px; resize:vertical; }
+  .mh-kids { max-width:110px; }
+  .mh-hint { font-size:12.5px; color:var(--soft); margin-top:5px; }
+  .mh-tabs { display:flex; gap:8px; margin:14px 0 6px; }
+  .mh-tabs button { flex:1; padding:10px; border:1px solid var(--line); border-radius:12px; background:#fff; font:inherit; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+  .mh-tabs button.on { background:var(--coral); border-color:var(--coral); color:#fff; }
+  .mh-card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-top:10px; }
+  .mh-card h4 { margin:0 0 4px; font-size:16px; }
+  .mh-dishes { margin:6px 0 0; padding-left:18px; font-size:14px; }
+  .mh-dishes li { margin:6px 0; }
+  .mh-qty { color:var(--soft); font-size:13px; }
+  .mh-shop { margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); }
+  .mh-shop b { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--soft); }
+  .mh-verdict { border-radius:12px; padding:12px 14px; font-weight:600; margin-top:10px; }
+  .mh-verdict.ok { background:var(--gosoft); color:#2a6b4c; }
+  .mh-verdict.bad { background:#fbeeeb; color:#b3342a; }
+  .mh-issue { border-left:4px solid #b3342a; padding:4px 10px; margin:10px 0; font-size:14px; }
+  .mh-issue small { display:block; color:var(--soft); }
+  .mh-rules { margin-top:12px; } .mh-rules summary { cursor:pointer; font-weight:600; font-size:13.5px; }
+  .mh-rules ul { margin:8px 0 0; padding-left:18px; font-size:13px; color:var(--soft); }
+
+  .groc { margin:12px 0 4px; padding:12px 14px; background:#fffdf8; border:1px solid var(--line); border-radius:14px; }
+  .groc h4 { margin:0 0 6px; font-size:14.5px; }
+  .groc ul { margin:0; padding-left:18px; font-size:14px; }
+  .groc li { margin:2px 0; }
+  .groc .row-acts { margin-top:10px; }
+  .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
+
   /* bottom sheet */
-  .sheet { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.12); padding:16px 16px 22px; max-width:720px; margin:0 auto; }
+  .sheet { max-height:85vh; overflow-y:auto; position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.12); padding:16px 16px 22px; max-width:720px; margin:0 auto; }
   .sheet h3 { margin:0 0 2px; font-size:17px; }
   .sheet .x { position:absolute; right:12px; top:12px; border:0; background:#f1ece3; border-radius:999px; width:30px; height:30px; font-size:16px; cursor:pointer; color:var(--soft); }
   textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; background:var(--paper); margin-top:8px; }
@@ -138,22 +214,30 @@
   <!-- VIEW / use a shared rota -->
   <div id="sched" style="display:none">
     <div class="top">
-      <div><h1 id="schoolName" style="margin-bottom:0">Communal meal schedule</h1><p class="sub" id="schoolSub" style="margin-top:2px">Shared with the class</p></div>
+      <div><h1 id="schoolName" style="margin-bottom:0">Communal meal schedule</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p></div>
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
     <div class="card" id="meCard">
-      <label for="mePick" style="margin-top:0">Which child is yours?</label>
-      <div style="display:flex; gap:8px; align-items:flex-start">
-        <select id="mePick" style="flex:1"></select>
-        <button class="btn small" id="meSave" type="button">That's me</button>
-      </div>
-      <div class="muted" style="margin-top:6px">This marks your days and lets you offer a swap. Only on this device.</div>
+      <div class="k">Find your day</div>
+      <div class="big2">Which child is yours?</div>
+      <div class="chips2" id="meChips"></div>
+      <div class="muted" style="margin-top:10px">Tap once. It marks your day and remembers you on this phone.</div>
     </div>
 
     <div class="pill" id="meBadge" style="display:none">You are <b id="meName" style="margin:0 3px"></b> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
+    <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
+    <details class="savephone" id="savePhone" style="display:none">
+      <summary>Save this to your phone's home screen</summary>
+      <div class="sp-body">
+        <p><b>iPhone:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>.</p>
+        <p><b>Android:</b> tap the three dots in Chrome, then <b>Add to Home screen</b>.</p>
+        <p class="muted">Then it is one tap from your home screen, like an app.</p>
+      </div>
+    </details>
 
     <div id="yourDay"></div>
+    <div id="planCard"></div>
 
     <details class="help">
       <summary>How swapping works</summary>
@@ -173,9 +257,21 @@
     <div id="months"></div>
     <div id="empty" class="center" style="display:none">No upcoming days in this schedule.</div>
 
-    <div class="foot">
-      Cooking your day? The <a href="/communal-meal.html">communal meal helper</a> gives a menu within the school's rules and the quantities for the class.
-    </div>
+    <div id="breakCard"></div>
+
+    <div class="fb" id="fbBox"><div class="fb-t">Something not working, or not right?</div><a class="btn wa" id="fbBtn" target="_blank" rel="noopener">Message Pawan on WhatsApp</a></div>
+
+    <!-- organiser only (?organiser=1): re-read the school sheets to add new months and grocery lists. Names and swaps are never touched. -->
+    <details class="help" id="orgBox" style="display:none">
+      <summary>Organiser: update from the school sheets</summary>
+      <label for="orgSurl">Meals sheet link</label>
+      <input type="text" id="orgSurl" placeholder="https://docs.google.com/spreadsheets/..." autocomplete="off">
+      <label for="orgEvurl">Events sheet link (optional)</label>
+      <input type="text" id="orgEvurl" placeholder="holidays, stand-ups, meetings, PTMs..." autocomplete="off">
+      <button class="btn block" id="orgGo" type="button" style="margin:12px 0">Update the schedule</button>
+      <div class="muted" id="orgMsg" role="status" style="margin-bottom:12px">Adds new months and each family's grocery list. Who has which day, and any swaps, stay as they are. Pick your child at the top first.</div>
+    </details>
+
   </div>
 
   <div class="err" id="err" role="alert" style="display:none"></div>
@@ -184,6 +280,7 @@
 <div id="sheetHost"></div>
 
 <script src="/calendar-core.js"></script>
+<script src="/js/communal-helper.js"></script>
 <script>
 (function () {
   "use strict";
@@ -210,7 +307,28 @@
   function addDays(dt, n) { var x = new Date(dt.getTime()); x.setUTCDate(x.getUTCDate() + n); return x; }
   function mondayOf(dt) { var wd = dt.getUTCDay(); var back = wd === 0 ? 6 : wd - 1; return addDays(dt, -back); }
   function firstName(n) { return String(n || "").trim().split(/\s+/)[0]; }
-  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+  // Anonymous counting for the organiser: a random id kept only in this phone's browser. No names are sent.
+  var DEVICE = (function () {
+    try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
+    catch (e) { return ""; }
+  })();
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  function track(name) {
+    try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
+    if (PING_NAME[name]) ping(PING_NAME[name]);
+  }
+  window.VaaraTrack = track; window.VaaraPing = function (n, x) { ping(n, x); };
+  // Open the page once with ?owner=1 on your own phone or laptop and it is left out of the counts. ?owner=0 undoes it.
+  var OWNER = false;
+  try {
+    var oq = new URLSearchParams(location.search).get("owner");
+    if (oq === "1") localStorage.setItem("vaara_rota_owner", "1"); else if (oq === "0") localStorage.removeItem("vaara_rota_owner");
+    OWNER = localStorage.getItem("vaara_rota_owner") === "1";
+  } catch (e) {}
+  function ping(name, text) {
+    if (OWNER) return;
+    try { fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "event", name: name, device: DEVICE, text: text || undefined }), keepalive: true }).catch(function () {}); } catch (e) {}
+  }
 
   function api(body) { return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
   function getRota(id) { return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
@@ -259,7 +377,7 @@
     sheetsFrom(file, link).then(function (sheets) {
       var r = C.parseRoster(sheets, child, todayISO());
       if (!r || !r.isRoster) { fail("That does not look like the communal meal roster. Check the sheet."); return; }
-      var days = (r.roster || []).map(function (x) { return { date: x.date, child: x.name, weekday: WDFULL[parseISO(x.date).getUTCDay()], meals: x.meals }; });
+      var days = (r.roster || []).map(function (x) { return { date: x.date, child: x.name, weekday: WDFULL[parseISO(x.date).getUTCDay()], meals: x.meals, groceries: x.what || "" }; });
       if (!days.length) { fail("No upcoming days found. Check your child's name matches the sheet, and that there are dates from this month on."); return; }
       // optional second sheet: school events
       var evStep = (evlink || evfile)
@@ -293,11 +411,15 @@
   // ---------- render ----------
   function render() {
     // identity picker
-    if (S.me) { hide("meCard"); $("meName").textContent = S.me; show("meBadge"); }
+    if (S.me) { hide("meCard"); $("meName").textContent = S.me; show("meBadge"); show("meSaved"); show("savePhone"); }
     else {
-      show("meCard"); hide("meBadge");
-      var sel = $("mePick"); sel.textContent = ""; sel.appendChild(el("option", "", "Pick your child"));
-      distinctChildren().forEach(function (n) { var o = el("option", "", n); o.value = n; sel.appendChild(o); });
+      show("meCard"); hide("meBadge"); hide("meSaved"); hide("savePhone");
+      var chips = $("meChips"); chips.textContent = "";
+      distinctChildren().forEach(function (n) {
+        var b = el("button", "chip2", n); b.type = "button";
+        b.onclick = function () { S.me = n; saveMe(n); track("rota_me"); render(); window.scrollTo({ top: 0 }); };
+        chips.appendChild(b);
+      });
     }
     $("schoolName").textContent = S.rota.school ? S.rota.school + " communal meal" : "Communal meal schedule";
 
@@ -309,7 +431,10 @@
     var today = todayISO();
     S.byDate = {}; (S.rota.days || []).forEach(function (d) { if (d.date >= today) S.byDate[d.date] = d; });
     S.evByDate = {}; (S.rota.events || []).forEach(function (e) { if (e.date >= today) { (S.evByDate[e.date] = S.evByDate[e.date] || []).push(e); } });
+    renderFeedback();
+    renderBreakCard();
     renderYourDay();
+    renderPlanCard();
     var keys = Object.keys(S.byDate).concat(Object.keys(S.evByDate));
     if (!keys.length) { show("empty"); return; }
     hide("empty");
@@ -375,6 +500,37 @@
 
   // The first thing a parent sees: their own day, with the swap button right there,
   // and any swap another family has asked them for.
+  // Holiday callout: screen-free Wonder Missions for school breaks. Diwali only for now, English only.
+  var BREAKS = [{
+    re: /diwali|deepavali|balipadyami/i, name: "Diwali",
+    sheets: [["Age 4", "/wonder/Diwali-Wonder-Missions-age-4.pdf"], ["Age 5", "/wonder/Diwali-Wonder-Missions-age-5.pdf"], ["Age 6", "/wonder/Diwali-Wonder-Missions-age-6.pdf"]]
+  }];
+  // A way to reach the organiser. The parent sees the message and sends it themselves.
+  function renderFeedback() { var a = $("fbBtn"); if (a) { a.href = reportHref(""); a.onclick = function () { track("tell_pawan"); }; } }
+  function renderBreakCard() {
+    var host = $("breakCard"); if (!host) return; host.textContent = "";
+    var today = todayISO(), limit = new Date(); limit.setDate(limit.getDate() + 14);
+    var lim = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") + "-" + String(limit.getDate()).padStart(2, "0");
+    for (var i = 0; i < BREAKS.length; i++) {
+      var b = BREAKS[i];
+      var hits = (S.rota.events || []).filter(function (e) { return e.type === "holiday" && b.re.test(e.title) && e.date >= today && e.date <= lim; })
+        .sort(function (x, y) { return x.date.localeCompare(y.date); });
+      if (!hits.length) continue;
+      var c = el("div", "brk");
+      c.appendChild(el("div", "k", b.name + " break"));
+      c.appendChild(el("div", "t", "Screen-free missions for the days off"));
+      c.appendChild(el("p", "s", "Print one and sit with your child. Pip the owl guides, hands only, no screens. Pick your child's age."));
+      var row = el("div", "ages");
+      b.sheets.forEach(function (sh) { var a = el("a", "", sh[0].replace("Age ", "")); a.appendChild(el("small", "", "years")); a.href = sh[1]; a.onclick = function () { track("wonder_download"); }; a.setAttribute("download", ""); a.setAttribute("aria-label", "Download the " + b.name + " worksheets for " + sh[0].toLowerCase()); row.appendChild(a); });
+      c.appendChild(row);
+      var wa = el("a", "wa2", "Send to my WhatsApp");
+      wa.href = "https://wa.me/?text=" + encodeURIComponent(b.name + " worksheets for the kids (screen-free, print and go): " + location.origin + "/wonder.html");
+      c.appendChild(wa);
+      host.appendChild(c);
+      return;
+    }
+  }
+
   function renderYourDay() {
     var host = $("yourDay"); host.textContent = "";
     if (!S.me || S.swapFrom) return;
@@ -391,7 +547,7 @@
     });
     var mine = Object.keys(S.byDate).sort().filter(function (k) { return isMe(S.byDate[k].child); })[0];
     var c = el("div", "card yours");
-    c.appendChild(el("div", "lbl", "Your day"));
+    c.appendChild(el("div", "lbl", "Your day" + (mine ? " \u00b7 " + whenText(mine) : "")));
     if (!mine) { c.appendChild(el("div", "what", "You have no upcoming day on this schedule.")); host.appendChild(c); return; }
     var d = S.byDate[mine], p = proposalFor(mine);
     c.appendChild(el("div", "big", pretty(mine)));
@@ -404,7 +560,40 @@
       sw.onclick = function () { S.swapFrom = mine; track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
       c.appendChild(sw);
     }
+    var mygb = groceryBlock(mine, d); if (mygb) c.appendChild(mygb);
     host.appendChild(c);
+  }
+
+  // "What to cook for your day": the communal meal helper, built once and re-attached on each render
+  // so what the parent typed (and an open panel) survives the page redrawing.
+  function daysUntil(iso) { return Math.round((parseISO(iso) - parseISO(todayISO())) / 86400000); }
+  function whenText(iso) { var n = daysUntil(iso); return n <= 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days"; }
+  // The Plan my meal callout: its own card, shown only in the 10 days before your turn.
+  function renderPlanCard() {
+    var host = $("planCard"); if (!host) return; host.textContent = "";
+    if (!S.me || S.swapFrom) return;
+    var mine = Object.keys(S.byDate).sort().filter(function (k) { return isMe(S.byDate[k].child); })[0];
+    if (!mine) return;
+    var n = daysUntil(mine); if (n > 10) return;
+    var d = S.byDate[mine];
+    if (!S.plan || S.plan.date !== mine) {
+      var body = el("div", "herobody"); body.hidden = true;
+      var inner = el("div"); body.appendChild(inner);
+      var api = window.VaaraMeal ? window.VaaraMeal.mount(inner, { report: reportHref, kids: d.meals || 0, month: parseInt(todayISO().slice(5, 7), 10) }) : null;
+      S.plan = { date: mine, body: body, api: api, open: false };
+    }
+    var hero = el("div", "hero");
+    hero.appendChild(el("div", "k", "Need help with the meal?"));
+    hero.appendChild(el("div", "big", "Plan my meal"));
+    hero.appendChild(el("p", "", "Get a menu that follows the school's rules, with quantities for " + (d.meals || "the") + " children. Nothing to type."));
+    var go = el("button", "btn", S.plan.open ? "Close" : "Show me three menus"); go.type = "button"; go.id = "planGo";
+    go.onclick = function () {
+      S.plan.open = !S.plan.open; S.plan.body.hidden = !S.plan.open; go.textContent = S.plan.open ? "Close" : "Show me three menus";
+      if (S.plan.open) { track("rota_plan_open"); if (S.plan.api) S.plan.api.load(); }
+    };
+    hero.appendChild(go);
+    host.appendChild(hero); host.appendChild(S.plan.body);
+    S.plan.body.hidden = !S.plan.open;
   }
 
   function legend() {
@@ -486,6 +675,7 @@
     }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
+    var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
 
     if (p) {
       // there is a pending proposal on this day
@@ -519,7 +709,32 @@
     host.appendChild(box);
   }
 
-  function shareUrl() { return location.origin + "/rota/" + S.id; }
+  // ---------- grocery list ----------
+  function groceryItems(text) { return String(text || "").split(/[,;\n]+/).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(Boolean); }
+  function groceryText(date, d) {
+    var items = groceryItems(d.groceries);
+    return ["Groceries for the communal meal on " + pretty(date) + (d.meals ? " (" + d.meals + " meals)" : "") + ":"].concat(items.map(function (i) { return "- " + i; }))
+      .concat(["", "Groceries by 8:45 with the child. Lunch by 10:45."]).join("\n");
+  }
+  // The family's grocery list with a button that opens WhatsApp so the parent can send it to themselves.
+  function groceryBlock(date, d) {
+    var items = groceryItems(d && d.groceries);
+    if (!items.length) return null;
+    var box = el("div", "groc");
+    box.appendChild(el("h4", "", (isMe(d.child) ? "Your family brings" : firstName(d.child) + "'s family brings") + " (" + pretty(date) + ")"));
+    var ul = el("ul"); items.forEach(function (i) { ul.appendChild(el("li", "", i)); }); box.appendChild(ul);
+    var acts = el("div", "row-acts");
+    var wa = el("a", "btn wa small", "Send to my WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
+    wa.href = "https://wa.me/?text=" + encodeURIComponent(groceryText(date, d));
+    wa.onclick = function () { track("rota_groceries_wa"); };
+    acts.appendChild(wa);
+    var cp = el("button", "btn ghost small", "Copy"); cp.type = "button";
+    cp.onclick = function () { copy(groceryText(date, d)); cp.textContent = "Copied"; };
+    acts.appendChild(cp);
+    box.appendChild(acts);
+    return box;
+  }
+  function shareUrl() { return location.origin + (S.id === DEFAULT_ID ? "/parentplanner" : "/rota/" + S.id); }
   function swapText(aDate, bDate, aChild, bChild) {
     var url = shareUrl();
     return firstName(aChild) + "'s family would like to swap communal meal days: we take your " + pretty(bDate) + ", you take our " + pretty(aDate) + ". Tap Accept on the schedule: " + url + " Thank you!";
@@ -543,16 +758,16 @@
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", "Swap these two days?"));
     box.appendChild(el("div", "banner", "You bring the meal on " + pretty(toDate) + " (" + firstName(b.child) + "'s day), and " + firstName(b.child) + "'s family brings it on your " + pretty(fromDate) + "."));
-    box.appendChild(el("div", "muted", "This sends " + firstName(b.child) + " a message and waits for them to accept. Nothing changes until they do."));
-    var go = el("button", "btn go block", "Propose and message " + firstName(b.child)); go.type = "button";
+    box.appendChild(el("div", "muted", "Nothing changes until " + firstName(b.child) + "'s parents say yes on this page."));
+    var go = el("button", "btn go block", "Ask " + firstName(b.child) + "'s parents if they are okay with swapping the meal day"); go.type = "button";
     go.onclick = function () {
       act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: S.me }, "rota_propose", function () {
         S.swapFrom = null; render(); // leave swap mode so the pending markers show on the calendar
         var host2 = $("sheetHost"); host2.textContent = "";
         var done = el("div", "sheet");
         var x2 = el("button", "x", "×"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
-        done.appendChild(el("h3", "", "Proposed. Now tell " + firstName(b.child) + "."));
-        done.appendChild(el("div", "muted", "It is pending on the schedule. Send them this so they know to accept (they will not do it without being asked)."));
+        done.appendChild(el("h3", "", "Asked. Now message " + firstName(b.child) + "'s parents."));
+        done.appendChild(el("div", "muted", "Your request is waiting on the schedule. Send them this message so they know to say yes."));
         done.appendChild(waMsg(swapText(fromDate, toDate, S.me, b.child)));
         host2.appendChild(done);
       });
@@ -568,7 +783,15 @@
     else flash("Could not copy.");
   }
   function flash(m) { var e = $("err"); e.style.display = ""; e.style.color = "#2f9e6f"; e.textContent = m; setTimeout(function () { e.style.display = "none"; e.style.color = ""; }, 2600); }
-  function fail(m) { var e = $("err"); e.style.display = ""; e.style.color = ""; e.textContent = m; }
+  // Every error carries a one-tap way to tell Pawan, with what went wrong already in the message.
+  function reportHref(what) {
+    return "https://wa.me/919886811216?text=" + encodeURIComponent("Hi Pawan, there is an issue with the class meal schedule" + (S.me ? " (I am " + S.me + "'s parent)" : "") + ": " + (what ? what + " " : ""));
+  }
+  function showErr(m) {
+    ping("error", m); var e = $("err"); e.style.display = ""; e.style.color = ""; e.textContent = m + " ";
+    var a = el("a", "errlink", "Tell Pawan"); a.href = reportHref(m); a.target = "_blank"; a.rel = "noopener"; a.onclick = function () { track("tell_pawan"); }; e.appendChild(a);
+  }
+  function fail(m) { showErr(m); }
 
   function act(body, ev, after) {
     api(body).then(function (res) {
@@ -582,6 +805,28 @@
   }
   function refresh() { getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error) { S.rota = r.j; render(); } }); }
 
+  // ---------- organiser: update from the school sheets ----------
+  function doRefresh() {
+    var link = $("orgSurl").value.trim(), evlink = $("orgEvurl").value.trim(), msg = $("orgMsg"), btn = $("orgGo");
+    if (!S.me) { msg.textContent = "Pick your child at the top first."; return; }
+    if (!link) { msg.textContent = "Paste the meals sheet link."; return; }
+    btn.disabled = true; msg.textContent = "Reading the sheets...";
+    var done = function (m) { btn.disabled = false; msg.textContent = m; };
+    sheetsFrom(undefined, link).then(function (sheets) {
+      var r = C.parseRoster(sheets, S.me, todayISO());
+      var days = (r && r.roster || []).map(function (x) { return { date: x.date, child: x.name, weekday: WDFULL[parseISO(x.date).getUTCDay()], meals: x.meals, groceries: x.what || "" }; });
+      if (!days.length) { done("No upcoming days found in that sheet."); return; }
+      var ev = evlink ? sheetsFrom(undefined, evlink).then(function (es) { var e = C.parseSchoolEvents(es, todayISO()); return e.isEvents ? e.events : undefined; }).catch(function () { return undefined; }) : Promise.resolve(undefined);
+      ev.then(function (events) {
+        var body = { action: "refresh", id: S.id, days: days }; if (events) body.events = events;
+        api(body).then(function (res) {
+          if (res.error) { done("Could not update. Try again."); return; }
+          track("rota_refresh"); S.rota = res; render(); done("Updated. " + days.length + " days read from the sheet.");
+        }).catch(function () { done("Could not reach the server."); });
+      });
+    }).catch(function () { done("Could not open that sheet. Share it as 'Anyone with the link'."); });
+  }
+
   // ---------- boot ----------
   function boot() {
     // Parents never see the setup form: the bare page opens the class schedule. Setup is for
@@ -590,21 +835,22 @@
     var explicit = qs.get("id");
     var id = explicit || (qs.has("setup") ? "" : DEFAULT_ID);
     hide("loading");
-    if (!C || !C.parseRoster) { show("err"); $("err").textContent = "Could not load. Refresh the page."; return; }
+    if (!C || !C.parseRoster) { show("err"); showErr("Could not load. Refresh the page."); return; }
     if (!id) { show("setup"); $("create").onclick = doCreate; return; }
     S.id = id;
     getRota(id).then(function (r) {
       if (!r.ok || !r.j || r.j.error) {
         if (!explicit && r.j && r.j.error === "not_found") { show("setup"); $("create").onclick = doCreate; return; } // default schedule gone: let the organiser set it up again
-        show("err"); $("err").textContent = r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."; return;
+        show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
       S.rota = r.j; S.me = loadMe();
       show("sched"); render();
-      $("meSave").onclick = function () { var v = $("mePick").value; if (!v) { fail("Pick your child first."); return; } S.me = v; saveMe(v); render(); };
+      if (!qs.has("organiser") && !qs.has("setup")) ping("open");
+      if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; }
       $("meChange").onclick = function () { S.me = null; saveMe(null); S.swapFrom = null; render(); };
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
       $("shareBtn").onclick = function () { copy(shareUrl()); };
-    }).catch(function () { show("err"); $("err").textContent = "Could not reach the server."; });
+    }).catch(function () { show("err"); showErr("Could not reach the server."); });
   }
   boot();
 })();

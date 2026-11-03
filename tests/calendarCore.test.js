@@ -543,3 +543,18 @@ test("events sheet: real Excel date cells (serial numbers or Dates) are read, no
   assert.strictEqual(by("2026-11-02").length, 1, "the typed list row still works");
   assert.strictEqual(by("2026-11-01").length, 0, "past days are dropped");
 });
+
+test("roster: each class day carries that family's grocery list, placeholders become empty", () => {
+  const sheet = { name: "Nov 2026", rows: [
+    ["Nov", "", "Children House Communal Meal", "", ""],
+    ["Date", "Name of the Child", "Contribution of Veggies/Fruits/Seeds etc", "Days", "No of Meals to be sent"],
+    ["2", "Aryaveer D", "Flowers with stem - 6, baking soda - 50gms,  beans - 1/4 kg", "Monday", "29"],
+    ["3", "Farah", "x", "Tuesday", "29"],
+    ["6", "Anagha", "beans - 1/4 kg, potato - 2 , paneer - 200gm", "Friday", "29"],
+  ] };
+  const r = C.parseRoster([sheet], "Anagha", "2026-11-01");
+  const by = (n) => r.roster.find(x => x.name === n);
+  assert.strictEqual(by("Aryaveer D").what, "Flowers with stem - 6, baking soda - 50gms, beans - 1/4 kg", "other families' lists are carried too, spaces tidied");
+  assert.strictEqual(by("Farah").what, "", "an x placeholder is not a grocery list");
+  assert.strictEqual(by("Anagha").what, "beans - 1/4 kg, potato - 2 , paneer - 200gm");
+});

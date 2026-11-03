@@ -152,3 +152,33 @@ test("library: the menus change from one tap to the next", () => {
   for (let i = 0; i < 10; i++) cm._pickMenus(3, []).forEach(m => seen.add(m.name));
   assert.ok(seen.size > 10, "10 taps show more than 10 different menus");
 });
+
+// ---- seasons ----
+const { menusForMonth, seasonNow } = require("../netlify/functions/_meal-library.js");
+const SUMMER_FRUIT = ["watermelon", "muskmelon"];
+const WINTER_VEG = ["green peas", "cauliflower", "sweet potato"];
+const names = (menus) => menus.flatMap(m => m.items.flatMap(i => i.ingredients.map(g => g.name)));
+
+test("seasons: November menus have no summer fruit, and July menus have no winter vegetables or fruit", async () => {
+  for (const m of menusForMonth(11)) assert.ok(!names([m]).some(n => SUMMER_FRUIT.includes(n)), m.name + " has summer fruit in November");
+  for (const m of menusForMonth(7)) assert.ok(!names([m]).some(n => WINTER_VEG.includes(n) || ["orange", "guava", "pomegranate"].includes(n)), m.name + " is out of season in July");
+  // every month still has plenty to choose from, and each menu keeps exactly one fruit and the school's shape
+  for (let mo = 1; mo <= 12; mo++) {
+    const ms = menusForMonth(mo);
+    assert.ok(ms.length >= 50, "month " + mo + " has " + ms.length);
+    for (const m of ms) assert.strictEqual(m.items.filter(i => i.group === "fruit").length, 1, m.name);
+  }
+});
+
+test("seasons: the suggest call uses the month it is given, and says what is in season", async () => {
+  const nov = json(await cm.handler(req({ mode: "suggest", kids: 29, month: 11 })));
+  assert.strictEqual(nov.month, 11);
+  assert.ok(names(nov.menus).every(n => !SUMMER_FRUIT.includes(n)));
+  assert.ok(nov.season.fruit.includes("guava") && nov.season.veg.includes("cauliflower"));
+  const may = json(await cm.handler(req({ mode: "suggest", kids: 29, month: 5 })));
+  assert.ok(may.season.fruit.includes("watermelon"));
+  assert.ok(names(may.menus).every(n => !WINTER_VEG.includes(n)), "no winter vegetables in May");
+  const dflt = json(await cm.handler(req({ mode: "suggest", kids: 29 })));
+  assert.ok(dflt.month >= 1 && dflt.month <= 12, "falls back to today's month in India");
+  assert.deepStrictEqual(seasonNow(13), { fruit: [], veg: [] });
+});

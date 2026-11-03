@@ -23,6 +23,7 @@ const MAX_DAYS = 400;              // a rota rarely runs past a school year
 const MAX_NAME = 60;
 const MAX_SCHOOL = 80;
 const MAX_PROPOSALS = 200;
+const MAX_GROCERIES = 500;
 const ID_RE = /^[a-z0-9]{4,32}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -44,6 +45,41 @@ function store() {
   return getStore({ name: "vaara-meal-rotas", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
 }
 
+// ---- usage counts: anonymous, per day, no names ----
+// The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
+// kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "error"]);
+const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40;
+function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
+function statsStore() {
+  return getStore({ name: "vaara-meal-rota-stats", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+}
+async function recordEvent(body) {
+  const name = String(body.name || "");
+  if (!EVENT_NAMES.has(name)) return;
+  const dev = String(body.device || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+  const st = statsStore(), key = istDay();
+  const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, errors: [] };
+  if (dev && !day.devices.includes(dev) && day.devices.length < MAX_DEVICES_PER_DAY) day.devices.push(dev);
+  day.counts[name] = (day.counts[name] || 0) + 1;
+  // how many different phones did each thing
+  day.byDevice = day.byDevice || {};
+  if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
+  if (name === "error" && day.errors.length < MAX_ERRORS_PER_DAY) day.errors.push({ at: new Date().toISOString(), text: String(body.text || "").replace(/[^\p{L}\p{N} .,'-]/gu, "").slice(0, 120) });
+  await st.setJSON(key, day);
+}
+async function readStats(days) {
+  const st = statsStore(), out = [];
+  for (let i = 0; i < days; i++) {
+    const key = istDay(new Date(Date.now() - i * 86400000));
+    const d = await st.get(key, { type: "json" });
+    const by = (d && d.byDevice) || {};
+    const people = {}; for (const k of Object.keys(by)) people[k] = by[k].length;
+    out.push({ day: key, people: d ? d.devices.length : 0, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
+  }
+  return out;
+}
+
 // Build the stored day list from whatever the client parsed out of the sheet.
 // Dates must be real and unique; the first entry for a date wins.
 function cleanDays(raw) {
@@ -60,6 +96,7 @@ function cleanDays(raw) {
       child,
       original: child,                                   // who the sheet first assigned
       weekday: clean(d && d.weekday, 12),
+      groceries: clean(d && d.groceries, MAX_GROCERIES),    // what that family brings, as the school sheet lists it
       meals: Number.isFinite(meals) && meals > 0 && meals <= 200 ? Math.round(meals) : null,
       swapped: false,
     });
@@ -105,7 +142,12 @@ exports.handler = async function (event) {
     const s = store();
 
     if (event.httpMethod === "GET") {
-      const id = (event.queryStringParameters || {}).id || "";
+      const q = event.queryStringParameters || {};
+      if (q.stats) { // counts only, safe to read: how many phones, how many of each action, error texts
+        const n = Math.min(14, Math.max(1, parseInt(q.days, 10) || 1));
+        return reply(200, { timezone: "Asia/Kolkata", days: await readStats(n) });
+      }
+      const id = q.id || "";
       if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });
       const rota = await s.get(id, { type: "json" });
       if (!rota) return reply(404, { error: "not_found" });
@@ -118,6 +160,11 @@ exports.handler = async function (event) {
 
     let body;
     try { body = JSON.parse(event.body || "{}"); } catch (e) { return reply(400, { error: "bad_json" }); }
+
+    if (body.action === "event") {
+      try { await recordEvent(body); } catch (e) { /* counting must never break the page */ }
+      return reply(200, { ok: true });
+    }
 
     if (body.action === "create") {
       const days = cleanDays(body.days);
@@ -137,6 +184,23 @@ exports.handler = async function (event) {
     if (!rota || !Array.isArray(rota.days)) return reply(404, { error: "not_found" });
     if (!Array.isArray(rota.proposals)) rota.proposals = [];
     const dayOf = (date) => rota.days.find(d => d.date === date);
+
+    // Update from the school sheets: adds new days, fills in grocery lists, replaces the events.
+    // It never changes who has a day, so swaps and pending requests are untouched.
+    if (body.action === "refresh") {
+      const fresh = cleanDays(body.days);
+      let added = 0, filled = 0;
+      for (const f of fresh) {
+        const have = dayOf(f.date);
+        if (!have) { if (rota.days.length < MAX_DAYS) { rota.days.push(f); added++; } continue; }
+        if (f.groceries && f.groceries !== have.groceries) { have.groceries = f.groceries; filled++; }
+        if (!have.meals && f.meals) have.meals = f.meals;
+      }
+      rota.days.sort((a, b) => a.date.localeCompare(b.date));
+      if (Array.isArray(body.events)) rota.events = cleanEvents(body.events);
+      await s.setJSON(id, rota);
+      return reply(200, rota);
+    }
 
     // Propose a trade: I (byChild, who must hold fromDate) offer to swap my day with another day.
     if (body.action === "proposeSwap") {
@@ -194,3 +258,4 @@ exports.handler = async function (event) {
 exports._cleanDays = cleanDays;
 exports._cleanEvents = cleanEvents;
 exports._validDate = validDate;
+exports._istDay = istDay;

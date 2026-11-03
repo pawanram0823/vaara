@@ -23,6 +23,7 @@ function fakeGetStore({ name }) {
 const origReq = Module.prototype.require;
 Module.prototype.require = function (id) { return id === "@netlify/blobs" ? { getStore: fakeGetStore } : origReq.apply(this, arguments); };
 const rotaFn = require("../netlify/functions/meal-rota.js");
+const mealFn = require("../netlify/functions/communal-meal.js");
 Module.prototype.require = origReq;
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
@@ -59,6 +60,7 @@ test.before(async () => {
   server = http.createServer((req, res) => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/meal-rota") return lambda(rotaFn)(req, res);
+    if (p === "/.netlify/functions/communal-meal") return lambda(mealFn)(req, res);
     const f = path.join(root, p === "/" ? "meal-rota.html" : p);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
@@ -107,8 +109,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   assert.ok(/Anagha/.test(body) && /Anika/.test(body) && /Farah/.test(body), "the class is on the calendar");
 
   // Parent 1 says which child is theirs; their day is tagged You
-  await p1.selectOption("#mePick", "Anagha");
-  await p1.click("#meSave");
+  await p1.click("#meChips button:has-text(\'Anagha\')");
   await p1.waitForSelector("#meBadge");
   assert.match(await p1.locator(".row.mine").innerText(), /You/, "my own day is marked");
   // the first thing I see is my own day, with the swap button right there
@@ -121,7 +122,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   await row(p1, "Anika").click();                        // the target day
   await p1.waitForSelector(".sheet", { timeout: 5000 });
   assert.match(await p1.locator(".sheet").innerText(), /Swap these two days/);
-  await p1.locator(".sheet button", { hasText: "Propose and message" }).click();
+  await p1.locator(".sheet button", { hasText: "parents if they are okay with swapping the meal day" }).click();
   // the proposal message is offered to send to Anika
   await p1.waitForSelector("#swapText");
   const msg = await p1.inputValue("#swapText");
@@ -137,8 +138,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   const p2 = await openPage();
   await p2.goto(url);
   await p2.waitForSelector("#months");
-  await p2.selectOption("#mePick", "Anika");
-  await p2.click("#meSave");
+  await p2.click("#meChips button:has-text(\'Anika\')");
   await p2.waitForSelector("#meBadge");
   // the request is the first thing Anika sees, with Accept right on it
   assert.match(await p2.locator("#yourDay").innerText(), /Anagha's family would like your Thu 12 Nov/);
@@ -252,8 +252,284 @@ test("the bare page opens the class schedule: parents see the names first, never
   assert.deepStrictEqual(names, ["Anagha's family", "Anika's family"]);
   // the Copy link button gives the clean short link
   await page.click("#shareBtn");
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/rota\/kvhgc967$/);
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/parentplanner$/);
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
   delete store["kvhgc967"];
+});
+
+test("Plan my meal is its own callout: one tap gives three seasonal menus, pick one for quantities and a send-to-cook link", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const mk = async (days) => (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", days }),
+  })).json()).id;
+  const id = await mk([{ date: "2026-11-06", child: "Anagha", meals: 29 }, { date: "2026-11-12", child: "Anika", meals: 29 }]);
+  const page = await openPage();
+  let mealCalls = 0; page.on("request", r => { if (/communal-meal/.test(r.url())) mealCalls++; });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips");
+  // a visitor who has not said which child is theirs sees no callout, just the question
+  assert.strictEqual(await page.locator("#planCard .hero").count(), 0);
+  await page.click("#meChips button:has-text('Anagha')");
+  await page.waitForSelector("#planCard .hero");
+  assert.match(await page.locator("#meSaved").innerText(), /Saved on this phone/);
+  assert.match(await page.locator("#planCard .hero").innerText(), /need help with the meal/i);
+  assert.match(await page.locator("#planCard .hero").innerText(), /plan my meal/i);
+  assert.match(await page.locator("#yourDay").innerText(), /in 5 days/i);
+  assert.strictEqual(mealCalls, 0, "nothing is fetched until the callout is opened");
+  assert.strictEqual(await page.locator("#yourDay .plan").count(), 0, "it is not buried inside the Your day card");
+  // one tap: three menus, no form to fill in
+  await page.click("#planGo");
+  await page.waitForSelector("#planCard .mh-card", { timeout: 15000 });
+  assert.strictEqual(await page.locator("#planCard .mh-kids").isVisible(), false, "the number box is hidden until you tap change");
+  assert.strictEqual(await page.locator("#planCard .mh-card").count(), 3);
+  assert.match(await page.locator("#planCard .mh-season").innerText(), /guava|pomegranate|orange/i, "in-season fruit for November");
+  assert.ok(!/watermelon|muskmelon/i.test(await page.locator("#planCard").innerText()), "no summer fruit in November");
+  assert.match(await page.locator("#planCard .mh-kidsline").innerText(), /Cooking for 29 children/);
+  assert.match(await page.locator("#planCard .mh-card").first().innerText(), /Follows the school's rules/);
+  assert.ok(!/Buy for/.test(await page.locator("#planCard .mh-card").first().innerText()), "quantities come after choosing");
+  // it survives the page redrawing (starting and cancelling a swap redraws everything)
+  await page.locator("#yourDay button", { hasText: "Swap this day" }).click();
+  await page.click("#swapCancel");
+  assert.strictEqual(await page.locator("#planCard .mh-card").count(), 3, "menus still there");
+  // choose one: quantities for 29, send to the cook on WhatsApp
+  await page.locator("#planCard .mh-card button:has-text('Choose this menu')").first().click();
+  await page.waitForSelector("#planCard .mh-chosen");
+  assert.match(await page.locator("#planCard .mh-chosen").innerText(), /Buy for 29 children/i);
+  const gap = await page.evaluate(() => { const s = document.querySelector("#planCard .mh-chosen .mh-shop").getBoundingClientRect(), a = document.querySelector("#planCard .mh-chosen a").getBoundingClientRect(); return a.top - s.bottom; });
+  assert.ok(gap >= 0, "the send button sits below the shopping list, not on top of it (gap " + gap + ")");
+  const href = await page.locator("#planCard .mh-chosen a").getAttribute("href");
+  assert.match(href, /^https:\/\/wa\.me\/\?text=/);
+  const text = decodeURIComponent(href.split("?text=")[1]);
+  assert.match(text, /Groceries for 29 children/);
+  assert.ok(!/[\u2013\u2014]/.test(text), "no en or em dashes");
+  await page.click("#planCard .mh-link:has-text('Pick a different menu')");
+  assert.strictEqual(await page.locator("#planCard .mh-card").count(), 3);
+  // already have a plan: reachable, and asks for a plan first
+  await page.locator("#planCard .mh-check > summary").click();
+  await page.click("#planCard button:has-text('Check against the rules')");
+  assert.match(await page.locator("#planCard .err").last().innerText(), /Write your plan first/);
+  // the callout is only for your own turn, and only when it is close
+  await page.click("#planGo");
+  assert.strictEqual(await page.locator("#planCard .herobody").evaluate(n => n.hidden), true, "closes again");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  // no children count on the sheet: asks for it, and requires it
+  const id2 = await mk([{ date: "2026-11-06", child: "Anagha" }]);
+  const p2 = await openPage();
+  await p2.goto(`${BASE()}/meal-rota.html?id=${id2}`);
+  await p2.waitForSelector("#meChips"); await p2.click("#meChips button:has-text('Anagha')");
+  await p2.click("#planGo");
+  assert.match(await p2.locator("#planCard .err").first().innerText(), /how many children/i);
+  await p2.context().close();
+  // a turn more than 10 days away shows no callout
+  const id3 = await mk([{ date: "2026-11-25", child: "Anagha", meals: 29 }]);
+  const p3 = await openPage();
+  await p3.goto(`${BASE()}/meal-rota.html?id=${id3}`);
+  await p3.waitForSelector("#meChips"); await p3.click("#meChips button:has-text('Anagha')");
+  await p3.waitForSelector("#yourDay .card, #yourDay .yours");
+  assert.strictEqual(await p3.locator("#planCard .hero").count(), 0);
+  await p3.context().close();
+});
+
+test("tapping a family's name shows its grocery list, with a button to send it to your own WhatsApp", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [
+      { date: "2026-11-06", child: "Anagha", meals: 29, groceries: "beans - 1/4 kg, potato - 2 , paneer - 200gm" },
+      { date: "2026-11-12", child: "Anika", meals: 29, groceries: "carrot - 2, Butter 100gms, ripe banana - 4" },
+      { date: "2026-11-16", child: "Farah", meals: 29 } ] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector(".row.has");
+  // anyone can tap a name to see what that family brings
+  await row(page, "Anika's family").click();
+  await page.waitForSelector(".sheet .groc");
+  const items = await page.locator(".sheet .groc li").allInnerTexts();
+  assert.deepStrictEqual(items, ["carrot - 2", "Butter 100gms", "ripe banana - 4"]);
+  assert.match(await page.locator(".sheet .groc h4").innerText(), /Anika's family brings/);
+  const href = await page.locator(".sheet .groc a.wa").getAttribute("href");
+  assert.match(href, /^https:\/\/wa\.me\/\?text=/, "opens WhatsApp with the text ready, no number, so the parent picks themselves");
+  const text = decodeURIComponent(href.split("?text=")[1]);
+  assert.match(text, /Groceries for the communal meal on Thu 12 Nov \(29 meals\)/);
+  assert.match(text, /- carrot - 2\n- Butter 100gms\n- ripe banana - 4/);
+  assert.ok(!/[–—]/.test(text), "no en or em dashes");
+  await page.locator(".sheet .x").click();
+  // a family with no list shows no empty box
+  await row(page, "Farah's family").click();
+  await page.waitForSelector(".sheet");
+  assert.strictEqual(await page.locator(".sheet .groc").count(), 0);
+  await page.locator(".sheet .x").click();
+  // my own list is on my Your day card
+  await page.click("#meChips button:has-text(\'Anagha\')");
+  await page.waitForSelector("#yourDay .groc");
+  assert.match(await page.locator("#yourDay .groc h4").innerText(), /Your family brings/);
+  assert.deepStrictEqual(await page.locator("#yourDay .groc li").allInnerTexts(), ["beans - 1/4 kg", "potato - 2", "paneer - 200gm"]);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("organiser update fills in grocery lists on an existing schedule without moving anyone's day", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }, { date: "2026-11-12", child: "Anika", meals: 29 }] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  await page.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: "UEsDBA==" }) }));
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips");
+  assert.strictEqual(await page.locator("#orgBox").isVisible(), false, "parents do not see the organiser box");
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}&organiser=1`);
+  await page.waitForSelector("#orgBox");
+  await page.click("#meChips button:has-text(\'Anagha\')");
+  await page.fill("#orgSurl", "https://docs.google.com/spreadsheets/d/abc/edit");
+  await page.click("#orgGo");
+  await page.waitForFunction(() => /Updated/.test(document.querySelector("#orgMsg").innerText), null, { timeout: 15000 });
+  await row(page, "Anika's family").click().catch(() => {});
+  // Anagha's list (Beans, potato, paneer in the stubbed sheet) now shows on her Your day card
+  await page.waitForSelector("#yourDay .groc");
+  assert.deepStrictEqual(await page.locator("#yourDay .groc li").allInnerTexts(), ["Beans", "potato", "paneer"]);
+  assert.match(await page.locator("#yourDay").innerText(), /Fri 6 Nov/, "still her day");
+  await page.context().close();
+});
+
+test("Diwali break card links the English worksheets by age, only near the holiday", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const mk = async (events) => (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }], events }),
+  })).json()).id;
+  const near = await mk([{ date: "2026-11-09", title: "Deepavali", type: "holiday" }]);
+  const far = await mk([{ date: "2026-12-24", title: "Christmas Holiday Begins", type: "holiday" }]);
+  const page = await openPage();
+  await page.goto(`${BASE()}/meal-rota.html?id=${near}`);
+  await page.waitForSelector("#breakCard .brk");
+  const hrefs = await page.locator("#breakCard a[download]").evaluateAll(a => a.map(x => x.getAttribute("href")));
+  assert.deepStrictEqual(hrefs, ["/wonder/Diwali-Wonder-Missions-age-4.pdf", "/wonder/Diwali-Wonder-Missions-age-5.pdf", "/wonder/Diwali-Wonder-Missions-age-6.pdf"]);
+  for (const h of hrefs) assert.ok(require("fs").existsSync(require("path").join(__dirname, "..", h)), h + " exists");
+  assert.ok(!/[–—]/.test(await page.locator("#breakCard").innerText()));
+  await page.goto(`${BASE()}/meal-rota.html?id=${far}`);
+  await page.waitForSelector("#meChips");
+  assert.strictEqual(await page.locator("#breakCard .brk").count(), 0, "no Diwali card for other holidays");
+  await page.context().close();
+});
+
+test("a message-Pawan button is always on the page, and it names the child once picked", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const page = await openPage();
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips");
+  const h1 = await page.locator("#fbBtn").getAttribute("href");
+  assert.match(h1, /^https:\/\/wa\.me\/919886811216\?text=/);
+  assert.ok(!/parent\)/.test(decodeURIComponent(h1)), "no child named before one is picked");
+  await page.click("#meChips button:has-text('Anagha')");
+  await page.waitForSelector("#planCard .hero");
+  const text = decodeURIComponent((await page.locator("#fbBtn").getAttribute("href")).split("?text=")[1]);
+  assert.match(text, /I am Anagha's parent/);
+  assert.ok(!/[–—]/.test(text), "no en or em dashes");
+  assert.match(await page.locator("#fbBox").innerText(), /Something not working/);
+  await page.context().close();
+});
+
+test("when something goes wrong, the error comes with a one-tap Tell Pawan link that already says what happened", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  // 1. Plan my meal fails
+  const page = await openPage();
+  await page.route(/communal-meal/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ error: "api_call_failed" }) }));
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips"); await page.click("#meChips button:has-text('Anagha')");
+  await page.click("#planGo");
+  await page.waitForSelector("#planCard .err .errlink");
+  const href = await page.locator("#planCard .err .errlink").getAttribute("href");
+  const text = decodeURIComponent(href.split("?text=")[1]);
+  assert.match(href, /^https:\/\/wa\.me\/919886811216\?text=/);
+  assert.match(text, /I am Anagha's parent/);
+  assert.match(text, /could not answer just now/i, "the message says what went wrong");
+  assert.ok(!/[–—]/.test(text));
+  // a plain "type something first" reminder is not a fault, so no link on it
+  await page.locator("#planCard .mh-check > summary").click();
+  await page.click("#planCard button:has-text('Check against the rules')");
+  assert.strictEqual(await page.locator("#planCard .mh-check .err .errlink").count(), 0);
+  await page.context().close();
+  // 2. a link that is not valid
+  const p2 = await openPage();
+  await p2.goto(`${BASE()}/meal-rota.html?id=doesnotexist`);
+  await p2.waitForSelector("#err .errlink");
+  assert.match(await p2.locator("#err").innerText(), /not valid, or was removed/);
+  assert.match(decodeURIComponent((await p2.locator("#err .errlink").getAttribute("href")).split("?text=")[1]), /not valid, or was removed/);
+  await p2.context().close();
+});
+
+test("the page counts visits anonymously (no names), skips the owner's device, and offers a save-to-phone tip", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const sent = [];
+  const page = await openPage();
+  page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") sent.push(b); } catch (e) {} } });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips");
+  assert.strictEqual(await page.locator("#savePhone").isVisible(), false, "tip waits until they have picked their child");
+  await page.click("#meChips button:has-text('Anagha')");
+  await page.waitForSelector("#planCard .hero");
+  await page.click("#planGo");
+  await page.waitForSelector("#planCard .mh-card");
+  await page.locator("#planCard .mh-card button").first().click();
+  await page.waitForSelector("#planCard .mh-chosen");
+  await page.waitForTimeout(300);
+  const names = sent.map(b => b.name);
+  for (const n of ["open", "picked_child", "plan_open", "menus_shown", "menu_chosen"]) assert.ok(names.includes(n), n + " was counted");
+  assert.ok(sent.every(b => b.device && b.device.length >= 10), "every ping carries the anonymous id");
+  assert.ok(!/Anagha|kvhgc967/i.test(JSON.stringify(sent)) && !JSON.stringify(sent).includes(id), "no child name or rota id is sent");
+  // the save-to-phone tip
+  await page.locator("#savePhone > summary").click();
+  const tip = await page.locator("#savePhone").innerText();
+  assert.match(tip, /Add to Home Screen/); assert.match(tip, /Add to Home screen/);
+  assert.match(await page.locator("#savePhone > summary").innerText(), /Save this to your phone/);
+  await page.context().close();
+  // the owner's device is left out
+  const sent2 = [];
+  const p2 = await openPage();
+  p2.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { if (JSON.parse(r.postData() || "{}").action === "event") sent2.push(1); } catch (e) {} } });
+  await p2.goto(`${BASE()}/meal-rota.html?id=${id}&owner=1`);
+  await p2.waitForSelector("#meChips"); await p2.click("#meChips button:has-text('Anagha')");
+  await p2.waitForTimeout(300);
+  assert.strictEqual(sent2.length, 0, "nothing counted on the owner's device");
+  await p2.context().close();
+});
+
+test("the clean link /parentplanner serves the class schedule, and the old /rota/ links still work", () => {
+  const toml = require("fs").readFileSync(require("path").join(__dirname, "..", "netlify.toml"), "utf8");
+  assert.match(toml, /from = "\/parentplanner"\s+to = "\/meal-rota\.html"\s+status = 200/);
+  assert.match(toml, /from = "\/rota\/:id"\s+to = "\/meal-rota\.html\?id=:id"\s+status = 200/);
+  // the bare page opens the class schedule, so /parentplanner needs no id
+  assert.match(require("fs").readFileSync(require("path").join(__dirname, "..", "meal-rota.html"), "utf8"), /var id = explicit \|\| \(qs\.has\("setup"\) \? "" : DEFAULT_ID\)/);
+});
+
+test("privacy: the class planner is kept out of search engines and does not leak its address", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
+  assert.match(html, /<meta name="robots" content="noindex, nofollow, noarchive">/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
+  for (const p of ["/parentplanner", "/rota/*", "/meal-rota.html", "/.netlify/functions/meal-rota"]) {
+    const re = new RegExp('for = "' + p.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + '"\\s+\\[headers\\.values\\]\\s+X-Robots-Tag = "noindex, nofollow, noarchive"');
+    assert.match(toml, re, p + " is marked noindex");
+  }
+  assert.ok(!fs.existsSync(path.join(__dirname, "..", "sitemap.xml")) || !/parentplanner|meal-rota|rota\//.test(fs.readFileSync(path.join(__dirname, "..", "sitemap.xml"), "utf8")), "never in a sitemap");
 });

@@ -14,7 +14,7 @@
 // POST { mode: "check", kids, plan }               -> { ok, issues: [ { ruleId, rule, dish?, problem, fix } ], items, shopping, summary }
 // Failures return { error: "<reason code>" }.
 const allowedOrigins = require("./_allowed-origins");
-const { MENUS } = require("./_meal-library");
+const { MENUS, menusForMonth, seasonNow } = require("./_meal-library");
 
 const MODEL = "claude-sonnet-5";
 const CALL_MS = 25000;
@@ -174,11 +174,18 @@ function buildCheck(parsed, plan, kids) {
   return { ok: issues.length === 0, issues, items: dishes, shopping, summary: String(parsed.summary || "").slice(0, 200) };
 }
 
+// The month in India (1 to 12). A test or a client may pass one; otherwise it is today in Bangalore.
+function monthNow(m) {
+  const n = Math.round(Number(m));
+  if (isFinite(n) && n >= 1 && n <= 12) return n;
+  return Number(new Intl.DateTimeFormat("en-GB", { month: "numeric", timeZone: "Asia/Kolkata" }).format(new Date()));
+}
+
 // Three different menus from the library, at random. Any menu that has a word the parent asked to avoid goes last.
-function pickMenus(n, avoid) {
+function pickMenus(n, avoid, month) {
   const words = avoid.map(a => a.toLowerCase());
   const text = (m) => (m.name + " " + m.items.map(i => i.dish + " " + i.ingredients.map(g => g.name).join(" ")).join(" ")).toLowerCase();
-  const pool = MENUS.slice();
+  const pool = (month ? menusForMonth(month) : MENUS).slice();
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const fine = pool.filter(m => !words.some(w => text(m).includes(w)));
   const rest = pool.filter(m => !fine.includes(m));
@@ -213,9 +220,10 @@ exports.handler = async (event) => {
   if (tooMany(ip)) return reply(429, { error: "slow_down" });
   if (!kids) return reply(400, { error: "need_kids" });
   if (body.mode === "suggest") { // from the ready-made library: no waiting for a model
-    const r = buildSuggest({ menus: pickMenus(3, avoid) }, kids);
+    const month = monthNow(body.month);
+    const r = buildSuggest({ menus: pickMenus(3, avoid, month) }, kids);
     if (!r.menus.length) return reply(200, { error: "no_valid_menu" });
-    return reply(200, { kids, menus: r.menus });
+    return reply(200, { kids, month, season: seasonNow(month), menus: r.menus });
   }
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey && !callerOverride) return reply(200, { error: "not_configured" });

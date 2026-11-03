@@ -54,7 +54,13 @@
   to = "/guest-board.html?id=:id"
   status = 200
 
-# Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path).
+# The class meal planner has one clean link that parents get: /parentplanner. The page opens the class schedule by default.
+[[redirects]]
+  from = "/parentplanner"
+  to = "/meal-rota.html"
+  status = 200
+
+# Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path). Old links keep working.
 [[redirects]]
   from = "/rota/:id"
   to = "/meal-rota.html?id=:id"
@@ -71,6 +77,30 @@
   to = "https://docs.google.com/forms/d/e/1FAIpQLScX8m0u2GYEIFNyCupx2r8h-B_WEv6RiyMjw0xlQylxE4kVCQ/viewform?usp=publish-editor"
   status = 301
   force = true
+
+# The class meal planner is for the class only: keep it out of search engines and do not pass its address on to other sites.
+[[headers]]
+  for = "/parentplanner"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/rota/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/meal-rota.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/.netlify/functions/meal-rota"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
 
 [[headers]]
   for = "/*"

@@ -620,7 +620,8 @@
         const upcoming = !today || pick.iso >= today;
         const mealsAll = cols.mealsCol >= 0 ? parseInt(cell(r[cols.mealsCol]), 10) : NaN;
         // The whole class's upcoming days, for the swap picker (browser only, never persisted or sent).
-        if (upcoming) out.roster.push({ date: pick.iso, name: nameCell.slice(0, 60), mine: firstToken(nameCell) === want, meals: isFinite(mealsAll) ? mealsAll : null });
+        const whatAll = cell(r[cols.whatCol]).replace(/\s+/g, " ").trim();
+        if (upcoming) out.roster.push({ date: pick.iso, name: nameCell.slice(0, 60), mine: firstToken(nameCell) === want, meals: isFinite(mealsAll) ? mealsAll : null, what: /^[x\-\u2013\u2014.]*$/i.test(whatAll) ? "" : whatAll.slice(0, 500) });
         if (firstToken(nameCell) !== want) continue;
         if (today && pick.iso < today) continue;
         if (out.matchedNames.indexOf(nameCell) < 0) out.matchedNames.push(nameCell);

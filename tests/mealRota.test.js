@@ -182,3 +182,71 @@ test("_cleanEvents caps the list and keeps only valid rows", () => {
   for (let i = 0; i < 700; i++) many.push({ date: "2026-11-06", title: "e" + i, type: "event" });
   assert.ok(rota._cleanEvents(many).length <= 600);
 });
+
+test("grocery lists are stored per day and capped", async () => {
+  const id = await make([
+    { date: "2026-11-06", child: "Anagha", meals: 29, groceries: "beans - 1/4 kg, potato - 2" },
+    { date: "2026-11-12", child: "Anika", meals: 29 },
+    { date: "2026-11-16", child: "Niranthara", groceries: "y".repeat(2000) },
+  ]);
+  const b = json(await get(id));
+  assert.strictEqual(b.days.find(d => d.date === "2026-11-06").groceries, "beans - 1/4 kg, potato - 2");
+  assert.strictEqual(b.days.find(d => d.date === "2026-11-12").groceries, "", "none given, none stored");
+  assert.ok(b.days.find(d => d.date === "2026-11-16").groceries.length <= 500);
+});
+
+test("refresh fills in lists and adds new days but never changes who has a day or a pending swap", async () => {
+  const id = await make();                                   // seeded with no grocery lists
+  // a swap goes through, and another is left pending
+  let b = json(await post({ action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha" }));
+  await post({ action: "acceptSwap", id, pid: b.proposals[0].pid, byChild: "Anika" });
+  await post({ action: "proposeSwap", id, fromDate: "2026-11-16", toDate: "2026-11-06", byChild: "Niranthara" });
+  // the organiser re-reads the sheet, where the original names are still printed
+  b = json(await post({ action: "refresh", id,
+    days: [
+      { date: "2026-11-06", child: "Anagha", groceries: "beans - 1/4 kg" },
+      { date: "2026-11-12", child: "Anika", groceries: "carrot - 2" },
+      { date: "2026-11-16", child: "Niranthara", groceries: "rice - 1/2 kg" },
+      { date: "2026-12-04", child: "Zoya", meals: 29, groceries: "oats - 500 gms" },
+    ],
+    events: [{ date: "2026-11-09", title: "Deepavali", type: "holiday" }] }));
+  assert.strictEqual(b.days.find(d => d.date === "2026-11-06").groceries, "beans - 1/4 kg", "list filled in");
+  assert.strictEqual(childOn(b, "2026-11-06"), "Anika", "the swap is kept, the sheet's stale name does not win");
+  assert.strictEqual(childOn(b, "2026-11-12"), "Anagha");
+  assert.strictEqual(b.proposals.length, 1, "the pending request is untouched");
+  assert.strictEqual(childOn(b, "2026-12-04"), "Zoya", "a new month's day is added");
+  assert.deepStrictEqual(b.days.map(d => d.date), ["2026-11-06", "2026-11-12", "2026-11-16", "2026-12-04"], "kept in date order");
+  assert.deepStrictEqual(b.events.map(e => e.title), ["Deepavali"], "events replaced");
+  // it persists for the next reader, and an unknown id is refused
+  assert.strictEqual(json(await get(id)).days.length, 4);
+  assert.strictEqual((await post({ action: "refresh", id: "nosuchid", days: [] })).statusCode, 404);
+});
+
+// ---- anonymous usage counts ----
+const stats = (days = 1) => rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: String(days) } });
+
+test("usage counts: different phones are counted once each, actions are counted, nothing personal is kept", async () => {
+  const ev = (device, name, text) => post({ action: "event", name, device, text });
+  await ev("phoneaaaa1", "open"); await ev("phoneaaaa1", "open"); await ev("phonebbbb2", "open");
+  await ev("phoneaaaa1", "picked_child"); await ev("phoneaaaa1", "plan_open"); await ev("phonebbbb2", "menu_chosen");
+  await ev("phonebbbb2", "error", "Could not reach the server. Check Anagha's link http://x.y/z?id=abc <script>");
+  assert.strictEqual((await ev("phoneaaaa1", "not_a_real_event")).statusCode, 200, "unknown names are ignored, not an error");
+  const today = json(await stats()).days[0];
+  assert.strictEqual(today.day, rota._istDay(new Date()));
+  assert.strictEqual(today.people, 2, "two different phones");
+  assert.strictEqual(today.actions.open, 3);
+  assert.strictEqual(today.peopleWhoDid.open, 2, "two phones opened it");
+  assert.strictEqual(today.peopleWhoDid.picked_child, 1);
+  assert.strictEqual(today.actions.not_a_real_event, undefined);
+  assert.strictEqual(today.errors.length, 1);
+  assert.ok(!/[<>\/:?=]/.test(today.errors[0].text), "error text is stripped of markup and links");
+  // no rota id, child name or message ever goes into the counts
+  const raw = JSON.stringify(json(await stats(3)));
+  assert.ok(!/<script>|http:|\/\/|\?id=/.test(raw), "no markup or links in what is stored");
+  assert.strictEqual(json(await stats(99)).days.length, 14, "at most two weeks at a time");
+});
+
+test("usage counts: a broken counter never breaks the page", async () => {
+  const r = await post({ action: "event" });
+  assert.strictEqual(r.statusCode, 200);
+});

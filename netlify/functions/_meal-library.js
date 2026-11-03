@@ -94,7 +94,26 @@ const FRUIT = [
   D("Orange", "fruit", "fruit", I("orange", "count", 0.5)),
   D("Muskmelon", "fruit", "fruit", I("muskmelon", "g", 50)),
   D("Grapes", "fruit", "fruit", I("grapes", "g", 30)),
+  D("Sweet lime", "fruit", "fruit", I("sweet lime", "count", 0.5)),
+  D("Chikoo", "fruit", "fruit", I("chikoo", "count", 0.5)),
 ];
+
+// Months each fruit or vegetable is at its best in Bangalore (1 = January). Anything not listed is available all year.
+// These are for suggestions only, and are worth a second look by a parent who shops for the school lunch.
+const SEASON = {
+  guava: [9, 10, 11, 12, 1, 2], pomegranate: [9, 10, 11, 12, 1, 2], apple: [8, 9, 10, 11, 12, 1], orange: [11, 12, 1, 2],
+  "sweet lime": [9, 10, 11, 12, 1], chikoo: [10, 11, 12, 1, 2, 3], pear: [7, 8, 9, 10], watermelon: [3, 4, 5, 6], muskmelon: [3, 4, 5, 6],
+  grapes: [12, 1, 2, 3, 4],
+  "green peas": [11, 12, 1, 2, 3], cauliflower: [10, 11, 12, 1, 2, 3], "sweet potato": [10, 11, 12, 1, 2],
+};
+const inSeason = (name, month) => !SEASON[name] || SEASON[name].includes(month);
+const FRUIT_NAMES = FRUIT.map(f => f.ingredients[0].name);
+// What to show as "in season now": the seasonal fruit and vegetables for this month, not the year-round ones.
+function seasonNow(month) {
+  const fruit = FRUIT_NAMES.filter(n => SEASON[n] && SEASON[n].includes(month));
+  const veg = ["green peas", "cauliflower", "sweet potato"].filter(n => SEASON[n].includes(month));
+  return { fruit, veg };
+}
 
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const strip = (d) => ({ dish: d.dish, group: d.group, ingredients: d.ingredients });
@@ -145,4 +164,21 @@ function build() {
 }
 
 const MENUS = build();
-module.exports = { MENUS };
+
+// The fruit for a menu is swapped for an in-season one when needed. A menu with an out-of-season vegetable is dropped.
+function menusForMonth(month) {
+  const fruitNow = FRUIT.filter(f => inSeason(f.ingredients[0].name, month));
+  let k = 0;
+  const out = [];
+  for (const m of MENUS) {
+    const veg = m.items.some(it => it.group !== "fruit" && it.ingredients.some(g => !inSeason(g.name, month)));
+    if (veg) continue;
+    const last = m.items[m.items.length - 1];
+    if (last.group === "fruit" && !inSeason(last.ingredients[0].name, month) && fruitNow.length) {
+      const f = fruitNow[k++ % fruitNow.length];
+      out.push({ name: m.name, items: m.items.slice(0, -1).concat([strip(f)]) });
+    } else out.push(m);
+  }
+  return out;
+}
+module.exports = { MENUS, menusForMonth, seasonNow, inSeason };
