@@ -284,3 +284,25 @@ test("other schedules are never filled from the bundled sheet", async () => {
   assert.ok(b.days.every(d => !d.groceries));
   assert.strictEqual(b.seeded, undefined);
 });
+
+test("usage counts: ?format=text gives plain English a parent-time-starved owner can read at a glance", async () => {
+  const ev = (device, name, text) => post({ action: "event", name, device, text });
+  await ev("txtphone01", "open"); await ev("txtphone01", "open"); await ev("txtphone02", "open");
+  await ev("txtphone01", "picked_child"); await ev("txtphone02", "grocery_whatsapp");
+  const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1", format: "text" } });
+  assert.strictEqual(r.statusCode, 200);
+  assert.match(r.headers["Content-Type"], /text\/plain/);
+  assert.match(r.body, /^Today, \d{1,2} \w{3} \(India time\)/);
+  assert.match(r.body, /\d+ phones? opened it/);
+  const day = JSON.parse((await stats()).body).days[0];
+  const phones = (n, label) => new RegExp("(^|\\n)" + n + (n === 1 ? " phone " : " phones ") + label + "(\\n|$)");
+  assert.match(r.body, phones(day.people, "opened it"));
+  assert.match(r.body, phones(day.peopleWhoDid.picked_child, "tapped their child's name"));
+  assert.match(r.body, phones(day.peopleWhoDid.grocery_whatsapp, "sent a grocery list to their WhatsApp"));
+  assert.ok(day.peopleWhoDid.picked_child >= 1 && day.peopleWhoDid.grocery_whatsapp >= 1);
+  assert.match(r.body, day.errors.length ? /problems? hit:/ : /No problems hit/);
+  assert.ok(!/[{}\[\]"]/.test(r.body), "no JSON punctuation");
+  assert.ok(!/[–—]/.test(r.body), "no dashes");
+  const j = JSON.parse((await stats()).body);
+  assert.ok(Array.isArray(j.days), "the default is still JSON, so the daily report keeps working");
+});

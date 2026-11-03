@@ -135,6 +135,31 @@ function inProposal(rota, date) {
   return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
 }
 
+// Plain-English version of the counts, for a person to read on a phone. One line per thing, phones not clicks.
+const STAT_LINES = [
+  ["open", "opened the page"], ["picked_child", "tapped their child's name"], ["plan_open", "opened Plan my meal"],
+  ["menus_shown", "were shown menus"], ["menu_chosen", "picked a menu"], ["sent_to_cook", "sent a menu to their cook"],
+  ["grocery_whatsapp", "sent a grocery list to their WhatsApp"], ["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"],
+  ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
+];
+function statsText(days) {
+  const out = [];
+  days.forEach((d, i) => {
+    const when = new Date(d.day + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    out.push((i === 0 ? "Today, " : "") + when + " (India time)");
+    out.push(d.people === 1 ? "1 phone opened it" : d.people + " phones opened it");
+    for (const [k, label] of STAT_LINES) {
+      if (k === "open") continue;
+      const n = (d.peopleWhoDid || {})[k] || 0;
+      if (n) out.push(n + (n === 1 ? " phone " : " phones ") + label);
+    }
+    const bad = (d.errors || []).length;
+    out.push(bad ? bad + (bad === 1 ? " problem" : " problems") + " hit: " + d.errors.map(e => e.text).join("; ") : "No problems hit");
+    out.push("");
+  });
+  return out.join("\n").trim() + "\n";
+}
+
 function reply(code, obj) {
   return { statusCode: code, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(obj) };
 }
@@ -147,7 +172,9 @@ exports.handler = async function (event) {
       const q = event.queryStringParameters || {};
       if (q.stats) { // counts only, safe to read: how many phones, how many of each action, error texts
         const n = Math.min(14, Math.max(1, parseInt(q.days, 10) || 1));
-        return reply(200, { timezone: "Asia/Kolkata", days: await readStats(n) });
+        const days = await readStats(n);
+        if (q.format === "text") return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: statsText(days) };
+        return reply(200, { timezone: "Asia/Kolkata", days });
       }
       const id = q.id || "";
       if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });
