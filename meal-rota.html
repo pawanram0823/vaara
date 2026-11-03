@@ -5,8 +5,15 @@
 <meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Communal meal schedule</title>
-<meta name="description" content="One shared communal meal rota for the class, laid out like a calendar. See whose day is which, and swap on the page.">
+<title>Brahmakamala class page</title>
+<meta name="description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brahmakamala class page">
+<meta property="og:title" content="Brahmakamala class page">
+<meta property="og:description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Brahmakamala class page">
+<meta name="twitter:description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
 <style>
   :root { --ink:#2b2320; --soft:#7a6f68; --line:#ece4d8; --paper:#fffdf8; --card:#fff; --coral:#e8744f; --coralsoft:#fff1ea; --go:#2f9e6f; --gosoft:#eaf7f0; --warn:#c98a2b; --warnsoft:#fdf3e3; --pick:#4f8fe8; --picksoft:#eaf2fd; }
   * { box-sizing: border-box; }
@@ -220,7 +227,7 @@
   <!-- VIEW / use a shared rota -->
   <div id="sched" style="display:none">
     <div class="top">
-      <div><h1 id="schoolName" style="margin-bottom:0">Communal meal schedule</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p></div>
+      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p></div>
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
@@ -429,7 +436,7 @@
         chips.appendChild(b);
       });
     }
-    $("schoolName").textContent = S.rota.school ? S.rota.school + " communal meal" : "Communal meal schedule";
+    $("schoolName").textContent = S.rota.school ? S.rota.school + " class page" : "Class page";
 
     // swap-mode help banner
     if (S.swapFrom) { show("swapHelp"); $("swapHelpText").textContent = "Pick the day you want to swap your " + pretty(S.swapFrom) + " into."; }

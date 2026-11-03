@@ -560,3 +560,14 @@ test("privacy: the class planner is kept out of search engines and does not leak
   }
   assert.ok(!fs.existsSync(path.join(__dirname, "..", "sitemap.xml")) || !/parentplanner|meal-rota|rota\//.test(fs.readFileSync(path.join(__dirname, "..", "sitemap.xml"), "utf8")), "never in a sitemap");
 });
+
+test("what WhatsApp shows when the link is pasted: neutral class-page title and description, never the old product wording", async () => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "..", "meal-rota.html"), "utf8");
+  const meta = (attr, name) => (html.match(new RegExp('<meta ' + attr + '="' + name + '" content="([^"]*)"')) || [])[1];
+  assert.strictEqual(meta("property", "og:title"), "Brahmakamala class page");
+  assert.match(meta("property", "og:description"), /Holidays, stand-ups.*communal meal days/);
+  assert.strictEqual(meta("name", "twitter:title"), "Brahmakamala class page");
+  assert.match(html, /<title>Brahmakamala class page<\/title>/);
+  for (const v of [meta("property", "og:title"), meta("property", "og:description"), meta("name", "description")]) assert.ok(!/communal meal schedule|rota/i.test(v) && !/[–—]/.test(v), v);
+  assert.match(html, /name="robots" content="noindex/, "still kept off search engines");
+});
