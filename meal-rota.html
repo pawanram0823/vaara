@@ -114,6 +114,9 @@
   .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
   .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
   .fb { text-align:center; margin:22px 0 8px; }
+  .fbfloat { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:50; background:#25a35a; color:#fff; text-decoration:none; font-weight:700; font-size:14px; padding:12px 16px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:flex; align-items:center; gap:7px; min-height:44px; }
+  .fbfloat:active { transform:scale(.97); }
+  body { padding-bottom:84px; }
   .fb-t { font-size:13.5px; color:var(--soft); margin-bottom:8px; }
   .fb .btn { display:inline-block; text-decoration:none; padding:11px 18px; }
   .k { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#b8502f; }
@@ -182,6 +185,7 @@
 </style>
 </head>
 <body>
+<a class="fbfloat" id="fbFloat" target="_blank" rel="noopener" aria-label="Send feedback to Pawan on WhatsApp">Feedback</a>
 <div class="bar"></div>
 <div class="wrap">
 
@@ -259,7 +263,7 @@
 
     <div id="breakCard"></div>
 
-    <div class="fb" id="fbBox"><div class="fb-t">Something not working, or not right?</div><a class="btn wa" id="fbBtn" target="_blank" rel="noopener">Message Pawan on WhatsApp</a></div>
+    <div class="fb" id="fbBox"><div class="fb-t">Something not working, or an idea to make it better?</div><a class="btn wa" id="fbBtn" target="_blank" rel="noopener">Message Pawan on WhatsApp</a></div>
 
     <!-- organiser only (?organiser=1): re-read the school sheets to add new months and grocery lists. Names and swaps are never touched. -->
     <details class="help" id="orgBox" style="display:none">
@@ -506,7 +510,7 @@
     sheets: [["Age 4", "/wonder/Diwali-Wonder-Missions-age-4.pdf"], ["Age 5", "/wonder/Diwali-Wonder-Missions-age-5.pdf"], ["Age 6", "/wonder/Diwali-Wonder-Missions-age-6.pdf"]]
   }];
   // A way to reach the organiser. The parent sees the message and sends it themselves.
-  function renderFeedback() { var a = $("fbBtn"); if (a) { a.href = reportHref(""); a.onclick = function () { track("tell_pawan"); }; } }
+  function renderFeedback() { ["fbBtn", "fbFloat"].forEach(function (id) { var a = $(id); if (a) { a.href = reportHref(""); a.onclick = function () { track("tell_pawan"); }; } }); }
   function renderBreakCard() {
     var host = $("breakCard"); if (!host) return; host.textContent = "";
     var today = todayISO(), limit = new Date(); limit.setDate(limit.getDate() + 14);
@@ -785,7 +789,7 @@
   function flash(m) { var e = $("err"); e.style.display = ""; e.style.color = "#2f9e6f"; e.textContent = m; setTimeout(function () { e.style.display = "none"; e.style.color = ""; }, 2600); }
   // Every error carries a one-tap way to tell Pawan, with what went wrong already in the message.
   function reportHref(what) {
-    return "https://wa.me/919886811216?text=" + encodeURIComponent("Hi Pawan, there is an issue with the class meal schedule" + (S.me ? " (I am " + S.me + "'s parent)" : "") + ": " + (what ? what + " " : ""));
+    return "https://wa.me/919886811216?text=" + encodeURIComponent("Hi Pawan, feedback on the class meal schedule" + (S.me ? " (I am " + S.me + "'s parent)" : "") + ": " + (what ? what + " " : ""));
   }
   function showErr(m) {
     ping("error", m); var e = $("err"); e.style.display = ""; e.style.color = ""; e.textContent = m + " ";
@@ -829,6 +833,7 @@
 
   // ---------- boot ----------
   function boot() {
+    renderFeedback(); // the Feedback pill works even if the schedule fails to load
     // Parents never see the setup form: the bare page opens the class schedule. Setup is for
     // whoever organises it, at ?setup=1.
     var qs = new URLSearchParams(location.search);

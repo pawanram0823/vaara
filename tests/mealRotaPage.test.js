@@ -437,7 +437,22 @@ test("a message-Pawan button is always on the page, and it names the child once 
   assert.match(text, /I am Anagha's parent/);
   assert.ok(!/[–—]/.test(text), "no en or em dashes");
   assert.match(await page.locator("#fbBox").innerText(), /Something not working/);
+  // a Feedback button is on screen at all times: top of page, scrolled to the bottom, and when the schedule will not load
+  const fl = page.locator("#fbFloat");
+  const onScreen = async () => fl.evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && getComputedStyle(e).position === "fixed" && r.height >= 44; });
+  assert.strictEqual(await onScreen(), true, "visible at the top");
+  assert.match(await fl.innerText(), /Feedback/i);
+  assert.match(decodeURIComponent((await fl.getAttribute("href")).split("?text=")[1]), /Anagha's parent/);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.strictEqual(await onScreen(), true, "still visible after scrolling to the bottom");
+  const lastBottom = await page.evaluate(() => { const k = [...document.querySelectorAll(".wrap > *")].filter(e => e.offsetHeight).pop(); return k.getBoundingClientRect().bottom; });
+  assert.ok(lastBottom <= (await fl.evaluate(e => e.getBoundingClientRect().top)) + 1, "the button never covers the last thing on the page");
   await page.context().close();
+  const bad = await openPage();
+  await bad.goto(`${BASE()}/meal-rota.html?id=zzzzzzzz`);
+  await bad.waitForSelector("#err");
+  assert.match(await bad.locator("#fbFloat").getAttribute("href"), /^https:\/\/wa\.me\/919886811216\?text=/, "feedback works on the error page too");
+  await bad.context().close();
 });
 
 test("when something goes wrong, the error comes with a one-tap Tell Pawan link that already says what happened", async (t) => {
