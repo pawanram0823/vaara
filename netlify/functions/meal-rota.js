@@ -19,7 +19,9 @@
 // POST { action: "declineSwap", id, pid, byChild }                              -> rota
 const { getStore } = require("@netlify/blobs");
 
-const MAX_DAYS = 400;              // a rota rarely runs past a school year
+const SEED = require("./_meal-seed.js");
+const SEED_ID = "kvhgc967";        // the default class schedule the parent page opens
+const MAX_DAYS = 400;             // a rota rarely runs past a school year
 const MAX_NAME = 60;
 const MAX_SCHOOL = 80;
 const MAX_PROPOSALS = 200;
@@ -153,6 +155,21 @@ exports.handler = async function (event) {
       if (!rota) return reply(404, { error: "not_found" });
       if (!Array.isArray(rota.proposals)) rota.proposals = []; // older rotas
       if (!Array.isArray(rota.events)) rota.events = [];
+      // The default class schedule gets the school's grocery lists once, from the bundled sheet export,
+      // so nobody has to tap Update. Only fills blanks; never changes who has a day.
+      if (id === SEED_ID && rota.seeded !== SEED.version && Array.isArray(rota.days)) {
+        try {
+          for (const f of cleanDays(SEED.days)) {
+            const have = rota.days.find(d => d.date === f.date);
+            if (!have) { if (rota.days.length < MAX_DAYS) rota.days.push(f); continue; }
+            if (!have.groceries && f.groceries) have.groceries = f.groceries;
+            if (!have.meals && f.meals) have.meals = f.meals;
+          }
+          rota.days.sort((a, b) => a.date.localeCompare(b.date));
+          rota.seeded = SEED.version;
+          await s.setJSON(id, rota);
+        } catch (e) { /* the page still opens without the lists */ }
+      }
       return reply(200, rota);
     }
 

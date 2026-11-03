@@ -250,3 +250,37 @@ test("usage counts: a broken counter never breaks the page", async () => {
   const r = await post({ action: "event" });
   assert.strictEqual(r.statusCode, 200);
 });
+
+test("default class schedule: opening it fills the school's grocery lists once, and never moves a day", async () => {
+  const seed = require("../netlify/functions/_meal-seed.js");
+  const first = seed.days[0], swappedDay = seed.days[1];
+  // the live schedule as it is today: right days, no grocery lists, one day already swapped to another family
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
+    school: "Brahmakamala", proposals: [], events: [{ date: "2026-11-09", title: "Deepavali", type: "holiday" }], createdAt: 1,
+    days: [
+      { date: first.date, child: first.child, original: first.child, weekday: first.weekday, meals: null, groceries: "", swapped: false },
+      { date: swappedDay.date, child: "Someone Else", original: swappedDay.child, weekday: swappedDay.weekday, meals: 29, groceries: "", swapped: true },
+    ],
+  };
+  const b = json(await get("kvhgc967"));
+  const d1 = b.days.find(d => d.date === first.date);
+  assert.strictEqual(d1.groceries, first.groceries, "grocery list filled in");
+  assert.strictEqual(d1.meals, first.meals);
+  const d2 = b.days.find(d => d.date === swappedDay.date);
+  assert.strictEqual(d2.child, "Someone Else", "a swapped day stays with the family that took it");
+  assert.strictEqual(d2.swapped, true);
+  assert.strictEqual(d2.groceries, swappedDay.groceries);
+  assert.strictEqual(b.events.length, 1, "holidays untouched");
+  assert.ok(b.days.length >= seed.days.length, "days missing from the schedule are added");
+  // an organiser's own edit wins, and it only runs once
+  b.days.find(d => d.date === first.date).groceries = "edited by organiser";
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = b;
+  assert.strictEqual(json(await get("kvhgc967")).days.find(d => d.date === first.date).groceries, "edited by organiser");
+});
+
+test("other schedules are never filled from the bundled sheet", async () => {
+  const id = await make();
+  const b = json(await get(id));
+  assert.ok(b.days.every(d => !d.groceries));
+  assert.strictEqual(b.seeded, undefined);
+});

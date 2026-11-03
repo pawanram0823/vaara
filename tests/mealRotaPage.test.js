@@ -241,7 +241,7 @@ test("the bare page opens the class schedule: parents see the names first, never
   await page.waitForSelector("#setup:visible");
   await page.context().close();
   // once the class schedule exists, the bare page shows it straight away
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1,
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1,
     days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false },
            { date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false }] };
   page = await openPage();
