@@ -437,6 +437,11 @@ test("a message-Pawan button is always on the page, and it names the child once 
   assert.match(text, /I am Anagha's parent/);
   assert.ok(!/[–—]/.test(text), "no en or em dashes");
   assert.match(await page.locator("#fbBox").innerText(), /Something not working/);
+  // a quiet pointer to the family calendar and the weekly meal planner sits at the bottom, as plain links, not a sales block
+  const also = page.locator("#alsoBox a");
+  assert.deepStrictEqual(await also.allInnerTexts(), ["Family calendar", "Weekly meal planner"]);
+  assert.deepStrictEqual(await also.evaluateAll(a => a.map(x => x.getAttribute("href"))), ["/calendar.html", "/"]);
+  assert.ok(!/[–—]/.test(await page.locator("#alsoBox").innerText()), "no dashes");
   // a Feedback button is on screen at all times: top of page, scrolled to the bottom, and when the schedule will not load
   const fl = page.locator("#fbFloat");
   const onScreen = async () => fl.evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && getComputedStyle(e).position === "fixed" && r.height >= 44; });

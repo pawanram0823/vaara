@@ -114,6 +114,8 @@
   .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
   .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
   .fb { text-align:center; margin:22px 0 8px; }
+  .also { text-align:center; margin:26px 0 6px; font-size:13px; color:var(--soft); }
+  .also a { color:var(--soft); text-decoration:underline; text-underline-offset:3px; margin:0 8px; display:inline-block; padding:8px 2px; }
   .fbfloat { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:50; background:#25a35a; color:#fff; text-decoration:none; font-weight:700; font-size:14px; padding:12px 16px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:flex; align-items:center; gap:7px; min-height:44px; }
   .fbfloat:active { transform:scale(.97); }
   body { padding-bottom:84px; }
@@ -264,6 +266,8 @@
     <div id="breakCard"></div>
 
     <div class="fb" id="fbBox"><div class="fb-t">Something not working, or an idea to make it better? Pawan replies within a day.</div><a class="btn wa" id="fbBtn" target="_blank" rel="noopener">Message Pawan on WhatsApp</a></div>
+
+    <div class="also" id="alsoBox">Also on Vaara: <a href="/calendar.html">Family calendar</a><a href="/">Weekly meal planner</a></div>
 
     <!-- organiser only (?organiser=1): re-read the school sheets to add new months and grocery lists. Names and swaps are never touched. -->
     <details class="help" id="orgBox" style="display:none">
