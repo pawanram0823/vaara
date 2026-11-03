@@ -398,7 +398,7 @@ test("organiser update fills in grocery lists on an existing schedule without mo
   await page.context().close();
 });
 
-test("Diwali break card links the English worksheets by age, only near the holiday", async (t) => {
+test("screen-free missions are always on the page: Diwali sheets near the holiday, the everyday levels otherwise", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const mk = async (events) => (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
     method: "POST", headers: { "content-type": "application/json" },
@@ -413,9 +413,16 @@ test("Diwali break card links the English worksheets by age, only near the holid
   assert.deepStrictEqual(hrefs, ["/wonder/Diwali-Wonder-Missions-age-4.pdf", "/wonder/Diwali-Wonder-Missions-age-5.pdf", "/wonder/Diwali-Wonder-Missions-age-6.pdf"]);
   for (const h of hrefs) assert.ok(require("fs").existsSync(require("path").join(__dirname, "..", h)), h + " exists");
   assert.ok(!/[–—]/.test(await page.locator("#breakCard").innerText()));
+  assert.strictEqual(await page.locator("#breakCard a:has-text('More missions')").getAttribute("href"), "/wonder.html", "near a break there is still a way to the full series");
   await page.goto(`${BASE()}/meal-rota.html?id=${far}`);
   await page.waitForSelector("#meChips");
-  assert.strictEqual(await page.locator("#breakCard .brk").count(), 0, "no Diwali card for other holidays");
+  // away from a holiday the missions are still there, as the everyday Wonder Missions levels by age
+  await page.waitForSelector("#breakCard .brk");
+  const everyday = await page.locator("#breakCard a[download]").evaluateAll(a => a.map(x => x.getAttribute("href")));
+  assert.deepStrictEqual(everyday, ["/wonder/Wonder-Missions-Level-1-age-4.pdf", "/wonder/Wonder-Missions-Level-2-age-5.pdf", "/wonder/Wonder-Missions-Level-3-age-6.pdf"]);
+  for (const h of everyday) assert.ok(require("fs").existsSync(require("path").join(__dirname, "..", h)), h + " exists");
+  assert.ok(!/diwali/i.test(await page.locator("#breakCard").innerText()), "no Diwali wording for other holidays");
+  assert.strictEqual(await page.locator("#breakCard a:has-text('More missions')").count(), 0);
   await page.context().close();
 });
 

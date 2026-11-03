@@ -515,28 +515,30 @@
   }];
   // A way to reach the organiser. The parent sees the message and sends it themselves.
   function renderFeedback() { ["fbBtn", "fbFloat"].forEach(function (id) { var a = $(id); if (a) { a.href = reportHref(""); a.onclick = function () { track("tell_pawan"); }; } }); }
+  var EVERYDAY = { name: "Wonder Missions", sheets: [["Age 4", "/wonder/Wonder-Missions-Level-1-age-4.pdf"], ["Age 5", "/wonder/Wonder-Missions-Level-2-age-5.pdf"], ["Age 6", "/wonder/Wonder-Missions-Level-3-age-6.pdf"]] };
   function renderBreakCard() {
     var host = $("breakCard"); if (!host) return; host.textContent = "";
     var today = todayISO(), limit = new Date(); limit.setDate(limit.getDate() + 14);
     var lim = limit.getFullYear() + "-" + String(limit.getMonth() + 1).padStart(2, "0") + "-" + String(limit.getDate()).padStart(2, "0");
+    // Always there: screen-free missions by age. Near a holiday the sheets are that holiday's.
+    var pick = EVERYDAY, kicker = "Wonder Missions";
     for (var i = 0; i < BREAKS.length; i++) {
       var b = BREAKS[i];
-      var hits = (S.rota.events || []).filter(function (e) { return e.type === "holiday" && b.re.test(e.title) && e.date >= today && e.date <= lim; })
-        .sort(function (x, y) { return x.date.localeCompare(y.date); });
-      if (!hits.length) continue;
-      var c = el("div", "brk");
-      c.appendChild(el("div", "k", b.name + " break"));
-      c.appendChild(el("div", "t", "Screen-free missions for the days off"));
-      c.appendChild(el("p", "s", "Print one and sit with your child. Pip the owl guides, hands only, no screens. Pick your child's age."));
-      var row = el("div", "ages");
-      b.sheets.forEach(function (sh) { var a = el("a", "", sh[0].replace("Age ", "")); a.appendChild(el("small", "", "years")); a.href = sh[1]; a.onclick = function () { track("wonder_download"); }; a.setAttribute("download", ""); a.setAttribute("aria-label", "Download the " + b.name + " worksheets for " + sh[0].toLowerCase()); row.appendChild(a); });
-      c.appendChild(row);
-      var wa = el("a", "wa2", "Send to my WhatsApp");
-      wa.href = "https://wa.me/?text=" + encodeURIComponent(b.name + " worksheets for the kids (screen-free, print and go): " + location.origin + "/wonder.html");
-      c.appendChild(wa);
-      host.appendChild(c);
-      return;
+      var hits = (S.rota.events || []).filter(function (e) { return e.type === "holiday" && b.re.test(e.title) && e.date >= today && e.date <= lim; });
+      if (hits.length) { pick = b; kicker = b.name + " break"; break; }
     }
+    var c = el("div", "brk");
+    c.appendChild(el("div", "k", kicker));
+    c.appendChild(el("div", "t", "Screen-free missions"));
+    c.appendChild(el("p", "s", "Print one and sit with your child. Pip the owl guides, hands only, no screens. Pick your child's age."));
+    var row = el("div", "ages");
+    pick.sheets.forEach(function (sh) { var a = el("a", "", sh[0].replace("Age ", "")); a.appendChild(el("small", "", "years")); a.href = sh[1]; a.onclick = function () { track("wonder_download"); }; a.setAttribute("download", ""); a.setAttribute("aria-label", "Download the " + pick.name + " worksheets for " + sh[0].toLowerCase()); row.appendChild(a); });
+    c.appendChild(row);
+    var wa = el("a", "wa2", "Send to my WhatsApp");
+    wa.href = "https://wa.me/?text=" + encodeURIComponent(pick.name + " worksheets for the kids (screen-free, print and go): " + location.origin + "/wonder.html");
+    c.appendChild(wa);
+    if (pick !== EVERYDAY) { var more = el("a", "wa2", "More missions"); more.href = "/wonder.html"; more.style.marginLeft = "16px"; c.appendChild(more); }
+    host.appendChild(c);
   }
 
   function renderYourDay() {
