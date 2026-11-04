@@ -17,6 +17,8 @@
 // POST /.netlify/functions/guest-board  { action: "rsvp", id, name, attending, count }
 // POST /.netlify/functions/guest-board  { action: "updateStatus", id, index, status }   (legacy host tap)
 // POST /.netlify/functions/guest-board  { action: "addGuest", id, name }                 (legacy host add)
+// POST /.netlify/functions/guest-board  { action: "setClosed", id, closed }              (stop/allow new replies)
+// POST /.netlify/functions/guest-board  { action: "restoreBoard", id, title, date?, venue?, note?, hostDishes?, guests?, closed? }
 const { getStore } = require("@netlify/blobs");
 
 const MAX_GUESTS = 300;
@@ -40,6 +42,41 @@ function clampCount(status, raw) {
   return n;
 }
 
+// Boards that were lost and must come back under their ORIGINAL id so already-
+// shared links work again. Restored once, on first visit after deploy; a marker
+// is written so a later deliberate delete stays deleted.
+const RESTORE_SEEDS = {
+  qpvrhbjf: {
+    title: "Trupti's potluck",
+    date: "Saturday 7 Nov, 12 PM",
+    venue: "",
+    note: "",
+    hostDishes: ["Dal makhani", "Parota", "Nannari soda"],
+    guests: [
+      { name: "Subha & fam", status: "Confirmed", count: 4, dish: "Paneer sabji" },
+      { name: "Krithika & family", status: "Confirmed", count: 4, dish: "Pulao and raitha" },
+      { name: "Preethi & family", status: "Confirmed", count: 4, dish: "Love and affection and food" },
+      { name: "Pati, Patni, Paati aur woh (Bellandureans)", status: "Confirmed", count: 4, dish: "Dessert" },
+      { name: "Sriram & Family", status: "Not Attending", count: 0, dish: "" },
+    ],
+  },
+};
+
+function cleanGuests(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((g) => g && typeof g.name === "string" && g.name.trim())
+    .slice(0, MAX_GUESTS)
+    .map((g) => {
+      const status = VALID_STATUSES.includes(g.status) ? g.status : "Pending";
+      return {
+        name: g.name.trim().slice(0, 120),
+        status,
+        count: clampCount(status, g.count),
+        dish: status === "Confirmed" ? String(g.dish || "").trim().slice(0, 120) : "",
+      };
+    });
+}
+
 function boardsStore() {
   return getStore({
     name: "vaara-guest-boards",
@@ -59,7 +96,12 @@ exports.handler = async function (event, context) {
       if (!ID_RE.test(id)) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
       }
-      const board = await store.get(id, { type: "json" });
+      let board = await store.get(id, { type: "json" });
+      if (!board && RESTORE_SEEDS[id] && (await store.get("restored-" + id)) === null) {
+        board = Object.assign({}, RESTORE_SEEDS[id], { guests: cleanGuests(RESTORE_SEEDS[id].guests), createdAt: Date.now() });
+        await store.setJSON(id, board);
+        await store.set("restored-" + id, "1");
+      }
       if (!board) {
         return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
       }
@@ -143,6 +185,9 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (board.closed) {
+          return { statusCode: 403, headers, body: JSON.stringify({ error: "This board is closed to new replies" }) };
+        }
         if (!Array.isArray(board.guests)) board.guests = [];
 
         const status = resp === "yes" ? "Confirmed" : resp === "maybe" ? "Maybe" : "Not Attending";
@@ -214,6 +259,52 @@ exports.handler = async function (event, context) {
         board.guests.push({ name, status: "Pending", count: 0 });
         await store.setJSON(id, board);
         return { statusCode: 200, headers, body: JSON.stringify(board) };
+      }
+
+      // Close = stop new replies, keep everything visible. Reopen = undo.
+      if (body.action === "setClosed") {
+        const id = String(body.id || "");
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        const board = await store.get(id, { type: "json" });
+        if (!board) {
+          return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
+        }
+        board.closed = body.closed === true;
+        await store.setJSON(id, board);
+        return { statusCode: 200, headers, body: JSON.stringify(board) };
+      }
+
+      // Recreate a board under a chosen id (e.g. a hard-deleted one whose link is
+      // already out). Never overwrites a board that exists.
+      if (body.action === "restoreBoard") {
+        const id = String(body.id || "");
+        if (!ID_RE.test(id)) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
+        }
+        const title = String(body.title || "").trim().slice(0, 120);
+        if (!title) {
+          return { statusCode: 400, headers, body: JSON.stringify({ error: "Event name is required" }) };
+        }
+        if ((await store.get(id)) !== null) {
+          return { statusCode: 409, headers, body: JSON.stringify({ error: "A board with this id already exists" }) };
+        }
+        const board = {
+          title,
+          date: String(body.date || "").trim().slice(0, 120),
+          venue: String(body.venue || "").trim().slice(0, 200),
+          note: String(body.note || "").trim().slice(0, 300),
+          hostDishes: (Array.isArray(body.hostDishes) ? body.hostDishes : [])
+            .map((d) => (typeof d === "string" ? d.trim().slice(0, 80) : ""))
+            .filter(Boolean)
+            .slice(0, 10),
+          guests: cleanGuests(body.guests),
+          closed: body.closed === true,
+          createdAt: Date.now(),
+        };
+        await store.setJSON(id, board);
+        return { statusCode: 200, headers, body: JSON.stringify({ id }) };
       }
 
       if (body.action === "deleteBoard") {

@@ -43,7 +43,8 @@
   .host .hdishrow input{flex:1;min-width:0;}
   .potluck .pot-h{font-family:var(--font-display);font-weight:700;font-size:20px;margin-bottom:10px;}
   .potluck .pot-row{display:flex;gap:12px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:15px;}
-  .potluck .pot-who{min-width:110px;opacity:.6;}
+  .potluck .pot-who{min-width:110px;max-width:45%;opacity:.6;}
+  .potluck .rowedit{margin-left:8px;border:1px solid rgba(0,0,0,.18);background:none;border-radius:8px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;opacity:.75;}
   .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
   .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
   .stepper button:active{background:var(--accent-light);}
@@ -134,12 +135,12 @@ function loadMine(){
   if(!LS_KEY) return;
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if(raw){ const m = JSON.parse(raw); if(m && m.name){ draft.name = m.name; draft.attending = m.attending; draft.count = m.count || 1; answered = true; } }
+    if(raw){ const m = JSON.parse(raw); if(m && m.name){ draft.name = m.name; draft.attending = m.attending; draft.count = m.count || 1; draft.dish = m.dish || ''; answered = true; } }
   } catch(e){}
 }
 function saveMine(){
   if(!LS_KEY) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ name: draft.name, attending: draft.attending, count: draft.count })); } catch(e){}
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ name: draft.name, attending: draft.attending, count: draft.count, dish: draft.dish || '' })); } catch(e){}
 }
 
 async function load() {
@@ -195,23 +196,53 @@ function inviteHeader() {
   `;
 }
 
-// Public potluck list: everyone with the link can see what's covered.
+// Public list: everyone with the link sees the whole board, who is coming, how
+// many, what they are bringing, and who can't make it. Any row can be edited.
 function potluckBlock() {
   const hostDishes = board.hostDishes || [];
-  const guestDishes = (board.guests || []).filter(g => g.status === 'Confirmed' && g.dish);
-  if (!hostDishes.length && !guestDishes.length) return '';
+  const guests = board.guests || [];
+  const rows = (status) => guests
+    .map((g, i) => ({ g, i }))
+    .filter(x => x.g.status === status);
+  const editBtn = (i) => board.closed ? '' : `<button class="rowedit" data-edit="${i}">Edit</button>`;
   const hostLine = hostDishes.length
     ? `<div class="pot-row"><span class="pot-who">Hosting</span><span>${hostDishes.map(escapeHtml).join(' · ')}</span></div>`
     : '';
-  const guestLines = guestDishes.map(g =>
-    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}</span><span>${escapeHtml(g.dish)}</span></div>`
+  const comingRows = rows('Confirmed').map(({ g, i }) =>
+    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}${g.count > 1 ? ' (' + g.count + ')' : ''}</span><span>${g.dish ? escapeHtml(g.dish) : '<em>dish not decided</em>'} ${editBtn(i)}</span></div>`
   ).join('');
+  const maybeRows = rows('Maybe').map(({ g, i }) =>
+    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}</span><span>Maybe ${editBtn(i)}</span></div>`
+  ).join('');
+  const noRows = rows('Not Attending').map(({ g, i }) =>
+    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}</span><span>Can't make it ${editBtn(i)}</span></div>`
+  ).join('');
+  const pendRows = rows('Pending').map(({ g, i }) =>
+    `<div class="pot-row"><span class="pot-who">${escapeHtml(g.name)}</span><span>Yet to reply ${editBtn(i)}</span></div>`
+  ).join('');
+  if (!hostLine && !comingRows && !maybeRows && !noRows && !pendRows) return '';
   return `
     <div class="card potluck">
-      <div class="pot-h">Potluck</div>
-      ${hostLine}${guestLines}
+      <div class="pot-h">Who's coming &amp; what they're bringing</div>
+      ${hostLine}${comingRows}${maybeRows}${noRows}${pendRows}
     </div>
   `;
+}
+
+// Tapping Edit on any row loads that entry into the form. The server matches by
+// name, so saving updates that same entry instead of adding a duplicate.
+function wirePublic() {
+  document.querySelectorAll('.rowedit').forEach(b => b.addEventListener('click', () => {
+    const g = (board.guests || [])[parseInt(b.getAttribute('data-edit'), 10)];
+    if (!g) return;
+    draft.name = g.name;
+    draft.attending = g.status === 'Confirmed' ? true : (g.status === 'Not Attending' ? false : null);
+    draft.count = g.count > 0 ? g.count : 1;
+    draft.dish = g.dish || '';
+    answered = false;
+    renderForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
 }
 
 function tallyBlock() {
@@ -277,6 +308,7 @@ function hostStrip() {
       </div>
       ${list}
       <a class="summary" href="https://wa.me/?text=${summaryWa}" target="_blank" rel="noopener">Send this list to WhatsApp</a>
+      <button class="copy" id="closeBtn">${board.closed ? 'Reopen board for replies' : 'Close board (keeps everything visible)'}</button>
       <button class="del ${delArmed ? 'armed' : ''}" id="delBtn">${delArmed ? 'Tap again to delete for good' : 'Delete this board'}</button>
     </div>
   `;
@@ -303,6 +335,8 @@ function wireHost() {
       if (res.ok) { board = data; render(); }
     } catch (e) {} finally { saveDishes.disabled = false; }
   });
+  const closeBtn = document.getElementById('closeBtn');
+  if (closeBtn) closeBtn.addEventListener('click', () => setClosed(!board.closed));
   const delBtn = document.getElementById('delBtn');
   if (delBtn) delBtn.addEventListener('click', () => {
     if (!delArmed) { delArmed = true; render(); setTimeout(() => { delArmed = false; const b = document.getElementById('delBtn'); if (b) { b.classList.remove('armed'); b.textContent = 'Delete this board'; } }, 4000); return; }
@@ -325,8 +359,31 @@ async function removeGuest(i) {
 }
 
 function render() {
+  if (board && board.closed) { renderClosed(); return; }
   if (answered) { renderDone(); return; }
   renderForm();
+}
+
+// Closed: no form, no edit buttons, but the whole list stays visible.
+function renderClosed() {
+  app.innerHTML = `
+    ${hostStrip()}
+    <div class="card">${inviteHeader()}</div>
+    <div class="card done"><h2>This board is closed.</h2><p>New replies are off. Everything below is still here to see.</p></div>
+    ${potluckBlock()}
+    ${tallyBlock()}
+    ${footer()}
+  `;
+  wireHost();
+}
+
+async function setClosed(closed) {
+  pendingWrites++;
+  try {
+    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setClosed', id: boardId, closed }) });
+    const data = await res.json();
+    if (res.ok) { board = data; render(); }
+  } catch (e) {} finally { pendingWrites--; }
 }
 
 function renderForm() {
@@ -372,6 +429,7 @@ function renderForm() {
   if (dishEl) dishEl.addEventListener('input', () => { draft.dish = dishEl.value; });
   document.getElementById('submitBtn').addEventListener('click', submit);
   wireHost();
+  wirePublic();
 }
 
 function renderDone() {
@@ -384,7 +442,7 @@ function renderDone() {
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${mineComing ? '<polyline points="20 6 9 17 4 12"/>' : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'}</svg>
       </div>
       <h2>${mineComing ? "Marked present." : "Aw, you'll be missed."}</h2>
-      ${mineComing ? `<p>${draft.count > 1 ? draft.count + ' of you. ' : ''}See you Sunday.</p>` : ''}
+      ${mineComing ? `<p>${draft.count > 1 ? draft.count + ' of you. ' : ''}See you there.</p>` : ''}
       <button class="linkbtn" id="changeBtn">Change answer</button>
     </div>
     ${potluckBlock()}
@@ -393,6 +451,7 @@ function renderDone() {
   `;
   document.getElementById('changeBtn').addEventListener('click', () => { answered = false; renderForm(); });
   wireHost();
+  wirePublic();
 }
 
 function footer() {
