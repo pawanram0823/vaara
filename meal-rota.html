@@ -179,6 +179,8 @@
   .groc ul { margin:0; padding-left:18px; font-size:14px; }
   .groc li { margin:2px 0; }
   .groc .row-acts { margin-top:10px; }
+  .groc .shop { margin-top:12px; padding-top:10px; border-top:1px dashed #d9d2c3; }
+  .groc .shop .muted { margin-bottom:2px; }
   .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
 
   /* bottom sheet */
@@ -327,7 +329,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
   function track(name) {
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
     if (PING_NAME[name]) ping(PING_NAME[name]);
@@ -749,6 +751,16 @@
     cp.onclick = function () { copy(groceryText(date, d)); cp.textContent = "Copied"; };
     acts.appendChild(cp);
     box.appendChild(acts);
+    // Last-minute shopping: copies the items, then opens the store. No store lets a link fill a cart, so the parent pastes into its search.
+    var shop = el("div", "shop");
+    shop.appendChild(el("div", "muted", "Need it today? Tap a store. The list is copied, paste it into the search."));
+    var sa = el("div", "row-acts");
+    [["order_bigbasket", "BigBasket", "https://www.bigbasket.com/"], ["order_instamart", "Instamart", "https://www.swiggy.com/instamart"]].forEach(function (s) {
+      var a = el("a", "btn ghost small", s[1]); a.href = s[2]; a.target = "_blank"; a.rel = "noopener";
+      a.onclick = function () { copy(items.join("\n")); track(s[0]); };
+      sa.appendChild(a);
+    });
+    shop.appendChild(sa); box.appendChild(shop);
     return box;
   }
   function shareUrl() { return location.origin + (S.id === DEFAULT_ID ? "/parentplanner" : "/rota/" + S.id); }

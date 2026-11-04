@@ -357,6 +357,15 @@ test("tapping a family's name shows its grocery list, with a button to send it t
   assert.match(text, /Groceries for the communal meal on Thu 12 Nov \(29 meals\)/);
   assert.match(text, /- carrot - 2\n- Butter 100gms\n- ripe banana - 4/);
   assert.ok(!/[–—]/.test(text), "no en or em dashes");
+  // last-minute shopping: BigBasket and Instamart only, opening in a new tab, no cart or affiliate parameters
+  const stores = await page.locator(".sheet .groc .shop a").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("href"), a.target]));
+  assert.deepStrictEqual(stores, [["BigBasket", "https://www.bigbasket.com/", "_blank"], ["Instamart", "https://www.swiggy.com/instamart", "_blank"]]);
+  const sent = [];
+  page.on("request", (rq) => { if (rq.method() === "POST" && /order_/.test(rq.postData() || "")) sent.push(JSON.parse(rq.postData()).name); });
+  await page.evaluate(() => { document.querySelectorAll(".sheet .groc .shop a").forEach((a) => a.addEventListener("click", (e) => e.preventDefault())); });
+  await page.locator(".sheet .groc .shop a", { hasText: "Instamart" }).click();
+  await page.waitForTimeout(300);
+  assert.deepStrictEqual(sent, ["order_instamart"], "the tap is counted by store");
   await page.locator(".sheet .x").click();
   // a family with no list shows no empty box
   await row(page, "Farah's family").click();
