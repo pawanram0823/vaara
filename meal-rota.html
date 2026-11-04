@@ -890,7 +890,8 @@
 
   // ---------- stand-ups and parent observation: read live from the school's own sheet ----------
   var STANDUP_SHEET = "https://docs.google.com/spreadsheets/d/1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU/edit";
-  var SU_CACHE = "vaara_standups_v1", SU_FRESH_MS = 10 * 60 * 1000;
+  var OBSERVE_SHEET = "https://docs.google.com/spreadsheets/d/1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk/edit";
+  var SU_CACHE = "vaara_standups_v2", SU_FRESH_MS = 10 * 60 * 1000;
   function suRead() { try { var o = JSON.parse(localStorage.getItem(SU_CACHE) || "null"); return o && o.sheets ? o : null; } catch (e) { return null; } }
   function suWrite(sheets) { try { localStorage.setItem(SU_CACHE, JSON.stringify({ t: Date.now(), sheets: sheets })); } catch (e) {} }
   function loadStandups() {
@@ -898,16 +899,23 @@
     var cached = suRead();
     if (cached && Date.now() - cached.t < SU_FRESH_MS) { S.standups = SU.parse(cached.sheets, todayISO()); S.standupSrc = "live"; S.standupAt = cached.t; renderStandups(); return; }
     function useCopy() { S.standups = SU.parse(SU.SNAPSHOT.sheets, todayISO()); S.standupSrc = "copy"; renderStandups(); }
-    fetch(SHEET, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: STANDUP_SHEET }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j || !j.data) throw new Error("no sheet");
-        return loadSheetJS().then(function () {
-          var wb = window.XLSX.read(b64ToBuf(j.data), { type: "array" });
-          var sheets = wb.SheetNames.map(function (n) { return { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; });
-          suWrite(sheets);
-          S.standups = SU.parse(sheets, todayISO()); S.standupSrc = "live"; S.standupAt = Date.now(); renderStandups();
+    function readSheets(url, kind) {
+      return fetch(SHEET, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.data) throw new Error("no sheet");
+          return loadSheetJS().then(function () {
+            var wb = window.XLSX.read(b64ToBuf(j.data), { type: "array" });
+            return wb.SheetNames.map(function (n) { var o = { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; if (kind) o.kind = kind; return o; });
+          });
         });
+    }
+    // the stand-up sheet must load; if the observation sheet cannot be read, its bundled copy stands in
+    Promise.all([readSheets(STANDUP_SHEET), readSheets(OBSERVE_SHEET, "observation").catch(function () { return SU.SNAPSHOT.sheets.filter(function (x) { return x.kind === "observation"; }); })])
+      .then(function (both) {
+        var sheets = both[0].concat(both[1]);
+        suWrite(sheets);
+        S.standups = SU.parse(sheets, todayISO()); S.standupSrc = "live"; S.standupAt = Date.now(); renderStandups();
       })
       .catch(function () { useCopy(); });
   }
@@ -953,10 +961,12 @@
         box.appendChild(el("div", "mine", "Your " + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
         box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa"));
       } else {
-        // not signed up: only the slots that are still free
-        box.appendChild(el("div", "sud", K[1] + ": open slots"));
+        // not signed up: only the slots that are still free (none if the school has closed sign-ups)
+        var closed = list[0].closed && list[0].closed < today ? list[0].closed : "";
+        box.appendChild(el("div", "sud", closed ? K[1] + ": sign-ups closed on " + pretty(closed) : K[1] + ": open slots"));
         var any = false;
         list.slice(0, 4).forEach(function (e) {
+          if (closed) return;
           var free = e.slots.filter(function (sl) { return !sl.name; });
           if (!free.length) return;
           any = true;
@@ -965,7 +975,7 @@
           row.appendChild(el("span", "n", free.map(function (sl) { return sl.start; }).join(", ")));
           box.appendChild(row);
         });
-        if (!any) box.appendChild(el("div", "muted", "All slots are taken for now."));
+        if (!any && !closed) box.appendChild(el("div", "muted", "All slots are taken for now."));
         if (!S.me) box.appendChild(el("div", "muted", "Pick your child above to see your own slot."));
       }
     });
@@ -983,9 +993,11 @@
     });
     box.appendChild(all);
     var sa = el("div", "row-acts");
-    var a = el("a", "btn ghost small", "Sign up in the school sheet"); a.href = STANDUP_SHEET; a.target = "_blank"; a.rel = "noopener";
+    var a = el("a", "btn ghost small", "Stand-up sheet"); a.href = STANDUP_SHEET; a.target = "_blank"; a.rel = "noopener";
     a.onclick = function () { track("standup_sheet"); };
-    sa.appendChild(a); box.appendChild(sa);
+    var a2 = el("a", "btn ghost small", "Parent observation sheet"); a2.href = OBSERVE_SHEET; a2.target = "_blank"; a2.rel = "noopener";
+    a2.onclick = function () { track("standup_sheet"); };
+    sa.appendChild(a); sa.appendChild(a2); box.appendChild(sa);
     host.appendChild(box);
     fillOwnerAll();
   }

@@ -589,6 +589,24 @@ test("the clean link /parentplanner serves the class schedule, and the old /rota
   assert.match(require("fs").readFileSync(require("path").join(__dirname, "..", "meal-rota.html"), "utf8"), /var id = explicit \|\| \(qs\.has\("setup"\) \? "" : DEFAULT_ID\)/);
 });
 
+
+// Two school sheets are read: the stand-up file and the parent observation file. The fake spreadsheet reader
+// hands back the observation tabs when the sheet it was given is the observation one (a longer fake payload).
+async function stubSheets(page, standups, observation) {
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'var A=' + JSON.stringify(standups) + ',B=' + JSON.stringify(observation) + ';window.XLSX={read:function(b){var SH=(b.byteLength||b.length)>5?B:A;return{SheetNames:Object.keys(SH),Sheets:SH}},utils:{sheet_to_json:function(ws){return ws.rows}}};' }));
+  await page.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: /1BTW2SziIYJYfOeG9ffi/.test(r.request().postData() || "") ? "UEsDBAAA" : "UEsDBA==" }) }));
+}
+const OBS_SHEETS = { Sheet1: { rows: [
+  ["Please enter the child's name and select any of the given time period of your interest."],
+  ["Vaanya Liya Taarush", "Date (Tuesday)", "Name  (Enter your child's Name)", "Duration(select Full day / Half day)"],
+  ["Vaanya Liya Taarush", "Nov 2026", "Nov 2026", "Nov 2026"],
+  ["Vaanya Liya Taarush", "17th", "Liya", "Full Day( 9.00 am to 2.30 pm)"],
+  ["Vaanya Liya Taarush", "", "Taarush", "Full Day( 9.00 am to 2.30 pm)"],
+  ["Vaanya Liya Taarush", "24th", "Anagha", "Full Day( 9.00 am to 2.30 pm)"],
+  ["Vaanya Liya Taarush", "", "", "Choose the time slot"],
+  ["Please Note:"], ["The signup sheet closes on Nov 2nd, 2026"] ] } };
+
 test("stand-ups and parent observation are read live from the school's sheet, with first names, open slots and a line for your own child", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
@@ -604,9 +622,7 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   const page = await openPage();
   const events = [];
   page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") events.push(b.name); } catch (e) {} } });
-  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
-    'var SH=' + JSON.stringify(SHEETS) + ';window.XLSX={read:function(){return{SheetNames:Object.keys(SH),Sheets:SH}},utils:{sheet_to_json:function(ws){return ws.rows}}};' }));
-  await page.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: "UEsDBA==" }) }));
+  await stubSheets(page, SHEETS, OBS_SHEETS);
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#standupCard .su");
   let card = await page.locator("#standupCard").innerText();
@@ -615,10 +631,12 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(card, /Stand-up: open slots/);
   assert.match(card, /Mon 23 Nov\s+3:15 PM/); assert.match(card, /Mon 30 Nov\s+3:15 PM/);
   assert.match(card, /Parent observation: open slots/); assert.match(card, /Wed 18 Nov\s+9:30 AM/);
+  assert.match(card, /Tue 24 Nov\s+Full or half day/, "the observation sheet's own layout is read: a blank name is an open slot");
   assert.match(card, /Pick your child above/);
   assert.ok(!/Avyan|Samvid|Vaanya/.test(card), "names are tucked away until you ask for them");
   assert.strictEqual(await page.locator("#standupCard .mine").count(), 0, "no personal line before picking a child");
   const everyone = await page.locator("#standupCard .suall").textContent();
+  assert.match(everyone, /Taarush/, "Taarush is on the observation sheet for 17 Nov"); assert.match(everyone, /Tue 17 Nov/);
   assert.match(everyone, /Avyan/); assert.match(everyone, /Farah/); assert.match(everyone, /Reha/, "a name a parent just typed shows up"); assert.match(everyone, /Liya/);
   assert.ok(!/Chintal|Binu|Susan|Patel|Shah|Ram\b/.test(await page.locator("#standupCard").textContent()), "first names only, no surnames");
   // a child who has signed up for a stand-up sees their slot and can send it to WhatsApp
@@ -626,9 +644,9 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   await page.waitForSelector("#standupCard .mine");
   assert.match(await page.locator("#standupCard .mine").first().innerText(), /Your stand-up: Mon 30 Nov, 3:00 PM/);
   assert.ok(!/Stand-up: open slots/.test(await page.locator("#standupCard").innerText()), "signed up: no list of open slots for stand-ups");
-  assert.match(await page.locator("#standupCard").innerText(), /Parent observation: open slots/, "still not signed up for observation, so those slots show");
-  const meLink = page.locator("#standupCard a", { hasText: /^Remind me$/ });
-  const partnerLink = page.locator("#standupCard a", { hasText: "Remind my partner" });
+  assert.match(await page.locator("#standupCard .mine").last().innerText(), /Your observation: Tue 24 Nov, Full day/, "and her observation day from the observation sheet");
+  const meLink = page.locator("#standupCard a", { hasText: /^Remind me$/ }).first();
+  const partnerLink = page.locator("#standupCard a", { hasText: "Remind my partner" }).first();
   const href = await meLink.getAttribute("href");
   assert.match(href, /^https:\/\/wa\.me\/\?text=/, "no number, so you pick yourself or your partner");
   const msg = decodeURIComponent(href.split("?text=")[1]);
@@ -636,10 +654,14 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(msg, /class page: http/); assert.ok(!/[–—]/.test(msg) && !/Ram\b/.test(msg));
   const pmsg = decodeURIComponent((await partnerLink.getAttribute("href")).split("?text=")[1]);
   assert.match(pmsg, /^Please note: Anagha's stand-up on Mon 30 Nov, 3:00 PM to 3:10 PM/);
+  const omsg = decodeURIComponent((await page.locator("#standupCard a", { hasText: /^Remind me$/ }).last().getAttribute("href")).split("?text=")[1]);
+  assert.match(omsg, /^Reminder: Anagha's parent observation on Tue 24 Nov, Full Day \(9\.00 am to 2\.30 pm\)/);
   await page.evaluate(() => document.querySelectorAll("#standupCard a").forEach(a => a.addEventListener("click", e => e.preventDefault())));
   await partnerLink.click(); await page.waitForTimeout(300);
   assert.ok(events.includes("standup_wa"), "the reminder tap is counted");
-  const link = page.locator("#standupCard a", { hasText: "Sign up in the school sheet" });
+  const obsLink = page.locator("#standupCard a", { hasText: "Parent observation sheet" });
+  assert.strictEqual(await obsLink.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk/edit");
+  const link = page.locator("#standupCard a", { hasText: "Stand-up sheet" });
   assert.strictEqual(await link.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU/edit");
   await link.click(); await page.waitForTimeout(300);
   assert.ok(events.includes("standup_sheet"), "the sign-up tap is counted");
@@ -658,9 +680,7 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
 
   // the owner's device has one complete view with every name in full; a parent's device never does
   const p3 = await openPage();
-  await p3.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
-    'var SH=' + JSON.stringify(SHEETS) + ';window.XLSX={read:function(){return{SheetNames:Object.keys(SH),Sheets:SH}},utils:{sheet_to_json:function(ws){return ws.rows}}};' }));
-  await p3.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: "UEsDBA==" }) }));
+  await stubSheets(p3, SHEETS, OBS_SHEETS);
   await p3.goto(`${BASE()}/meal-rota.html?id=${id}&owner=1`);
   await p3.waitForFunction(() => /Avyan Chintal/.test((document.querySelector("#ownerAll") || {}).textContent || ""));
   assert.strictEqual(await p3.locator("#ownerAll").evaluate(d => d.open), true, "open without a tap");
@@ -695,4 +715,23 @@ test("what WhatsApp shows when the link is pasted: neutral class-page title and 
   assert.match(html, /<title>Brahmakamala class page<\/title>/);
   for (const v of [meta("property", "og:title"), meta("property", "og:description"), meta("name", "description")]) assert.ok(!/communal meal schedule|rota/i.test(v) && !/[–—]/.test(v), v);
   assert.match(html, /name="robots" content="noindex/, "still kept off search engines");
+});
+
+test("when the school has closed observation sign-ups, the page says so instead of listing open slots", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const STAND = { "Nov 2026": { rows: [["Date", "Time Slot", "Name"], ["Nov 23 rd", "2:45 PM to 2:55 PM", "Vaanya"], ["Nov 23 rd", "3:00 PM to 3:10 PM"]] } };
+  const OBS = { Sheet1: { rows: [["", "Nov 2026"], ["", "17th", "Liya", "Full Day( 9.00 am to 2.30 pm)"], ["", "24th", "", "Choose the time slot"], ["The signup sheet closes on Oct 30th, 2026"]] } };
+  const page = await openPage();
+  await stubSheets(page, STAND, OBS);
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#standupCard .su");
+  const card = await page.locator("#standupCard").innerText();
+  assert.match(card, /Parent observation: sign-ups closed on/);
+  assert.ok(!/Parent observation: open slots/.test(card) && !/Full or half day/.test(card), "no open observation slots are offered once sign-ups closed");
+  assert.match(card, /Stand-up: open slots/, "stand-ups are unaffected");
+  await page.context().close();
 });
