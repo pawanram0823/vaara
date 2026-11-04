@@ -268,12 +268,14 @@ test("Plan my meal is its own callout: one tap gives three seasonal menus, pick 
   let mealCalls = 0; page.on("request", r => { if (/communal-meal/.test(r.url())) mealCalls++; });
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#meChips");
-  // a visitor who has not said which child is theirs sees no callout, just the question
-  assert.strictEqual(await page.locator("#planCard .hero").count(), 0);
+  // every visitor sees the callout, even before saying which child is theirs, using the class's usual count
+  await page.waitForSelector("#planCard .hero");
+  assert.match(await page.locator("#planCard .hero").innerText(), /cooking for the class/i);
+  assert.match(await page.locator("#planCard .hero").innerText(), /29 children/);
   await page.click("#meChips button:has-text('Anagha')");
   await page.waitForSelector("#planCard .hero");
   assert.match(await page.locator("#meSaved").innerText(), /Saved on this phone/);
-  assert.match(await page.locator("#planCard .hero").innerText(), /need help with the meal/i);
+  assert.match(await page.locator("#planCard .hero").innerText(), /your meal day is in 5 days/i);
   assert.match(await page.locator("#planCard .hero").innerText(), /plan my meal/i);
   assert.match(await page.locator("#yourDay").innerText(), /in 5 days/i);
   assert.strictEqual(mealCalls, 0, "nothing is fetched until the callout is opened");
@@ -322,13 +324,15 @@ test("Plan my meal is its own callout: one tap gives three seasonal menus, pick 
   await p2.click("#planGo");
   assert.match(await p2.locator("#planCard .err").first().innerText(), /how many children/i);
   await p2.context().close();
-  // a turn more than 10 days away shows no callout
+  // a turn more than 10 days away still shows the callout, just without the countdown
   const id3 = await mk([{ date: "2026-11-25", child: "Anagha", meals: 29 }]);
   const p3 = await openPage();
   await p3.goto(`${BASE()}/meal-rota.html?id=${id3}`);
   await p3.waitForSelector("#meChips"); await p3.click("#meChips button:has-text('Anagha')");
   await p3.waitForSelector("#yourDay .card, #yourDay .yours");
-  assert.strictEqual(await p3.locator("#planCard .hero").count(), 0);
+  assert.strictEqual(await p3.locator("#planCard .hero").count(), 1);
+  assert.match(await p3.locator("#planCard .hero").innerText(), /cooking for the class/i);
+  assert.ok(!/your meal day is/i.test(await p3.locator("#planCard .hero").innerText()), "no countdown when the turn is far away");
   await p3.context().close();
 });
 

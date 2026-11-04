@@ -590,21 +590,23 @@
   // The Plan my meal callout: its own card, shown only in the 10 days before your turn.
   function renderPlanCard() {
     var host = $("planCard"); if (!host) return; host.textContent = "";
-    if (!S.me || S.swapFrom) return;
-    var mine = Object.keys(S.byDate).sort().filter(function (k) { return isMe(S.byDate[k].child); })[0];
-    if (!mine) return;
-    var n = daysUntil(mine); if (n > 10) return;
-    var d = S.byDate[mine];
-    if (!S.plan || S.plan.date !== mine) {
+    if (S.swapFrom) return;
+    // Always on the page, for every parent. With no child picked it uses the class's usual meal count.
+    var all = Object.keys(S.byDate).sort();
+    var mine = S.me ? all.filter(function (k) { return isMe(S.byDate[k].child); })[0] : null;
+    var d = mine ? S.byDate[mine] : null;
+    var kids = (d && d.meals) || (all.length && S.byDate[all[0]].meals) || 0;
+    var key = mine || "class";
+    if (!S.plan || S.plan.date !== key || S.plan.kids !== kids) {
       var body = el("div", "herobody"); body.hidden = true;
       var inner = el("div"); body.appendChild(inner);
-      var api = window.VaaraMeal ? window.VaaraMeal.mount(inner, { report: reportHref, kids: d.meals || 0, month: parseInt(todayISO().slice(5, 7), 10) }) : null;
-      S.plan = { date: mine, body: body, api: api, open: false };
+      var api = window.VaaraMeal ? window.VaaraMeal.mount(inner, { report: reportHref, kids: kids, month: parseInt(todayISO().slice(5, 7), 10) }) : null;
+      S.plan = { date: key, kids: kids, body: body, api: api, open: false };
     }
     var hero = el("div", "hero");
-    hero.appendChild(el("div", "k", "Need help with the meal?"));
+    hero.appendChild(el("div", "k", mine && daysUntil(mine) >= 0 && daysUntil(mine) <= 10 ? "Your meal day is " + whenText(mine) : "Cooking for the class?"));
     hero.appendChild(el("div", "big", "Plan my meal"));
-    hero.appendChild(el("p", "", "Get a menu that follows the school's rules, with quantities for " + (d.meals || "the") + " children. Nothing to type."));
+    hero.appendChild(el("p", "", "Get a menu that follows the school's rules, with quantities for " + (kids || "the") + " children. Nothing to type."));
     var go = el("button", "btn", S.plan.open ? "Close" : "Show me three menus"); go.type = "button"; go.id = "planGo";
     go.onclick = function () {
       S.plan.open = !S.plan.open; S.plan.body.hidden = !S.plan.open; go.textContent = S.plan.open ? "Close" : "Show me three menus";
