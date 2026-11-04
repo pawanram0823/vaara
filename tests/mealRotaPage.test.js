@@ -550,7 +550,24 @@ test("the page counts visits anonymously (no names), skips the owner's device, a
   await p2.waitForSelector("#meChips"); await p2.click("#meChips button:has-text('Anagha')");
   await p2.waitForTimeout(300);
   assert.strictEqual(sent2.length, 0, "nothing counted on the owner's device");
+  // the owner sees the counter on the page; the flag sticks without ?owner=1 on later visits
+  assert.match(await p2.locator("#ownerBox").innerText(), /Owner view\. Your own opens and taps are not counted/);
+  await p2.waitForFunction(() => !/Loading/.test(document.querySelector("#ownerOut").textContent));
+  await p2.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await p2.waitForSelector("#meBadge", { state: "visible" }); await p2.waitForTimeout(300);
+  assert.strictEqual(sent2.length, 0, "still not counted next visit");
+  assert.strictEqual(await p2.locator("#ownerBox").count(), 1, "owner view stays on");
+  // "Count me again" turns it off
+  await p2.goto(`${BASE()}/meal-rota.html?id=${id}&owner=0`);
+  await p2.waitForSelector("#meBadge", { state: "visible" });
+  assert.strictEqual(await p2.locator("#ownerBox").count(), 0);
   await p2.context().close();
+  // a parent never sees the owner view
+  const p3 = await openPage();
+  await p3.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await p3.waitForSelector("#meChips");
+  assert.strictEqual(await p3.locator("#ownerBox").count(), 0);
+  await p3.context().close();
 });
 
 test("the clean link /parentplanner serves the class schedule, and the old /rota/ links still work", () => {
@@ -559,6 +576,71 @@ test("the clean link /parentplanner serves the class schedule, and the old /rota
   assert.match(toml, /from = "\/rota\/:id"\s+to = "\/meal-rota\.html\?id=:id"\s+status = 200/);
   // the bare page opens the class schedule, so /parentplanner needs no id
   assert.match(require("fs").readFileSync(require("path").join(__dirname, "..", "meal-rota.html"), "utf8"), /var id = explicit \|\| \(qs\.has\("setup"\) \? "" : DEFAULT_ID\)/);
+});
+
+test("stand-ups and parent observation are read live from the school's sheet, with first names, open slots and a line for your own child", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const SHEETS = {
+    "Nov 2026": { rows: [["Date", "Time Slot", "Name"], ["Nov 16th", "2:45 PM to 2:55 PM", "avyan chintal "], ["Nov 16th", "3:00 PM to 3:10 PM", "Samvid"], ["Nov 16th", "3:15 PM to 3:25 PM", "Farah Susan Binu"],
+      ["Nov 23 rd", "2:45 PM to 2:55 PM", "Vaanya "], ["Nov 23 rd", "3:00 PM to 3:10 PM", "Reha Patel"], ["Nov 23 rd", "3:15 PM to 3:25 PM"],
+      ["Nov 30th", "2:45 PM to 2:55 PM", "Aryaveer D"], ["Nov 30th", "3:00 PM to 3:10 PM", "Anagha Ram"], ["Nov 30th", "3:15 PM to 3:25 PM"]] },
+    "Parent Observation": { rows: [["Date", "Time Slot", "Name"], ["Nov 18th", "9:00 AM to 9:30 AM", "Liya Shah"], ["Nov 18th", "9:30 AM to 10:00 AM"]] },
+  };
+  const page = await openPage();
+  const events = [];
+  page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") events.push(b.name); } catch (e) {} } });
+  await page.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'var SH=' + JSON.stringify(SHEETS) + ';window.XLSX={read:function(){return{SheetNames:Object.keys(SH),Sheets:SH}},utils:{sheet_to_json:function(ws){return ws.rows}}};' }));
+  await page.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: "UEsDBA==" }) }));
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#standupCard .su");
+  let card = await page.locator("#standupCard").innerText();
+  assert.match(card, /Read from the school's sheet/);
+  // no child picked: only the open slots, grouped by day, plus a nudge to pick your child
+  assert.match(card, /Stand-up: open slots/);
+  assert.match(card, /Mon 23 Nov\s+3:15 PM/); assert.match(card, /Mon 30 Nov\s+3:15 PM/);
+  assert.match(card, /Parent observation: open slots/); assert.match(card, /Wed 18 Nov\s+9:30 AM/);
+  assert.match(card, /Pick your child above/);
+  assert.ok(!/Avyan|Samvid|Vaanya/.test(card), "names are tucked away until you ask for them");
+  assert.strictEqual(await page.locator("#standupCard .mine").count(), 0, "no personal line before picking a child");
+  const everyone = await page.locator("#standupCard .suall").textContent();
+  assert.match(everyone, /Avyan/); assert.match(everyone, /Farah/); assert.match(everyone, /Reha/, "a name a parent just typed shows up"); assert.match(everyone, /Liya/);
+  assert.ok(!/Chintal|Binu|Susan|Patel|Shah|Ram\b/.test(await page.locator("#standupCard").textContent()), "first names only, no surnames");
+  // a child who has signed up for a stand-up sees their slot and can send it to WhatsApp
+  await page.click("#meChips button:has-text('Anagha')");
+  await page.waitForSelector("#standupCard .mine");
+  assert.match(await page.locator("#standupCard .mine").first().innerText(), /Your stand-up: Mon 30 Nov, 3:00 PM/);
+  assert.ok(!/Stand-up: open slots/.test(await page.locator("#standupCard").innerText()), "signed up: no list of open slots for stand-ups");
+  assert.match(await page.locator("#standupCard").innerText(), /Parent observation: open slots/, "still not signed up for observation, so those slots show");
+  const wa = page.locator("#standupCard a.wa");
+  const href = await wa.getAttribute("href");
+  assert.match(href, /^https:\/\/wa\.me\/\?text=/, "no number, so you pick yourself or your partner");
+  const msg = decodeURIComponent(href.split("?text=")[1]);
+  assert.match(msg, /Reminder: Anagha's stand-up on Mon 30 Nov, 3:00 PM to 3:10 PM/);
+  assert.match(msg, /class page: http/); assert.ok(!/[–—]/.test(msg) && !/Ram\b/.test(msg));
+  await page.evaluate(() => document.querySelectorAll("#standupCard a").forEach(a => a.addEventListener("click", e => e.preventDefault())));
+  await wa.click(); await page.waitForTimeout(300);
+  assert.ok(events.includes("standup_wa"), "the reminder tap is counted");
+  const link = page.locator("#standupCard a", { hasText: "Sign up in the school sheet" });
+  assert.strictEqual(await link.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU/edit");
+  await link.click(); await page.waitForTimeout(300);
+  assert.ok(events.includes("standup_sheet"), "the sign-up tap is counted");
+  await page.context().close();
+
+  // the school's sheet is private or down: the page still shows a labelled copy instead of nothing
+  const p2 = await openPage();
+  await p2.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ error: "private" }) }));
+  await p2.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await p2.waitForSelector("#standupCard .su");
+  card = await p2.locator("#standupCard").innerText();
+  assert.match(card, /A copy from 4 Nov/);
+  assert.match(card, /Mon 23 Nov\s+3:00 PM, 3:15 PM/, "open slots still show from the copy");
+  assert.match(await p2.locator("#standupCard .suall").textContent(), /Vaanya/);
+  await p2.context().close();
 });
 
 test("privacy: the class planner is kept out of search engines and does not leak its address", () => {

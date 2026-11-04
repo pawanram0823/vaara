@@ -181,6 +181,22 @@
   .groc .row-acts { margin-top:10px; }
   .groc .shop { margin-top:12px; padding-top:10px; border-top:1px dashed #d9d2c3; }
   .groc .shop .muted { margin-bottom:2px; }
+  .su { background:#fff; border:1px solid var(--line, #e6dfd0); border-radius:16px; padding:14px 16px; margin:0 0 12px; }
+  .su h3 { margin:0 0 2px; font-size:16px; }
+  .su .src { font-size:12px; color:var(--soft); margin-bottom:8px; }
+  .su .mine { background:#eaf2fd; color:#2d63a6; border-radius:10px; padding:8px 10px; font-weight:700; margin:6px 0 8px; font-size:14px; }
+  .su .sud { font-weight:700; font-size:14px; margin:10px 0 4px; }
+  .su .slot { display:flex; gap:10px; font-size:14px; padding:3px 0; }
+  .su .slot .t { width:78px; color:var(--soft); flex:none; }
+  .su .slot.open .n { color:#b8502f; font-weight:700; }
+  .su .slot.you .n { color:#2d63a6; font-weight:700; }
+  .su .row-acts { margin-top:10px; }
+  .su .suall { margin-top:10px; }
+  .su .suall > summary { cursor:pointer; font-weight:600; font-size:13.5px; color:#b8502f; }
+  .su .slot .t { width:96px; }
+  .ownerbox { background:#fff8e6; border:1px solid #ecd9a0; border-radius:14px; padding:12px 14px; margin:0 0 12px; }
+  .ownerh { font-weight:700; font-size:13px; color:#7a5b00; }
+  .ownerout { white-space:pre-wrap; font:13px/1.5 system-ui,sans-serif; margin:8px 0 0; }
   .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
 
   /* bottom sheet */
@@ -252,6 +268,7 @@
     </details>
 
     <div id="yourDay"></div>
+    <div id="standupCard"></div>
     <div id="planCard"></div>
 
     <details class="help">
@@ -298,6 +315,7 @@
 
 <script src="/calendar-core.js"></script>
 <script src="/js/communal-helper.js"></script>
+<script src="/js/standups.js"></script>
 <script>
 (function () {
   "use strict";
@@ -329,8 +347,9 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
   function track(name) {
+    if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
     if (PING_NAME[name]) ping(PING_NAME[name]);
   }
@@ -451,6 +470,7 @@
     renderFeedback();
     renderBreakCard();
     renderYourDay();
+    renderStandups();
     renderPlanCard();
     var keys = Object.keys(S.byDate).concat(Object.keys(S.evByDate));
     if (!keys.length) { show("empty"); return; }
@@ -859,7 +879,125 @@
   }
 
   // ---------- boot ----------
+
+  // ---------- stand-ups and parent observation: read live from the school's own sheet ----------
+  var STANDUP_SHEET = "https://docs.google.com/spreadsheets/d/1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU/edit";
+  var SU_CACHE = "vaara_standups_v1", SU_FRESH_MS = 10 * 60 * 1000;
+  function suRead() { try { var o = JSON.parse(localStorage.getItem(SU_CACHE) || "null"); return o && o.sheets ? o : null; } catch (e) { return null; } }
+  function suWrite(sheets) { try { localStorage.setItem(SU_CACHE, JSON.stringify({ t: Date.now(), sheets: sheets })); } catch (e) {} }
+  function loadStandups() {
+    var SU = window.VaaraStandups; if (!SU) return;
+    var cached = suRead();
+    if (cached && Date.now() - cached.t < SU_FRESH_MS) { S.standups = SU.parse(cached.sheets, todayISO()); S.standupSrc = "live"; S.standupAt = cached.t; renderStandups(); return; }
+    function useCopy() { S.standups = SU.parse(SU.SNAPSHOT.sheets, todayISO()); S.standupSrc = "copy"; renderStandups(); }
+    fetch(SHEET, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: STANDUP_SHEET }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.data) throw new Error("no sheet");
+        return loadSheetJS().then(function () {
+          var wb = window.XLSX.read(b64ToBuf(j.data), { type: "array" });
+          var sheets = wb.SheetNames.map(function (n) { return { name: n, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }; });
+          suWrite(sheets);
+          S.standups = SU.parse(sheets, todayISO()); S.standupSrc = "live"; S.standupAt = Date.now(); renderStandups();
+        });
+      })
+      .catch(function () { useCopy(); });
+  }
+  function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
+  function standupText(kind, e, sl) {
+    var who = S.me ? firstName(S.me) + "'s " : "";
+    return "Reminder: " + who + (kind === "observation" ? "parent observation" : "stand-up") + " on " + pretty(e.date) + ", " + sl.label + ". Brahmakamala class page: " + shareUrl();
+  }
+  function renderStandups() {
+    var host = $("standupCard"); if (!host) return; host.textContent = "";
+    if (S.swapFrom || !S.standups) return;
+    var today = todayISO();
+    var up = S.standups.filter(function (e) { return e.date >= today; });
+    if (!up.length) return;
+    var me = S.me ? firstName(S.me).toLowerCase() : "";
+    var box = el("div", "su");
+    box.appendChild(el("h3", "", "Stand-ups and observation"));
+    box.appendChild(el("div", "src", S.standupSrc === "live"
+      ? "Read from the school's sheet " + ago(S.standupAt || Date.now()) + "."
+      : "A copy from 4 Nov. The school's sheet could not be reached just now."));
+    var shown = 0;
+    [["standup", "Stand-up", "stand-up"], ["observation", "Parent observation", "observation"]].forEach(function (K) {
+      var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
+      if (!list.length) return;
+      shown++;
+      var mine = null;
+      list.forEach(function (e) { e.slots.forEach(function (sl) { if (!mine && me && sl.name && sl.name.toLowerCase() === me) mine = { e: e, sl: sl }; }); });
+      if (mine) {
+        // signed up: the day and time, ready to send to yourself or your partner
+        box.appendChild(el("div", "mine", "Your " + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
+        var acts = el("div", "row-acts");
+        var wa = el("a", "btn wa small", "Send to my WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
+        wa.href = "https://wa.me/?text=" + encodeURIComponent(standupText(kind, mine.e, mine.sl));
+        wa.onclick = function () { track("standup_wa"); };
+        var cp = el("button", "btn ghost small", "Copy"); cp.type = "button";
+        cp.onclick = function () { copy(standupText(kind, mine.e, mine.sl)); cp.textContent = "Copied"; };
+        acts.appendChild(wa); acts.appendChild(cp); box.appendChild(acts);
+      } else {
+        // not signed up: only the slots that are still free
+        box.appendChild(el("div", "sud", K[1] + ": open slots"));
+        var any = false;
+        list.slice(0, 4).forEach(function (e) {
+          var free = e.slots.filter(function (sl) { return !sl.name; });
+          if (!free.length) return;
+          any = true;
+          var row = el("div", "slot open");
+          row.appendChild(el("span", "t", pretty(e.date)));
+          row.appendChild(el("span", "n", free.map(function (sl) { return sl.start; }).join(", ")));
+          box.appendChild(row);
+        });
+        if (!any) box.appendChild(el("div", "muted", "All slots are taken for now."));
+        if (!S.me) box.appendChild(el("div", "muted", "Pick your child above to see your own slot."));
+      }
+    });
+    if (!shown) return;
+    var all = el("details", "suall"); all.appendChild(el("summary", "", "See everyone's slots"));
+    up.forEach(function (e) {
+      all.appendChild(el("div", "sud", (e.kind === "standup" ? "Stand-up: " : "Parent observation: ") + pretty(e.date)));
+      e.slots.forEach(function (sl) {
+        var isYou = me && sl.name && sl.name.toLowerCase() === me;
+        var row = el("div", "slot" + (!sl.name ? " open" : isYou ? " you" : ""));
+        row.appendChild(el("span", "t", sl.start));
+        row.appendChild(el("span", "n", sl.name ? (isYou ? sl.name + " (you)" : sl.name) : "Open"));
+        all.appendChild(row);
+      });
+    });
+    box.appendChild(all);
+    var sa = el("div", "row-acts");
+    var a = el("a", "btn ghost small", "Sign up in the school sheet"); a.href = STANDUP_SHEET; a.target = "_blank"; a.rel = "noopener";
+    a.onclick = function () { track("standup_sheet"); };
+    sa.appendChild(a); box.appendChild(sa);
+    host.appendChild(box);
+  }
+
+  // Owner view: only on a phone or laptop opened once with ?owner=1. Parents never see it.
+  function renderOwner() {
+    if (!OWNER || $("ownerBox")) return;
+    var anchor = $("yourDay"); if (!anchor || !anchor.parentNode) return;
+    var box = el("div", "ownerbox"); box.id = "ownerBox";
+    box.appendChild(el("div", "ownerh", "Owner view. Your own opens and taps are not counted."));
+    var out = el("pre", "ownerout", "Loading..."); out.id = "ownerOut";
+    var acts = el("div", "row-acts");
+    function load(days, label) {
+      out.textContent = "Loading...";
+      fetch(FN + "?stats=1&days=" + days + "&format=text", { cache: "no-store" }).then(function (r) { return r.text(); })
+        .then(function (t) { out.textContent = t.trim() || "Nothing yet."; })
+        .catch(function () { out.textContent = "Could not load the counter."; });
+    }
+    [[1, "Today"], [3, "Last 3 days"], [7, "Last 7 days"]].forEach(function (p) {
+      var b = el("button", "btn ghost small", p[1]); b.type = "button"; b.onclick = function () { load(p[0]); }; acts.appendChild(b);
+    });
+    var off = el("a", "btn ghost small", "Count me again"); off.href = "?owner=0"; acts.appendChild(off);
+    box.appendChild(acts); box.appendChild(out);
+    anchor.parentNode.insertBefore(box, anchor);
+    load(1);
+  }
   function boot() {
+    renderOwner();
     renderFeedback(); // the Feedback pill works even if the schedule fails to load
     // Parents never see the setup form: the bare page opens the class schedule. Setup is for
     // whoever organises it, at ?setup=1.
@@ -876,7 +1014,7 @@
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
       S.rota = r.j; S.me = loadMe();
-      show("sched"); render();
+      show("sched"); render(); loadStandups();
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; }
       $("meChange").onclick = function () { S.me = null; saveMe(null); S.swapFrom = null; render(); };
