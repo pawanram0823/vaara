@@ -68,3 +68,11 @@ test("the parent observation sheet's own layout: month row, merged day cells, a 
   assert.strictEqual(ev[0].closed, "2026-11-02", "the sheet says when sign-ups closed");
   assert.strictEqual(SU.parse([{ name: "Sheet1", rows: [["Date"], ["", "17th", "Liya", "Full Day"]] }], "2026-11-04").length, 0, "no month row, nothing guessed");
 });
+
+test("the observation sheet still reads when its month is a real date and its days are plain numbers", () => {
+  const rows = [["", "Date (Tuesday)", "Name", "Duration(select Full day / Half day)"], ["", 46327, 46327, 46327],
+    ["", 17, "Liya", "Full Day( 9.00 am to 2.30 pm)"], ["", "", "Taarush", "Full Day( 9.00 am to 2.30 pm)"]];
+  const ev = SU.parse([{ name: "Sheet1", rows }], "2026-11-04");
+  assert.strictEqual(ev.length, 1); assert.strictEqual(ev[0].date, "2026-11-17");
+  assert.deepStrictEqual(ev[0].slots.map(s => s.name), ["Liya", "Taarush"]);
+});

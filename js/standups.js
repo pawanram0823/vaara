@@ -56,6 +56,10 @@
   }
   function parseMonthRow(row, today) {
     for (var i = 0; i < row.length; i++) {
+      // a month typed as a real date ("Nov 2026" formatted from 1 Nov) reaches us as an Excel day number
+      var v = row[i];
+      if (typeof v === "number" && v > 40000 && v < 80000) { var dt = new Date(Math.round((v - 25569) * 86400000)); return { mon: dt.getUTCMonth() + 1, year: dt.getUTCFullYear() }; }
+      if (v instanceof Date && !isNaN(v)) return { mon: v.getUTCMonth() + 1, year: v.getUTCFullYear() };
       var m = String(row[i] == null ? "" : row[i]).trim().match(/^([A-Za-z]{3,9})\.?\s+(20\d{2})$/);
       if (m && MONTHS[m[1].slice(0, 3).toLowerCase()]) return { mon: MONTHS[m[1].slice(0, 3).toLowerCase()], year: +m[2] };
     }

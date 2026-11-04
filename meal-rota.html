@@ -914,6 +914,8 @@
     Promise.all([readSheets(STANDUP_SHEET), readSheets(OBSERVE_SHEET, "observation").catch(function () { return SU.SNAPSHOT.sheets.filter(function (x) { return x.kind === "observation"; }); })])
       .then(function (both) {
         var sheets = both[0].concat(both[1]);
+        // if the observation sheet was read but nothing in it made sense, show the bundled copy rather than a blank
+        if (!SU.parse(both[1], todayISO()).some(function (e) { return e.kind === "observation"; })) sheets = both[0].concat(SU.SNAPSHOT.sheets.filter(function (x) { return x.kind === "observation"; }));
         suWrite(sheets);
         S.standups = SU.parse(sheets, todayISO()); S.standupSrc = "live"; S.standupAt = Date.now(); renderStandups();
       })
