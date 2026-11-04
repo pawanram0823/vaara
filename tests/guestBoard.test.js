@@ -77,3 +77,14 @@ test("after the Trupti board is restored, a deliberate delete stays deleted", as
 test("an unrelated missing id is still a 404, not an auto-created board", async () => {
   assert.strictEqual((await get("zzzzzzzz")).statusCode, 404);
 });
+
+test("removeGuest takes out the named guest even if the list shifted, and is blocked while closed", async () => {
+  await post({ action: "restoreBoard", id: "abcd1234", title: "T", guests: [{ name: "A", status: "Confirmed", count: 1 }, { name: "B", status: "Confirmed", count: 1 }, { name: "C", status: "Confirmed", count: 1 }] });
+  // page thought B was at index 0, but A is there now: B must still be the one removed
+  const r = await post({ action: "removeGuest", id: "abcd1234", index: 0, name: "B" });
+  assert.deepStrictEqual(json(r).guests.map((g) => g.name), ["A", "C"]);
+  assert.strictEqual((await post({ action: "removeGuest", id: "abcd1234", index: 0, name: "ghost" })).statusCode, 404);
+  await post({ action: "setClosed", id: "abcd1234", closed: true });
+  assert.strictEqual((await post({ action: "removeGuest", id: "abcd1234", index: 0, name: "A" })).statusCode, 403);
+  assert.strictEqual(json(await get("abcd1234")).guests.length, 2);
+});

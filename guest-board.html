@@ -45,6 +45,7 @@
   .potluck .pot-row{display:flex;gap:12px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:15px;}
   .potluck .pot-who{min-width:110px;max-width:45%;opacity:.6;}
   .potluck .rowedit{margin-left:8px;border:1px solid rgba(0,0,0,.18);background:none;border-radius:8px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;opacity:.75;}
+  .potluck .rowrm.armed{background:#c0392b;color:#fff;border-color:#c0392b;opacity:1;}
   .stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px;}
   .stepper button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);font-size:24px;line-height:1;color:var(--accent);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;}
   .stepper button:active{background:var(--accent-light);}
@@ -127,6 +128,7 @@ let pendingWrites = 0;
 let answered = false;
 let delArmed = false;
 let rmArmed = -1;
+let pubRm = -1; // row armed for removal in the public list
 let draft = { name: '', attending: null, count: 1, dish: '' };
 const REFRESH_MS = 10000;
 const LS_KEY = boardId ? ('vaara_rsvp_' + boardId) : null;
@@ -204,7 +206,8 @@ function potluckBlock() {
   const rows = (status) => guests
     .map((g, i) => ({ g, i }))
     .filter(x => x.g.status === status);
-  const editBtn = (i) => board.closed ? '' : `<button class="rowedit" data-edit="${i}">Edit</button>`;
+  const editBtn = (i) => board.closed ? '' :
+    `<button class="rowedit" data-edit="${i}">Edit</button><button class="rowedit rowrm ${pubRm === i ? 'armed' : ''}" data-rm="${i}">${pubRm === i ? 'Remove?' : 'Remove'}</button>`;
   const hostLine = hostDishes.length
     ? `<div class="pot-row"><span class="pot-who">Hosting</span><span>${hostDishes.map(escapeHtml).join(' · ')}</span></div>`
     : '';
@@ -232,6 +235,11 @@ function potluckBlock() {
 // Tapping Edit on any row loads that entry into the form. The server matches by
 // name, so saving updates that same entry instead of adding a duplicate.
 function wirePublic() {
+  document.querySelectorAll('.rowrm').forEach(b => b.addEventListener('click', () => {
+    const i = parseInt(b.getAttribute('data-rm'), 10);
+    if (pubRm === i) { pubRm = -1; removeGuest(i); }
+    else { pubRm = i; render(); setTimeout(() => { if (pubRm === i) { pubRm = -1; render(); } }, 3000); }
+  }));
   document.querySelectorAll('.rowedit').forEach(b => b.addEventListener('click', () => {
     const g = (board.guests || [])[parseInt(b.getAttribute('data-edit'), 10)];
     if (!g) return;
@@ -352,7 +360,7 @@ function wireHost() {
 async function removeGuest(i) {
   pendingWrites++;
   try {
-    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'removeGuest', id: boardId, index: i }) });
+    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'removeGuest', id: boardId, index: i, name: (board.guests[i] || {}).name }) });
     const data = await res.json();
     if (res.ok) { board = data; render(); }
   } catch (e) {} finally { pendingWrites--; }

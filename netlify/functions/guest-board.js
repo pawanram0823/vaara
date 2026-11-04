@@ -348,10 +348,22 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (board.closed) {
+          return { statusCode: 403, headers, body: JSON.stringify({ error: "This board is closed. Reopen it to remove guests" }) };
+        }
         if (!Array.isArray(board.guests) || index >= board.guests.length) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Guest not found" }) };
         }
-        board.guests.splice(index, 1);
+        // The list can change between a page loading and a tap, so if the page
+        // sent the guest's name, remove that person, not whoever is now at the index.
+        let at = index;
+        if (typeof body.name === "string" && board.guests[at].name !== body.name) {
+          at = board.guests.findIndex((g) => g.name === body.name);
+          if (at === -1) {
+            return { statusCode: 404, headers, body: JSON.stringify({ error: "Guest not found" }) };
+          }
+        }
+        board.guests.splice(at, 1);
         await store.setJSON(id, board);
         return { statusCode: 200, headers, body: JSON.stringify(board) };
       }
