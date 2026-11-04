@@ -37,6 +37,10 @@
     var w = String(text == null ? "" : text).trim().split(/\s+/)[0] || "";
     return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : "";
   }
+  // The name as written in the sheet, tidied. Only the owner view ever shows this; parents see first names.
+  function fullNameOf(text) {
+    return String(text == null ? "" : text).replace(/\s+/g, " ").trim().split(" ").map(function (w) { return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w; }).join(" ");
+  }
   function kindOf(sheetName) { return /observ/i.test(String(sheetName || "")) ? "observation" : "standup"; }
 
   // Returns [{ kind, date, slots: [{ start, label, name }] }], oldest first. Rows that are not
@@ -51,7 +55,7 @@
         if (!date || !slot) return;
         var key = kind + "|" + date;
         if (!byKey[key]) { byKey[key] = { kind: kind, date: date, slots: [] }; order.push(key); }
-        byKey[key].slots.push({ start: slot.start, label: slot.label, name: firstNameOf(row[2]) });
+        byKey[key].slots.push({ start: slot.start, label: slot.label, name: firstNameOf(row[2]), full: fullNameOf(row[2]) });
       });
     });
     return order.map(function (k) { return byKey[k]; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : 1; });
@@ -68,5 +72,5 @@
     ] }],
   };
 
-  return { parse: parse, parseDate: parseDate, parseSlot: parseSlot, firstNameOf: firstNameOf, SNAPSHOT: SNAPSHOT };
+  return { parse: parse, parseDate: parseDate, parseSlot: parseSlot, firstNameOf: firstNameOf, fullNameOf: fullNameOf, SNAPSHOT: SNAPSHOT };
 });

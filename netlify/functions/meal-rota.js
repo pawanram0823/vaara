@@ -50,7 +50,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "error"]);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
 function statsStore() {

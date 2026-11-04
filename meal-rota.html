@@ -196,6 +196,12 @@
   .su .slot .t { width:96px; }
   .ownerbox { background:#fff8e6; border:1px solid #ecd9a0; border-radius:14px; padding:12px 14px; margin:0 0 12px; }
   .ownerh { font-weight:700; font-size:13px; color:#7a5b00; }
+  .ownerall { margin-top:12px; border-top:1px dashed #ecd9a0; padding-top:8px; }
+  .ownerall > summary { cursor:pointer; font-weight:700; font-size:14px; color:#7a5b00; }
+  .ownerall .oh { font-weight:700; font-size:13px; margin:12px 0 4px; color:#7a5b00; text-transform:uppercase; letter-spacing:.04em; }
+  .ownerall .or { display:flex; gap:10px; font-size:14px; padding:2px 0; }
+  .ownerall .ow { width:158px; flex:none; color:#6b5a2a; }
+  .ownerall .ox { font-size:12.5px; color:#6b5a2a; margin:0 0 4px 168px; }
   .ownerout { white-space:pre-wrap; font:13px/1.5 system-ui,sans-serif; margin:8px 0 0; }
   .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
 
@@ -347,7 +353,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -471,6 +477,7 @@
     renderBreakCard();
     renderYourDay();
     renderStandups();
+    fillOwnerAll();
     renderPlanCard();
     var keys = Object.keys(S.byDate).concat(Object.keys(S.evByDate));
     if (!keys.length) { show("empty"); return; }
@@ -708,6 +715,7 @@
       var row = el("div"); row.style.margin = "6px 0"; row.appendChild(tag);
       if (e.half) row.appendChild(el("span", "muted", " half day for children"));
       box.appendChild(row);
+      if (e.type !== "holiday") box.appendChild(remindRow(e.title + " on " + pretty(date) + (e.note ? " (" + e.note + ")" : ""), "event_reminder"));
     });
 
     if (!d) {
@@ -904,9 +912,22 @@
       .catch(function () { useCopy(); });
   }
   function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
-  function standupText(kind, e, sl) {
+  // "Remind me" and "Remind my partner": both open WhatsApp with the text ready and no number, so the parent picks the chat.
+  function remindRow(what, track_) {
+    var url = shareUrl();
+    function mk(label, text) {
+      var a = el("a", "btn wa small", label); a.target = "_blank"; a.rel = "noopener";
+      a.href = "https://wa.me/?text=" + encodeURIComponent(text); a.onclick = function () { track(track_); };
+      return a;
+    }
+    var row = el("div", "row-acts");
+    row.appendChild(mk("Remind me", "Reminder: " + what + ". Brahmakamala class page: " + url));
+    row.appendChild(mk("Remind my partner", "Please note: " + what + ". Brahmakamala class page: " + url));
+    return row;
+  }
+  function standupWhat(kind, e, sl) {
     var who = S.me ? firstName(S.me) + "'s " : "";
-    return "Reminder: " + who + (kind === "observation" ? "parent observation" : "stand-up") + " on " + pretty(e.date) + ", " + sl.label + ". Brahmakamala class page: " + shareUrl();
+    return who + (kind === "observation" ? "parent observation" : "stand-up") + " on " + pretty(e.date) + ", " + sl.label;
   }
   function renderStandups() {
     var host = $("standupCard"); if (!host) return; host.textContent = "";
@@ -930,13 +951,7 @@
       if (mine) {
         // signed up: the day and time, ready to send to yourself or your partner
         box.appendChild(el("div", "mine", "Your " + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
-        var acts = el("div", "row-acts");
-        var wa = el("a", "btn wa small", "Send to my WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
-        wa.href = "https://wa.me/?text=" + encodeURIComponent(standupText(kind, mine.e, mine.sl));
-        wa.onclick = function () { track("standup_wa"); };
-        var cp = el("button", "btn ghost small", "Copy"); cp.type = "button";
-        cp.onclick = function () { copy(standupText(kind, mine.e, mine.sl)); cp.textContent = "Copied"; };
-        acts.appendChild(wa); acts.appendChild(cp); box.appendChild(acts);
+        box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa"));
       } else {
         // not signed up: only the slots that are still free
         box.appendChild(el("div", "sud", K[1] + ": open slots"));
@@ -972,6 +987,7 @@
     a.onclick = function () { track("standup_sheet"); };
     sa.appendChild(a); box.appendChild(sa);
     host.appendChild(box);
+    fillOwnerAll();
   }
 
   // Owner view: only on a phone or laptop opened once with ?owner=1. Parents never see it.
@@ -993,9 +1009,41 @@
     });
     var off = el("a", "btn ghost small", "Count me again"); off.href = "?owner=0"; acts.appendChild(off);
     box.appendChild(acts); box.appendChild(out);
+    var allBox = el("details", "ownerall"); allBox.id = "ownerAll"; allBox.open = true;
+    allBox.appendChild(el("summary", "", "Everyone, all in one place"));
+    box.appendChild(allBox);
     anchor.parentNode.insertBefore(box, anchor);
     load(1);
+    fillOwnerAll();
   }
+  // The owner's complete view: every meal day with its family and list, every school event, every stand-up and observation slot, names in full.
+  function fillOwnerAll() {
+    var host = $("ownerAll"); if (!host || !OWNER) return;
+    while (host.children.length > 1) host.removeChild(host.lastChild);
+    var today = todayISO();
+    function section(title) { host.appendChild(el("div", "oh", title)); }
+    function line(when, who, extra) {
+      var r = el("div", "or"); r.appendChild(el("span", "ow", when)); r.appendChild(el("span", "on", who));
+      host.appendChild(r);
+      if (extra) host.appendChild(el("div", "ox", extra));
+    }
+    if (S.rota) {
+      var days = (S.rota.days || []).filter(function (d) { return d.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      section("Meal days (" + days.length + ")");
+      days.forEach(function (d) { line(pretty(d.date), d.child + (d.meals ? " · " + d.meals + " meals" : ""), d.groceries ? "Brings: " + d.groceries : ""); });
+      var evs = (S.rota.events || []).filter(function (e) { return e.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (evs.length) { section("School events (" + evs.length + ")"); evs.forEach(function (e) { line(pretty(e.date), e.title || e.type, e.note || ""); }); }
+    }
+    if (S.standups) {
+      [["standup", "Stand-ups"], ["observation", "Parent observation"]].forEach(function (K) {
+        var list = S.standups.filter(function (e) { return e.kind === K[0] && e.date >= today; });
+        if (!list.length) return;
+        section(K[1]);
+        list.forEach(function (e) { e.slots.forEach(function (sl) { line(pretty(e.date) + " " + sl.start, sl.full || "Open", ""); }); });
+      });
+    }
+  }
+
   function boot() {
     renderOwner();
     renderFeedback(); // the Feedback pill works even if the schedule fails to load

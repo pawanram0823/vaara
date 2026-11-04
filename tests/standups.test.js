@@ -29,7 +29,9 @@ test("the real November sheet reads into three days with the open slots marked",
   assert.deepStrictEqual(out[1].slots.map(s => s.name), ["Vaanya", "", ""]);
   assert.deepStrictEqual(out[2].slots.map(s => [s.start, s.name]), [["2:45 PM", "Aryaveer"], ["3:00 PM", ""], ["3:15 PM", ""]]);
   assert.ok(out.every(e => e.kind === "standup"));
-  assert.ok(!JSON.stringify(out).match(/Chintal|Binu|Susan/), "no surnames anywhere");
+  assert.ok(!JSON.stringify(out.map(e => e.slots.map(s => s.name))).match(/Chintal|Binu|Susan/), "the shown name is first name only");
+  assert.strictEqual(out[0].slots[2].full, "Farah Susan Binu", "the full name is kept for the owner view only");
+  assert.strictEqual(out[0].slots[0].full, "Avyan Chintal");
 });
 
 test("a parent observation tab is picked up the moment someone fills it, and kept apart from stand-ups", () => {

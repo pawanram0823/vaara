@@ -188,6 +188,17 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   await page.locator(".row.has", { hasText: "Deepavali" }).first().click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet").innerText(), /Deepavali/, "tapping the day opens its detail");
+  assert.strictEqual(await page.locator(".sheet a", { hasText: "Remind me" }).count(), 0, "no reminder for a holiday");
+  await page.locator(".sheet .x").click();
+  // a school event with a time to remember has Remind me and Remind my partner
+  await page.locator(".row.has", { hasText: "Professional Development Day" }).first().click();
+  await page.waitForSelector(".sheet");
+  const me = await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href");
+  const partner = await page.locator(".sheet a", { hasText: "Remind my partner" }).getAttribute("href");
+  assert.match(me, /^https:\/\/wa\.me\/\?text=/); assert.match(partner, /^https:\/\/wa\.me\/\?text=/);
+  assert.match(decodeURIComponent(me.split("?text=")[1]), /^Reminder: Professional Development Day on Fri 13 Nov\. Brahmakamala class page: http/);
+  assert.match(decodeURIComponent(partner.split("?text=")[1]), /^Please note: Professional Development Day on Fri 13 Nov\./);
+  assert.ok(!/[–—]/.test(decodeURIComponent(me) + decodeURIComponent(partner)), "no dashes");
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
 });
@@ -616,14 +627,17 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(await page.locator("#standupCard .mine").first().innerText(), /Your stand-up: Mon 30 Nov, 3:00 PM/);
   assert.ok(!/Stand-up: open slots/.test(await page.locator("#standupCard").innerText()), "signed up: no list of open slots for stand-ups");
   assert.match(await page.locator("#standupCard").innerText(), /Parent observation: open slots/, "still not signed up for observation, so those slots show");
-  const wa = page.locator("#standupCard a.wa");
-  const href = await wa.getAttribute("href");
+  const meLink = page.locator("#standupCard a", { hasText: /^Remind me$/ });
+  const partnerLink = page.locator("#standupCard a", { hasText: "Remind my partner" });
+  const href = await meLink.getAttribute("href");
   assert.match(href, /^https:\/\/wa\.me\/\?text=/, "no number, so you pick yourself or your partner");
   const msg = decodeURIComponent(href.split("?text=")[1]);
-  assert.match(msg, /Reminder: Anagha's stand-up on Mon 30 Nov, 3:00 PM to 3:10 PM/);
+  assert.match(msg, /^Reminder: Anagha's stand-up on Mon 30 Nov, 3:00 PM to 3:10 PM/);
   assert.match(msg, /class page: http/); assert.ok(!/[–—]/.test(msg) && !/Ram\b/.test(msg));
+  const pmsg = decodeURIComponent((await partnerLink.getAttribute("href")).split("?text=")[1]);
+  assert.match(pmsg, /^Please note: Anagha's stand-up on Mon 30 Nov, 3:00 PM to 3:10 PM/);
   await page.evaluate(() => document.querySelectorAll("#standupCard a").forEach(a => a.addEventListener("click", e => e.preventDefault())));
-  await wa.click(); await page.waitForTimeout(300);
+  await partnerLink.click(); await page.waitForTimeout(300);
   assert.ok(events.includes("standup_wa"), "the reminder tap is counted");
   const link = page.locator("#standupCard a", { hasText: "Sign up in the school sheet" });
   assert.strictEqual(await link.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU/edit");
@@ -641,6 +655,22 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(card, /Mon 23 Nov\s+3:00 PM, 3:15 PM/, "open slots still show from the copy");
   assert.match(await p2.locator("#standupCard .suall").textContent(), /Vaanya/);
   await p2.context().close();
+
+  // the owner's device has one complete view with every name in full; a parent's device never does
+  const p3 = await openPage();
+  await p3.route(/cdnjs.*xlsx/, r => r.fulfill({ contentType: "text/javascript", body:
+    'var SH=' + JSON.stringify(SHEETS) + ';window.XLSX={read:function(){return{SheetNames:Object.keys(SH),Sheets:SH}},utils:{sheet_to_json:function(ws){return ws.rows}}};' }));
+  await p3.route(/calendar-sheet/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ data: "UEsDBA==" }) }));
+  await p3.goto(`${BASE()}/meal-rota.html?id=${id}&owner=1`);
+  await p3.waitForFunction(() => /Avyan Chintal/.test((document.querySelector("#ownerAll") || {}).textContent || ""));
+  assert.strictEqual(await p3.locator("#ownerAll").evaluate(d => d.open), true, "open without a tap");
+  const ownerText = await p3.locator("#ownerAll").innerText();
+  assert.match(ownerText, /Everyone, all in one place/);
+  assert.match(ownerText, /meal days \(1\)/i); assert.match(ownerText, /Fri 6 Nov\s+Anagha/, "the meal days with their families");
+  for (const n of ["Avyan Chintal", "Farah Susan Binu", "Reha Patel", "Liya Shah", "Aryaveer D", "Anagha Ram"]) assert.ok(ownerText.includes(n), n + " shown in full");
+  assert.match(ownerText, /parent observation/i); assert.match(ownerText, /Open/, "open slots are still marked");
+  assert.ok(!/Chintal|Binu|Reha Patel/.test(await p3.locator("#standupCard").textContent()), "the parent-facing card still shows first names only");
+  await p3.context().close();
 });
 
 test("privacy: the class planner is kept out of search engines and does not leak its address", () => {
