@@ -51,7 +51,7 @@ function store() {
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
 const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "error"]);
-const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40;
+const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
 function statsStore() {
   return getStore({ name: "vaara-meal-rota-stats", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
@@ -64,6 +64,9 @@ async function recordEvent(body) {
   const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, errors: [] };
   if (dev && !day.devices.includes(dev) && day.devices.length < MAX_DEVICES_PER_DAY) day.devices.push(dev);
   day.counts[name] = (day.counts[name] || 0) + 1;
+  // a short timeline (time, what, which phone) so "what did they tap in the last 12 hours" has an answer. The phone is a random token, nothing personal.
+  day.log = day.log || [];
+  if (day.log.length < MAX_LOG_PER_DAY) day.log.push({ t: Date.now(), n: name, d: dev.slice(0, 8) });
   // how many different phones did each thing
   day.byDevice = day.byDevice || {};
   if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
@@ -80,6 +83,30 @@ async function readStats(days) {
     out.push({ day: key, people: d ? d.devices.length : 0, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
   }
   return out;
+}
+
+// What happened in the last N hours, in order, one line per tap, with which phone did it (Phone 1, Phone 2, ...).
+async function readRecent(hours) {
+  const st = statsStore(), since = Date.now() - hours * 3600000, ev = [];
+  for (let i = 0; i <= Math.ceil(hours / 24); i++) {
+    const d = await st.get(istDay(new Date(Date.now() - i * 86400000)), { type: "json" });
+    for (const e of (d && d.log) || []) if (e.t >= since) ev.push(e);
+  }
+  ev.sort((a, b) => a.t - b.t);
+  const phones = {}, label = Object.fromEntries(STAT_LINES);
+  return ev.map(e => {
+    const k = e.d || "unknown";
+    if (!phones[k]) phones[k] = "Phone " + (Object.keys(phones).length + 1);
+    return { at: new Date(e.t).toISOString(), action: e.n, what: label[e.n] || e.n, phone: phones[k] };
+  });
+}
+function recentText(hours, ev) {
+  const fmt = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+  const phones = new Set(ev.map(e => e.phone));
+  const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " phone" : " phones")];
+  for (const e of ev) out.push(fmt(e.at) + "  " + e.phone + "  " + e.what);
+  out.push("Counted from when this timeline was switched on. Taps from your own owner phone are never counted.");
+  return out.join("\n") + "\n";
 }
 
 // Build the stored day list from whatever the client parsed out of the sheet.
@@ -141,6 +168,7 @@ const STAT_LINES = [
   ["menus_shown", "were shown menus"], ["menu_chosen", "picked a menu"], ["sent_to_cook", "sent a menu to their cook"],
   ["grocery_whatsapp", "sent a grocery list to their WhatsApp"], ["order_bigbasket", "tapped BigBasket"], ["order_instamart", "tapped Instamart"],["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"],
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
+  ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"],
 ];
 function statsText(days) {
   const out = [];
@@ -171,10 +199,15 @@ exports.handler = async function (event) {
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
       if (q.stats) { // counts only, safe to read: how many phones, how many of each action, error texts
+        if (q.hours) {
+          const h = Math.min(48, Math.max(1, parseInt(q.hours, 10) || 12)), ev = await readRecent(h);
+          if (q.format === "text") return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: recentText(h, ev) };
+          return reply(200, { timezone: "Asia/Kolkata", hours: h, events: ev });
+        }
         const n = Math.min(14, Math.max(1, parseInt(q.days, 10) || 1));
         const days = await readStats(n);
         if (q.format === "text") return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: statsText(days) };
-        return reply(200, { timezone: "Asia/Kolkata", days });
+        return reply(200, { timezone: "Asia/Kolkata", days, recent: await readRecent(24) }); // recent = every tap in the last 24 hours, oldest first
       }
       const id = q.id || "";
       if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });

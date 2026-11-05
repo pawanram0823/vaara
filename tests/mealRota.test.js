@@ -246,6 +246,24 @@ test("usage counts: different phones are counted once each, actions are counted,
   assert.strictEqual(json(await stats(99)).days.length, 14, "at most two weeks at a time");
 });
 
+test("usage counts: the last-N-hours timeline says what each phone tapped, in order, with no device ids or personal text", async () => {
+  const ev = (device, name) => post({ action: "event", name, device });
+  await ev("tlphoneaaa1", "open"); await ev("tlphoneaaa1", "picked_child"); await ev("tlphonebbb2", "open"); await ev("tlphonebbb2", "standup_wa"); await ev("tlphoneaaa1", "order_instamart");
+  const j = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12" } }));
+  const mine = j.events.filter(e => /^(open|picked_child|standup_wa|order_instamart)$/.test(e.action)).slice(-5);
+  assert.deepStrictEqual(mine.map(e => e.action), ["open", "picked_child", "open", "standup_wa", "order_instamart"], "in the order they happened");
+  assert.ok(mine[0].phone === mine[1].phone && mine[1].phone === mine[4].phone && mine[2].phone === mine[3].phone && mine[0].phone !== mine[2].phone, "one label per phone, a different one for the other phone");
+  assert.ok(!/tlphone/.test(JSON.stringify(j)), "no device id is ever shown");
+  const t = (await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12", format: "text" } })).body;
+  assert.match(t, /Phone \d+ {2}tapped their child's name/); assert.match(t, /Phone \d+ {2}sent a stand-up or observation reminder to WhatsApp/); assert.match(t, /tapped Instamart/);
+  assert.ok(!/[–—]/.test(t), "no long dashes");
+  const whole = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1" } }));
+  assert.ok(Array.isArray(whole.recent) && whole.recent.some(e => e.action === "order_instamart" && e.what === "tapped Instamart" && /^\d{4}-\d\d-\d\dT/.test(e.at)), "the normal stats response carries the last 24 hours of taps, with time and action");
+  assert.ok(!/tlphone/.test(JSON.stringify(whole)), "and still no device ids");
+  const old = whole.days[0];
+  assert.ok(old.actions.standup_wa >= 1 && old.peopleWhoDid.standup_wa >= 1, "the daily counts still carry every action");
+});
+
 test("usage counts: a broken counter never breaks the page", async () => {
   const r = await post({ action: "event" });
   assert.strictEqual(r.statusCode, 200);
