@@ -357,7 +357,7 @@
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
-    if (PING_NAME[name]) ping(PING_NAME[name]);
+    if (PING_NAME[name]) { TAPPED = true; ping(PING_NAME[name]); }
   }
   window.VaaraTrack = track; window.VaaraPing = function (n, x) { ping(n, x); };
   // Open the page once with ?owner=1 on your own phone or laptop and it is left out of the counts. ?owner=0 undoes it.
@@ -371,6 +371,27 @@
     if (OWNER) return;
     try { fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "event", name: name, device: DEVICE, text: text || undefined }), keepalive: true }).catch(function () {}); } catch (e) {}
   }
+
+  // Every other tap is recorded too, so nothing a parent presses goes missing. Taps that already have their own counter are not doubled.
+  // The label is the button's own words with any child name taken out; no names leave the phone.
+  var TAPPED = false;
+  function tapLabel(node) {
+    var names = [];
+    try { (S.rota && S.rota.days || []).forEach(function (d) { [d.child, d.original].forEach(function (n) { String(n || "").split(/\s+/).forEach(function (w) { if (w.length > 1) names.push(w); }); }); }); } catch (e) {}
+    var t = String(node.getAttribute("aria-label") || node.textContent || node.value || "").replace(/\s+/g, " ").trim();
+    names.forEach(function (w) { t = t.replace(new RegExp("\\b" + w.replace(/[^\w]/g, "") + "\\b", "gi"), "[child]"); });
+    t = t.replace(/\d{5,}/g, "").slice(0, 36);
+    return node.id ? node.id + (t ? " " + t : "") : (t || (node.className ? String(node.className).split(" ")[0] : node.tagName.toLowerCase()));
+  }
+  document.addEventListener("click", function () { TAPPED = false; }, true);
+  document.addEventListener("click", function (e) {
+    if (OWNER || TAPPED) return;
+    var n = e.target && e.target.nodeType === 1 ? e.target : null, hops = 0;
+    while (n && n !== document.body && hops++ < 8) {
+      if (n.onclick || (n.matches && n.matches("button,a[href],summary,input,select,label,[role=button]"))) { ping("tap", tapLabel(n)); return; }
+      n = n.parentElement;
+    }
+  }, false);
 
   function api(body) { return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
   function getRota(id) { return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }

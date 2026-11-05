@@ -524,6 +524,34 @@ test("when something goes wrong, the error comes with a one-tap Tell Pawan link 
   await p2.context().close();
 });
 
+test("every other tap is recorded too, without child names, and never doubled with a counted one", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const sent = [];
+  const page = await openPage();
+  page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") sent.push(b); } catch (e) {} } });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#meChips");
+  await page.click("#meChips button:has-text('Anagha')"); // already has its own counter
+  await page.waitForSelector("#planCard .hero");
+  await page.click("#shareBtn"); // had no counter at all
+  await page.locator("#savePhone > summary").click();
+  await page.waitForTimeout(300);
+  const taps = sent.filter(b => b.name === "tap");
+  assert.ok(taps.some(b => /shareBtn/.test(b.text)), "Copy link was recorded: " + JSON.stringify(taps));
+  assert.ok(taps.some(b => /Save this to your phone/.test(b.text)), "the save-to-phone tip was recorded");
+  assert.strictEqual(sent.filter(b => b.name === "picked_child").length, 1, "the counted tap is counted once");
+  assert.ok(!taps.some(b => /picked|Anagha/i.test(b.text)), "the counted tap is not doubled as a generic tap");
+  assert.ok(!/Anagha/.test(JSON.stringify(sent)), "no child name is sent");
+  // the server turns them into readable lines
+  const ev = await (await fetch(`${BASE()}/.netlify/functions/meal-rota?stats=1&hours=1`)).json();
+  assert.ok(ev.events.some(e => /tapped ".*shareBtn/.test(e.what)), "the timeline says what was tapped");
+  await page.context().close();
+});
+
 test("the page counts visits anonymously (no names), skips the owner's device, and offers a save-to-phone tip", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
