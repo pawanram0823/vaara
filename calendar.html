@@ -204,7 +204,14 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function todayISO() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
-  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+  // Owner mode is the same switch the class page sets (?owner=1 on getvaara.com/parentplanner): this phone is never counted.
+  var CAL_OWNER = (function () { try { return localStorage.getItem("vaara_rota_owner") === "1"; } catch (e) { return false; } })();
+  var CAL_DEVICE = (function () { try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; } catch (e) { return ""; } })();
+  function track(name) {
+    if (CAL_OWNER) return;
+    try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
+    try { fetch("/.netlify/functions/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, device: CAL_DEVICE }), keepalive: true }).catch(function () {}); } catch (e) {}
+  }
   function mem(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   var toastTimer;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.className = "on"; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 3200); }

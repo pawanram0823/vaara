@@ -973,3 +973,30 @@ test("many helpers are fine: the grid shows four and names the rest", async (t) 
   assert.match(await page.locator("#wkmore").innerText(), /Meera next door, Cousin Ravi/);
   assert.deepEqual(page.__errors, []);
 });
+
+test("usage counter: a calendar tap reaches the counter, and an owner phone sends nothing", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const a = await newPage();
+  const id = await createCalendar(a);
+  const beacons = [];
+  a.on("request", r => { if (r.method() === "POST" && /functions\/usage/.test(r.url())) { try { beacons.push(JSON.parse(r.postData() || "{}")); } catch (e) {} } });
+  await a.route(/functions\/usage/, r => r.fulfill({ contentType: "application/json", body: "{}" }));
+  await a.goto(`${BASE()}/calendar.html?id=${id}`);
+  await a.waitForSelector("#status");
+  await a.waitForTimeout(400);
+  assert.ok(beacons.some(b => b.name === "calendar_open" && b.device), "opening the calendar is counted, with an anonymous phone token");
+  assert.ok(beacons.every(b => !/Pawan|Vidya|Anagha/.test(JSON.stringify(b))), "no names in what is sent");
+  await a.context().close();
+
+  const o = await newPage();
+  const sent = [];
+  o.on("request", r => { if (r.method() === "POST" && /functions\/usage/.test(r.url())) sent.push(r.url()); });
+  await o.route(/functions\/usage/, r => r.fulfill({ contentType: "application/json", body: "{}" }));
+  await o.goto(BASE() + "/calendar.html");
+  await o.evaluate(() => localStorage.setItem("vaara_rota_owner", "1"));
+  await o.goto(`${BASE()}/calendar.html?id=${id}`);
+  await o.waitForSelector("#status");
+  await o.waitForTimeout(400);
+  assert.strictEqual(sent.length, 0, "an owner phone is never counted");
+  await o.context().close();
+});
