@@ -687,6 +687,25 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   await page.evaluate(() => document.querySelectorAll("#standupCard a").forEach(a => a.addEventListener("click", e => e.preventDefault())));
   await partnerLink.click(); await page.waitForTimeout(300);
   assert.ok(events.includes("standup_wa"), "the reminder tap is counted");
+  // Add to calendar: Android and desktop get a pre-filled Google Calendar link (times are IST, so 3:00 PM is 09:30 UTC)
+  const calLinks = page.locator("#standupCard a", { hasText: "Add to calendar" });
+  assert.strictEqual(await calLinks.count(), 2, "one for the stand-up, one for the observation day");
+  const gstand = new URL(await calLinks.first().getAttribute("href"));
+  assert.strictEqual(gstand.origin + gstand.pathname, "https://calendar.google.com/calendar/render");
+  assert.strictEqual(gstand.searchParams.get("dates"), "20261130T093000Z/20261130T094000Z");
+  assert.match(gstand.searchParams.get("text"), /^Brahmakamala stand-up: 3:00 PM to 3:10 PM/);
+  assert.match(gstand.searchParams.get("details"), /class page: http/);
+  assert.strictEqual(new URL(await calLinks.last().getAttribute("href")).searchParams.get("dates"), "20261124/20261125", "a full-day observation is an all-day event");
+  await calLinks.first().evaluate(a => a.addEventListener("click", e => e.preventDefault())); await calLinks.first().click(); await page.waitForTimeout(300);
+  assert.ok(events.includes("calendar_add"), "the calendar tap is counted");
+  // iPhone gets a calendar file with alarms instead
+  await page.evaluate(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1" }));
+  await page.click("#meChange"); await page.click("#meChips button:has-text('Anagha')"); await page.waitForSelector("#standupCard .mine");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).first().click()]);
+  const ics = require("fs").readFileSync(await dl.path(), "utf8");
+  assert.match(ics, /^BEGIN:VCALENDAR/); assert.match(ics, /DTSTART:20261130T093000Z/); assert.match(ics, /DTEND:20261130T094000Z/);
+  assert.match(ics, /TRIGGER:-P1D/); assert.match(ics, /TRIGGER:-PT1H/); assert.match(ics, /SUMMARY:Brahmakamala stand-up: 3:00 PM to 3:10 PM/);
+  assert.ok(!/[–—]/.test(ics), "no long dashes in what parents see");
   const obsLink = page.locator("#standupCard a", { hasText: "Parent observation sheet" });
   assert.strictEqual(await obsLink.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk/edit");
   const link = page.locator("#standupCard a", { hasText: "Stand-up sheet" });

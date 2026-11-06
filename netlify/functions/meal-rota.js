@@ -50,7 +50,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "tap", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "tap", "error"]);
 const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -169,7 +169,7 @@ const STAT_LINES = [
   ["menus_shown", "were shown menus"], ["menu_chosen", "picked a menu"], ["sent_to_cook", "sent a menu to their cook"],
   ["grocery_whatsapp", "sent a grocery list to their WhatsApp"], ["order_bigbasket", "tapped BigBasket"], ["order_instamart", "tapped Instamart"],["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"],
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
-  ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"],
+  ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"],
 ];
 function statsText(days) {
   const out = [];

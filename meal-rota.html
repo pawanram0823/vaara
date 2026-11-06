@@ -354,7 +354,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder",rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -737,7 +737,7 @@
       var row = el("div"); row.style.margin = "6px 0"; row.appendChild(tag);
       if (e.half) row.appendChild(el("span", "muted", " half day for children"));
       box.appendChild(row);
-      if (e.type !== "holiday") box.appendChild(remindRow(e.title + " on " + pretty(date) + (e.note ? " (" + e.note + ")" : ""), "event_reminder"));
+      if (e.type !== "holiday") box.appendChild(remindRow(e.title + " on " + pretty(date) + (e.note ? " (" + e.note + ")" : ""), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
     });
 
     if (!d) {
@@ -746,6 +746,7 @@
     }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
+    if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn("Brahmakamala class meal: our turn to bring lunch", date, "")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
 
     if (p) {
@@ -945,7 +946,7 @@
   }
   function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
   // "Remind me" and "Remind my partner": both open WhatsApp with the text ready and no number, so the parent picks the chat.
-  function remindRow(what, track_) {
+  function remindRow(what, track_, cal) {
     var url = shareUrl();
     function mk(label, text) {
       var a = el("a", "btn wa small", label); a.target = "_blank"; a.rel = "noopener";
@@ -955,7 +956,59 @@
     var row = el("div", "row-acts");
     row.appendChild(mk("Remind me", "Reminder: " + what + ". Brahmakamala class page: " + url));
     row.appendChild(mk("Remind my partner", "Please note: " + what + ". Brahmakamala class page: " + url));
+    if (cal) row.appendChild(calBtn(cal.title, cal.iso, cal.label));
     return row;
+  }
+
+  // "Add to calendar": the phone's own calendar then does the reminding, no app or permission needed.
+  // iPhone gets a small calendar file (Safari offers "Add to Calendar", alarms kept); everyone else gets a pre-filled Google Calendar link.
+  // A time like "2:45 PM to 2:55 PM" makes a timed event; no time makes an all-day one. School times are IST.
+  function calParse(iso, label) {
+    var d = parseISO(iso), y = d.getUTCFullYear(), mo = d.getUTCMonth(), da = d.getUTCDate();
+    var m = /(\d{1,2}):(\d{2})\s*(AM|PM)(?:\s*(?:to|-)\s*(\d{1,2}):(\d{2})\s*(AM|PM))?/i.exec(String(label || ""));
+    function ms(h, mi, ap) { h = +h % 12 + (/pm/i.test(ap) ? 12 : 0); return Date.UTC(y, mo, da, h, +mi) - 330 * 60000; }
+    if (!m) return { allDay: true, y: y, mo: mo, da: da };
+    var start = ms(m[1], m[2], m[3]), end = m[4] ? ms(m[4], m[5], m[6]) : start + 30 * 60000;
+    if (end <= start) end = start + 30 * 60000;
+    return { allDay: false, start: start, end: end };
+  }
+  function calStamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+  function calDay(y, mo, da, plus) { return new Date(Date.UTC(y, mo, da + plus)).toISOString().slice(0, 10).replace(/-/g, ""); }
+  function calEsc(t) { return String(t || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function calIcs(title, iso, label, notes) {
+    var c = calParse(iso, label), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Class page//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+      "UID:" + Date.now() + Math.random().toString(36).slice(2, 8) + "@getvaara.com", "DTSTAMP:" + calStamp(Date.now())];
+    if (c.allDay) { L.push("DTSTART;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 0), "DTEND;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 1)); }
+    else { L.push("DTSTART:" + calStamp(c.start), "DTEND:" + calStamp(c.end)); }
+    L.push("SUMMARY:" + calEsc(title), "DESCRIPTION:" + calEsc(notes));
+    // alarms: a day before and an hour before for a timed event; 9 am the day before and 8 am that day for an all-day one
+    (c.allDay ? ["-PT15H", "PT8H"] : ["-P1D", "-PT1H"]).forEach(function (t) { L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + calEsc(title), "TRIGGER:" + t, "END:VALARM"); });
+    L.push("END:VEVENT", "END:VCALENDAR");
+    return L.join("\r\n");
+  }
+  function calGoogle(title, iso, label, notes) {
+    var c = calParse(iso, label);
+    var dates = c.allDay ? calDay(c.y, c.mo, c.da, 0) + "/" + calDay(c.y, c.mo, c.da, 1) : calStamp(c.start) + "/" + calStamp(c.end);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + dates + "&details=" + encodeURIComponent(notes);
+  }
+  function isApple() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function calBtn(title, iso, label) {
+    var notes = "Brahmakamala class page: " + shareUrl();
+    var a = el("a", "btn ghost small cal", "Add to calendar"); a.target = "_blank"; a.rel = "noopener";
+    if (isApple()) {
+      a.href = "#";
+      a.onclick = function (ev) {
+        ev.preventDefault(); track("calendar_add");
+        try {
+          var url = URL.createObjectURL(new Blob([calIcs(title, iso, label, notes)], { type: "text/calendar;charset=utf-8" }));
+          var dl = document.createElement("a"); dl.href = url; dl.download = "reminder.ics"; document.body.appendChild(dl); dl.click(); document.body.removeChild(dl);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        } catch (e) { window.open(calGoogle(title, iso, label, notes), "_blank"); }
+      };
+    } else {
+      a.href = calGoogle(title, iso, label, notes); a.onclick = function () { track("calendar_add"); };
+    }
+    return a;
   }
   function standupWhat(kind, e, sl) {
     var who = S.me ? firstName(S.me) + "'s " : "";
@@ -983,7 +1036,7 @@
       if (mine) {
         // signed up: the day and time, ready to send to yourself or your partner
         box.appendChild(el("div", "mine", "Your " + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
-        box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa"));
+        box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: "Brahmakamala " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
       } else {
         // not signed up: only the slots that are still free (none if the school has closed sign-ups)
         var closed = list[0].closed && list[0].closed < today ? list[0].closed : "";
