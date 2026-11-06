@@ -76,7 +76,11 @@
     var avoidD = el("details", "mh-avoid"); avoidD.appendChild(el("summary", "", "Sent something recently? Leave it out"));
     var avoid = el("input"); avoid.type = "text"; avoid.id = "mhAvoid"; avoid.maxLength = 120; avoid.placeholder = "For example: ragi dosa, lemon rice";
     avoid.setAttribute("aria-label", "Dishes sent recently");
-    avoidD.appendChild(avoid); avoidD.hidden = true;
+    avoidD.appendChild(avoid);
+    var lately = el("label", "mh-hint"); lately.style.display = "block"; lately.style.marginTop = "8px";
+    var latelyBox = el("input"); latelyBox.type = "checkbox"; latelyBox.style.marginRight = "6px";
+    lately.appendChild(latelyBox); lately.appendChild(document.createTextNode("Also leave out dishes the school had lately (optional)"));
+    avoidD.appendChild(lately); avoidD.hidden = true;
     var recentEl = el("div", "mh-hint"); recentEl.hidden = true;
     box.appendChild(errMenus); box.appendChild(menus); box.appendChild(more); box.appendChild(avoidD); box.appendChild(recentEl);
 
@@ -132,7 +136,7 @@
     function showMenus(d) {
       lastMenus = d;
       menus.textContent = ""; more.hidden = false; avoidD.hidden = false;
-      if (d.recent && d.recent.length) { recentEl.textContent = "Served at school lately, so menus with these come last: " + d.recent.join(", ") + "."; recentEl.hidden = false; } else { recentEl.hidden = true; }
+      if (d.recent && d.recent.length) { recentEl.textContent = "Leaving out what the school had lately: " + d.recent.join(", ") + "."; recentEl.hidden = false; } else { recentEl.hidden = true; }
       if (d.season) {
         season.textContent = "";
         var names = (d.season.fruit || []).concat(d.season.veg || []);
@@ -189,6 +193,7 @@
       if (!kids()) { errMenus.textContent = MSG.need_kids; showKids(); kidsIn.focus(); return; }
       errMenus.textContent = ""; track("meal_suggest");
       var body = { mode: "suggest", kids: kids(), avoid: avoid.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean) };
+      if (latelyBox.checked) body.useRecent = true;
       if (opts.month) body.month = opts.month;
       if (!btn) { menus.textContent = ""; menus.appendChild(el("div", "mh-hint", "Finding menus for this season...")); }
       var b = btn || { disabled: false, textContent: "" };

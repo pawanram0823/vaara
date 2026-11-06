@@ -10,7 +10,7 @@
 //  3. a plan is only called "follows the guidelines" when nothing was found.
 // Nothing is stored. The text a parent pastes is not logged.
 //
-// POST { mode: "suggest", kids, avoid?: [text] }  -> { menus: [ { name, items: [ { dish, group, ingredients: [ { name, amount, unit } ] } ], shopping: [ { name, amount, unit } ] } ] }
+// POST { mode: "suggest", kids, avoid?: [text], useRecent?: true }  -> { menus: [ { name, items: [ { dish, group, ingredients: [ { name, amount, unit } ] } ], shopping: [ { name, amount, unit } ] } ] }
 // POST { mode: "check", kids, plan }               -> { ok, issues: [ { ruleId, rule, dish?, problem, fix } ], items, shopping, summary }
 // Failures return { error: "<reason code>" }.
 const allowedOrigins = require("./_allowed-origins");
@@ -222,8 +222,8 @@ exports.handler = async (event) => {
   if (!kids) return reply(400, { error: "need_kids" });
   if (body.mode === "suggest") { // from the ready-made library: no waiting for a model
     const month = monthNow(body.month);
-    // Dishes the school has had lately go last, on top of whatever the parent typed.
-    const recent = recentAvoid();
+    // Only when the parent ticked "leave out what the school has had lately". Never by default.
+    const recent = body.useRecent === true ? recentAvoid() : [];
     const r = buildSuggest({ menus: pickMenus(3, avoid.concat(recent), month) }, kids);
     if (!r.menus.length) return reply(200, { error: "no_valid_menu" });
     return reply(200, { kids, month, season: seasonNow(month), recent, menus: r.menus });

@@ -6,7 +6,8 @@
 // `avoid` is the short list of words that make a menu a repeat. It leaves out the staples every
 // meal has (roti, rice, dal, curd, ghee, chutney), because those words sit in most of the 100
 // library menus and would make the list useless.
-// The helper puts menus with a recent word last. It never hides a menu, so there are always three.
+// Only when a parent ticks "leave out what the school has had lately" are menus with a recent word put last.
+// It is a convenience, off by default. It never hides a menu, so there are always three.
 
 const HISTORY = [
   { date: "2026-10-29", classroom: "Paarijatha", from: "Adam's",

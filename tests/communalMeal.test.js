@@ -207,8 +207,13 @@ test("history: the recent words never leave fewer than three menus to choose fro
   cm._pickMenus(3, words).forEach(m => assert.ok(!words.some(w => text(m).includes(w)) || clean.length < 3));
 });
 
-test("suggest: the reply tells the page which recent dishes were pushed down", async () => {
-  const out = json(await cm.handler(req({ mode: "suggest", kids: 25 })));
-  assert.ok(Array.isArray(out.recent));
-  assert.strictEqual(out.menus.length, 3);
+test("suggest: recent school meals are only used when the parent asks, never by default", async () => {
+  const plain = json(await cm.handler(req({ mode: "suggest", kids: 25 })));
+  assert.deepStrictEqual(plain.recent, []);
+  assert.strictEqual(plain.menus.length, 3);
+  const asked = json(await cm.handler(req({ mode: "suggest", kids: 25, useRecent: true })));
+  assert.ok(Array.isArray(asked.recent));
+  assert.strictEqual(asked.menus.length, 3);
+  const notTrue = json(await cm.handler(req({ mode: "suggest", kids: 25, useRecent: "yes" })));
+  assert.deepStrictEqual(notTrue.recent, []);   // only a real true counts
 });
