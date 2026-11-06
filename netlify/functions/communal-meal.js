@@ -15,6 +15,7 @@
 // Failures return { error: "<reason code>" }.
 const allowedOrigins = require("./_allowed-origins");
 const { MENUS, menusForMonth, seasonNow } = require("./_meal-library");
+const { recentAvoid } = require("./_meal-history");
 
 const MODEL = "claude-sonnet-5";
 const CALL_MS = 25000;
@@ -221,9 +222,11 @@ exports.handler = async (event) => {
   if (!kids) return reply(400, { error: "need_kids" });
   if (body.mode === "suggest") { // from the ready-made library: no waiting for a model
     const month = monthNow(body.month);
-    const r = buildSuggest({ menus: pickMenus(3, avoid, month) }, kids);
+    // Dishes the school has had lately go last, on top of whatever the parent typed.
+    const recent = recentAvoid();
+    const r = buildSuggest({ menus: pickMenus(3, avoid.concat(recent), month) }, kids);
     if (!r.menus.length) return reply(200, { error: "no_valid_menu" });
-    return reply(200, { kids, month, season: seasonNow(month), menus: r.menus });
+    return reply(200, { kids, month, season: seasonNow(month), recent, menus: r.menus });
   }
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey && !callerOverride) return reply(200, { error: "not_configured" });

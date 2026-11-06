@@ -77,7 +77,8 @@
     var avoid = el("input"); avoid.type = "text"; avoid.id = "mhAvoid"; avoid.maxLength = 120; avoid.placeholder = "For example: ragi dosa, lemon rice";
     avoid.setAttribute("aria-label", "Dishes sent recently");
     avoidD.appendChild(avoid); avoidD.hidden = true;
-    box.appendChild(errMenus); box.appendChild(menus); box.appendChild(more); box.appendChild(avoidD);
+    var recentEl = el("div", "mh-hint"); recentEl.hidden = true;
+    box.appendChild(errMenus); box.appendChild(menus); box.appendChild(more); box.appendChild(avoidD); box.appendChild(recentEl);
 
     // already have a plan: check it
     var chk = el("details", "mh-check"); chk.appendChild(el("summary", "", "Already have a plan? Check it against the rules"));
@@ -131,6 +132,7 @@
     function showMenus(d) {
       lastMenus = d;
       menus.textContent = ""; more.hidden = false; avoidD.hidden = false;
+      if (d.recent && d.recent.length) { recentEl.textContent = "Served at school lately, so menus with these come last: " + d.recent.join(", ") + "."; recentEl.hidden = false; } else { recentEl.hidden = true; }
       if (d.season) {
         season.textContent = "";
         var names = (d.season.fruit || []).concat(d.season.veg || []);
@@ -151,7 +153,7 @@
     }
     function choose(m) {
       track("meal_choose");
-      menus.textContent = ""; more.hidden = true; avoidD.hidden = true;
+      menus.textContent = ""; more.hidden = true; avoidD.hidden = true; recentEl.hidden = true;
       var c = el("div", "mh-card mh-chosen"); c.appendChild(el("h4", "", "Your menu"));
       c.appendChild(el("div", "mh-ok", "Follows the school's rules"));
       c.appendChild(dishList(m.items, true)); c.appendChild(shopBlock(m.shopping));

@@ -182,3 +182,33 @@ test("seasons: the suggest call uses the month it is given, and says what is in 
   assert.ok(dflt.month >= 1 && dflt.month <= 12, "falls back to today's month in India");
   assert.deepStrictEqual(seasonNow(13), { fruit: [], veg: [] });
 });
+
+const mh = require("../netlify/functions/_meal-history.js");
+
+test("history: only meals from the last two weeks count, and staples are never on the list", () => {
+  const now = mh.recentAvoid("2026-11-06");
+  assert.ok(now.includes("watermelon") && now.includes("kurma") && now.includes("cauliflower"));
+  for (const staple of ["rice", "dal", "curd", "ghee", "roti", "chutney"]) assert.ok(!now.includes(staple), staple);
+  assert.deepStrictEqual(mh.recentAvoid("2026-12-30"), []);   // all of it is old by then
+  assert.deepStrictEqual(mh.recentAvoid("2026-10-20"), []);   // nothing from the future
+  assert.deepStrictEqual(mh.recentAvoid("not a date"), []);
+});
+
+test("history: the recent words never leave fewer than three menus to choose from", () => {
+  const words = mh.recentAvoid("2026-11-06");
+  for (let i = 0; i < 20; i++) {
+    const got = cm._pickMenus(3, words);
+    assert.strictEqual(got.length, 3);
+  }
+  const text = m => (m.name + " " + m.items.map(i => i.dish + " " + i.ingredients.map(g => g.name).join(" ")).join(" ")).toLowerCase();
+  const { MENUS } = require("../netlify/functions/_meal-library.js");
+  const clean = MENUS.filter(m => !words.some(w => text(m).includes(w)));
+  assert.ok(clean.length >= 20, "only " + clean.length + " menus left without a recent dish");
+  cm._pickMenus(3, words).forEach(m => assert.ok(!words.some(w => text(m).includes(w)) || clean.length < 3));
+});
+
+test("suggest: the reply tells the page which recent dishes were pushed down", async () => {
+  const out = json(await cm.handler(req({ mode: "suggest", kids: 25 })));
+  assert.ok(Array.isArray(out.recent));
+  assert.strictEqual(out.menus.length, 3);
+});

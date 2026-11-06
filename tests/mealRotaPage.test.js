@@ -297,7 +297,7 @@ test("Plan my meal is its own callout: one tap gives three seasonal menus, pick 
   assert.strictEqual(await page.locator("#planCard .mh-kids").isVisible(), false, "the number box is hidden until you tap change");
   assert.strictEqual(await page.locator("#planCard .mh-card").count(), 3);
   assert.match(await page.locator("#planCard .mh-season").innerText(), /guava|pomegranate|orange/i, "in-season fruit for November");
-  assert.ok(!/watermelon|muskmelon/i.test(await page.locator("#planCard").innerText()), "no summer fruit in November");
+  assert.ok(!/watermelon|muskmelon/i.test((await page.locator("#planCard .mh-card").allInnerTexts()).join(" ")), "no summer fruit in the menus in November"); // the "served lately" hint may name watermelon: it says what NOT to repeat
   assert.match(await page.locator("#planCard .mh-kidsline").innerText(), /Cooking for 29 children/);
   assert.match(await page.locator("#planCard .mh-card").first().innerText(), /Follows the school's rules/);
   assert.ok(!/Buy for/.test(await page.locator("#planCard .mh-card").first().innerText()), "quantities come after choosing");
