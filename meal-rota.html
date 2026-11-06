@@ -189,7 +189,8 @@
   .su .slot { display:flex; gap:10px; font-size:14px; padding:3px 0; }
   .su .slot .t { width:78px; color:var(--soft); flex:none; }
   .su .slot.open .n { color:#b8502f; font-weight:700; }
-  .su .slot .rm { margin-left:auto; padding:3px 10px; font-size:12px; }
+  .su .slot .rm { margin-left:auto; padding:5px 10px; font-size:12px; white-space:nowrap; flex:none; align-self:center; }
+  .su .how { font-size:13px; color:var(--soft); margin:2px 0 10px; line-height:1.4; }
   .btn.cal { text-decoration:none; display:inline-block; }
   .su .slot.you .n { color:#2d63a6; font-weight:700; }
   .su .row-acts { margin-top:10px; }
@@ -663,6 +664,7 @@
       if (S.plan.open) { track("rota_plan_open"); if (S.plan.api) S.plan.api.load(); }
     };
     hero.appendChild(go);
+    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: our turn to bring lunch", mine, "", "Add my meal day to calendar"); cb.style.marginLeft = "8px"; hero.appendChild(cb); }
     host.appendChild(hero); host.appendChild(S.plan.body);
     S.plan.body.hidden = !S.plan.open;
   }
@@ -993,9 +995,9 @@
     return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + dates + "&details=" + encodeURIComponent(notes);
   }
   function isApple() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
-  function calBtn(title, iso, label) {
+  function calBtn(title, iso, label, text) {
     var notes = "Brahmakamala class page: " + shareUrl();
-    var a = el("a", "btn ghost small cal", "Add to calendar"); a.target = "_blank"; a.rel = "noopener";
+    var a = el("a", "btn ghost small cal", text || "Add to calendar"); a.target = "_blank"; a.rel = "noopener";
     if (isApple()) {
       a.href = "#";
       a.onclick = function (ev) {
@@ -1027,6 +1029,7 @@
     box.appendChild(el("div", "src", S.standupSrc === "live"
       ? "Read from the school's sheet " + ago(S.standupAt || Date.now()) + "."
       : "A copy from 4 Nov. The school's sheet could not be reached just now."));
+    box.appendChild(el("div", "how", "Remind me sends a WhatsApp reminder to you or your partner. Pick your child above and your own slot gets Add to calendar, which sets phone alerts a day before and an hour before."));
     var shown = 0;
     [["standup", "Stand-up", "stand-up"], ["observation", "Parent observation", "observation"]].forEach(function (K) {
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
