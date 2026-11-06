@@ -189,6 +189,7 @@
   .su .slot { display:flex; gap:10px; font-size:14px; padding:3px 0; }
   .su .slot .t { width:78px; color:var(--soft); flex:none; }
   .su .slot.open .n { color:#b8502f; font-weight:700; }
+  .su .slot .rm { margin-left:auto; padding:3px 10px; font-size:12px; }
   .su .slot.you .n { color:#2d63a6; font-weight:700; }
   .su .row-acts { margin-top:10px; }
   .su .suall { margin-top:10px; }
@@ -996,6 +997,11 @@
           var row = el("div", "slot open");
           row.appendChild(el("span", "t", pretty(e.date)));
           row.appendChild(el("span", "n", free.map(function (sl) { return sl.start; }).join(", ")));
+          // works without picking a child: opens WhatsApp with the date and open times ready, the parent picks the chat
+          var rm = el("a", "btn wa small rm", "Remind me"); rm.target = "_blank"; rm.rel = "noopener";
+          rm.href = "https://wa.me/?text=" + encodeURIComponent("Reminder: " + K[2] + " sign-up on " + pretty(e.date) + ", open at " + free.map(function (sl) { return sl.start; }).join(", ") + ". Brahmakamala class page: " + shareUrl());
+          rm.onclick = function () { track("standup_wa"); };
+          row.appendChild(rm);
           box.appendChild(row);
         });
         if (!any && !closed) box.appendChild(el("div", "muted", "All slots are taken for now."));
