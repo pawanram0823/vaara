@@ -664,7 +664,7 @@
       if (S.plan.open) { track("rota_plan_open"); if (S.plan.api) S.plan.api.load(); }
     };
     hero.appendChild(go);
-    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: our turn to bring lunch", mine, "", "Add my meal day to calendar"); cb.style.marginLeft = "8px"; hero.appendChild(cb); }
+    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: our turn to bring lunch", mine, "", "Add my meal day to calendar"); cb.style.cssText = "display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:8px;padding:12px 16px;font-size:15px"; hero.appendChild(cb); }
     host.appendChild(hero); host.appendChild(S.plan.body);
     S.plan.body.hidden = !S.plan.open;
   }
