@@ -106,7 +106,7 @@ function recentText(hours, ev) {
   const phones = new Set(ev.map(e => e.phone));
   const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " phone" : " phones")];
   for (const e of ev) out.push(fmt(e.at) + "  " + e.phone + "  " + e.what);
-  out.push("Counted from when this timeline was switched on. Taps from your own owner phone are never counted.");
+  out.push("Counted from when this timeline was switched on. Taps from your own owner phone are never counted.", asOf());
   return out.join("\n") + "\n";
 }
 
@@ -171,6 +171,7 @@ const STAT_LINES = [
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"],
 ];
+function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }
 function statsText(days) {
   const out = [];
   days.forEach((d, i) => {
@@ -186,6 +187,7 @@ function statsText(days) {
     out.push(bad ? bad + (bad === 1 ? " problem" : " problems") + " hit: " + d.errors.map(e => e.text).join("; ") : "No problems hit");
     out.push("");
   });
+  out.push(asOf());
   return out.join("\n").trim() + "\n";
 }
 
@@ -203,12 +205,12 @@ exports.handler = async function (event) {
         if (q.hours) {
           const h = Math.min(48, Math.max(1, parseInt(q.hours, 10) || 12)), ev = await readRecent(h);
           if (q.format === "text") return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: recentText(h, ev) };
-          return reply(200, { timezone: "Asia/Kolkata", hours: h, events: ev });
+          return reply(200, { timezone: "Asia/Kolkata", generatedAt: new Date().toISOString(), hours: h, events: ev });
         }
         const n = Math.min(14, Math.max(1, parseInt(q.days, 10) || 1));
         const days = await readStats(n);
         if (q.format === "text") return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: statsText(days) };
-        return reply(200, { timezone: "Asia/Kolkata", days, recent: await readRecent(24) }); // recent = every tap in the last 24 hours, oldest first
+        return reply(200, { timezone: "Asia/Kolkata", generatedAt: new Date().toISOString(), days, recent: await readRecent(24) }); // recent = every tap in the last 24 hours, oldest first
       }
       const id = q.id || "";
       if (!ID_RE.test(id)) return reply(400, { error: "bad_id" });
