@@ -664,7 +664,7 @@
       if (S.plan.open) { track("rota_plan_open"); if (S.plan.api) S.plan.api.load(); }
     };
     hero.appendChild(go);
-    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: our turn to bring lunch", mine, "", "Add my meal day to calendar"); cb.style.cssText = "display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:8px;padding:12px 16px;font-size:15px"; hero.appendChild(cb); }
+    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: groceries by 8:45, lunch by 10:45", mine, "8:45 AM to 10:45 AM", "Add my meal day to calendar"); cb.style.cssText = "display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:8px;padding:12px 16px;font-size:15px"; hero.appendChild(cb); }
     host.appendChild(hero); host.appendChild(S.plan.body);
     S.plan.body.hidden = !S.plan.open;
   }
@@ -749,7 +749,7 @@
     }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
-    if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn("Brahmakamala class meal: our turn to bring lunch", date, "")); box.appendChild(mrow); }
+    if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn("Brahmakamala class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
 
     if (p) {
@@ -1029,7 +1029,7 @@
     box.appendChild(el("div", "src", S.standupSrc === "live"
       ? "Read from the school's sheet " + ago(S.standupAt || Date.now()) + "."
       : "A copy from 4 Nov. The school's sheet could not be reached just now."));
-    box.appendChild(el("div", "how", "Remind me sends a WhatsApp reminder to you or your partner. Pick your child above and your own slot gets Add to calendar, which sets phone alerts a day before and an hour before."));
+    box.appendChild(el("div", "how", "Remind me and Remind my partner send a WhatsApp. Add to calendar sets a phone alert a day before and an hour before."));
     var shown = 0;
     [["standup", "Stand-up", "stand-up"], ["observation", "Parent observation", "observation"]].forEach(function (K) {
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
@@ -1054,12 +1054,12 @@
           var row = el("div", "slot open");
           row.appendChild(el("span", "t", pretty(e.date)));
           row.appendChild(el("span", "n", free.map(function (sl) { return sl.start; }).join(", ")));
-          // works without picking a child: opens WhatsApp with the date and open times ready, the parent picks the chat
-          var rm = el("a", "btn wa small rm", "Remind me"); rm.target = "_blank"; rm.rel = "noopener";
-          rm.href = "https://wa.me/?text=" + encodeURIComponent("Reminder: " + K[2] + " sign-up on " + pretty(e.date) + ", open at " + free.map(function (sl) { return sl.start; }).join(", ") + ". Brahmakamala class page: " + shareUrl());
-          rm.onclick = function () { track("standup_wa"); };
-          row.appendChild(rm);
           box.appendChild(row);
+          // same three buttons as a slot of your own: WhatsApp to you, WhatsApp to your partner, and a calendar alert. No child pick needed.
+          var times = free.map(function (sl) { return sl.start; }).join(", ");
+          var ra = remindRow(K[2] + " sign-up on " + pretty(e.date) + ", open at " + times, "standup_wa", { title: "Brahmakamala " + K[2] + " (sign up first)", iso: e.date, label: free[0].label });
+          ra.style.marginTop = "2px"; ra.style.marginBottom = "8px";
+          box.appendChild(ra);
         });
         if (!any && !closed) box.appendChild(el("div", "muted", "All slots are taken for now."));
         if (!S.me) box.appendChild(el("div", "muted", "Pick your child above to see your own slot."));

@@ -661,6 +661,11 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(card, /Parent observation: open slots/); assert.match(card, /Wed 18 Nov\s+9:30 AM/);
   assert.match(card, /Tue 24 Nov\s+Full or half day/, "the observation sheet's own layout is read: a blank name is an open slot");
   assert.match(card, /Pick your child above/);
+  // every open slot carries the full set, no child pick needed: WhatsApp to me, WhatsApp to my partner, and a calendar alert
+  const openRemind = await page.locator("#standupCard a", { hasText: /^Remind me$/ }).count();
+  assert.ok(openRemind >= 3, "a Remind me on each open slot");
+  assert.strictEqual(await page.locator("#standupCard a", { hasText: "Remind my partner" }).count(), openRemind);
+  assert.strictEqual(await page.locator("#standupCard a", { hasText: "Add to calendar" }).count(), openRemind, "and a calendar alert beside each");
   assert.ok(!/Avyan|Samvid|Vaanya/.test(card), "names are tucked away until you ask for them");
   assert.strictEqual(await page.locator("#standupCard .mine").count(), 0, "no personal line before picking a child");
   const everyone = await page.locator("#standupCard .suall").textContent();
