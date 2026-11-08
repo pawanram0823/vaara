@@ -149,6 +149,51 @@ let householdDiets = ["vegetarian"];
 const DIET_IDS = ["veg","egg","nonveg","vegan","jain"];
 const DIET_MAP = {veg:"vegetarian", egg:"eggetarian", nonveg:"non-veg", vegan:"vegan", jain:"jain"};
 
+// Rules the person switched off with Undo on the "Here's what I understood" card.
+// Read again at save time (profile.js) so Undo really changes the plan.
+let obRuleOff = new Set();
+
+function hhCap(s){ s = String(s || "").replace(/-/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); }
+function hhRow(kind, id, label, off){
+  return `<div class="hh-row${off ? " off" : ""}" data-kind="${escapeHtml(kind)}" data-id="${escapeHtml(id)}">` +
+    `<span class="hh-tick">${off ? "" : "&#10003;"}</span><span class="hh-label">${escapeHtml(label)}</span>` +
+    `<button type="button" class="hh-undo" onclick="householdUndo(this)">${off ? "Add back" : "Undo"}</button></div>`;
+}
+// One tap undoes (or adds back) one line. Diet and cuisine do exactly what a manual click
+// on the visible box or chip does, so the boxes below stay the single source of truth.
+function householdUndo(btn){
+  const row = btn.closest(".hh-row"); if(!row) return;
+  const kind = row.dataset.kind, id = row.dataset.id, nowOff = !row.classList.contains("off");
+  if(kind === "diet"){
+    const chk = document.getElementById("diet-" + id);
+    if(chk){ chk.checked = !nowOff; updateHouseholdDiet(); }
+  } else if(kind === "cuisine"){
+    const chip = document.querySelector(`#cuisine-chips .chip[data-val="${id}"]`);
+    if(chip && chip.classList.contains("on") === nowOff) chip.click();
+  } else if(kind === "avoid"){
+    const avEl = document.getElementById("ob-av");
+    if(avEl){
+      const list = parseDishes(avEl.value).filter(x => x.toLowerCase() !== id.toLowerCase());
+      if(!nowOff) list.push(id);
+      avEl.value = list.join(", ");
+    }
+  } else if(kind === "rule"){
+    if(nowOff) obRuleOff.add(id); else obRuleOff.delete(id);
+  }
+  row.classList.toggle("off", nowOff);
+  row.querySelector(".hh-tick").innerHTML = nowOff ? "" : "&#10003;";
+  btn.textContent = nowOff ? "Add back" : "Undo";
+}
+
+// Builds the card. `lines` is [{kind,id,label}], `missed` is phrases nothing recognised.
+function householdCardHtml(lines, missed){
+  const rows = lines.map(l => hhRow(l.kind, l.id, l.label, l.kind === "rule" && obRuleOff.has(l.id))).join("");
+  const warn = missed && missed.length
+    ? `<div class="hh-warn">I didn't catch: <b>${missed.map(m => escapeHtml('"' + m + '"')).join(", ")}</b>. Tell me the dish name and I'll add it.</div>` : "";
+  return `<div class="hh-card"><div class="hh-h">Here's what I understood</div>${rows}${warn}` +
+    `<div class="hh-foot">Check the boxes below too. Edit your answer above to start again.</div></div>`;
+}
+
 // ═══════ HOUSEHOLD DESCRIPTION -- "let preferences reach past the rule
 // book" (Julie Zhuo) -- pre-fills the diet checkboxes and cuisine chips
 // from a free-text description, instead of making someone hunt through
@@ -163,6 +208,7 @@ async function fillHouseholdFromDescription(){
   const description = (textarea?.value || "").trim();
   if(!description){ toast("Describe your household first"); return; }
 
+  obRuleOff = new Set();
   const originalBtnText = btn.textContent;
   btn.textContent = "Reading...";
   btn.disabled = true;
@@ -216,24 +262,25 @@ async function fillHouseholdFromDescription(){
     // until the person edits their description again, so there's always a
     // lasting, visible answer to that question, not just a message you had
     // to catch in time.
-    const ruleLabels = parseDailyRules(description).labels;
-    const _pr = parseDailyRules(description);
-    const ruleNote = (ruleLabels.length ? ` Plan will follow: ${ruleLabels.join(", ")}.` : "") +
-      (_pr.unrecognized && _pr.unrecognized.length ? ` Not sure what to do with: ${_pr.unrecognized.join(", ")}. Tell us the dish name and we'll add it.` : "");
-    const avoidNote = avoidAdded.length ? ` Also added to "Never eat": ${avoidAdded.join(", ")} — check the field below.` : "";
-    if((!data.diet || !data.diet.length) && (!data.cuisine || !data.cuisine.length) && !avoidAdded.length){
+    const parsedRules = parseDailyRules(description);
+    const lines = [];
+    (data.diet || []).forEach(d => { if(DIET_MAP[d]) lines.push({ kind: "diet", id: d, label: hhCap(DIET_MAP[d]) }); });
+    (data.cuisine || []).forEach(c => lines.push({ kind: "cuisine", id: c, label: hhCap(c) + " food" }));
+    avoidAdded.forEach(a => lines.push({ kind: "avoid", id: a, label: "Never eat: " + a }));
+    (parsedRules.entries || []).forEach(e => lines.push({ kind: "rule", id: e.id, label: e.label }));
+    const missed = parsedRules.unrecognized || [];
+    if(!lines.length){
       toast("Couldn't quite catch that — go ahead and select manually below");
       if(status){
-        status.textContent = "⚠️ Couldn't quite catch that. Go ahead and tick diet/cuisine manually below";
-        status.style.background = "#FEF3C7"; status.style.color = "#92400E";
-        status.style.display = "block";
+        status.innerHTML = "";
+        status.textContent = "⚠️ Couldn't quite catch that. Go ahead and tick diet/cuisine manually below" + (missed.length ? ". Not sure what to do with: " + missed.join(", ") : "");
+        status.style.cssText = "display:block;font-size:12px;font-weight:600;margin-bottom:12px;padding:8px 10px;border-radius:8px;background:#FEF3C7;color:#92400E";
       }
     } else {
-      toast(avoidAdded.length ? "Filled in below, including what to avoid — check it's right ✓" : "Filled in below — check it's right, then continue ✓");
+      toast("Here's what I understood — check it's right, then continue ✓");
       if(status){
-        status.textContent = "✓ Applied below — check it's right, then continue. Edit your answer above to redo." + avoidNote + ruleNote;
-        status.style.background = "var(--green-bg)"; status.style.color = "var(--green)";
-        status.style.display = "block";
+        status.style.cssText = "display:block;margin-bottom:12px";
+        status.innerHTML = householdCardHtml(lines, missed);
       }
     }
     trackEvent("household_description_parsed", { dietCount: (data.diet||[]).length, cuisineCount: (data.cuisine||[]).length, avoidCount: avoidAdded.length });
@@ -268,6 +315,7 @@ function updateHouseholdTypingIndicator(){
 // stale "✓ Applied" could sit there describing a paragraph that no longer
 // matches what's in the box.
 function resetHouseholdFillStatus(){
+  obRuleOff = new Set(); // the card is gone, so the Undo choices made on it go with it
   const status = document.getElementById("ob-household-fill-status");
   if(status) status.style.display = "none";
 }

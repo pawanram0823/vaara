@@ -40,7 +40,11 @@ const FILLER = new Set(("a an the and or of for with at in on to from one two th
   "every each daily day everyday weekly protein form eat eating have having want wants also plus only " +
   "breakfast lunch dinner meal meals food foods house home family please pls make give some").split(" "));
 
-function parseDailyRules(text){
+// `off` is an optional list of rule ids the person switched off with Undo on the
+// "Here's what I understood" card ("smoothieBreakfast", "item:idli", "neg:rice", ...).
+// Without it this behaves exactly as before.
+function parseDailyRules(text, off){
+  const offSet = new Set(off || []);
   const raw = (text || "");
   const t = raw.toLowerCase();
   const rules = {
@@ -52,21 +56,24 @@ function parseDailyRules(text){
     sabjiVaried:       /sabji|sabzi|subji|subzi/.test(t),
     source:            raw.trim().slice(0, 300),
   };
+  ["smoothieBreakfast", "chapati", "rasamSambar", "curry", "eggProtein", "sabjiVaried"].forEach(k => { if(offSet.has(k)) rules[k] = false; });
   // Generic items: every recognised food the household asked for, with its meals.
   const LEGACY = ["smoothie", "rasam", "chapati", "curry", "egg", "sabji"];
-  rules.items = DISH_WORDS.filter(w => !LEGACY.includes(w.key) && w.re.test(t) && !isNegated(t, w.key))
+  rules.items = DISH_WORDS.filter(w => !LEGACY.includes(w.key) && w.re.test(t) && !isNegated(t, w.key) && !offSet.has("item:" + w.key))
                           .map(w => ({ key: w.key, re: w.re.source, meals: w.meals }));
-  rules.negated = NEGATABLE.filter(k => isNegated(t, k));
+  rules.negated = NEGATABLE.filter(k => isNegated(t, k) && !offSet.has("neg:" + k));
   rules.unrecognized = findUnrecognized(t);
   rules.labels = [];
-  if(rules.smoothieBreakfast) rules.labels.push("Smoothie for breakfast");
-  if(rules.rasamSambar)       rules.labels.push("Rasam or sambar for lunch");
-  if(rules.chapati)           rules.labels.push("Chapati at dinner");
-  if(rules.curry)             rules.labels.push("Curry at dinner");
-  if(rules.eggProtein)        rules.labels.push("Eggs as protein");
-  if(rules.sabjiVaried)       rules.labels.push("A different sabji each day");
-  rules.items.forEach(it => { if(!rules.labels.some(l => l.toLowerCase().includes(it.key))) rules.labels.push(it.key[0].toUpperCase() + it.key.slice(1) + " daily"); });
-  rules.negated.forEach(k => rules.labels.push("No " + k));
+  rules.entries = []; // same list with a stable id each, so the card can offer Undo per line
+  const add = (id, label) => { rules.labels.push(label); rules.entries.push({ id, label }); };
+  if(rules.smoothieBreakfast) add("smoothieBreakfast", "Smoothie for breakfast");
+  if(rules.rasamSambar)       add("rasamSambar", "Rasam or sambar for lunch");
+  if(rules.chapati)           add("chapati", "Chapati at dinner");
+  if(rules.curry)             add("curry", "Curry at dinner");
+  if(rules.eggProtein)        add("eggProtein", "Eggs as protein");
+  if(rules.sabjiVaried)       add("sabjiVaried", "A different sabji each day");
+  rules.items.forEach(it => { if(!rules.labels.some(l => l.toLowerCase().includes(it.key))) add("item:" + it.key, it.key[0].toUpperCase() + it.key.slice(1) + " daily"); });
+  rules.negated.forEach(k => add("neg:" + k, "No " + k));
   return rules;
 }
 

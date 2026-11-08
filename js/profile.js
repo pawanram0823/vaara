@@ -24,7 +24,7 @@ function finish(){
   // Fixed daily rules from the household box (see daily-rules.js). Read the box
   // at save time so they're kept even if the AI fill button was never tapped.
   const hhText = (document.getElementById("ob-household-description")||{}).value || "";
-  const dailyRules = hhText.trim() ? parseDailyRules(hhText) : ((profile && profile.dailyRules) || null);
+  const dailyRules = hhText.trim() ? parseDailyRules(hhText, typeof obRuleOff !== "undefined" ? Array.from(obRuleOff) : []) : ((profile && profile.dailyRules) || null);
   profile={
     dailyRules: dailyRules,
     name:document.getElementById("ob-name").value.trim()||"Friend",

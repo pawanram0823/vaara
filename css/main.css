@@ -227,3 +227,16 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 .card[class*="dow-"] .day-dt{color:rgba(255,255,255,.88);font-size:13px;font-weight:600;}
 .card.locked[class*="dow-"]{background:color-mix(in srgb,var(--dc) 7%,#fff);border-color:var(--dc);}
 .today-tag{display:inline-block;margin-left:8px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:10px;background:#fff;color:var(--dc);vertical-align:middle;}
+
+/* "Here's what I understood" card under the household box: one line per thing heard, each with Undo */
+.hh-card{background:#fff;border:2px solid var(--accent);border-radius:14px;padding:12px 16px 10px;}
+.hh-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:2px;}
+.hh-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft);}
+.hh-row:last-of-type{border-bottom:none;}
+.hh-tick{width:22px;height:22px;border-radius:50%;background:#1B8040;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;}
+.hh-row.off .hh-tick{background:var(--border);}
+.hh-label{flex:1;font-size:15px;font-weight:600;color:var(--ink);}
+.hh-row.off .hh-label{color:var(--ink-faint);text-decoration:line-through;font-weight:500;}
+.hh-undo{background:none;border:none;color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;padding:6px 4px;}
+.hh-warn{margin-top:8px;padding:9px 12px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:13px;line-height:1.4;}
+.hh-foot{margin-top:8px;font-size:12px;color:var(--ink-faint);}
