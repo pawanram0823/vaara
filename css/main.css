@@ -12,7 +12,7 @@
   --blue:#1D4ED8;--blue-bg:#EFF6FF;
   --purple:#7C3AED;--purple-bg:#F5F3FF;
   --font-display:'Fraunces',Georgia,serif;
-  --font-dish:'Caveat',cursive;
+  --font-dish:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
   --font-body:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
 }
 /* overflow-x:hidden is a deliberate safety net, not the fix itself (see
@@ -25,7 +25,7 @@ body{font-family:var(--font-body);background:var(--season-bg);color:var(--ink);m
 /* ── ONBOARDING ── */
 #onboarding{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px;}
 .ob-wrap{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:32px 28px;max-width:500px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,0.06);}
-.ob-logo{font-family:var(--font-display);font-size:34px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:2px;}
+.ob-logo{font-family:'Fraunces',Georgia,serif;font-size:34px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:2px;}
 .ob-tagline{font-size:13px;color:var(--ink-faint);margin-bottom:24px;}
 .progress{display:flex;gap:5px;margin-bottom:28px;}
 .prog-dot{height:4px;border-radius:2px;flex:1;background:var(--border);transition:background .3s;}
@@ -130,19 +130,19 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 .gen-btn{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:14px;letter-spacing:.01em;transition:opacity .15s;}
 .gen-btn:hover{opacity:.9;}
 
-.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px;}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:22px;}
 .card.locked{border-color:#D97706;background:#FFFBEB;}
-.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-.day-name{font-family:var(--font-display);font-size:18px;font-weight:600;}
+.card-top{display:flex;align-items:center;justify-content:space-between;margin:-16px -18px 12px;padding:10px 18px;background:var(--dtint,transparent);border-radius:13px 13px 0 0;}
+.day-name{font-family:var(--font-body);font-size:19px;font-weight:700;letter-spacing:-.01em;}
 .day-dt{font-size:12px;color:var(--ink-faint);margin-left:6px;}
 .card-acts{display:flex;gap:6px;}
 .ic{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--white);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
 
-.meals{display:flex;flex-direction:column;gap:12px;}
-.mb{border-bottom:1px solid var(--border-soft);padding-bottom:10px;}
+.meals{display:flex;flex-direction:column;gap:2px;}
+.mb{border-bottom:1px solid var(--border-soft);padding-bottom:8px;padding-top:6px;}
 .mb:last-child{border-bottom:none;padding-bottom:0;}
 .mt{font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
-.mv{font-family:var(--font-dish);font-size:20px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.4;padding:4px 6px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.mv{font-family:var(--font-dish);font-size:16.5px;font-weight:600;color:var(--ink);cursor:pointer;line-height:1.4;padding:4px 6px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
 .mv:hover{background:var(--border-soft);}
 .er{display:flex;gap:4px;}
 .ei{flex:1;font-size:13px;padding:4px 8px;border:1px solid var(--accent);border-radius:7px;outline:none;font-family:inherit;background:#fff;}
@@ -216,3 +216,14 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;}
 .toast.show{opacity:1;}
+
+/* DAY COLOURS: one strong colour per weekday, fixed, so "Thursday is purple" is learnable at a glance.
+   The day name is always written out, colour is never the only signal. White text on each is 4.5:1 or better. */
+.card[class*="dow-"]{border:2px solid var(--dc);background:color-mix(in srgb,var(--dc) 7%,#fff);}
+.card.dow-mon{--dc:#2563C9;} .card.dow-tue{--dc:#1B8040;} .card.dow-wed{--dc:#6B7A0E;} .card.dow-thu{--dc:#7C3FC0;}
+.card.dow-fri{--dc:#C8432F;} .card.dow-sat{--dc:#0F7F79;} .card.dow-sun{--dc:#B83A6B;}
+.card[class*="dow-"] .card-top{background:var(--dc);margin:-16px -18px 12px;padding:12px 18px;border-radius:11px 11px 0 0;}
+.card[class*="dow-"] .day-name{color:#fff;font-size:21px;}
+.card[class*="dow-"] .day-dt{color:rgba(255,255,255,.88);font-size:13px;font-weight:600;}
+.card.locked[class*="dow-"]{background:color-mix(in srgb,var(--dc) 7%,#fff);border-color:var(--dc);}
+.today-tag{display:inline-block;margin-left:8px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:10px;background:#fff;color:var(--dc);vertical-align:middle;}

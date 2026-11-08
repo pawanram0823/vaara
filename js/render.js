@@ -40,9 +40,11 @@ function renderPlan(){
     // instead of staying folded silently inside the Snack cell, since "there's
     // nothing for fruits" was a real, fair reading of how invisible it was.
     const fruitToday = d.snack ? d.snack.split(" + ")[0] : null;
-    html+=`<div class="card${d.locked?" locked":""}" id="card-${i}">
+    // one colour per weekday (see .dow-* in main.css) so a day can be found without reading; Today gets a tag
+    const _dt=new Date(startDate);_dt.setDate(_dt.getDate()+i);const isToday=_dt.toDateString()===new Date().toDateString();
+    html+=`<div class="card dow-${dates[i].day.toLowerCase()}${d.locked?" locked":""}" id="card-${i}">
       <div class="card-top">
-        <div><span class="day-name">${dates[i].day}</span><span class="day-dt">${dates[i].date} ${dates[i].month}</span></div>
+        <div><span class="day-name">${dates[i].day}</span><span class="day-dt">${dates[i].date} ${dates[i].month}</span>${isToday?'<span class="today-tag">Today</span>':""}</div>
         <div class="card-acts">
           <button class="ic" onclick="toggleLock(${i})" style="color:${d.locked?"#D97706":"#CCC"}">${d.locked?"🔒":"🔓"}</button>
           <button class="ic" onclick="regenDay(${i})" ${d.locked?"disabled style='opacity:.3'":""}>↻</button>
