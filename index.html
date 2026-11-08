@@ -306,8 +306,8 @@
     </div>
 
     <label class="fl" style="margin-top:16px">Tell me about your household</label>
-    <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">Describe it in your own words — "I'm vegetarian, my husband eats egg, we love South Indian food" — and I'll fill in the details below. You can still check/adjust anything before finishing.</div>
-    <textarea id="ob-household-description" rows="2" placeholder="e.g. We're a Tamil family, I'm vegetarian but my husband eats egg and non-veg outside" oninput="resetHouseholdFillStatus();updateHouseholdTypingIndicator()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:4px"></textarea>
+    <div class="step-sub" style="margin-top:-4px;margin-bottom:8px">A few words is enough. Try "smoothie daily" or "skip lunch", or describe the whole household: "I'm vegetarian, my husband eats egg, we love South Indian food". I'll show what I understood, and you can fill in the rest below.</div>
+    <textarea id="ob-household-description" rows="2" placeholder="e.g. Smoothie daily. Tamil family, vegetarian, no need to plan lunch" oninput="resetHouseholdFillStatus();updateHouseholdTypingIndicator()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:4px"></textarea>
     <div id="ob-household-typing-indicator" style="font-size:11px;color:var(--ink-faint);margin-bottom:8px;min-height:14px"></div>
     <button type="button" onclick="fillHouseholdFromDescription()" id="ob-household-fill-btn" style="width:100%;padding:10px;background:var(--white);border:1px solid var(--accent);color:var(--accent);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:4px">Yes, that's about it for now (you can edit this later)</button>
     <div id="ob-household-fill-status" style="display:none;font-size:12px;font-weight:600;margin-bottom:12px;padding:8px 10px;border-radius:8px"></div>

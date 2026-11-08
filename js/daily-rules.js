@@ -306,3 +306,22 @@ function applyDailyRules(pool, meal){
   wrap("getLunchPool", "lunch");
   wrap("getDinnerPool", "dinner");
 })();
+
+
+// "skip breakfast", "I don't need lunch planned", "dinner is sorted": meals the household does not want
+// Vaara to plan. Plain keyword matching, like the daily rules. "don't skip dinner" is not a skip.
+function parseSkippedMeals(text){
+  const t = (text || "").toLowerCase();
+  const M = "(breakfast|lunch|dinner)";
+  const found = new Set();
+  const lead = new RegExp("\\b(skip|skipping|ignore|exclude|without|no need(?: to plan| for| of)?|(?:don'?t|do not) (?:need|want|have to plan|plan|worry about|have to worry about|need to plan)|not (?:planning|needing)|no)\\s+(?:the |my |our |any )?" + M, "g");
+  let m;
+  while((m = lead.exec(t))){
+    const before = t.slice(Math.max(0, m.index - 10), m.index);
+    if(/^(skip|skipping)$/.test(m[1]) && /(don'?t|do not|never|not)\s*$/.test(before)) continue;
+    found.add(m[2]);
+  }
+  const trail = new RegExp("\\b" + M + "\\s+(?:is|are)\\s+(?:already\\s+)?(?:sorted|covered|taken care of|handled|done|fixed)", "g");
+  while((m = trail.exec(t))) found.add(m[1]);
+  return ["breakfast", "lunch", "dinner"].filter(x => found.has(x));
+}

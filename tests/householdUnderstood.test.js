@@ -150,3 +150,61 @@ test("finishing signup saves the plan rules with the Undo choices applied", asyn
   });
   assert.deepStrictEqual(saved, { rules: { smoothie: false, chapati: true } });
 });
+
+// ---- meals a household does not want planned ("skip lunch", "dinner is sorted") ----
+const skips = (page, text) => page.evaluate(t => parseSkippedMeals(t), text);
+
+test("skipped meals are recognised from natural phrasing, and 'don't skip' is not a skip", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  assert.deepStrictEqual(await skips(page, "skip breakfast"), ["breakfast"]);
+  assert.deepStrictEqual(await skips(page, "I don't need lunch planned"), ["lunch"]);
+  assert.deepStrictEqual(await skips(page, "no need to plan dinner"), ["dinner"]);
+  assert.deepStrictEqual(await skips(page, "Breakfast is sorted, dinner is taken care of"), ["breakfast", "dinner"]);
+  assert.deepStrictEqual(await skips(page, "we don't worry about breakfast"), ["breakfast"]);
+  assert.deepStrictEqual(await skips(page, "Don't skip dinner please"), []);
+  assert.deepStrictEqual(await skips(page, "smoothie daily, vegetarian"), []);
+  assert.deepStrictEqual(await skips(page, "no rice, no bread"), []);
+});
+
+test("'skip breakfast' turns the breakfast card off, shows a line, and Undo turns it back on", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  const on = m => page.evaluate(x => document.querySelector(`.meal-card[data-val="${x}"]`).classList.contains("on"), m);
+  await page.evaluate(() => { obState.meals = [...document.querySelectorAll(".meal-card.on")].map(m => m.dataset.val); });
+  await fill(page, "Smoothie daily, I don't need lunch planned", { diet: [], cuisine: [], avoid: [] });
+  assert.deepStrictEqual((await rows(page)).map(x => x.label), ["Smoothie for breakfast", "Not planning lunch"]);
+  assert.strictEqual(await on("lunch"), false);
+  assert.strictEqual(await on("dinner"), true);
+  assert.deepStrictEqual(await page.evaluate(() => obState.meals), ["breakfast", "dinner"]);
+  await tap(page, '.hh-row[data-kind="meal"] .hh-undo');
+  assert.strictEqual(await on("lunch"), true, "Undo puts the meal back");
+  assert.deepStrictEqual(await page.evaluate(() => obState.meals), ["breakfast", "lunch", "dinner"]);
+  await tap(page, '.hh-row[data-kind="meal"] .hh-undo');
+  assert.strictEqual(await on("lunch"), false, "Add back skips it again");
+});
+
+test("it never skips every meal: at least one stays on, and the card says so", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  await fill(page, "no breakfast, no lunch, no dinner", { diet: [], cuisine: [], avoid: [] });
+  const states = await page.evaluate(() => ["breakfast", "lunch", "dinner"].map(m => document.querySelector(`.meal-card[data-val="${m}"]`).classList.contains("on")));
+  assert.deepStrictEqual(states, [false, false, true], "dinner is kept");
+  assert.match(await page.textContent("#ob-household-fill-status .hh-warn"), /I kept dinner on/);
+});
+
+test("the plan really leaves a skipped meal out", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ meals: ["breakfast", "dinner"] });
+  const out = await page.evaluate(() => { generatePlan(); return plan.map(d => ({ b: !!d.bfastName, l: !!(d.lunch && d.lunch.length), d: !!d.dinner })); });
+  assert.ok(out.every(d => d.b && !d.l && d.d), JSON.stringify(out));
+});
+
+test("a skipped meal alone is understood, not an error; a skipped meal already off is not flipped back on", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open();
+  await page.evaluate(() => togMeal(document.querySelector('.meal-card[data-val="lunch"]'))); // lunch already off
+  await fill(page, "skip lunch", { diet: [], cuisine: [], avoid: [] });
+  assert.ok(!(await page.textContent("#ob-household-fill-status")).includes("Couldn't"));
+  assert.strictEqual(await page.evaluate(() => document.querySelector('.meal-card[data-val="lunch"]').classList.contains("on")), false);
+});

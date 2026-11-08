@@ -177,6 +177,10 @@ function householdUndo(btn){
       if(!nowOff) list.push(id);
       avEl.value = list.join(", ");
     }
+  } else if(kind === "meal"){
+    // ticked = this meal is skipped (its card is off); Undo puts the meal back on
+    const card = document.querySelector(`.meal-card[data-val="${id}"]`);
+    if(card && card.classList.contains("on") !== nowOff) togMeal(card);
   } else if(kind === "rule"){
     if(nowOff) obRuleOff.add(id); else obRuleOff.delete(id);
   }
@@ -188,8 +192,10 @@ function householdUndo(btn){
 // Builds the card. `lines` is [{kind,id,label}], `missed` is phrases nothing recognised.
 function householdCardHtml(lines, missed){
   const rows = lines.map(l => hhRow(l.kind, l.id, l.label, l.kind === "rule" && obRuleOff.has(l.id))).join("");
-  const warn = missed && missed.length
-    ? `<div class="hh-warn">I didn't catch: <b>${missed.map(m => escapeHtml('"' + m + '"')).join(", ")}</b>. Tell me the dish name and I'll add it.</div>` : "";
+  const notes = (missed || []).filter(m => /^\(kept /.test(m)), real = (missed || []).filter(m => !/^\(kept /.test(m));
+  const warn = (real.length
+    ? `<div class="hh-warn">I didn't catch: <b>${real.map(m => escapeHtml('"' + m + '"')).join(", ")}</b>. Tell me the dish name and I'll add it.</div>` : "") +
+    notes.map(n => `<div class="hh-warn">${escapeHtml(n.slice(1, -1).replace(/^kept (\w+) on: /, "I kept $1 on. "))}</div>`).join("");
   return `<div class="hh-card"><div class="hh-h">Here's what I understood</div>${rows}${warn}` +
     `<div class="hh-foot">Check the boxes below too. Edit your answer above to start again.</div></div>`;
 }
@@ -268,7 +274,19 @@ async function fillHouseholdFromDescription(){
     (data.cuisine || []).forEach(c => lines.push({ kind: "cuisine", id: c, label: hhCap(c) + " food" }));
     avoidAdded.forEach(a => lines.push({ kind: "avoid", id: a, label: "Never eat: " + a }));
     (parsedRules.entries || []).forEach(e => lines.push({ kind: "rule", id: e.id, label: e.label }));
-    const missed = parsedRules.unrecognized || [];
+    // Meals they don't want planned: turn the visible meal card off, but always leave at least one of
+    // breakfast, lunch and dinner on, because the plan needs something to plan.
+    const kept = [];
+    parseSkippedMeals(description).forEach(m => {
+      const card = document.querySelector(`.meal-card[data-val="${m}"]`);
+      const othersOn = ["breakfast", "lunch", "dinner"].filter(x => x !== m && document.querySelector(`.meal-card[data-val="${x}"]`)?.classList.contains("on")).length;
+      if(!card) return;
+      if(!card.classList.contains("on")){ lines.push({ kind: "meal", id: m, label: "Not planning " + m }); return; }
+      if(othersOn === 0){ kept.push(m); return; }
+      togMeal(card);
+      lines.push({ kind: "meal", id: m, label: "Not planning " + m });
+    });
+    const missed = (parsedRules.unrecognized || []).concat(kept.map(m => "(kept " + m + " on: Vaara needs at least one meal to plan)"));
     if(!lines.length){
       toast("Couldn't quite catch that — go ahead and select manually below");
       if(status){
