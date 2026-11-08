@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Vaara — send a test notification</title>
+<style>
+  :root{--ink:#1C1917;--ink-soft:#57534E;--ink-faint:#A8A29E;--accent:#5C7A29;--accent-light:#EEF3E2;--border:#E7E2D8;--cream:#FBF9F4;--white:#fff;--bad:#B3261E;--bad-bg:#FCEBEA}
+  *{box-sizing:border-box}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink);margin:0;padding:24px 16px 60px}
+  .wrap{max-width:520px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{font-size:14px;color:var(--ink-soft);line-height:1.55;margin-bottom:22px}
+  label{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+  input,textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:16px;font-family:inherit;background:var(--white);color:var(--ink)}
+  textarea{min-height:70px;resize:vertical}
+  button{margin-top:22px;width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  button[disabled]{opacity:.5}
+  .hint{font-size:12px;color:var(--ink-faint);margin-top:5px;line-height:1.5}
+  #out{margin-top:18px;padding:13px 14px;border-radius:10px;font-size:14px;line-height:1.55;display:none;white-space:pre-wrap}
+  #out.ok{display:block;background:var(--accent-light)}
+  #out.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Send a test notification</h1>
+  <div class="sub">Sends one notification to one person. It always needs their email, so it can never go to everyone by mistake. Your admin key is used for this send only and is never saved.</div>
+
+  <label for="key">Admin key</label>
+  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+  <label for="email">Send to (their email in Vaara)</label>
+  <input id="email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="her@email.com">
+  <div class="hint">It must be the email she signed in with on her phone, after she allowed notifications.</div>
+
+  <label for="title">Title</label>
+  <input id="title" type="text" value="Smoothie time">
+
+  <label for="body">Message</label>
+  <textarea id="body">Test from Vaara. Did this reach you?</textarea>
+
+  <button id="go" type="button">Send test</button>
+  <div id="out" role="status"></div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var out = $("out"), go = $("go");
+
+  function show(kind, text){ out.className = kind; out.textContent = text; }
+
+  // Pure: turns the function's reply into plain words.
+  function explain(status, text){
+    if (status === 401) return { ok:false, msg:"Wrong admin key." };
+    if (status === 500 && /VAPID/.test(text)) return { ok:false, msg:"The notification keys are not set on Netlify (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY)." };
+    if (status !== 200) return { ok:false, msg:"Did not send (error " + status + "). " + String(text || "").slice(0, 200) };
+    var r; try { r = JSON.parse(text); } catch (e) { return { ok:false, msg:"Unexpected reply: " + String(text).slice(0, 200) }; }
+    if (r.sent > 0) return { ok:true, msg:"Sent to " + r.sent + " phone" + (r.sent === 1 ? "" : "s") + ". It should show on the screen in a few seconds." + (r.failed ? "\n" + r.failed + " failed." : "") };
+    if (r.expired > 0) return { ok:false, msg:"Her saved phone was out of date and has been removed. Ask her to open Vaara and allow notifications again, then retry." };
+    if (r.failed > 0) return { ok:false, msg:"The send failed: " + JSON.stringify(r.details || []).slice(0, 200) };
+    return { ok:false, msg:"Nobody is subscribed under that email. She needs to sign in on her phone and allow notifications first, then you retry." };
+  }
+
+  go.addEventListener("click", function(){
+    var key = $("key").value.trim(), email = $("email").value.trim().toLowerCase();
+    var title = $("title").value.trim(), body = $("body").value.trim();
+    if (!key) return show("bad", "Enter the admin key.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show("bad", "Enter her email. It is required so this goes to one person only.");
+    if (!title || !body) return show("bad", "Title and message cannot be empty.");
+    go.disabled = true; show("ok", "Sending...");
+    fetch("/.netlify/functions/send-push?key=" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: title, body: body, email: email })
+    }).then(function(res){
+      return res.text().then(function(t){ var e = explain(res.status, t); show(e.ok ? "ok" : "bad", e.msg); });
+    }).catch(function(){
+      show("bad", "Could not reach the server. Check your internet and try again.");
+    }).then(function(){ go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
