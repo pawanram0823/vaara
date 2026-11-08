@@ -19,6 +19,20 @@ function cleanDish(v) {
   return typeof v === "string" ? v.trim().slice(0, 120) : "";
 }
 
+// The vegetables a person approved for a day (a short list of plain names). Anything else is dropped.
+function cleanVegList(v) {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set(), out = [];
+  for (const x of v) {
+    if (typeof x !== "string") continue;
+    const t = x.replace(/[^\p{L}\p{N} \-()]/gu, "").trim().slice(0, 30);
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase()); out.push(t);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
 // Pure so it can be unit tested without Netlify. Returns a clean record or
 // null if the input isn't acceptable.
 function buildPlanRecord(body) {
@@ -33,6 +47,7 @@ function buildPlanRecord(body) {
       bfast: cleanDish(d.bfast),
       lunch: cleanDish(d.lunch),
       dinner: cleanDish(d.dinner),
+      veg: cleanVegList(d.veg),
     });
   }
   return {
@@ -91,4 +106,5 @@ exports.handler = async function (event) {
 };
 
 exports.buildPlanRecord = buildPlanRecord;
+exports.cleanVegList = cleanVegList;
 exports.storeKey = storeKey;

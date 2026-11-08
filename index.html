@@ -906,6 +906,17 @@
           <div id="cook-voice-result" style="display:none;margin-top:8px;background:var(--accent-light);border-radius:8px;padding:10px;font-size:13px;color:var(--ink);line-height:1.5"></div>
         </div>
       </div>
+      <!-- Veggies to cut: suggested from the plan, approved by the person, then named in
+           the daily reminder and in today's message to the cook. See js/cook.js. -->
+      <div class="cook-card" id="cook-veg-card">
+        <div class="cook-title">Veggies to cut</div>
+        <div class="cook-sub">Vaara works out which vegetables each day's dishes need. Remove anything wrong, then approve. Your reminder names them, and today's message to your cook includes them.</div>
+        <div class="chips">
+          <div class="chip" id="veg-get-chip" onclick="loadVeggies()">Get my veggie list</div>
+        </div>
+        <div id="veg-list"></div>
+        <div id="veg-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
+      </div>
       <!-- Daily reminder: a push notification at the person's chosen time
            showing what is cooking today; tapping it opens Send to Cook set
            to "Just today". See syncPlanForReminders() and the

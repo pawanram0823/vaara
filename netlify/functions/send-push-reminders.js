@@ -44,6 +44,11 @@ function buildMessage(record, now) {
   const { date } = istParts(now);
   const day = (record.days || []).find((d) => d.date === date);
   if (!day) return null;
+  // If the person approved a vegetable list for today, that is what the cook needs to hear.
+  const veg = Array.isArray(day.veg) ? day.veg.filter((v) => typeof v === "string" && v) : [];
+  if (veg.length) {
+    return { title: "Veggies to cut today", body: veg.join(", ") + ". Tap to send to your cook." };
+  }
   const parts = [];
   if (day.bfast) parts.push(`Breakfast: ${short(day.bfast)}`);
   if (day.lunch) parts.push(`Lunch: ${short(day.lunch)}`);

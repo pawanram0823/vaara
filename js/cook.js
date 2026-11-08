@@ -128,6 +128,11 @@ function renderCook(){
     if(weekNote && weekNote.trim()){
       msg=`📝 ${weekNote.trim()}\n\n`+msg;
     }
+    const vegToday=approvedVegFor(localDateStr(now),plan[idx]);
+    if(vegToday.length){
+      const vegLabel={english:"Vegetables to cut today:",hindi:"आज काटने की सब्ज़ियाँ:",kannada:"ಇಂದು ಕತ್ತರಿಸಬೇಕಾದ ತರಕಾರಿಗಳು:",tamil:"இன்று நறுக்க வேண்டிய காய்கறிகள்:"}[cookLang]||"Vegetables to cut today:";
+      msg+="\n\n"+vegLabel+" "+vegToday.join(", ");
+    }
     msg+=COOK_MSG_FOOTER;
     document.getElementById("cook-output").textContent=msg;
     setSendable(true);
@@ -166,6 +171,88 @@ function sendPlanWhatsApp(){
     ?"https://wa.me/"+clean+"?text="+encodeURIComponent(txt)
     :"https://wa.me/?text="+encodeURIComponent(txt);
   window.open(url,"_blank");
+}
+
+// ═══════ VEGGIES TO CUT ═══════
+// Vaara suggests which fresh vegetables each day's dishes need; the person removes anything
+// wrong and approves. Only approved lists are ever sent to the cook or put in the reminder, and
+// an approved list is dropped automatically if that day's dishes change afterwards.
+let vegDraft = null; // [{date, label, dishes:[], veg:[]}]
+function dayDishes(d){ return [d&&d.bfastName, d&&d.lunch, d&&d.dinner].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()); }
+function vegSignature(dishes){ return dishes.join("|"); }
+// The approved vegetable list for a date, or [] if none or if that day's dishes have changed since.
+function approvedVegFor(dateStr, d){
+  const c = (profile && profile.cook) || {};
+  const list = c.veg && c.veg[dateStr], sig = c.vegFor && c.vegFor[dateStr];
+  if(!Array.isArray(list) || !list.length || sig !== vegSignature(dayDishes(d))) return [];
+  return list;
+}
+async function loadVeggies(){
+  const st=document.getElementById("veg-status"), chip=document.getElementById("veg-get-chip");
+  if(!plan.length){ if(st) st.textContent="Make your plan first, then come back here."; return; }
+  const todayStr=localDateStr(new Date()), rows=[];
+  plan.forEach((d,i)=>{
+    const dt=new Date(startDate); dt.setDate(dt.getDate()+i);
+    const ds=localDateStr(dt), dishes=dayDishes(d);
+    if(ds>=todayStr && dishes.length) rows.push({date:ds, label:formatShortDate(dt), dishes, veg:[]});
+  });
+  if(!rows.length){ if(st) st.textContent="No upcoming days in this plan."; return; }
+  if(chip) chip.style.pointerEvents="none";
+  if(st) st.textContent="Working out the vegetables...";
+  try{
+    const all=[...new Set(rows.flatMap(r=>r.dishes))];
+    const res=await fetch("/.netlify/functions/plan-veggies",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dishes:all})});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const data=await res.json(), map=data.veg||{};
+    rows.forEach(r=>{
+      const seen=new Set();
+      r.dishes.forEach(dn=>(map[dn]||[]).forEach(v=>{ if(!seen.has(v.toLowerCase())){ seen.add(v.toLowerCase()); r.veg.push(v); } }));
+    });
+    vegDraft=rows; trackEvent("veg_list_made");
+    if(st) st.textContent="";
+    renderVeggieDraft();
+  }catch(e){
+    if(st) st.textContent="Couldn't get the list just now. Try again in a minute.";
+  }finally{ if(chip) chip.style.pointerEvents=""; }
+}
+function renderVeggieDraft(){
+  const box=document.getElementById("veg-list"); if(!box) return;
+  box.textContent="";
+  if(!vegDraft||!vegDraft.length) return;
+  vegDraft.forEach((r,i)=>{
+    const row=document.createElement("div"); row.style.cssText="margin-top:12px";
+    const h=document.createElement("div"); h.style.cssText="font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px"; h.textContent=r.label;
+    const sub=document.createElement("div"); sub.style.cssText="font-size:11px;color:var(--ink-faint);margin-bottom:6px"; sub.textContent=r.dishes.join(" · ");
+    row.appendChild(h); row.appendChild(sub);
+    if(!r.veg.length){
+      const none=document.createElement("div"); none.className="cook-sub"; none.style.marginBottom="0"; none.textContent="No vegetables to cut, or not sure. Nothing will be sent for this day.";
+      row.appendChild(none);
+    }
+    const chips=document.createElement("div"); chips.className="chips";
+    r.veg.forEach((v,j)=>{
+      const c=document.createElement("div"); c.className="chip on"; c.textContent=v+"  ✕";
+      c.addEventListener("click",()=>{ vegDraft[i].veg.splice(j,1); renderVeggieDraft(); });
+      chips.appendChild(c);
+    });
+    row.appendChild(chips); box.appendChild(row);
+  });
+  const ok=document.createElement("div"); ok.className="chip on"; ok.style.cssText="margin-top:14px;text-align:center"; ok.textContent="Looks right, approve";
+  ok.addEventListener("click",approveVeggies);
+  box.appendChild(ok);
+}
+function approveVeggies(){
+  if(!vegDraft) return;
+  if(!profile.cook) profile.cook={};
+  profile.cook.veg={}; profile.cook.vegFor={};
+  vegDraft.forEach(r=>{ if(r.veg.length){ profile.cook.veg[r.date]=r.veg.slice(); profile.cook.vegFor[r.date]=vegSignature(r.dishes); } });
+  try{ localStorage.setItem("vaara_profile",JSON.stringify(profile)); }catch(e){}
+  const n=Object.keys(profile.cook.veg).length;
+  const st=document.getElementById("veg-status");
+  if(st) st.textContent = n ? "Approved for "+n+" day"+(n===1?"":"s")+". Your reminder will name these vegetables, and today's message to your cook will include them."
+                            : "Nothing approved: every day was empty.";
+  document.getElementById("veg-list").textContent=""; vegDraft=null;
+  trackEvent("veg_list_approved",{days:n});
+  doReminderSync(); renderCook();
 }
 
 // ═══════ COOK REMINDER ═══════
@@ -284,7 +371,8 @@ async function doReminderSync(){
     if(!sub) return;
     const days = plan.map((d,i)=>{
       const dt = new Date(startDate); dt.setDate(dt.getDate()+i);
-      return { date: localDateStr(dt), bfast: (d&&d.bfastName)||"", lunch: (d&&d.lunch)||"", dinner: (d&&d.dinner)||"" };
+      const ds=localDateStr(dt);
+      return { date: ds, bfast: (d&&d.bfastName)||"", lunch: (d&&d.lunch)||"", dinner: (d&&d.dinner)||"", veg: approvedVegFor(ds, d) };
     });
     const res = await fetch("/.netlify/functions/push-plan-sync", {
       method: "POST",
