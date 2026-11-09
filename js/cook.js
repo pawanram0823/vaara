@@ -282,25 +282,16 @@ function setReminderPrefs(prefs){
   try { localStorage.setItem("vaara_profile", JSON.stringify(profile)); } catch(e) {}
 }
 function renderReminderUI(){
-  const chip=document.getElementById("rem-on-chip"), box=document.getElementById("rem-settings");
+  const chip=document.getElementById("rem-on-chip");
   const sel=document.getElementById("rem-time"), st=document.getElementById("rem-status");
-  if(!chip||!box||!sel||!st) return;
-  if(!sel.options.length){
-    for(let h=5; h<=21; h++){
-      for(const m of [0,30]){
-        const v=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
-        const o=document.createElement("option"); o.value=v; o.textContent=remTimeLabel(v); sel.appendChild(o);
-      }
-    }
-  }
+  if(!chip||!sel||!st) return;
   const prefs=getReminderPrefs();
   chip.classList.toggle("on", prefs.on);
-  chip.textContent = prefs.on ? "Reminder on ✓" : "Remind me";
-  box.style.display = prefs.on ? "block" : "none";
+  chip.textContent = prefs.on ? "Reminder on ✓  (tap to turn off)" : "Turn on reminder";
   sel.value = prefs.time;
   st.textContent = prefs.on
     ? "You'll get it at "+remTimeLabel(prefs.time)+" on every day that is in your plan. Tap it to open Send to Cook."
-    : "";
+    : "Pick a time, then tap Turn on reminder. It is off until you do.";
 }
 // Asks for notification permission (only ever from a tap), subscribes this
 // device, and makes sure the server has the subscription stored under the
@@ -345,12 +336,22 @@ async function toggleCookReminder(){
   const sub = await ensurePushSubscription();
   if(!sub) return;
   prefs.on = true; setReminderPrefs(prefs); renderReminderUI();
-  await doReminderSync(); trackEvent("cook_reminder_on", { time: prefs.time });
+  // Only say it is on if the server really saved it. A reminder that looks on but was never saved is silent failure.
+  const saved = await doReminderSync();
+  if(saved === false){
+    prefs.on = false; setReminderPrefs(prefs); renderReminderUI();
+    toast("Couldn't save your reminder. Check your internet and try again.", 4500);
+    return;
+  }
+  trackEvent("cook_reminder_on", { time: prefs.time });
   toast("Reminder on for "+remTimeLabel(prefs.time)+" ✓");
 }
 function saveReminderTime(v){
+  // A time field can be cleared; only a real HH:MM is accepted, otherwise keep the old time.
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v||"")){ renderReminderUI(); toast("Pick a time, for example 07:00."); return; }
   const prefs = getReminderPrefs(); prefs.time = v; setReminderPrefs(prefs); renderReminderUI();
-  doReminderSync(); toast("Reminder set for "+remTimeLabel(v)+" ✓");
+  doReminderSync();
+  toast(prefs.on ? "Reminder set for "+remTimeLabel(v)+" ✓" : "Time saved: "+remTimeLabel(v)+". Now tap Turn on reminder.", 3500);
 }
 // Called from savePlanState() on every plan change; waits for edits to settle.
 let _remSyncTimer = null;
@@ -381,10 +382,11 @@ async function doReminderSync(){
     });
     if(res.ok){
       if(prefs.on) localStorage.setItem("vaara_rem_synced","1"); else localStorage.removeItem("vaara_rem_synced");
-    } else {
-      trackEvent("js_error", { message: "Reminder sync failed: HTTP "+res.status, screen: currentScreenLabel() });
+      return true;
     }
-  } catch(e) { /* best effort; the next plan change tries again */ }
+    trackEvent("js_error", { message: "Reminder sync failed: HTTP "+res.status, screen: currentScreenLabel() });
+    return false;
+  } catch(e) { return false; /* best effort; the next plan change tries again */ }
 }
 // Opens Send to Cook on "Just today", ready to send. Used when someone taps
 // the reminder notification (via ?open=cook or a message from the service

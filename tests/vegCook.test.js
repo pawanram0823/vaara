@@ -117,3 +117,37 @@ test("a failed suggestion leaves nothing stored and says so", async (t) => {
   assert.strictEqual(await page.evaluate(() => !!(profile.cook && profile.cook.veg)), false);
   assert.strictEqual(await page.locator("#veg-list .chip").count(), 0);
 });
+
+test("reminder card is first on Send to Cook, time is always visible and changeable", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({}, { time: "2026-11-09T09:00:00+05:30" });
+  await page.evaluate(() => { switchTab("cook"); document.getElementById("cook-india").style.display = "block"; renderReminderUI(); });
+  const order = await page.evaluate(() => Array.from(document.querySelectorAll("#cook-india > .cook-card")).slice(0, 3).map(c => c.id || c.querySelector(".cook-title").textContent));
+  assert.deepStrictEqual(order, ["cook-reminder-card", "cook-veg-card", "Send Plan to Your Cook"]);
+  const sel = page.locator("#rem-time");
+  assert.ok(await sel.isVisible(), "time visible while reminder is off");
+  assert.strictEqual(await sel.inputValue(), "07:00");
+  assert.match(await page.textContent("#rem-on-chip"), /Turn on reminder/);
+  await sel.fill("06:45");                       // any minute, not just half hours
+  const prefs = await page.evaluate(() => getReminderPrefs());
+  assert.deepStrictEqual(prefs, { on: false, time: "06:45" });
+  assert.strictEqual(await sel.inputValue(), "06:45");
+  await sel.fill("");                            // cleared: keeps the last good time
+  assert.strictEqual(await page.evaluate(() => getReminderPrefs().time), "06:45");
+  assert.strictEqual(await sel.inputValue(), "06:45");
+  assert.deepStrictEqual(page.__errors, []);
+});
+
+test("turning on is only reported as on if the server saved it", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({}, { time: "2026-11-09T09:00:00+05:30" });
+  await page.evaluate(() => { switchTab("cook"); document.getElementById("cook-india").style.display = "block"; renderReminderUI(); });
+  // push allowed, but the save fails: must end up OFF, with the chip saying so
+  await page.evaluate(async () => { ensurePushSubscription = async () => ({}); doReminderSync = async () => false; await toggleCookReminder(); });
+  assert.strictEqual(await page.evaluate(() => getReminderPrefs().on), false);
+  assert.match(await page.textContent("#rem-on-chip"), /Turn on reminder/);
+  // and when the save works, it is on
+  await page.evaluate(async () => { doReminderSync = async () => true; await toggleCookReminder(); });
+  assert.strictEqual(await page.evaluate(() => getReminderPrefs().on), true);
+  assert.match(await page.textContent("#rem-on-chip"), /Reminder on/);
+});

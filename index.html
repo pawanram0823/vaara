@@ -872,6 +872,31 @@
   <div class="tc" id="tc-cook">
     <!-- India: Send to Cook -->
     <div id="cook-india">
+      <!-- Daily reminder: a push notification at the person's chosen time
+           showing what is cooking today (or the approved vegetables to cut); tapping
+           it opens Send to Cook set to "Just today". The time is always visible and
+           changeable, with or without the reminder on. See syncPlanForReminders()
+           and the send-push-reminders function. -->
+      <div class="cook-card" id="cook-reminder-card">
+        <div class="cook-title">Daily reminder</div>
+        <div class="cook-sub">A notification every day at the time you pick, naming what is cooking. Tap it to send the plan to your cook.</div>
+        <label for="rem-time" style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px">What time?</label>
+        <input type="time" id="rem-time" onchange="saveReminderTime(this.value)" style="width:100%;padding:12px 10px;border:1px solid var(--border);border-radius:10px;font-size:18px;font-family:inherit;box-sizing:border-box;background:var(--white);color:var(--ink)">
+        <div class="cook-sub" style="margin:6px 0 0">Any time you like, for example 6:45 AM.</div>
+        <div class="chip" id="rem-on-chip" onclick="toggleCookReminder()" style="display:block;text-align:center;margin-top:12px;padding:14px;font-size:16px;font-weight:700">Turn on reminder</div>
+        <div id="rem-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
+      </div>
+      <!-- Veggies to cut: suggested from the plan, approved by the person, then named in
+           the daily reminder and in today's message to the cook. See js/cook.js. -->
+      <div class="cook-card" id="cook-veg-card">
+        <div class="cook-title">Veggies to cut</div>
+        <div class="cook-sub">Vaara works out which vegetables each day's dishes need. Remove anything wrong, then approve. Your reminder names them, and today's message to your cook includes them.</div>
+        <div class="chips">
+          <div class="chip" id="veg-get-chip" onclick="loadVeggies()">Get my veggie list</div>
+        </div>
+        <div id="veg-list"></div>
+        <div id="veg-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
+      </div>
       <div class="cook-card">
         <div class="cook-title">Send Plan to Your Cook</div>
         <div class="cook-sub">Pick a language, choose whole week or just today, and copy the message for your cook.</div>
@@ -905,33 +930,6 @@
           <div id="cook-voice-status" style="font-size:12px;color:var(--ink-soft);margin-top:8px"></div>
           <div id="cook-voice-result" style="display:none;margin-top:8px;background:var(--accent-light);border-radius:8px;padding:10px;font-size:13px;color:var(--ink);line-height:1.5"></div>
         </div>
-      </div>
-      <!-- Veggies to cut: suggested from the plan, approved by the person, then named in
-           the daily reminder and in today's message to the cook. See js/cook.js. -->
-      <div class="cook-card" id="cook-veg-card">
-        <div class="cook-title">Veggies to cut</div>
-        <div class="cook-sub">Vaara works out which vegetables each day's dishes need. Remove anything wrong, then approve. Your reminder names them, and today's message to your cook includes them.</div>
-        <div class="chips">
-          <div class="chip" id="veg-get-chip" onclick="loadVeggies()">Get my veggie list</div>
-        </div>
-        <div id="veg-list"></div>
-        <div id="veg-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
-      </div>
-      <!-- Daily reminder: a push notification at the person's chosen time
-           showing what is cooking today; tapping it opens Send to Cook set
-           to "Just today". See syncPlanForReminders() and the
-           send-push-reminders function. -->
-      <div class="cook-card" id="cook-reminder-card">
-        <div class="cook-title">Daily reminder</div>
-        <div class="cook-sub">Get a notification each day at a time you choose, showing what is cooking today. Tap it to send the plan to your cook.</div>
-        <div class="chips">
-          <div class="chip" id="rem-on-chip" onclick="toggleCookReminder()">Remind me</div>
-        </div>
-        <div id="rem-settings" style="display:none;margin-top:10px">
-          <label for="rem-time" style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px">What time?</label>
-          <select id="rem-time" onchange="saveReminderTime(this.value)" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;background:var(--white);color:var(--ink)"></select>
-        </div>
-        <div id="rem-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
       </div>
     </div>
     <!-- US: Batch Cook -->
