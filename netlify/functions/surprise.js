@@ -5,7 +5,10 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: JSON.stringify({ error: "API key not configured on server" }) };
   }
 
-  const { prompt, diet, cuisine, mode, householdContext, avoid } = JSON.parse(event.body || "{}");
+  const { prompt, diet, cuisine, mode, householdContext, avoid, lang } = JSON.parse(event.body || "{}");
+  // The person may speak or type in Hindi, Kannada or Tamil. The dish name stays in English (the plan,
+  // diet checks and shopping list all work from English names); only the one-line reason is in their language.
+  const replyLanguage = { hi: "Hindi", kn: "Kannada", ta: "Tamil" }[lang] || "";
   if (!prompt || !prompt.trim()) {
     return { statusCode: 400, body: JSON.stringify({ error: "No ingredients provided" }) };
   }
@@ -55,7 +58,7 @@ Suggest ONE specific, real, named dish (never a category or cuisine word as the 
 NEVER use a bare generic category word as the dish name -- Poriyal, Sambar, Rasam, Dal, Sabzi, Palya, Vepudu, Thoran, and Kootu are all TYPES of dish, not dishes themselves. Always name the specific vegetable or main ingredient with it (e.g. "Beans Poriyal", "Moong Dal", "Cabbage Thoran"), never the bare category word alone.
 If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question.
 If they say they already HAVE something at home (for example "I have leftover rice", "there is curd in the fridge"), suggest a dish that USES that up, so they do not have to cook it again, rather than a dish that needs it made fresh.
-Only suggest dishes appropriate for a ${safeDiet} diet.
+Only suggest dishes appropriate for a ${safeDiet} diet.${replyLanguage ? `\nWrite the "why" sentence in ${replyLanguage}. Keep the dish name itself in English.` : ""}
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
 {"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}${householdContextLine}`
     : `You are a home cooking assistant. Someone has random leftover ingredients at home -- often when groceries have run low or they're cooking just for themselves -- and needs real ideas for what to make right now.
