@@ -57,6 +57,7 @@ function renderPlan(){
         ${d.dinner?mCell("Dinner",i,"dinner",d.dinner):""}
         ${d.proteinAddOns&&d.proteinAddOns.length?d.proteinAddOns.map((a,ai)=>`<div class="mb"><div class="mt">${ai===0?"+ Protein Top-Up":""}</div><div class="mv" style="cursor:default"><span>${a.name}<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#1D4ED8;margin-left:5px;vertical-align:middle" title="Added to hit your protein target"></span></span><span style="font-size:11px;color:#1D4ED8;font-weight:700">+${a.g}g</span></div></div>`).join(""):""}
       </div>
+      ${typeof dayBoxHtml==="function"?dayBoxHtml(i):""}
       <div class="ptags">
         ${d.bfastProtein?`<span class="ptag">${d.bfastProtein}</span>`:""}
         ${d.dinnerProtein?`<span class="ptag">${d.dinnerProtein}</span>`:""}

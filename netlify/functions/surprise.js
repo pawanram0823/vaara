@@ -54,6 +54,7 @@ This could be a cuisine/category (e.g. "continental", "something light"), a roug
 Suggest ONE specific, real, named dish (never a category or cuisine word as the dish name itself) that satisfies this request.
 NEVER use a bare generic category word as the dish name -- Poriyal, Sambar, Rasam, Dal, Sabzi, Palya, Vepudu, Thoran, and Kootu are all TYPES of dish, not dishes themselves. Always name the specific vegetable or main ingredient with it (e.g. "Beans Poriyal", "Moong Dal", "Cabbage Thoran"), never the bare category word alone.
 If the request is ambiguous or oddly worded, make your best guess at what they meant and proceed anyway — never refuse or ask a clarifying question.
+If they say they already HAVE something at home (for example "I have leftover rice", "there is curd in the fridge"), suggest a dish that USES that up, so they do not have to cook it again, rather than a dish that needs it made fresh.
 Only suggest dishes appropriate for a ${safeDiet} diet.
 Respond with ONLY a JSON object, no other text before or after it, no markdown code fences:
 {"dish": "specific dish name", "why": "one sentence why it fits the request", "time": "cooking time in minutes"}${householdContextLine}`
