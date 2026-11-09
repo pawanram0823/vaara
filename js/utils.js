@@ -507,6 +507,7 @@ let startDate=getNextMonday();
 let plan=[];
 let editingCell=null;
 let copyingCell=null;
+let changingCell=null; // the "Change this" box: {d, f, text, option, why, shown[], busy, msg}
 let weekNote="";
 let shopChecked={};
 // V04 (7 Oct 2026 audit): ticks used to live only in memory, so any reload

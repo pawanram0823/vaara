@@ -136,6 +136,7 @@ function mCell(label,di,field,val){
     }).join("");
     return `<div class="mb"><div class="mt">${mtTag}</div><div style="padding:4px 0 2px"><div style="font-size:10px;color:var(--ink-faint);margin-bottom:4px">Copy "${val}" to:</div><div>${chips}<span onclick="cancelCopy()" style="display:inline-block;font-size:11px;font-weight:700;padding:4px 9px;margin:2px;border-radius:8px;cursor:pointer;background:#F3F3F3;color:#999">✕ Cancel</span></div></div></div>`;
   }
+  if(changingCell&&changingCell.d===di&&changingCell.f===field&&typeof changeMealHtml==="function") return changeMealHtml(mtTag,di,field,val);
   const tooltip=getDishTooltip(val);
   const dot=(label==="Dinner"||label==="Lunch"||label==="Breakfast")?getDietDot(val):"";
   const changedKey = startDate.toISOString().slice(0,10);
@@ -150,9 +151,11 @@ function mCell(label,di,field,val){
   const isLocked=plan[di]&&plan[di].locked;
   const mealRefreshBtn=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible"&&!isLocked
     ?`<span class="tap" onclick="event.stopPropagation();regenMeal(${di},'${field}')" style="font-size:11px;color:var(--accent);cursor:pointer;margin-left:6px;flex-shrink:0" title="Refresh just this meal">↻</span>`:"";
+  const changeBtn=(label==="Breakfast"||label==="Lunch"||label==="Dinner")&&val&&val!=="Out / Flexible"&&!isLocked
+    ?`<span class="tap" onclick="event.stopPropagation();startChange(${di},'${field}')" style="font-size:11px;color:var(--accent);cursor:pointer;margin-left:8px;flex-shrink:0;font-weight:700;white-space:nowrap" title="Tell Vaara what you want instead">Change this</span>`:"";
   const copyBtn=val&&val!=="Out / Flexible"
     ?`<span class="tap" onclick="event.stopPropagation();startCopy(${di},'${field}')" style="font-size:11px;color:var(--ink-faint);cursor:pointer;margin-left:6px;flex-shrink:0" title="Copy this to another day">⧉</span>`:"";
-  return`<div class="mb"><div class="mt">${mtTag}</div><div class="mv" onclick="startEdit(${di},'${field}')" style="cursor:pointer;border-radius:6px;transition:background .12s" onmouseenter="this.style.background='var(--accent-light)'" onmouseleave="this.style.background=''"><span>${val}${dot}${changedBadge}</span>${videoBtn}${tooltip}${neverBtn}${mealRefreshBtn}${copyBtn}</div></div>`;
+  return`<div class="mb"><div class="mt">${mtTag}</div><div class="mv" onclick="startEdit(${di},'${field}')" style="cursor:pointer;border-radius:6px;transition:background .12s" onmouseenter="this.style.background='var(--accent-light)'" onmouseleave="this.style.background=''"><span>${val}${dot}${changedBadge}</span>${videoBtn}${tooltip}${neverBtn}${mealRefreshBtn}${changeBtn}${copyBtn}</div></div>`;
 }
 
 // ═══════ COPY A MEAL TO ANOTHER DAY ═══════
