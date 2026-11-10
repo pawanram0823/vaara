@@ -276,12 +276,13 @@
 
     <div class="card" id="meCard">
       <div class="k">Find your day</div>
-      <div class="big2">Which child is yours?</div>
+      <div class="big2" id="meTitle">Which child is yours?</div>
       <div class="chips2" id="meChips"></div>
-      <div class="muted" style="margin-top:10px">Tap once. It marks your day and remembers you on this phone.</div>
+      <div class="muted" style="margin-top:10px" id="meHint">Tap your child's name above. It marks your meal day and remembers you on this phone. Two or more children in this class? Tap one now, then press the + another child button.</div>
+      <button class="btn ghost small" id="meAddCancel" type="button" style="display:none; margin-top:10px">Cancel</button>
     </div>
 
-    <div class="pill" id="meBadge" style="display:none">You are <b id="meName" style="margin:0 3px"></b> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
+    <div class="pill" id="meBadge" style="display:none"><span id="meLabel">You are</span> <span id="meName" style="margin:0 3px"></span> <button class="btn ghost small" id="meAdd" type="button" style="margin-left:4px; padding:3px 9px">+ another child</button> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
     <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
     <details class="savephone" id="savePhone" style="display:none">
       <summary>Save this to your phone's home screen</summary>
@@ -358,7 +359,7 @@
   var C = window.VaaraCal || null;
   // The class schedule the bare page opens. Created once by the organiser (setup at ?setup=1).
   var DEFAULT_ID = "kvhgc967";
-  var S = { id: null, rota: null, me: null, swapFrom: null };
+  var S = { id: null, rota: null, me: null, mine: [], addingChild: false, swapFrom: null };
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var WDFULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -487,27 +488,57 @@
 
   // ---------- identity ----------
   function meKey() { return "vaara_rota_me_" + S.id; }
-  function loadMe() { try { return localStorage.getItem(meKey()) || null; } catch (e) { return null; } }
-  function saveMe(v) { try { if (v) localStorage.setItem(meKey(), v); else localStorage.removeItem(meKey()); } catch (e) {} }
+  // A parent can have more than one child in the class. Phones that saved a single name keep working: a plain name
+  // is read as a list of one, and the list is saved as JSON from now on.
+  function loadMe() {
+    try {
+      var raw = localStorage.getItem(meKey()); if (!raw) return [];
+      if (raw.charAt(0) === "[") { var a = JSON.parse(raw); return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string" && x; }) : []; }
+      return [raw];
+    } catch (e) { return []; }
+  }
+  function saveMe(list) { try { if (list && list.length) localStorage.setItem(meKey(), JSON.stringify(list)); else localStorage.removeItem(meKey()); } catch (e) {} }
+  // S.mine is the list of my children. S.me stays as the first of them, for the few places that need one name.
+  function setMine(list) { S.mine = list || []; S.me = S.mine[0] || null; saveMe(S.mine); }
+  function namesText(list) { list = list || []; return list.length < 2 ? (list[0] || "") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
+  function myChildOf(name) { var l = (S.mine || []).filter(function (n) { return String(n).toLowerCase() === String(name || "").toLowerCase(); }); return l[0] || null; }
   function distinctChildren() {
     var seen = {}, out = [];
     (S.rota.days || []).forEach(function (d) { [d.child, d.original].forEach(function (n) { if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } }); });
     out.sort(function (a, b) { return a.localeCompare(b); });
     return out;
   }
-  function isMe(name) { return S.me && String(name || "").toLowerCase() === S.me.toLowerCase(); }
+  function isMe(name) { return !!myChildOf(name); }
   function proposalFor(date) { return (S.rota.proposals || []).filter(function (p) { return p.aDate === date || p.bDate === date; })[0] || null; }
 
   // ---------- render ----------
   function render() {
     // identity picker
-    if (S.me) { hide("meCard"); $("meName").textContent = S.me; show("meBadge"); show("meSaved"); show("savePhone"); }
+    if (S.me && !S.addingChild) {
+      hide("meCard"); show("meBadge"); show("meSaved"); show("savePhone");
+      $("meLabel").textContent = S.mine.length > 1 ? "Your children:" : "You are";
+      var nm = $("meName"); nm.textContent = "";
+      S.mine.forEach(function (n, i) {
+        var b = el("b", "", n); b.style.margin = "0 3px";
+        nm.appendChild(b);
+        if (S.mine.length > 1) {
+          var x = el("button", "btn ghost small", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + n); x.style.cssText = "padding:0 7px; margin-right:6px";
+          x.onclick = function () { setMine(S.mine.filter(function (m) { return m !== n; })); S.swapFrom = null; render(); };
+          nm.appendChild(x);
+        }
+      });
+    }
     else {
       show("meCard"); hide("meBadge"); hide("meSaved"); hide("savePhone");
+      var adding = !!S.addingChild;
+      $("meTitle").textContent = adding ? "Add another child" : "Which child is yours?";
+      $("meHint").textContent = adding ? "Tap your other child's name above. You will then see the meal days of all your children." : "Tap your child's name above. It marks your meal day and remembers you on this phone. Two or more children in this class? Tap one now, then press the + another child button.";
+      $("meAddCancel").style.display = adding ? "" : "none";
       var chips = $("meChips"); chips.textContent = "";
       distinctChildren().forEach(function (n) {
+        if (isMe(n)) return;
         var b = el("button", "chip2", n); b.type = "button";
-        b.onclick = function () { S.me = n; saveMe(n); track("rota_me"); render(); window.scrollTo({ top: 0 }); };
+        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); render(); window.scrollTo({ top: 0 }); };
         chips.appendChild(b);
       });
     }
@@ -577,7 +608,7 @@
     var dd = el("div", "rdate"); dd.appendChild(el("small", "", DOW[(wd + 6) % 7])); dd.appendChild(el("b", "", String(dt.getUTCDate()))); r.appendChild(dd);
     var main = el("div", "rmain");
     if (d) {
-      main.appendChild(el("div", "rname", (isMe(d.child) ? "Your family" : firstName(d.child) + "'s family")));
+      main.appendChild(el("div", "rname", (isMe(d.child) ? "Your family" + (S.mine.length > 1 ? " · " + firstName(d.child) : "") : firstName(d.child) + "'s family")));
       main.appendChild(el("div", "rsub", "brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
     }
     if (evs.length) { var ev = el("div", "evs"); evs.forEach(function (e) { ev.appendChild(el("span", "ev " + e.type, e.title)); }); main.appendChild(ev); }
@@ -630,33 +661,40 @@
     var host = $("yourDay"); host.textContent = "";
     if (!S.me || S.swapFrom) return;
     (S.rota.proposals || []).filter(function (p) { return isMe(p.bChild); }).forEach(function (p) {
+      var asked = myChildOf(p.bChild);
       var c = el("div", "card ask");
       c.appendChild(el("div", "lbl", "A family is asking you"));
-      c.appendChild(el("div", "what", firstName(p.aChild) + "'s family would like your " + pretty(p.bDate) + ". They would take their " + pretty(p.aDate) + " to you. Nothing changes unless you accept."));
+      c.appendChild(el("div", "what", firstName(p.aChild) + "'s family would like " + (S.mine.length > 1 ? firstName(asked) + "'s " : "your ") + pretty(p.bDate) + ". They would take their " + pretty(p.aDate) + " to you. Nothing changes unless you accept."));
       var acts = el("div", "row-acts");
       var acc = el("button", "btn go", "Accept the swap"); acc.type = "button";
-      acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_accept", function () {}); };
+      acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: asked }, "rota_accept", function () {}); };
       var dec = el("button", "btn ghost", "Decline"); dec.type = "button";
-      dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_decline", function () {}); };
+      dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: asked }, "rota_decline", function () {}); };
       acts.appendChild(acc); acts.appendChild(dec); c.appendChild(acts); host.appendChild(c);
     });
-    var mine = Object.keys(S.byDate).sort().filter(function (k) { return isMe(S.byDate[k].child); })[0];
-    var c = el("div", "card yours");
-    c.appendChild(el("div", "lbl", "Your day" + (mine ? " \u00b7 " + whenText(mine) : "")));
-    if (!mine) { c.appendChild(el("div", "what", "You have no upcoming day on this schedule.")); host.appendChild(c); return; }
-    var d = S.byDate[mine], p = proposalFor(mine);
-    c.appendChild(el("div", "big", pretty(mine)));
-    c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
-    if (p) {
-      var other = isMe(p.aChild) ? p.bChild : p.aChild;
-      c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));
-    } else {
-      var sw = el("button", "btn block", "Swap this day"); sw.type = "button";
-      sw.onclick = function () { S.swapFrom = mine; track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
-      c.appendChild(sw);
-    }
-    var mygb = groceryBlock(mine, d); if (mygb) c.appendChild(mygb);
-    host.appendChild(c);
+    // One card per child: each child's next meal day.
+    var many = S.mine.length > 1, shownAny = false, sorted = Object.keys(S.byDate).sort();
+    S.mine.forEach(function (kid) {
+      var mine = sorted.filter(function (k) { return String(S.byDate[k].child).toLowerCase() === kid.toLowerCase(); })[0];
+      var c = el("div", "card yours");
+      var who = many ? firstName(kid) + "'s day" : "Your day";
+      c.appendChild(el("div", "lbl", who + (mine ? " \u00b7 " + whenText(mine) : "")));
+      if (!mine) { c.appendChild(el("div", "what", (many ? firstName(kid) + " has" : "You have") + " no upcoming day on this schedule.")); host.appendChild(c); return; }
+      shownAny = true;
+      var d = S.byDate[mine], p = proposalFor(mine);
+      c.appendChild(el("div", "big", pretty(mine)));
+      c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
+      if (p) {
+        var other = isMe(p.aChild) ? p.bChild : p.aChild;
+        c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));
+      } else {
+        var sw = el("button", "btn block", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
+        sw.onclick = function () { S.swapFrom = mine; track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+        c.appendChild(sw);
+      }
+      var mygb = groceryBlock(mine, d); if (mygb) c.appendChild(mygb);
+      host.appendChild(c);
+    });
   }
 
   // "What to cook for your day": the communal meal helper, built once and re-attached on each render
@@ -779,19 +817,19 @@
 
     if (p) {
       // there is a pending proposal on this day
-      var mineAsk = isMe(p.bChild), mineOffer = isMe(p.aChild);
+      var mineAsk = isMe(p.bChild), mineOffer = isMe(p.aChild), askedKid = myChildOf(p.bChild), offerKid = myChildOf(p.aChild);
       var line = firstName(p.aChild) + "'s family offered to take " + pretty(p.bDate) + " and give " + pretty(p.aDate) + " to " + firstName(p.bChild) + "'s family.";
       box.appendChild(el("div", "banner", line));
       if (mineAsk) {
         var acc = el("button", "btn go", "Accept the swap"); acc.type = "button";
-        acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_accept", closeSheet); };
+        acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: askedKid }, "rota_accept", closeSheet); };
         var dec = el("button", "btn ghost", "Decline"); dec.type = "button";
-        dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_decline", closeSheet); };
+        dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: askedKid }, "rota_decline", closeSheet); };
         var r1 = el("div", "row-acts"); r1.appendChild(acc); r1.appendChild(dec); box.appendChild(r1);
       } else if (mineOffer) {
         box.appendChild(waMsg("Reminder for " + firstName(p.bChild) + ": " + swapText(p.aDate, p.bDate, p.aChild, p.bChild)));
         var can = el("button", "btn ghost block", "Cancel this proposal"); can.type = "button";
-        can.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: S.me }, "rota_cancel", closeSheet); };
+        can.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: offerKid }, "rota_cancel", closeSheet); };
         box.appendChild(can);
       } else {
         box.appendChild(el("div", "muted", "Waiting for " + firstName(p.bChild) + "'s family to accept."));
@@ -871,14 +909,14 @@
     box.appendChild(el("div", "muted", "Nothing changes until " + firstName(b.child) + "'s parents say yes on this page."));
     var go = el("button", "btn go block", "Ask " + firstName(b.child) + "'s parents if they are okay with swapping the meal day"); go.type = "button";
     go.onclick = function () {
-      act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: S.me }, "rota_propose", function () {
+      act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child }, "rota_propose", function () {
         S.swapFrom = null; render(); // leave swap mode so the pending markers show on the calendar
         var host2 = $("sheetHost"); host2.textContent = "";
         var done = el("div", "sheet");
         var x2 = el("button", "x", "×"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
         done.appendChild(el("h3", "", "Asked. Now message " + firstName(b.child) + "'s parents."));
         done.appendChild(el("div", "muted", "Your request is waiting on the schedule. Send them this message so they know to say yes."));
-        done.appendChild(waMsg(swapText(fromDate, toDate, S.me, b.child)));
+        done.appendChild(waMsg(swapText(fromDate, toDate, a.child, b.child)));
         host2.appendChild(done);
       });
     };
@@ -895,7 +933,7 @@
   function flash(m) { var e = $("err"); e.style.display = ""; e.style.color = "#2f9e6f"; e.textContent = m; setTimeout(function () { e.style.display = "none"; e.style.color = ""; }, 2600); }
   // Every error carries a one-tap way to tell Pawan, with what went wrong already in the message.
   function reportHref(what) {
-    return "https://wa.me/919886811216?text=" + encodeURIComponent("Hi Pawan, feedback on the class meal schedule" + (S.me ? " (I am " + S.me + "'s parent)" : "") + ": " + (what ? what + " " : ""));
+    return "https://wa.me/919886811216?text=" + encodeURIComponent("Hi Pawan, feedback on the class meal schedule" + (S.me ? (S.mine.length > 1 ? " (I am the parent of " + namesText(S.mine) + ")" : " (I am " + S.me + "'s parent)") : "") + ": " + (what ? what + " " : ""));
   }
   function showErr(m) {
     ping("error", m); var e = $("err"); e.style.display = ""; e.style.color = ""; e.textContent = m + " ";
@@ -1087,7 +1125,7 @@
     return a;
   }
   function standupWhat(kind, e, sl) {
-    var who = S.me ? firstName(S.me) + "'s " : "";
+    var who = sl && sl.name ? firstName(sl.name) + "'s " : "";
     return who + (kind === "observation" ? "parent observation" : "stand-up") + " on " + pretty(e.date) + ", " + sl.label;
   }
   function renderStandups() {
@@ -1096,7 +1134,8 @@
     var today = todayISO();
     var up = S.standups.filter(function (e) { return e.date >= today; });
     if (!up.length) return;
-    var me = S.me ? firstName(S.me).toLowerCase() : "";
+    var meNames = (S.mine || []).map(function (n) { return firstName(n).toLowerCase(); });
+    var isMine = function (name) { return !!name && meNames.indexOf(String(name).toLowerCase()) >= 0; };
     var box = el("div", "su");
     box.appendChild(el("h3", "", "Stand-ups and observation"));
     box.appendChild(el("div", "src", S.standupSrc === "live"
@@ -1108,12 +1147,20 @@
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
       if (!list.length) return;
       shown++;
-      var mine = null;
-      list.forEach(function (e) { e.slots.forEach(function (sl) { if (!mine && me && sl.name && sl.name.toLowerCase() === me) mine = { e: e, sl: sl }; }); });
-      if (mine) {
+      // one signed-up slot per child of mine (the first one found for each)
+      var mineList = [];
+      meNames.forEach(function (nm) {
+        var found = null;
+        list.forEach(function (e) { e.slots.forEach(function (sl) { if (!found && sl.name && String(sl.name).toLowerCase() === nm) found = { e: e, sl: sl }; }); });
+        if (found) mineList.push(found);
+      });
+      if (mineList.length) {
         // signed up: the day and time, ready to send to yourself or your partner
-        box.appendChild(el("div", "mine", "Your " + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
-        box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: "Brahmakamala " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
+        mineList.forEach(function (mine) {
+          var multi = meNames.length > 1;
+          box.appendChild(el("div", "mine", (multi ? firstName(mine.sl.name) + "'s " : "Your ") + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
+          box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: "Brahmakamala " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
+        });
       } else {
         // not signed up: only the slots that are still free (none if the school has closed sign-ups)
         var closed = list[0].closed && list[0].closed < today ? list[0].closed : "";
@@ -1143,7 +1190,7 @@
     up.forEach(function (e) {
       all.appendChild(el("div", "sud", (e.kind === "standup" ? "Stand-up: " : "Parent observation: ") + pretty(e.date)));
       e.slots.forEach(function (sl) {
-        var isYou = me && sl.name && sl.name.toLowerCase() === me;
+        var isYou = isMine(sl.name);
         var row = el("div", "slot" + (!sl.name ? " open" : isYou ? " you" : ""));
         row.appendChild(el("span", "t", sl.start));
         row.appendChild(el("span", "n", sl.name ? (isYou ? sl.name + " (you)" : sl.name) : "Open"));
@@ -1232,11 +1279,13 @@
         if (!explicit && r.j && r.j.error === "not_found") { show("setup"); $("create").onclick = doCreate; return; } // default schedule gone: let the organiser set it up again
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
-      S.rota = r.j; S.me = loadMe();
+      S.rota = r.j; S.mine = loadMe(); S.me = S.mine[0] || null;
       show("sched"); render(); loadStandups();
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; }
-      $("meChange").onclick = function () { S.me = null; saveMe(null); S.swapFrom = null; render(); };
+      $("meChange").onclick = function () { setMine([]); S.addingChild = false; S.swapFrom = null; render(); };
+      $("meAdd").onclick = function () { S.addingChild = true; render(); };
+      $("meAddCancel").onclick = function () { S.addingChild = false; render(); };
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
       $("shareBtn").onclick = function () { copy(shareUrl()); };
     }).catch(function () { show("err"); showErr("Could not reach the server."); });
