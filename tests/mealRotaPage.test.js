@@ -711,6 +711,37 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.match(ics, /^BEGIN:VCALENDAR/); assert.match(ics, /DTSTART:20261130T093000Z/); assert.match(ics, /DTEND:20261130T094000Z/);
   assert.match(ics, /TRIGGER:-P1D/); assert.match(ics, /TRIGGER:-PT1H/); assert.match(ics, /SUMMARY:Brahmakamala stand-up: 3:00 PM to 3:10 PM/);
   assert.ok(!/[–—]/.test(ics), "no long dashes in what parents see");
+  // Calendar alerts: three chips saved on this phone decide what the .ics puts in each event's VALARM blocks
+  await page.click("#calAlertsBox > summary");
+  const chipLabels = await page.locator("#calAlertsChips .cachip").allTextContents();
+  assert.deepStrictEqual(chipLabels, ["The day before", "Morning of", "An hour before"]);
+  const pressed = await page.locator("#calAlertsChips .cachip").evaluateAll((bs) => bs.map(b => b.getAttribute("aria-pressed")));
+  assert.deepStrictEqual(pressed, ["true", "true", "true"], "all three on by default, matching the behaviour before this was tunable");
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /the day before, morning of and an hour before/);
+  // Turn off "An hour before": the next .ics drops only that alarm
+  await page.locator("#calAlertsChips .cachip", { hasText: "An hour before" }).click();
+  assert.strictEqual(await page.locator("#calAlertsChips .cachip", { hasText: "An hour before" }).getAttribute("aria-pressed"), "false");
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /the day before and morning of/);
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).first().click()]);
+  const ics2 = require("fs").readFileSync(await dl2.path(), "utf8");
+  assert.match(ics2, /TRIGGER:-P1D/);
+  assert.ok(!/TRIGGER:-PT1H/.test(ics2), "an hour before was turned off, so that alarm is gone");
+  // Turn off "The day before" too: no VALARM blocks at all on a timed event
+  await page.locator("#calAlertsChips .cachip", { hasText: "The day before" }).click();
+  const [dl3] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).first().click()]);
+  const ics3 = require("fs").readFileSync(await dl3.path(), "utf8");
+  assert.ok(!/BEGIN:VALARM/.test(ics3), "no alerts picked, no VALARM");
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /morning of/, "only morning of is still on");
+  // All-day observation: "Morning of" maps to PT8H, 8 am on the day; the day-before and hour-before triggers do not apply
+  const [dl4] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).last().click()]);
+  const ics4 = require("fs").readFileSync(await dl4.path(), "utf8");
+  assert.match(ics4, /TRIGGER:PT8H/, "morning of is on, so an all-day event still carries its 8 am alarm");
+  assert.ok(!/TRIGGER:-PT15H/.test(ics4), "the day before was turned off");
+  assert.ok(!/TRIGGER:-P1D|TRIGGER:-PT1H/.test(ics4), "no timed-event triggers on an all-day event");
+  // Saved across reload: the choices stay as this phone's preference
+  await page.reload(); await page.waitForSelector("#standupCard .mine"); await page.click("#calAlertsBox > summary");
+  const after = await page.locator("#calAlertsChips .cachip").evaluateAll((bs) => bs.map(b => b.getAttribute("aria-pressed")));
+  assert.deepStrictEqual(after, ["false", "true", "false"], "the toggles survive a reload");
   const obsLink = page.locator("#standupCard a", { hasText: "Parent observation sheet" });
   assert.strictEqual(await obsLink.getAttribute("href"), "https://docs.google.com/spreadsheets/d/1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk/edit");
   const link = page.locator("#standupCard a", { hasText: "Stand-up sheet" });

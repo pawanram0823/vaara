@@ -118,6 +118,11 @@
   .plan[open] > summary::after { content:"Close"; }
   .savephone { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin:0 0 12px; }
   .savephone summary { cursor:pointer; font-weight:700; font-size:14.5px; color:#8f3d1f; }
+  .calalerts .calsum { font-weight:400; color:var(--soft); margin-left:6px; font-size:13px; }
+  .calchips { display:flex; flex-wrap:wrap; gap:8px; }
+  .calchips .cachip { font:inherit; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:99px; border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; min-height:36px; }
+  .calchips .cachip.on { background:var(--coral); color:#fff; border-color:var(--coral); }
+  .calchips .cachip:focus-visible { outline:2px solid #ffb37a; outline-offset:2px; }
   .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
   .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
   .fb { text-align:center; margin:22px 0 8px; }
@@ -273,6 +278,14 @@
         <p><b>iPhone:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>.</p>
         <p><b>Android:</b> tap the three dots in Chrome, then <b>Add to Home screen</b>.</p>
         <p class="muted">Then it is one tap from your home screen, like an app.</p>
+      </div>
+    </details>
+    <details class="help calalerts" id="calAlertsBox">
+      <summary>Calendar alerts <span class="calsum" id="calAlertsSummary"></span></summary>
+      <div class="ca-body">
+        <div class="muted" style="margin:2px 0 10px">Pick when your phone pings you after Add to calendar. Saved on this phone.</div>
+        <div class="calchips" id="calAlertsChips" role="group" aria-label="Calendar alerts"></div>
+        <div class="muted" style="margin-top:10px; font-size:12px">On iPhone and Mac your choices set the alarms in the saved event. On Android and Windows your calendar's default alerts apply.</div>
       </div>
     </details>
 
@@ -501,6 +514,7 @@
     renderBreakCard();
     renderYourDay();
     renderStandups();
+    renderCalAlerts();
     fillOwnerAll();
     renderPlanCard();
     var keys = Object.keys(S.byDate).concat(Object.keys(S.evByDate));
@@ -978,16 +992,64 @@
   function calStamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
   function calDay(y, mo, da, plus) { return new Date(Date.UTC(y, mo, da + plus)).toISOString().slice(0, 10).replace(/-/g, ""); }
   function calEsc(t) { return String(t || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  // Calendar alerts on this phone. Defaults match the live behaviour before this was tunable:
+  // for a timed event, a day before and an hour before; for an all-day event, 9 am the day before and 8 am on the day.
+  // "Morning of" and "An hour before" each map to one of those two triggers depending on event type, so the user picks by meaning, not by VALARM syntax.
+  function getCalAlerts() {
+    try { var raw = localStorage.getItem("vaara_cal_alerts"); if (raw) { var o = JSON.parse(raw); return { dayBefore: !!o.dayBefore, morningOf: !!o.morningOf, hourBefore: !!o.hourBefore }; } } catch (e) {}
+    return { dayBefore: true, morningOf: true, hourBefore: true };
+  }
+  function setCalAlerts(p) {
+    try { localStorage.setItem("vaara_cal_alerts", JSON.stringify(p)); } catch (e) {}
+    renderCalAlerts();
+  }
+  function calAlertTriggers(c) {
+    // Returns the TRIGGER values to emit. Defaults preserved: timed -> -P1D, -PT1H ; all-day -> -PT15H, PT8H.
+    var p = getCalAlerts(), out = [];
+    if (c.allDay) {
+      if (p.dayBefore) out.push("-PT15H"); // 9 am the day before (midnight minus 15h)
+      if (p.morningOf) out.push("PT8H");   // 8 am on the day
+      // "an hour before" is skipped on an all-day event; the calendar app has no 'start' hour to anchor to
+    } else {
+      if (p.dayBefore) out.push("-P1D");
+      if (p.hourBefore) out.push("-PT1H");
+      // "morning of" is skipped on a timed event; use "an hour before" instead
+    }
+    return out;
+  }
   function calIcs(title, iso, label, notes) {
     var c = calParse(iso, label), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Class page//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
       "UID:" + Date.now() + Math.random().toString(36).slice(2, 8) + "@getvaara.com", "DTSTAMP:" + calStamp(Date.now())];
     if (c.allDay) { L.push("DTSTART;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 0), "DTEND;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 1)); }
     else { L.push("DTSTART:" + calStamp(c.start), "DTEND:" + calStamp(c.end)); }
     L.push("SUMMARY:" + calEsc(title), "DESCRIPTION:" + calEsc(notes));
-    // alarms: a day before and an hour before for a timed event; 9 am the day before and 8 am that day for an all-day one
-    (c.allDay ? ["-PT15H", "PT8H"] : ["-P1D", "-PT1H"]).forEach(function (t) { L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + calEsc(title), "TRIGGER:" + t, "END:VALARM"); });
+    calAlertTriggers(c).forEach(function (t) { L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + calEsc(title), "TRIGGER:" + t, "END:VALARM"); });
     L.push("END:VEVENT", "END:VCALENDAR");
     return L.join("\r\n");
+  }
+  var CAL_ALERT_KEYS = ["dayBefore", "morningOf", "hourBefore"];
+  var CAL_ALERT_LABELS = { dayBefore: "The day before", morningOf: "Morning of", hourBefore: "An hour before" };
+  function calAlertSummary() {
+    var p = getCalAlerts();
+    var picked = CAL_ALERT_KEYS.filter(function (k) { return p[k]; }).map(function (k) { return CAL_ALERT_LABELS[k].toLowerCase(); });
+    if (!picked.length) return "· no alerts";
+    if (picked.length === 1) return "· " + picked[0];
+    if (picked.length === 2) return "· " + picked[0] + " and " + picked[1];
+    return "· " + picked.slice(0, -1).join(", ") + " and " + picked[picked.length - 1];
+  }
+  function renderCalAlerts() {
+    var host = $("calAlertsChips"); if (!host) return;
+    host.textContent = "";
+    var p = getCalAlerts();
+    CAL_ALERT_KEYS.forEach(function (k) {
+      var b = el("button", "cachip" + (p[k] ? " on" : ""), CAL_ALERT_LABELS[k]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", p[k] ? "true" : "false");
+      b.setAttribute("data-k", k);
+      b.onclick = function () { p[k] = !p[k]; setCalAlerts(p); };
+      host.appendChild(b);
+    });
+    var sum = $("calAlertsSummary"); if (sum) sum.textContent = calAlertSummary();
   }
   function calGoogle(title, iso, label, notes) {
     var c = calParse(iso, label);
