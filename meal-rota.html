@@ -775,7 +775,7 @@
   function shortEvent(e) {
     if (e.type === "standup") return "Stand-up";
     if (e.type === "holiday") return e.title.length > 14 ? "Holiday" : e.title;
-    if (e.type === "halfday") return "Half-day";
+    if (e.type === "halfday") return "Half-day · 11:30 pickup";
     return e.title.length > 16 ? e.title.slice(0, 15) + "…" : e.title;
   }
 
@@ -801,9 +801,14 @@
     (evs || []).forEach(function (e) {
       var tag = el("span", "ev " + e.type, e.title); tag.style.display = "inline-block"; tag.style.marginRight = "6px"; tag.style.fontSize = "12px"; tag.style.padding = "2px 8px";
       var row = el("div"); row.style.margin = "6px 0"; row.appendChild(tag);
-      if (e.half) row.appendChild(el("span", "muted", " half day for children"));
+      if (e.half) {
+        var pickup = el("div", "", ""); pickup.style.cssText = "margin-top:4px;padding:6px 10px;background:#fdf3e3;border-radius:8px;font-weight:700;color:#8a6318;font-size:13px";
+        pickup.textContent = "🕐 Half day — pick up at 11:30";
+        row.appendChild(pickup);
+      }
       box.appendChild(row);
-      if (e.type !== "holiday") box.appendChild(remindRow(e.title + " on " + pretty(date) + (e.note ? " (" + e.note + ")" : ""), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
+      var remindWhat = e.title + " on " + pretty(date) + (e.half ? ". Pick up at 11:30" : "") + (e.note ? " (" + e.note + ")" : "");
+      if (e.type !== "holiday") box.appendChild(remindRow(remindWhat, "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
     });
 
     if (!d) {

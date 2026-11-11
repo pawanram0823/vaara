@@ -196,8 +196,8 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   const me = await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href");
   const partner = await page.locator(".sheet a", { hasText: "Remind my partner" }).getAttribute("href");
   assert.match(me, /^https:\/\/wa\.me\/\?text=/); assert.match(partner, /^https:\/\/wa\.me\/\?text=/);
-  assert.match(decodeURIComponent(me.split("?text=")[1]), /^Reminder: Professional Development Day on Fri 13 Nov\. Brahmakamala class page: http/);
-  assert.match(decodeURIComponent(partner.split("?text=")[1]), /^Please note: Professional Development Day on Fri 13 Nov\./);
+  assert.match(decodeURIComponent(me.split("?text=")[1]), /^Reminder: Professional Development Day on Fri 13 Nov\. Pick up at 11:30\. Brahmakamala class page: http/);
+  assert.match(decodeURIComponent(partner.split("?text=")[1]), /^Please note: Professional Development Day on Fri 13 Nov\. Pick up at 11:30\./);
   assert.ok(!/[–—]/.test(decodeURIComponent(me) + decodeURIComponent(partner)), "no dashes");
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
