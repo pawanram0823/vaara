@@ -51,7 +51,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "tap", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "swap_asked", "swap_accepted", "worksheet", "tell_pawan", "tap", "error"]);
 const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -152,7 +152,10 @@ function cleanEvents(raw) {
     if (seen.has(key)) continue;
     seen.add(key);
     const type = EVENT_TYPES.indexOf(clean(e && e.type, 12)) >= 0 ? clean(e.type, 12) : "event";
-    out.push({ date, title, type, half: !!(e && e.half) });
+    const ev = { date, title, type, half: !!(e && e.half) };
+    if (e && e.tentative) ev.tentative = true;   // the school marks the date as subject to change
+    if (e && e.seed) ev.seed = true;             // came from the school's annual calendar, replaced when that is updated
+    out.push(ev);
     if (out.length >= MAX_EVENTS) break;
   }
   out.sort((a, b) => a.date.localeCompare(b.date));
@@ -162,7 +165,9 @@ function cleanEvents(raw) {
 // The default class schedule also carries the school's annual calendar. A date and type the live events
 // sheet already lists is left alone (the sheet wins); everything else from the calendar is added.
 function withSeedEvents(events) {
-  const list = Array.isArray(events) ? events : [];
+  // Copies of the annual calendar merged earlier are dropped first, so a corrected calendar replaces them.
+  // (The first version marked uncertain dates in the title instead of a flag, so those are dropped too.)
+  const list = (Array.isArray(events) ? events : []).filter(e => !e.seed && !/\(subject to change\)/i.test(e.title || ""));
   const have = new Set(list.map(e => e.date + "|" + e.type));
   return cleanEvents(list.concat(EVENT_SEED.events.filter(e => !have.has(e.date + "|" + e.type))));
 }
@@ -178,7 +183,7 @@ const STAT_LINES = [
   ["menus_shown", "were shown menus"], ["menu_chosen", "picked a menu"], ["sent_to_cook", "sent a menu to their cook"],
   ["grocery_whatsapp", "sent a grocery list to their WhatsApp"], ["order_bigbasket", "tapped BigBasket"], ["order_instamart", "tapped Instamart"],["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"],
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
-  ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"],
+  ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
 ];
 function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }
 function statsText(days) {

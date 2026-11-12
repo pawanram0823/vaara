@@ -182,23 +182,69 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   assert.match(text, /Anagha/, "the meal still shows");
   assert.match(text, /Deepavali/, "the holiday shows");
   assert.match(text, /Stand up Meeting/, "the stand-up shows");
-  assert.match(text, /Professional Development Day/, "the half-day shows in full");
-  assert.match(await page.locator(".legend").innerText(), /Holiday/, "there is a legend");
+  assert.match(text, /Half day\. Pick up at 11:30/, "the half-day row says what changes, in words");
+  assert.match(text, /No school \u00B7 Deepavali/, "the holiday row says no school, in words");
+  assert.match(await page.locator(".legend").innerText(), /No school/, "there is a legend");
+  assert.ok(await page.locator("#tapHint").isVisible(), "a line tells parents to tap a date");
+  assert.match(await page.locator("#tapHint").innerText(), /Tap any date/);
+  assert.ok(await page.locator(".row.has .chev").count() >= 2, "every tappable row has an arrow");
+  // Coming up: the next school events with their reminder buttons already showing (stand-ups are left to their own card)
+  const soon = await page.locator("#comingUp").innerText();
+  assert.match(soon, /Coming up/); assert.match(soon, /Mon 9 Nov/); assert.match(soon, /No school \u00B7 Deepavali/);
+  assert.match(soon, /Fri 13 Nov/); assert.match(soon, /Half day\. Pick up at 11:30/); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
+  assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 2, "a Remind me on each Coming up row, no tap needed to find it");
+  assert.strictEqual(await page.locator("#comingUp a", { hasText: "Send to someone at home" }).count(), 2);
   // tapping the holiday day opens its detail
   await page.locator(".row.has", { hasText: "Deepavali" }).first().click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet").innerText(), /Deepavali/, "tapping the day opens its detail");
-  assert.strictEqual(await page.locator(".sheet a", { hasText: "Remind me" }).count(), 0, "no reminder for a holiday");
+  assert.match(await page.locator(".sheet").innerText(), /No school/, "the sheet says no school in words");
+  const holMsg = decodeURIComponent((await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
+  assert.match(holMsg, /^Reminder: Deepavali on Mon 9 Nov\. No school\. Brahmakamala class page: http/, "a holiday can be sent to someone at home too");
   await page.locator(".sheet .x").click();
-  // a school event with a time to remember has Remind me and Remind my partner
-  await page.locator(".row.has", { hasText: "Professional Development Day" }).first().click();
+  // a school event with a time to remember has Remind me and Send to someone at home
+  await page.locator(".row.has", { hasText: "Pick up at 11:30" }).first().click();
   await page.waitForSelector(".sheet");
+  assert.match(await page.locator(".sheet").innerText(), /Professional Development Day/, "the sheet names the event");
+  assert.match(await page.locator(".sheet").innerText(), /Half day\. Pick up at 11:30/);
   const me = await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href");
-  const partner = await page.locator(".sheet a", { hasText: "Remind my partner" }).getAttribute("href");
+  const partner = await page.locator(".sheet a", { hasText: "Send to someone at home" }).getAttribute("href");
   assert.match(me, /^https:\/\/wa\.me\/\?text=/); assert.match(partner, /^https:\/\/wa\.me\/\?text=/);
   assert.match(decodeURIComponent(me.split("?text=")[1]), /^Reminder: Professional Development Day on Fri 13 Nov\. Pick up at 11:30\. Brahmakamala class page: http/);
   assert.match(decodeURIComponent(partner.split("?text=")[1]), /^Please note: Professional Development Day on Fri 13 Nov\. Pick up at 11:30\./);
   assert.ok(!/[–—]/.test(decodeURIComponent(me) + decodeURIComponent(partner)), "no dashes");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});
+
+test("a date the school may move is starred and says so; a holiday week is one Coming up row", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", school: "Brahmakamala",
+      days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }],
+      events: [
+        { date: "2026-12-19", title: "Kriyothsava / Family Photo", type: "outing", tentative: true },
+        { date: "2026-12-24", title: "Christmas Holidays", type: "holiday" },
+        { date: "2026-12-25", title: "Christmas Holidays", type: "holiday" },
+        { date: "2026-12-28", title: "Christmas Holidays", type: "holiday" },
+      ] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#comingUp .soonrow");
+  const soon = await page.locator("#comingUp").innerText();
+  assert.match(soon, /Kriyothsava \/ Family Photo\*/, "the star shows on the chip");
+  assert.match(soon, /Date may change\. The school will confirm\./);
+  assert.match(soon, /Thu 24 Dec to Mon 28 Dec/, "the holiday week is one row");
+  assert.strictEqual(await page.locator("#comingUp .soonrow").count(), 2);
+  await page.locator(".row.has", { hasText: "Kriyothsava" }).first().click();
+  await page.waitForSelector(".sheet");
+  assert.match(await page.locator(".sheet .maychange").innerText(), /Date may change\. The school will confirm\./);
+  const msg = decodeURIComponent((await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
+  assert.match(msg, /Kriyothsava \/ Family Photo on Sat 19 Dec\. Date may change\./);
+  assert.ok(!/[\u2013\u2014]/.test(msg + soon), "no dashes");
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
 });
@@ -664,7 +710,7 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   // every open slot carries the full set, no child pick needed: WhatsApp to me, WhatsApp to my partner, and a calendar alert
   const openRemind = await page.locator("#standupCard a", { hasText: /^Remind me$/ }).count();
   assert.ok(openRemind >= 3, "a Remind me on each open slot");
-  assert.strictEqual(await page.locator("#standupCard a", { hasText: "Remind my partner" }).count(), openRemind);
+  assert.strictEqual(await page.locator("#standupCard a", { hasText: "Send to someone at home" }).count(), openRemind);
   assert.strictEqual(await page.locator("#standupCard a", { hasText: "Add to calendar" }).count(), openRemind, "and a calendar alert beside each");
   assert.ok(!/Avyan|Samvid|Vaanya/.test(card), "names are tucked away until you ask for them");
   assert.strictEqual(await page.locator("#standupCard .mine").count(), 0, "no personal line before picking a child");
@@ -679,7 +725,7 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.ok(!/Stand-up: open slots/.test(await page.locator("#standupCard").innerText()), "signed up: no list of open slots for stand-ups");
   assert.match(await page.locator("#standupCard .mine").last().innerText(), /Your observation: Tue 24 Nov, Full day/, "and her observation day from the observation sheet");
   const meLink = page.locator("#standupCard a", { hasText: /^Remind me$/ }).first();
-  const partnerLink = page.locator("#standupCard a", { hasText: "Remind my partner" }).first();
+  const partnerLink = page.locator("#standupCard a", { hasText: "Send to someone at home" }).first();
   const href = await meLink.getAttribute("href");
   assert.match(href, /^https:\/\/wa\.me\/\?text=/, "no number, so you pick yourself or your partner");
   const msg = decodeURIComponent(href.split("?text=")[1]);
@@ -717,11 +763,11 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.deepStrictEqual(chipLabels, ["The day before", "Morning of", "An hour before"]);
   const pressed = await page.locator("#calAlertsChips .cachip").evaluateAll((bs) => bs.map(b => b.getAttribute("aria-pressed")));
   assert.deepStrictEqual(pressed, ["true", "true", "true"], "all three on by default, matching the behaviour before this was tunable");
-  assert.match(await page.locator("#calAlertsSummary").textContent(), /the day before, morning of and an hour before/);
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /^The day before, morning of, an hour before$/);
   // Turn off "An hour before": the next .ics drops only that alarm
   await page.locator("#calAlertsChips .cachip", { hasText: "An hour before" }).click();
   assert.strictEqual(await page.locator("#calAlertsChips .cachip", { hasText: "An hour before" }).getAttribute("aria-pressed"), "false");
-  assert.match(await page.locator("#calAlertsSummary").textContent(), /the day before and morning of/);
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /^The day before, morning of$/);
   const [dl2] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).first().click()]);
   const ics2 = require("fs").readFileSync(await dl2.path(), "utf8");
   assert.match(ics2, /TRIGGER:-P1D/);
@@ -731,7 +777,7 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   const [dl3] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).first().click()]);
   const ics3 = require("fs").readFileSync(await dl3.path(), "utf8");
   assert.ok(!/BEGIN:VALARM/.test(ics3), "no alerts picked, no VALARM");
-  assert.match(await page.locator("#calAlertsSummary").textContent(), /morning of/, "only morning of is still on");
+  assert.match(await page.locator("#calAlertsSummary").textContent(), /^Morning of$/, "only morning of is still on");
   // All-day observation: "Morning of" maps to PT8H, 8 am on the day; the day-before and hour-before triggers do not apply
   const [dl4] = await Promise.all([page.waitForEvent("download"), page.locator("#standupCard a", { hasText: "Add to calendar" }).last().click()]);
   const ics4 = require("fs").readFileSync(await dl4.path(), "utf8");

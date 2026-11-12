@@ -56,9 +56,9 @@
   .ev { font-size:9.5px; line-height:1.15; border-radius:5px; padding:1px 4px; word-break:break-word; font-weight:600; }
   .ev.standup { background:#eaf2fd; color:#2d63a6; }
   .ev.holiday { background:#fdeeee; color:#b23b2e; }
-  .ev.halfday { background:#fdf3e3; color:#8a6318; }
+  .ev.halfday { background:#854F0B; color:#fff; }
   .ev.meeting { background:#f1ecfb; color:#6a4bb0; }
-  .ev.outing  { background:#eaf7f0; color:#1f7a53; }
+  .ev.outing  { background:#E1F5EE; color:#085041; }
   .ev.event   { background:#f0ece4; color:#5a5048; }
   .ev.more { background:transparent; color:var(--soft); padding:0 2px; }
   .legend { display:flex; flex-wrap:wrap; gap:6px 10px; margin:8px 2px 0; font-size:11px; color:var(--soft); }
@@ -93,6 +93,26 @@
   .row.selected { background:var(--coralsoft); border-color:#e8744f; }
   .row.dim { opacity:.35; }
   .row.evonly .rname { font-size:14px; font-weight:600; color:var(--soft); }
+  .chev { color:var(--soft); font-size:20px; line-height:1; flex:none; }
+  .hint { font-size:13px; color:var(--soft); margin:10px 2px 4px; }
+  .soon h2 { font-size:15px; margin:14px 0 0; }
+  .soonrow { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-top:8px; }
+  .soonhead { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; background:none; border:0; padding:0; color:var(--ink); cursor:pointer; }
+  .soonhead b { font-size:15px; }
+  .soonrow .evs { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .soonrow .evs .ev { font-size:12px; padding:2px 8px; }
+  .soonrow .row-acts { margin-top:8px; }
+  .topnotice { margin:14px 0 4px; border:2px solid #854F0B; border-radius:16px; padding:14px; background:#FAEEDA; }
+  .topnotice .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#854F0B; }
+  .topnotice .t2 { font-size:20px; font-weight:700; color:#412402; margin:4px 0 4px; line-height:1.25; }
+  .topnotice .p2 { font-size:15px; font-weight:600; color:#633806; margin:0 0 10px; }
+  .topnotice img { display:block; width:100%; border-radius:10px; }
+  .topnotice a.btn { display:block; text-align:center; margin-top:10px; text-decoration:none; }
+  .notice { margin-top:8px; border:2px solid #854F0B; border-radius:12px; padding:10px; background:#FAEEDA; }
+  .notice b { display:block; font-size:15px; color:#633806; margin-bottom:8px; }
+  .notice img { display:block; width:100%; border-radius:8px; }
+  .notice a.btn { display:block; text-align:center; margin-top:8px; text-decoration:none; }
+  .maychange { margin-top:6px; padding:6px 10px; border:1px dashed var(--line); border-radius:8px; font-size:13px; color:var(--ink); }
   .row.wend { background:#faf6ef; }
   .yours { background:var(--coralsoft); border-color:#f0b9a2; }
   .yours .lbl { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b8502f; }
@@ -118,7 +138,7 @@
   .plan[open] > summary::after { content:"Close"; }
   .savephone { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin:0 0 12px; }
   .savephone summary { cursor:pointer; font-weight:700; font-size:14.5px; color:#8f3d1f; }
-  .calalerts .calsum { font-weight:400; color:var(--soft); margin-left:6px; font-size:13px; }
+  .calalerts .calsum { display:block; font-weight:400; color:var(--soft); font-size:13px; margin-top:2px; }
   .calchips { display:flex; flex-wrap:wrap; gap:8px; }
   .calchips .cachip { font:inherit; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:99px; border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; min-height:36px; }
   .calchips .cachip.on { background:var(--coral); color:#fff; border-color:var(--coral); }
@@ -267,6 +287,8 @@
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
+    <div id="topNotice"></div>
+
     <div class="kidsev" id="kidsEvents">
       <div class="k">New</div>
       <div class="big2">Kids events this season (Nov 14 - Dec 31)</div>
@@ -292,16 +314,9 @@
         <p class="muted">Then it is one tap from your home screen, like an app.</p>
       </div>
     </details>
-    <details class="help calalerts" id="calAlertsBox">
-      <summary>Calendar alerts <span class="calsum" id="calAlertsSummary"></span></summary>
-      <div class="ca-body">
-        <div class="muted" style="margin:2px 0 10px">Pick when your phone pings you after Add to calendar. Saved on this phone.</div>
-        <div class="calchips" id="calAlertsChips" role="group" aria-label="Calendar alerts"></div>
-        <div class="muted" style="margin-top:10px; font-size:12px">On iPhone and Mac your choices set the alarms in the saved event. On Android and Windows your calendar's default alerts apply.</div>
-      </div>
-    </details>
 
     <div id="yourDay"></div>
+    <div id="comingUp" class="soon"></div>
     <div id="standupCard"></div>
     <div id="planCard"></div>
 
@@ -320,10 +335,19 @@
       <button class="btn ghost small" id="swapCancel" type="button">Cancel</button>
     </div>
 
+    <p class="hint" id="tapHint">Tap any date with a label for details and reminders.</p>
     <div id="months"></div>
     <div id="empty" class="center" style="display:none">No upcoming days in this schedule.</div>
 
     <div id="breakCard"></div>
+    <details class="help calalerts" id="calAlertsBox">
+      <summary><span>Reminder times<span class="calsum" id="calAlertsSummary"></span></span></summary>
+      <div class="ca-body">
+        <div class="muted" style="margin:2px 0 10px">Pick when your phone pings you after Add to calendar. Saved on this phone.</div>
+        <div class="calchips" id="calAlertsChips" role="group" aria-label="Calendar alerts"></div>
+        <div class="muted" style="margin-top:10px; font-size:12px">On iPhone and Mac your choices set the alarms in the saved event. On Android and Windows your calendar's default alerts apply.</div>
+      </div>
+    </details>
 
     <div class="fb" id="fbBox"><div class="fb-t">Something not working, or an idea to make it better? Pawan replies within a day.</div><a class="btn wa" id="fbBtn" target="_blank" rel="noopener">Message Pawan on WhatsApp</a></div>
 
@@ -381,7 +405,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open" };
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -545,6 +569,7 @@
     $("schoolName").textContent = S.rota.school ? S.rota.school + " class page" : "Class page";
 
     // swap-mode help banner
+    $("tapHint").style.display = S.swapFrom ? "none" : "";
     if (S.swapFrom) { show("swapHelp"); $("swapHelpText").textContent = "Pick the day you want to swap your " + pretty(S.swapFrom) + " into."; }
     else hide("swapHelp");
 
@@ -556,6 +581,8 @@
     renderBreakCard();
     renderYourDay();
     renderStandups();
+    renderTopNotice();
+    renderComingUp();
     renderCalAlerts();
     fillOwnerAll();
     renderPlanCard();
@@ -611,13 +638,15 @@
       main.appendChild(el("div", "rname", (isMe(d.child) ? "Your family" + (S.mine.length > 1 ? " · " + firstName(d.child) : "") : firstName(d.child) + "'s family")));
       main.appendChild(el("div", "rsub", "brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
     }
-    if (evs.length) { var ev = el("div", "evs"); evs.forEach(function (e) { ev.appendChild(el("span", "ev " + e.type, e.title)); }); main.appendChild(ev); }
+    if (evs.length) { var ev = el("div", "evs"); evs.forEach(function (e) { ev.appendChild(el("span", "ev " + e.type, rowLabel(e))); }); main.appendChild(ev); }
+    if (noticeFor(date)) main.appendChild(el("div", "rsub", "PM visit: plan ahead. Tap for the map."));
     r.appendChild(main);
     if (!S.swapFrom && d) {
       if (p) r.appendChild(el("span", "flag", "swap?"));
       else if (isMe(d.child)) r.appendChild(el("span", "flag you", "You"));
       else if (d.swapped) r.appendChild(el("span", "flag swapd", "⇄"));
     }
+    var chev = el("span", "chev", "\u203A"); chev.setAttribute("aria-hidden", "true"); r.appendChild(chev);
     r.onclick = function () { onCell(date, d, evs, p); };
     return r;
   }
@@ -734,7 +763,7 @@
 
   function legend() {
     var box = el("div", "legend");
-    [["You cook", "#f3c3b0"], ["Holiday", "#f5c6c1"], ["Stand-up", "#bcd4f5"], ["Meeting", "#d6c6f2"], ["Half-day", "#f0d7a3"], ["Outing", "#b6e0cb"]].forEach(function (p) {
+    [["You cook", "#f3c3b0"], ["No school", "#f5c6c1"], ["Stand-up", "#bcd4f5"], ["Meeting", "#d6c6f2"], ["Pickup changes", "#854F0B"], ["Outing", "#9FE1CB"]].forEach(function (p) {
       var s = el("span"); var i = el("i"); i.style.background = p[1]; s.appendChild(i); s.appendChild(document.createTextNode(p[0])); box.appendChild(s);
     });
     return box;
@@ -772,11 +801,98 @@
     cell.onclick = function () { onCell(date, d, evs, p); };
     return cell;
   }
+  // Words first, colour second: a parent who ignores colour still reads what changes. A * means the school may move the date.
+  function star(e) { return e.tentative ? "*" : ""; }
   function shortEvent(e) {
     if (e.type === "standup") return "Stand-up";
-    if (e.type === "holiday") return e.title.length > 14 ? "Holiday" : e.title;
-    if (e.type === "halfday") return "Half-day · 11:30 pickup";
-    return e.title.length > 16 ? e.title.slice(0, 15) + "…" : e.title;
+    if (e.half) return "Pickup 11:30" + star(e);
+    if (e.type === "holiday") return "No school" + star(e);
+    return (e.title.length > 16 ? e.title.slice(0, 15) + "\u2026" : e.title) + star(e);
+  }
+  function holidayName(e) { return e.title.replace(/\s*[-\u2013]\s*holiday for (the )?(children|kids)\s*$/i, ""); }
+  function rowLabel(e) {
+    if (e.half) return "Half day. Pick up at 11:30" + star(e);
+    if (e.type === "holiday") { var n = holidayName(e); return (/^holiday/i.test(n) ? "No school" : "No school \u00B7 " + n) + star(e); }
+    return e.title + star(e);
+  }
+  // The WhatsApp text: what, which day, what changes. Short plain words, so it reads well for a nanny or a grandparent.
+  function remindText(date, e, end) {
+    var when = end && end !== date ? "from " + pretty(date) + " to " + pretty(end) : "on " + pretty(date);
+    return e.title + " " + when + (e.half ? ". Pick up at 11:30" : e.type === "holiday" ? ". No school" : "") + (e.tentative ? ". Date may change" : "") + (e.note ? " (" + e.note + ")" : "");
+  }
+  // The next few school events with their reminder buttons already showing, so a parent never has to find the tap.
+  // A run of the same event on nearby days (a holiday week) is one row.
+  // One-off notices pinned to a date, with a time after which they vanish by themselves (no deploy needed to take them down).
+  var NOTICES = [{
+    date: "2026-11-13", until: "2026-11-13T19:00:00+05:30",
+    title: "Half day + PM visit to Bangalore. Plan ahead.",
+    img: "/notices/pm-visit-13nov-map.jpg", full: "/notices/pm-visit-13nov.jpg",
+    alt: "Map of roads closed for the PM visit near Bannerghatta Road, with routes to Kanakapura Road and pickup timing"
+  }];
+  function noticeFor(date) {
+    var now = Date.now();
+    for (var i = 0; i < NOTICES.length; i++) if (NOTICES[i].date === date && now < Date.parse(NOTICES[i].until)) return NOTICES[i];
+    return null;
+  }
+  function noticeBox(n) {
+    var box = el("div", "notice");
+    box.appendChild(el("b", "", n.title));
+    var a = el("a"); a.href = n.full; a.target = "_blank"; a.rel = "noopener";
+    var im = el("img"); im.src = n.img; im.alt = n.alt; im.loading = "lazy"; a.appendChild(im); box.appendChild(a);
+    var open = el("a", "btn", "Open full map and routes"); open.href = n.full; open.target = "_blank"; open.rel = "noopener";
+    open.onclick = function () { track("notice_open"); };
+    box.appendChild(open);
+    return box;
+  }
+  // The most urgent notice goes at the very top of the page until it expires, so it is on the first screen.
+  function topNoticeShown() {
+    var today = todayISO();
+    for (var i = 0; i < NOTICES.length; i++) { var n = NOTICES[i]; if (n.date >= today && noticeFor(n.date)) return n; }
+    return null;
+  }
+  function renderTopNotice() {
+    var host = $("topNotice"); if (!host) return; host.textContent = "";
+    var n = topNoticeShown(); if (!n || S.swapFrom) return;
+    var days = Math.round((parseISO(n.date) - parseISO(todayISO())) / 86400000);
+    var box = el("div", "topnotice");
+    box.appendChild(el("div", "k2", (days === 0 ? "Today, " : days === 1 ? "Tomorrow, " : "") + pretty(n.date)));
+    box.appendChild(el("div", "t2", n.title));
+    box.appendChild(el("p", "p2", "Pick up at 11:30. Roads near Bannerghatta Road close around midday."));
+    var a = el("a"); a.href = n.full; a.target = "_blank"; a.rel = "noopener";
+    var im = el("img"); im.src = n.img; im.alt = n.alt; a.appendChild(im); box.appendChild(a);
+    var open = el("a", "btn", "Open full map and routes"); open.href = n.full; open.target = "_blank"; open.rel = "noopener";
+    open.onclick = function () { track("notice_open"); };
+    box.appendChild(open);
+    host.appendChild(box);
+  }
+  function renderComingUp() {
+    var host = $("comingUp"); if (!host) return; host.textContent = "";
+    if (S.swapFrom) return;
+    var today = todayISO();
+    var list = (S.rota.events || []).filter(function (e) { return e.date >= today && e.type !== "standup"; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var runs = [];
+    list.forEach(function (e) {
+      var last = runs[runs.length - 1];
+      if (last && last.e.title === e.title && last.e.type === e.type && (parseISO(e.date) - parseISO(last.end)) / 86400000 <= 3) last.end = e.date;
+      else runs.push({ e: e, start: e.date, end: e.date });
+    });
+    if (!runs.length) return;
+    host.appendChild(el("h2", "", "Coming up"));
+    runs.slice(0, 3).forEach(function (r) {
+      var e = r.e, card = el("div", "soonrow");
+      var head = el("button", "soonhead"); head.type = "button";
+      var txt = el("div"); txt.appendChild(el("b", "", r.end !== r.start ? pretty(r.start) + " to " + pretty(r.end) : pretty(r.start)));
+      var evs = el("div", "evs"); evs.appendChild(el("span", "ev " + e.type, rowLabel(e))); txt.appendChild(evs);
+      if (e.tentative) txt.appendChild(el("div", "muted", "Date may change. The school will confirm."));
+      head.appendChild(txt);
+      var chev = el("span", "chev", "\u203A"); chev.setAttribute("aria-hidden", "true"); head.appendChild(chev);
+      var d = S.byDate[r.start];
+      head.onclick = function () { onCell(r.start, d, S.evByDate[r.start] || [], d ? proposalFor(r.start) : null); };
+      card.appendChild(head);
+      var nt = noticeFor(r.start); if (nt) card.appendChild(topNoticeShown() === nt ? el("div", "rsub", "PM visit: see the map at the top of the page.") : noticeBox(nt));
+      card.appendChild(remindRow(remindText(r.start, e, r.end), "event_reminder", { title: "School: " + e.title, iso: r.start, label: "" }));
+      host.appendChild(card);
+    });
   }
 
   function onCell(date, d, evs, p) {
@@ -796,19 +912,24 @@
     var box = el("div", "sheet");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", pretty(date)));
+    var ntc = noticeFor(date); if (ntc) box.appendChild(noticeBox(ntc));
 
     // school events on this day
     (evs || []).forEach(function (e) {
-      var tag = el("span", "ev " + e.type, e.title); tag.style.display = "inline-block"; tag.style.marginRight = "6px"; tag.style.fontSize = "12px"; tag.style.padding = "2px 8px";
+      var tag = el("span", "ev " + e.type, e.title + star(e)); tag.style.display = "inline-block"; tag.style.marginRight = "6px"; tag.style.fontSize = "12px"; tag.style.padding = "2px 8px";
       var row = el("div"); row.style.margin = "6px 0"; row.appendChild(tag);
       if (e.half) {
-        var pickup = el("div", "", ""); pickup.style.cssText = "margin-top:4px;padding:6px 10px;background:#fdf3e3;border-radius:8px;font-weight:700;color:#8a6318;font-size:13px";
-        pickup.textContent = "🕐 Half day — pick up at 11:30";
+        var pickup = el("div", "", ""); pickup.style.cssText = "margin-top:6px;padding:8px 10px;background:#854F0B;border-radius:8px;font-weight:700;color:#fff;font-size:14px";
+        pickup.textContent = "Half day. Pick up at 11:30";
         row.appendChild(pickup);
+      } else if (e.type === "holiday") {
+        var off = el("div", "", ""); off.style.cssText = "margin-top:6px;padding:8px 10px;background:#fdeeee;border-radius:8px;font-weight:700;color:#b23b2e;font-size:14px";
+        off.textContent = "No school";
+        row.appendChild(off);
       }
+      if (e.tentative) row.appendChild(el("div", "maychange", "Date may change. The school will confirm."));
       box.appendChild(row);
-      var remindWhat = e.title + " on " + pretty(date) + (e.half ? ". Pick up at 11:30" : "") + (e.note ? " (" + e.note + ")" : "");
-      if (e.type !== "holiday") box.appendChild(remindRow(remindWhat, "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
+      box.appendChild(remindRow(remindText(date, e), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
     });
 
     if (!d) {
@@ -1016,7 +1137,7 @@
       .catch(function () { useCopy(); });
   }
   function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
-  // "Remind me" and "Remind my partner": both open WhatsApp with the text ready and no number, so the parent picks the chat.
+  // "Remind me" and "Send to someone at home": both open WhatsApp with the text ready and no number, so the parent picks the chat.
   function remindRow(what, track_, cal) {
     var url = shareUrl();
     function mk(label, text) {
@@ -1026,7 +1147,7 @@
     }
     var row = el("div", "row-acts");
     row.appendChild(mk("Remind me", "Reminder: " + what + ". Brahmakamala class page: " + url));
-    row.appendChild(mk("Remind my partner", "Please note: " + what + ". Brahmakamala class page: " + url));
+    row.appendChild(mk("Send to someone at home", "Please note: " + what + ". Brahmakamala class page: " + url));
     if (cal) row.appendChild(calBtn(cal.title, cal.iso, cal.label));
     return row;
   }
@@ -1086,10 +1207,8 @@
   function calAlertSummary() {
     var p = getCalAlerts();
     var picked = CAL_ALERT_KEYS.filter(function (k) { return p[k]; }).map(function (k) { return CAL_ALERT_LABELS[k].toLowerCase(); });
-    if (!picked.length) return "· no alerts";
-    if (picked.length === 1) return "· " + picked[0];
-    if (picked.length === 2) return "· " + picked[0] + " and " + picked[1];
-    return "· " + picked.slice(0, -1).join(", ") + " and " + picked[picked.length - 1];
+    if (!picked.length) return "Off. Tap to choose.";
+    var t = picked.join(", "); return t.charAt(0).toUpperCase() + t.slice(1);
   }
   function renderCalAlerts() {
     var host = $("calAlertsChips"); if (!host) return;
@@ -1146,7 +1265,7 @@
     box.appendChild(el("div", "src", S.standupSrc === "live"
       ? "Read from the school's sheet " + ago(S.standupAt || Date.now()) + "."
       : "A copy from 4 Nov. The school's sheet could not be reached just now."));
-    box.appendChild(el("div", "how", "Remind me and Remind my partner send a WhatsApp. Add to calendar sets a phone alert a day before and an hour before."));
+    box.appendChild(el("div", "how", "Remind me and Send to someone at home open WhatsApp. Add to calendar sets a phone alert a day before and an hour before."));
     var shown = 0;
     [["standup", "Stand-up", "stand-up"], ["observation", "Parent observation", "observation"]].forEach(function (K) {
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
