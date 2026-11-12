@@ -511,6 +511,14 @@ test("school events: a date range expands to every day in it", () => {
   assert.strictEqual(r.events[0].type, "meeting");
 });
 
+test("school events: a PD day that is a holiday for children is a holiday, not a half day", () => {
+  const sheet = { name: "December 2026", rows: [["Date", "Day", "Events"], ["23 December 2026", "Wednesday", "Professional Development Day - Holiday for children"], ["18 December 2026", "Friday", "Professional Development Day - Half day for children"]] };
+  const r = C.parseSchoolEvents([sheet], "2026-12-01");
+  const hol = r.events.find(e => e.date === "2026-12-23"), half = r.events.find(e => e.date === "2026-12-18");
+  assert.strictEqual(hol.type, "holiday"); assert.strictEqual(hol.half, false);
+  assert.strictEqual(half.type, "halfday"); assert.strictEqual(half.half, true);
+});
+
 test("school events: a sheet with no Events column is not treated as an events calendar", () => {
   const notEvents = { name: "x", rows: [["Date", "Name of the Child", "Contribution", "Days"], [2, "Anagha", "x", "Monday"]] };
   assert.strictEqual(C.parseSchoolEvents([notEvents], "2026-11-01").isEvents, false);

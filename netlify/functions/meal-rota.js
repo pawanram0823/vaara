@@ -20,6 +20,7 @@
 const { getStore } = require("@netlify/blobs");
 
 const SEED = require("./_meal-seed.js");
+const EVENT_SEED = require("./_school-events-seed.js"); // the school's annual calendar PDF, parents-only items
 const SEED_ID = "kvhgc967";        // the default class schedule the parent page opens
 const MAX_DAYS = 400;             // a rota rarely runs past a school year
 const MAX_NAME = 60;
@@ -158,6 +159,14 @@ function cleanEvents(raw) {
   return out;
 }
 
+// The default class schedule also carries the school's annual calendar. A date and type the live events
+// sheet already lists is left alone (the sheet wins); everything else from the calendar is added.
+function withSeedEvents(events) {
+  const list = Array.isArray(events) ? events : [];
+  const have = new Set(list.map(e => e.date + "|" + e.type));
+  return cleanEvents(list.concat(EVENT_SEED.events.filter(e => !have.has(e.date + "|" + e.type))));
+}
+
 // A day is locked while it sits in a pending proposal, so one day is never in two trades at once.
 function inProposal(rota, date) {
   return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
@@ -233,6 +242,13 @@ exports.handler = async function (event) {
           await s.setJSON(id, rota);
         } catch (e) { /* the page still opens without the lists */ }
       }
+      if (id === SEED_ID && rota.eventsSeeded !== EVENT_SEED.version) {
+        try {
+          rota.events = withSeedEvents(rota.events);
+          rota.eventsSeeded = EVENT_SEED.version;
+          await s.setJSON(id, rota);
+        } catch (e) { /* the page still opens without the calendar */ }
+      }
       return reply(200, rota);
     }
 
@@ -277,7 +293,7 @@ exports.handler = async function (event) {
         if (!have.meals && f.meals) have.meals = f.meals;
       }
       rota.days.sort((a, b) => a.date.localeCompare(b.date));
-      if (Array.isArray(body.events)) rota.events = cleanEvents(body.events);
+      if (Array.isArray(body.events)) rota.events = id === SEED_ID ? withSeedEvents(cleanEvents(body.events)) : cleanEvents(body.events);
       await s.setJSON(id, rota);
       return reply(200, rota);
     }

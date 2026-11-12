@@ -288,12 +288,36 @@ test("default class schedule: opening it fills the school's grocery lists once, 
   assert.strictEqual(d2.child, "Someone Else", "a swapped day stays with the family that took it");
   assert.strictEqual(d2.swapped, true);
   assert.strictEqual(d2.groceries, swappedDay.groceries);
-  assert.strictEqual(b.events.length, 1, "holidays untouched");
+  assert.ok(b.events.some(e => e.date === "2026-11-09" && e.title === "Deepavali"), "the school's own events are kept");
   assert.ok(b.days.length >= seed.days.length, "days missing from the schedule are added");
   // an organiser's own edit wins, and it only runs once
   b.days.find(d => d.date === first.date).groceries = "edited by organiser";
   fakeStores["vaara-meal-rotas"]["kvhgc967"] = b;
   assert.strictEqual(json(await get("kvhgc967")).days.find(d => d.date === first.date).groceries, "edited by organiser");
+});
+
+test("default class schedule: the school's annual calendar is merged in once; the live sheet wins on a date and type it lists", async () => {
+  const ev = require("../netlify/functions/_school-events-seed.js");
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
+    school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [],
+    events: [{ date: "2026-12-18", title: "PD Day (sheet wording)", type: "halfday", half: true }],
+  };
+  const b = json(await get("kvhgc967"));
+  assert.ok(b.events.length > 40, "calendar events added");
+  assert.strictEqual(b.events.filter(e => e.date === "2026-12-18" && e.type === "halfday").length, 1, "no duplicate where the sheet already has it");
+  assert.strictEqual(b.events.find(e => e.date === "2026-12-18").title, "PD Day (sheet wording)", "the sheet's wording stays");
+  const pd = b.events.find(e => e.date === "2026-12-23");
+  assert.strictEqual(pd.type, "holiday"); assert.strictEqual(pd.half, false, "a PD day that is a holiday for children is not a half day");
+  assert.ok(b.events.some(e => e.date === "2027-02-26" && /Extended family/.test(e.title)), "Care takers / Extended family Day is there");
+  assert.ok(!b.events.some(e => /stand.?up|observation/i.test(e.title)), "stand-ups and observations stay with the live school sheets");
+  // an Update from the school sheet replaces the sheet's events but keeps the annual calendar
+  const r = json(await post({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-11-30", title: "Something new", type: "event" }] }));
+  assert.ok(r.events.some(e => e.title === "Something new"));
+  assert.ok(r.events.some(e => e.date === "2027-03-25" && e.title === "Summer Gathering"), "annual calendar survives Update");
+  assert.ok(ev.events.every(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title && e.title.length <= 80));
+  // other schedules never get it
+  const id = await make();
+  assert.strictEqual(json(await get(id)).events.length, 0);
 });
 
 test("other schedules are never filled from the bundled sheet", async () => {

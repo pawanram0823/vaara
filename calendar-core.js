@@ -648,6 +648,7 @@
   function eventType(title) {
     const t = String(title || "").toLowerCase();
     if (/stand ?up/.test(t)) return "standup";
+    if (/holiday for (the )?(children|kids)/.test(t)) return "holiday"; // a PD day that is a full holiday, not a half day
     if (/half day|professional development|\bpdd\b/.test(t)) return "halfday";
     if (/holiday|deepavali|diwali|rajyotsava|balipadyami|jayanti|chaturthi|habba|gowri|muharram|christmas|sankranti|republic|gandhi|varamahalakshmi|milad|mahashivaratri|shivaratri|ramzan|ramadan|id\b|eid|good friday|amavasya|navratri|dussehra|dusshera|ugadi|onam|pongal/.test(t)) return "holiday";
     if (/gptm|\bptms?\b|meeting|montessori for families|orientation|workshop|parenting/.test(t)) return "meeting";
@@ -715,7 +716,7 @@
         for (const date of dates) {
           if (today && date < today) continue;
           const type = eventType(ev);
-          const half = /half day|professional development/i.test(cell(r[evCol]));
+          const half = /half day|professional development/i.test(cell(r[evCol])) && !/holiday for (the )?(children|kids)/i.test(cell(r[evCol]));
           const key = date + "|" + ev.toLowerCase();
           if (seen.has(key)) continue; seen.add(key);
           out.events.push({ date: date, title: ev, type: type, half: half });
