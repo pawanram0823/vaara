@@ -864,3 +864,31 @@ test("when the school has closed observation sign-ups, the page says so instead 
   assert.match(card, /Stand-up: open slots/, "stand-ups are unaffected");
   await page.context().close();
 });
+
+test("opening a day's details is counted on its own: school events and meal days separately, never doubled", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", school: "Brahmakamala",
+      days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }],
+      events: [{ date: "2026-11-09", title: "Deepavali", type: "holiday" }] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  const pings = [];
+  page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") pings.push(b.name); } catch (e) {} } });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#months");
+  const h = await page.locator(".row.has").first().evaluate(n => n.getBoundingClientRect().height);
+  assert.ok(h >= 60, "event rows are at least 60px tall, easy to hit with a thumb (got " + h + ")");
+  await page.locator(".row.has", { hasText: "Deepavali" }).first().click();
+  await page.waitForSelector(".sheet");
+  await page.locator(".sheet .x").click();
+  await page.locator(".row", { hasText: "Anagha" }).first().click();
+  await page.waitForSelector(".sheet");
+  await page.waitForTimeout(300);
+  assert.strictEqual(pings.filter(n => n === "event_open").length, 1, "the school event tap is counted once: " + pings.join(","));
+  assert.strictEqual(pings.filter(n => n === "day_open").length, 1, "the meal day tap is counted once: " + pings.join(","));
+  assert.strictEqual(pings.filter(n => n === "tap").length, 1, "only the close button falls into 'something else': " + pings.join(","));
+  await page.close();
+});

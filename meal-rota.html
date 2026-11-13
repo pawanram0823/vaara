@@ -76,8 +76,8 @@
   .flag.swapd { background:#cfe3f8; color:#345e93; }
 
   /* phone-first list: one row per school day. The month grid is for wide screens only. */
-  .rows { display:flex; flex-direction:column; gap:6px; }
-  .row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; cursor:pointer; color:var(--ink); }
+  .rows { display:flex; flex-direction:column; gap:8px; }
+  .row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:13px 14px; min-height:60px; cursor:pointer; color:var(--ink); }
   .row .rdate { width:44px; text-align:center; flex:none; line-height:1.1; }
   .row .rdate small { display:block; font-size:11px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.04em; }
   .row .rdate b { font-size:22px; }
@@ -93,11 +93,11 @@
   .row.selected { background:var(--coralsoft); border-color:#e8744f; }
   .row.dim { opacity:.35; }
   .row.evonly .rname { font-size:14px; font-weight:600; color:var(--soft); }
-  .chev { color:var(--soft); font-size:20px; line-height:1; flex:none; }
+  .chev { color:var(--soft); font-size:26px; line-height:1; flex:none; padding-left:4px; }
   .hint { font-size:13px; color:var(--soft); margin:10px 2px 4px; }
   .soon h2 { font-size:15px; margin:14px 0 0; }
   .soonrow { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-top:8px; }
-  .soonhead { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; background:none; border:0; padding:0; color:var(--ink); cursor:pointer; }
+  .soonhead { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:48px; text-align:left; font:inherit; background:none; border:0; padding:4px 0; color:var(--ink); cursor:pointer; }
   .soonhead b { font-size:15px; }
   .soonrow .evs { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
   .soonrow .evs .ev { font-size:12px; padding:2px 8px; }
@@ -405,7 +405,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open" };
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -902,6 +902,7 @@
       confirmPropose(S.swapFrom, date);
       return;
     }
+    track((evs || []).length ? "event_open" : "day_open");
     openSheet(date, d, evs || [], p);
   }
 
