@@ -242,3 +242,27 @@ test("a week saved before the fix (whey + paneer cubes) is re-worked on load, di
   assert.deepStrictEqual(r.stale, []);
   assert.strictEqual(r.savedVersion, 2);
 });
+
+test("a week that has already gone by is not restored: the app opens on a fresh upcoming week", async (t) => {
+  if (!h) return t.skip("no chromium");
+  const page = await h.open({ diet: "vegetarian", proteinTarget: 98, proteinTargetChosen: true });
+  const r = await page.evaluate(() => {
+    plan = []; generatePlan();
+    const old = new Date(); old.setDate(old.getDate() - 60); // a week from two months ago
+    localStorage.setItem("vaara_plan_state", JSON.stringify({ email: profile.email || "", startDate: old.toISOString(), plan, weekNote: "" }));
+    startDate = getNextMonday(); plan = [];
+    const okOld = loadPlanState();
+    initPlan();
+    const start = new Date(startDate); start.setHours(0,0,0,0);
+    const today = new Date(); today.setHours(0,0,0,0);
+    // this week, still going, is kept
+    const thisMon = new Date(today); thisMon.setDate(today.getDate() - ((today.getDay()+6)%7));
+    localStorage.setItem("vaara_plan_state", JSON.stringify({ email: profile.email || "", startDate: thisMon.toISOString(), plan, weekNote: "" }));
+    const okCurrent = loadPlanState();
+    return { okOld, startNotPast: start >= today || (today - start) / 86400000 <= 6, days: plan.length, okCurrent };
+  });
+  assert.strictEqual(r.okOld, false, "the two-month-old week is not restored");
+  assert.strictEqual(r.startNotPast, true, "the new week is this week or the coming one");
+  assert.strictEqual(r.days, 7);
+  assert.strictEqual(r.okCurrent, true, "a week still in progress is restored as before");
+});

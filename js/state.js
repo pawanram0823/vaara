@@ -45,6 +45,12 @@ function loadPlanState(){
     const saved = JSON.parse(raw);
     if(saved && Array.isArray(saved.plan) && saved.plan.length===7 && saved.startDate
        && (saved.email||"") === (profile.email||"")){
+      // A week that has fully gone by is not restored: the app would otherwise open on
+      // that old week (a September plan still showing in November). A fresh week is
+      // planned instead, the same as for someone opening Vaara for the first time.
+      const savedEnd = new Date(saved.startDate); savedEnd.setHours(0,0,0,0); savedEnd.setDate(savedEnd.getDate()+6);
+      const today = new Date(); today.setHours(0,0,0,0);
+      if(isNaN(savedEnd) || savedEnd < today) return false;
       startDate = new Date(saved.startDate);
       plan = saved.plan;
       weekNote = saved.weekNote || "";
