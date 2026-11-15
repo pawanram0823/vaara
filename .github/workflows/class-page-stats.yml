@@ -1,0 +1,24 @@
+# Every Sunday evening: save the class page's last 7 days of counts as a GitHub issue,
+# so the weekly summary task can read them (the stats page itself is not reachable from there).
+name: Class page weekly stats
+on:
+  schedule:
+    - cron: "0 13 * * 0"   # Sunday 18:30 India time
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the last 7 days and file them as an issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          week=$(curl -fsS "https://getvaara.com/.netlify/functions/meal-rota?stats=1&days=7&format=text")
+          day=$(curl -fsS "https://getvaara.com/.netlify/functions/meal-rota?stats=1&hours=48&format=text" || true)
+          printf '%s\n\n---\nLast 48 hours, tap by tap:\n\n%s\n' "$week" "$day" > body.md
+          gh label create class-stats --color "e8744f" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh issue create --repo "$GITHUB_REPOSITORY" --label class-stats \
+            --title "Class page stats, week to $(TZ=Asia/Kolkata date +'%a %-d %b %Y')" --body-file body.md
