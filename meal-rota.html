@@ -238,6 +238,12 @@
   .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
 
   /* bottom sheet */
+  body:has(#sheetHost .sheet) .fbfloat { display:none; } /* the floating Feedback pill would sit on top of a panel's buttons */
+  .swaplist { display:flex; flex-direction:column; gap:8px; margin:14px 0; }
+  .swapopt { display:flex; align-items:center; gap:10px; width:100%; min-height:56px; padding:12px 14px; text-align:left; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:14px; cursor:pointer; }
+  .swapopt .who { font-weight:600; flex:1; }
+  .swapopt .when { color:var(--soft); white-space:nowrap; }
+  .swapopt .chev { color:var(--soft); font-size:24px; line-height:1; }
   .sheet { max-height:85vh; overflow-y:auto; position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.12); padding:16px 16px 22px; max-width:720px; margin:0 auto; }
   .sheet h3 { margin:0 0 2px; font-size:17px; }
   .sheet .x { position:absolute; right:12px; top:12px; border:0; background:#f1ece3; border-radius:999px; width:30px; height:30px; font-size:16px; cursor:pointer; color:var(--soft); }
@@ -324,7 +330,7 @@
       <summary>How swapping works</summary>
       <ol>
         <li>Tap your own day (the one marked <b>You</b>), then <b>Swap this day</b>.</li>
-        <li>Pick the family you want to swap with. The page writes a WhatsApp message for you to send them.</li>
+        <li>A list of the other families' days opens. Tap the family you want to swap with, and the page writes a WhatsApp message for you to send them.</li>
         <li>Nothing changes until they tap <b>Accept</b>. If they say no, your day stays yours.</li>
       </ol>
       <p class="muted" style="margin:0 0 12px">The coloured chips are school events: holidays, stand-ups, meetings, half-days and outings.</p>
@@ -405,7 +411,7 @@
     try { var d = localStorage.getItem("vaara_rota_dev"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("vaara_rota_dev", d); } return d; }
     catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open" };
+  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
   function track(name) {
     if (OWNER) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -718,7 +724,7 @@
         c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));
       } else {
         var sw = el("button", "btn block", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
-        sw.onclick = function () { S.swapFrom = mine; track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+        sw.onclick = function () { openSwapPicker(mine); };
         c.appendChild(sw);
       }
       var mygb = groceryBlock(mine, d); if (mygb) c.appendChild(mygb);
@@ -963,9 +969,9 @@
       }
     } else if (isMe(d.child)) {
       var sw = el("button", "btn block", "Swap this day"); sw.type = "button";
-      sw.onclick = function () { S.swapFrom = date; closeSheet(); track("rota_swap_start"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      sw.onclick = function () { openSwapPicker(date); };
       box.appendChild(sw);
-      box.appendChild(el("div", "muted", "You will pick who to swap with, then they confirm. No day changes until they accept."));
+      box.appendChild(el("div", "muted", "You pick a family from a list, then they confirm. No day changes until they accept."));
     } else if (S.me) {
       box.appendChild(el("div", "muted", "This is " + firstName(d.child) + "'s family's day. To swap, open one of your own days."));
     } else {
@@ -1022,6 +1028,39 @@
     var wa = el("a", "btn ghost small", "Open WhatsApp"); wa.href = "https://wa.me/?text=" + encodeURIComponent(text); wa.target = "_blank"; wa.rel = "noopener";
     acts.appendChild(cp); acts.appendChild(wa); box.appendChild(acts);
     return box;
+  }
+
+  // Swapping starts here: a list of every other family's upcoming day, right where the parent is.
+  // One tap on a family goes to the confirm step. (The old way sent the parent to the top of the
+  // page to hunt for a day on the calendar; parents started, opened the help, and cancelled.)
+  function swapTargets(fromDate) {
+    var today = todayISO();
+    return (S.rota.days || []).filter(function (d) {
+      return d && d.child && d.date !== fromDate && d.date >= today && !isMe(d.child) && !proposalFor(d.date);
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function openSwapPicker(fromDate) {
+    track("rota_swap_start");
+    var host = $("sheetHost"); host.textContent = "";
+    var box = el("div", "sheet");
+    var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
+    box.appendChild(el("h3", "", "Swap your " + pretty(fromDate) + " with…"));
+    box.appendChild(el("div", "muted", "Tap the family whose day you want to take. Nothing changes until they say yes."));
+    var list = swapTargets(fromDate);
+    if (!list.length) box.appendChild(el("div", "banner", "There are no other upcoming days to swap with right now."));
+    var ul = el("div", "swaplist");
+    list.forEach(function (d) {
+      var b = el("button", "swapopt"); b.type = "button";
+      b.appendChild(el("span", "who", firstName(d.child) + "\u2019s family"));
+      b.appendChild(el("span", "when", pretty(d.date)));
+      b.appendChild(el("span", "chev", "\u203A"));
+      b.onclick = function () { track("rota_swap_pick"); confirmPropose(fromDate, d.date); };
+      ul.appendChild(b);
+    });
+    box.appendChild(ul);
+    var cancel = el("button", "btn ghost block", "Not now"); cancel.type = "button"; cancel.onclick = closeSheet;
+    box.appendChild(cancel);
+    host.appendChild(box);
   }
 
   function confirmPropose(fromDate, toDate) {

@@ -134,12 +134,13 @@ test("swap for the second child: it is Anika's day that goes, and your other chi
   const page = await openPage();
   await pickBoth(page, id);
   await page.locator("#yourDay button", { hasText: "Swap Anika's day" }).click();
-  await page.waitForSelector("#swapHelp:visible");
-  // my own other child's day is not a swap target; another family's is
-  assert.strictEqual(await row(page, "Anagha").evaluate((e) => e.classList.contains("pick")), false);
-  assert.strictEqual(await row(page, "Farah").evaluate((e) => e.classList.contains("pick")), true);
-  await row(page, "Farah").click();
-  await page.waitForSelector(".sheet");
+  await page.waitForSelector(".sheet .swaplist");
+  assert.match(await page.locator(".sheet h3").innerText(), /Swap your Thu 12 Nov with/, "it is Anika's day being swapped");
+  // my own other child's day is not offered; another family's is
+  assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0);
+  assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Farah" }).count(), 1);
+  await page.locator(".sheet .swapopt", { hasText: "Farah" }).click();
+  await page.waitForSelector(".sheet h3:has-text('Swap these two days')");
   await page.locator(".sheet button", { hasText: "parents if they are okay with swapping the meal day" }).click();
   await page.waitForSelector("#swapText");
   const msg = await page.inputValue("#swapText");

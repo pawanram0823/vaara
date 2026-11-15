@@ -118,9 +118,12 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
 
   // start a swap from the Your day card, pick Anika's day as the target
   await p1.locator("#yourDay button", { hasText: "Swap this day" }).click();
-  await p1.waitForSelector("#swapHelp:visible");
-  await row(p1, "Anika").click();                        // the target day
-  await p1.waitForSelector(".sheet", { timeout: 5000 });
+  // a list of the other families' days opens right there, no hunting on the calendar
+  await p1.waitForSelector(".sheet .swaplist");
+  assert.match(await p1.locator(".sheet h3").innerText(), /Swap your Fri 6 Nov with/);
+  assert.strictEqual(await p1.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0, "my own child is not offered");
+  await p1.locator(".sheet .swapopt", { hasText: "Anika" }).first().click();   // the target day
+  await p1.waitForSelector(".sheet h3:has-text('Swap these two days')", { timeout: 5000 });
   assert.match(await p1.locator(".sheet").innerText(), /Swap these two days/);
   await p1.locator(".sheet button", { hasText: "parents if they are okay with swapping the meal day" }).click();
   // the proposal message is offered to send to Anika
@@ -349,7 +352,7 @@ test("Plan my meal is its own callout: one tap gives three seasonal menus, pick 
   assert.ok(!/Buy for/.test(await page.locator("#planCard .mh-card").first().innerText()), "quantities come after choosing");
   // it survives the page redrawing (starting and cancelling a swap redraws everything)
   await page.locator("#yourDay button", { hasText: "Swap this day" }).click();
-  await page.click("#swapCancel");
+  await page.locator(".sheet button", { hasText: "Not now" }).click();
   assert.strictEqual(await page.locator("#planCard .mh-card").count(), 3, "menus still there");
   // choose one: quantities for 29, send to the cook on WhatsApp
   await page.locator("#planCard .mh-card button:has-text('Choose this menu')").first().click();
