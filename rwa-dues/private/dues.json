@@ -4,7 +4,6 @@
   "last4 holds only the last 4 digits of each registered mobile. Full numbers and admin notes are deliberately NOT kept here.",
   "To change the amount for one house, edit its due. To add a house, copy an entry, then change house, owner and last4."
  ],
- "committeePhone": "COMMITTEE NUMBER",
  "houses": [
   {
    "house": "2",

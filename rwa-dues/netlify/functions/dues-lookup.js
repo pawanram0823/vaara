@@ -14,7 +14,7 @@ function norm(h) { return String(h || "").toUpperCase().replace(/\s+/g, "").repl
 // Telling them apart would let anyone type house numbers with random digits and learn
 // which neighbours still owe money.
 function notFound() {
-  return { status: "none", message: "We could not find pending dues for these details. If you think this is wrong, please call " + DATA.committeePhone + "." };
+  return { status: "none", message: "We could not find pending dues for these details." };
 }
 
 function lookup(house, last4) {
@@ -46,6 +46,6 @@ exports.handler = async (event) => {
   const ip = h["x-nf-client-connection-ip"] || h["x-forwarded-for"] || "unknown";
   let ok = true;
   try { ok = await allowed(ip, Date.now()); } catch (e) { ok = true; } // storage hiccup: don't lock out a pensioner
-  if (!ok) return { statusCode: 429, headers: HEADERS, body: JSON.stringify({ status: "wait", message: "Too many tries. Please wait 10 minutes and try again, or call " + DATA.committeePhone + "." }) };
+  if (!ok) return { statusCode: 429, headers: HEADERS, body: JSON.stringify({ status: "wait", message: "Too many tries. Please wait 10 minutes and try again." }) };
   return { statusCode: 200, headers: HEADERS, body: JSON.stringify(lookup(house, last4)) };
 };
