@@ -22,6 +22,14 @@
 [functions."calendar-sync"]
   schedule = "0 */3 * * *"
 
+# Never serve server-side code as web pages. The site publishes the repo root, so without
+# this, /netlify/functions/*.js could be downloaded by anyone.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # The family calendar as a subscribable phone calendar (read only, own token).
 [[redirects]]
   from = "/cal/:id/:t/vaara.ics"
