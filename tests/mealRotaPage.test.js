@@ -191,12 +191,12 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   assert.ok(await page.locator("#tapHint").isVisible(), "a line tells parents to tap a date");
   assert.match(await page.locator("#tapHint").innerText(), /Tap any date/);
   assert.ok(await page.locator(".row.has .chev").count() >= 2, "every tappable row has an arrow");
-  // Coming up: the next school events with their reminder buttons already showing (stand-ups are left to their own card)
+  // Coming up: the next school events (stand-ups are left to their own card); their buttons live in the day detail, tapped open once
   const soon = await page.locator("#comingUp").innerText();
   assert.match(soon, /Coming up/); assert.match(soon, /Mon 9 Nov/); assert.match(soon, /No school \u00B7 Deepavali/);
   assert.match(soon, /Fri 13 Nov/); assert.match(soon, /Half day\. Pick up at 11:30/); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
-  assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 2, "a Remind me on each Coming up row, no tap needed to find it");
-  assert.strictEqual(await page.locator("#comingUp a", { hasText: "Send to someone at home" }).count(), 2);
+  assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 0, "the three buttons are not repeated on every Coming up card; they are in the day detail (checked below)");
+  assert.strictEqual(await page.locator("#comingUp a", { hasText: "Send to someone at home" }).count(), 0);
   // tapping the holiday day opens its detail
   await page.locator(".row.has", { hasText: "Deepavali" }).first().click();
   await page.waitForSelector(".sheet");
@@ -923,4 +923,56 @@ test("a family with no upcoming meal day is told why and what happens next, not 
   assert.deepStrictEqual(p2.__errors, []);
   await p1.context().close();
   await p2.context().close();
+});
+
+test("planner layout: own day before the promos, two months shown and the rest behind a button, summer vacation as one row, Feedback pill off the name chips", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  const ev = (date, title, type) => ({ date, title, type, half: false });
+  const vac = ["2027-04-12", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16", "2027-04-19", "2027-04-20", "2027-04-21", "2027-04-22", "2027-04-23"].map(d => ev(d, "Summer Vacation", "holiday"));
+  store["testcal01"] = { school: "Brahmakamala", proposals: [], createdAt: 1,
+    days: [{ date: "2026-11-18", child: "Anagha", original: "Anagha", weekday: "Wed", meals: 29, swapped: false },
+           { date: "2026-12-09", child: "Anika", original: "Anika", weekday: "Wed", meals: 29, swapped: false }],
+    events: [ev("2026-12-11", "Community Service Day", "outing"), ev("2027-01-05", "PTM", "meeting"), ev("2027-03-10", "Class photo", "outing")].concat(vac) };
+  const page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html?id=testcal01");
+  await page.waitForSelector("#months .row.has");
+
+  // first visit: picking the child comes first, the promos come after, and the Feedback pill is not on the chips
+  const before = (a, b) => page.evaluate(([x, y]) => !!(document.querySelector(x).compareDocumentPosition(document.querySelector(y)) & Node.DOCUMENT_POSITION_FOLLOWING), [a, b]);
+  assert.ok(await before("#meCard", "#kidsEvents"), "which child is yours comes before the PDF promo");
+  assert.strictEqual(await page.locator("#fbFloat").isVisible(), false, "no floating Feedback pill while the name chips are showing");
+
+  await page.click("#meChips button:has-text('Anagha')");
+  await page.waitForSelector("#meBadge");
+  assert.ok(await before("#yourDay", "#kidsEvents"), "your day comes before the PDF promo");
+  assert.ok(await before("#yourDay", "#savePhone"), "your day comes before the save-to-phone tip");
+  assert.strictEqual(await page.locator("#fbFloat").isVisible(), true, "the pill is back once a child is picked");
+
+  // only this month and next are open; the rest is one tap away
+  assert.strictEqual(await page.locator("#months > .month h2").count(), 2);
+  assert.deepStrictEqual(await page.locator("#months > .month h2").allInnerTexts(), ["November 2026", "December 2026"]);
+  assert.strictEqual(await page.locator(".restMonths").isVisible(), false);
+  const btn = page.locator(".showrest");
+  assert.match(await btn.innerText(), /Show all months \(to April 2027\)/);
+  await btn.click();
+  assert.strictEqual(await page.locator(".restMonths").isVisible(), true);
+  assert.strictEqual(await btn.isVisible(), false);
+  assert.deepStrictEqual(await page.locator(".restMonths .month h2").allInnerTexts(), ["January 2027", "March 2027", "April 2027"]);
+
+  // ten days of the same no-school label are one row that says how many school days it covers
+  const vacRows = page.locator(".restMonths .row.has", { hasText: "Summer Vacation" });
+  assert.strictEqual(await vacRows.count(), 1);
+  assert.match(await vacRows.innerText(), /Mon 12 Apr to Fri 23 Apr/);
+  assert.match(await vacRows.innerText(), /10 school days/);
+  await vacRows.click();
+  await page.waitForSelector(".sheet");
+  assert.match(await page.locator(".sheet").innerText(), /Summer Vacation/);
+  await page.locator(".sheet .x").click();
+
+  // the same label for just one or two days stays an ordinary row
+  assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 0, "Coming up does not repeat the three buttons");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  delete store["testcal01"];
 });

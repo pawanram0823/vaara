@@ -238,6 +238,8 @@
   .btn.wa { background:#25a35a; text-decoration:none; display:inline-block; }
 
   /* bottom sheet */
+  body.choosing .fbfloat { display:none; } /* while a parent is picking their child, the pill must not sit on the name chips (the Message Pawan box is at the bottom) */
+  .restMonths[hidden], .showrest[hidden] { display:none !important; }
   body:has(#sheetHost .sheet) .fbfloat { display:none; } /* the floating Feedback pill would sit on top of a panel's buttons */
   .swaplist { display:flex; flex-direction:column; gap:8px; margin:14px 0; }
   .swapopt { display:flex; align-items:center; gap:10px; width:100%; min-height:56px; padding:12px 14px; text-align:left; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:14px; cursor:pointer; }
@@ -295,13 +297,6 @@
 
     <div id="topNotice"></div>
 
-    <div class="kidsev" id="kidsEvents">
-      <div class="k">New</div>
-      <div class="big2">Kids events this season (Nov 14 - Dec 31)</div>
-      <p>Events for the kids, all in one PDF. Download it and pick what suits your family.</p>
-      <a class="btn" href="/Kids-Events-Bangalore-Nov14-Dec31-2026.pdf" target="_blank" rel="noopener">Open the kids events PDF</a>
-    </div>
-
     <div class="card" id="meCard">
       <div class="k">Find your day</div>
       <div class="big2" id="meTitle">Which child is yours?</div>
@@ -312,6 +307,19 @@
 
     <div class="pill" id="meBadge" style="display:none"><span id="meLabel">You are</span> <span id="meName" style="margin:0 3px"></span> <button class="btn ghost small" id="meAdd" type="button" style="margin-left:4px; padding:3px 9px">+ another child</button> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
     <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
+    <div id="yourDay"></div>
+    <div id="comingUp" class="soon"></div>
+    <div id="standupCard"></div>
+    <div id="planCard"></div>
+
+    <!-- The promos come after the parent's own day, not before it. -->
+    <div class="kidsev" id="kidsEvents">
+      <div class="k">New</div>
+      <div class="big2">Kids events this season (Nov 14 - Dec 31)</div>
+      <p>Events for the kids, all in one PDF. Download it and pick what suits your family.</p>
+      <a class="btn" href="/Kids-Events-Bangalore-Nov14-Dec31-2026.pdf" target="_blank" rel="noopener">Open the kids events PDF</a>
+    </div>
+
     <details class="savephone" id="savePhone" style="display:none">
       <summary>Save this to your phone's home screen</summary>
       <div class="sp-body">
@@ -321,10 +329,6 @@
       </div>
     </details>
 
-    <div id="yourDay"></div>
-    <div id="comingUp" class="soon"></div>
-    <div id="standupCard"></div>
-    <div id="planCard"></div>
 
     <details class="help">
       <summary>How swapping works</summary>
@@ -543,6 +547,7 @@
 
   // ---------- render ----------
   function render() {
+    document.body.classList.toggle("choosing", !(S.me && !S.addingChild));
     // identity picker
     if (S.me && !S.addingChild) {
       hide("meCard"); show("meBadge"); show("meSaved"); show("savePhone");
@@ -599,8 +604,13 @@
     // every month that has a meal or an event, in order
     var monthSet = {}; keys.forEach(function (k) { monthSet[k.slice(0, 7)] = 1; });
     var months = Object.keys(monthSet).sort();
+    // This month and next are shown. The rest of the year sits behind one button, so the page answers "when is my day" without a long scroll.
+    var SHOW_MONTHS = 2, rest = null;
+    if (months.length > SHOW_MONTHS) {
+      rest = el("div", "restMonths"); rest.hidden = !S.showAllMonths;
+    }
 
-    months.forEach(function (mk) {
+    months.forEach(function (mk, mi) {
       var wrap = el("div", "month");
       var y = +mk.slice(0, 4), mo = +mk.slice(5, 7) - 1;
       wrap.appendChild(el("h2", "", MO[mo] + " " + y));
@@ -615,12 +625,50 @@
       }
       var rows = el("div", "rows");
       var dates = Object.keys(S.byDate).concat(Object.keys(S.evByDate)).filter(function (k, i, a) { return k.slice(0, 7) === mk && a.indexOf(k) === i; }).sort();
-      dates.forEach(function (dt) { rows.appendChild(rowFor(dt)); });
+      // A long stretch of the same no-school label (summer vacation) is one row, not twenty.
+      var di = 0;
+      while (di < dates.length) {
+        var run = noSchoolRun(dates, di);
+        if (run > 2) { rows.appendChild(runRowFor(dates[di], dates[di + run - 1], run)); di += run; }
+        else { rows.appendChild(rowFor(dates[di])); di++; }
+      }
       wrap.appendChild(rows);
       wrap.appendChild(grid);
-      host.appendChild(wrap);
+      (rest && mi >= SHOW_MONTHS ? rest : host).appendChild(wrap);
     });
+    if (rest) {
+      var more = el("button", "btn ghost block showrest", "Show all months (to " + MO[+months[months.length - 1].slice(5, 7) - 1] + " " + months[months.length - 1].slice(0, 4) + ")");
+      more.type = "button"; more.hidden = !!S.showAllMonths;
+      more.onclick = function () { S.showAllMonths = true; track("calendar_show_all"); rest.hidden = false; more.hidden = true; };
+      host.appendChild(more); host.appendChild(rest);
+    }
     host.appendChild(legend());
+  }
+
+  // How many dates from index i, in a row, are the very same lone holiday label with no meal on them (gaps of up to 3 days, for weekends).
+  function noSchoolRun(dates, i) {
+    var first = dates[i], e0 = (S.evByDate[first] || [])[0];
+    if (S.byDate[first] || !e0 || e0.type !== "holiday" || (S.evByDate[first] || []).length !== 1) return 1;
+    var n = 1;
+    for (var j = i + 1; j < dates.length; j++) {
+      var d = dates[j], e = (S.evByDate[d] || [])[0];
+      if (S.byDate[d] || !e || (S.evByDate[d] || []).length !== 1 || e.type !== e0.type || e.title !== e0.title || e.half !== e0.half) break;
+      if ((parseISO(d) - parseISO(dates[j - 1])) / 86400000 > 3) break;
+      n++;
+    }
+    return n;
+  }
+  function runRowFor(startDate, endDate, count) {
+    var e = (S.evByDate[startDate] || [])[0], dt = parseISO(startDate), wd = dt.getUTCDay();
+    var r = el("button", "row has evonly"); r.type = "button";
+    var dd = el("div", "rdate"); dd.appendChild(el("small", "", DOW[(wd + 6) % 7])); dd.appendChild(el("b", "", String(dt.getUTCDate()))); r.appendChild(dd);
+    var main = el("div", "rmain");
+    var ev = el("div", "evs"); ev.appendChild(el("span", "ev " + e.type, rowLabel(e))); main.appendChild(ev);
+    main.appendChild(el("div", "rsub", pretty(startDate) + " to " + pretty(endDate) + " \u00B7 " + count + " school days"));
+    r.appendChild(main);
+    var chev = el("span", "chev", "\u203A"); chev.setAttribute("aria-hidden", "true"); r.appendChild(chev);
+    r.onclick = function () { onCell(startDate, null, S.evByDate[startDate] || [], null); };
+    return r;
   }
 
   function rowFor(date) {
@@ -904,7 +952,7 @@
       head.onclick = function () { onCell(r.start, d, S.evByDate[r.start] || [], d ? proposalFor(r.start) : null); };
       card.appendChild(head);
       var nt = noticeFor(r.start); if (nt) card.appendChild(topNoticeShown() === nt ? el("div", "rsub", "PM visit: see the map at the top of the page.") : noticeBox(nt));
-      card.appendChild(remindRow(remindText(r.start, e, r.end), "event_reminder", { title: "School: " + e.title, iso: r.start, label: "" }));
+      // Remind me / Send to someone at home / Add to calendar live in the day's detail (tap the row), once, not on every card.
       host.appendChild(card);
     });
   }

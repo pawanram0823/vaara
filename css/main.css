@@ -240,3 +240,13 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:v
 .hh-undo{background:none;border:none;color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;padding:6px 4px;}
 .hh-warn{margin-top:8px;padding:9px 12px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:13px;line-height:1.4;}
 .hh-foot{margin-top:8px;font-size:12px;color:var(--ink-faint);}
+
+/* The quiet extras at the bottom of the Plan tab (cooks nearby, call for help, music), folded into one row. */
+.more-extras{margin:6px 0 16px;}
+.more-extras>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:var(--ink-soft);padding:12px 14px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:12px;}
+.more-extras>summary::-webkit-details-marker{display:none;}
+.more-extras>summary::after{content:"Show";margin-left:auto;font-size:11px;color:var(--accent,#5C7A29);}
+.more-extras[open]>summary::after{content:"Hide";}
+.more-extras[open]>summary{margin-bottom:12px;}
+/* Phones: tighter tab padding so the first four tabs (Plan, Camera, Shopping, Send to Cook) fit whole beside the scroll arrow. */
+@media (max-width:480px){.tab{padding:9px 9px;}}

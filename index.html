@@ -694,6 +694,13 @@
       <button class="nav-btn" onclick="changeWeek(7)" style="font-size:11px">Next</button>
     </div>
 
+    <div id="cards"></div>
+
+
+    <div class="season-row" id="season-row"></div>
+    <div id="immunity-tip" style="display:none;background:#EBF1FA;border:1px solid #B7CDEA;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#1E3A5F;line-height:1.5"></div>
+    <button class="gen-btn" onclick="confirmRegenAll()">↻ Generate New Plan</button>
+
     <!-- What do you want to eat this week — a free-text ask, separate from the
     AI's own picks. Typing something here (a) shows up as a note on the Send
     to Cook tab automatically, and (b) can be placed directly into an actual
@@ -711,6 +718,81 @@
       <div id="week-note-add-row" style="margin-top:8px;display:none"></div>
     </div>
 
+    <!-- QUICK MEAL SOLVER — moved up front from the old buried "Surprise me"
+    section. This answers a specific, common, stressful moment: it's early
+    evening, the weekly shopping isn't done, and you've just got whatever's
+    sitting in the fridge. That's not the same need as planning the whole
+    week — it needs to be the first thing you see, not the fourth section
+    down. Same working code underneath (surpriseMePrompt/surpriseMePhoto),
+    just repositioned and renamed for what it's actually solving. -->
+    <div style="background:var(--accent-light);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:var(--accent);margin-bottom:4px">🥘 What can I cook right now?</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Shopping's not done and you've just got whatever's in the fridge — tell me what you have and what you're in the mood for, or snap a photo.</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input type="text" id="surprise-prompt" placeholder="e.g. cabbage, carrot — want a salad or sambar" style="flex:1;padding:9px 11px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')surpriseMePrompt()">
+        <button id="surprise-mic-btn" onclick="startVoiceInput()" style="padding:9px 12px;background:var(--white);border:1px solid var(--accent);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Speak your ingredients instead of typing">
+          <svg id="surprise-mic-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3" fill="var(--accent,#5C7A29)"/>
+            <path d="M5 11a7 7 0 0 0 14 0" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <line x1="12" y1="18" x2="12" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="8" y1="22" x2="16" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button onclick="surpriseMePrompt()" style="padding:9px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Go</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <input type="file" id="surprise-photo-input" accept="image/*" capture="environment" style="display:none" onchange="surpriseMePhoto(this)">
+        <input type="file" id="surprise-gallery-input" accept="image/*" style="display:none" onchange="surpriseMePhoto(this)">
+        <button onclick="document.getElementById('surprise-photo-input').click()" style="flex:1;padding:7px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink)">📷 Photo of what I have</button>
+        <button onclick="document.getElementById('surprise-gallery-input').click()" style="flex:1;padding:7px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink)">🖼 From gallery</button>
+      </div>
+      <div id="surprise-ai-status" style="font-size:12px;color:var(--ink-soft);margin-top:8px;display:none"></div>
+      <div id="surprise-result" style="margin-top:10px;display:none"></div>
+    </div>
+
+    <div style="background:#FEF9E7;border:1.5px dashed #D97706;border-radius:12px;padding:12px 14px;margin-bottom:14px;margin-top:6px">
+      <div onclick="toggleInspirationForm()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+        <span style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:#92400E">🔖 Add your inspiration</span>
+        <span id="insp-count" style="font-size:11px;color:#92400E;font-weight:600"></span>
+      </div>
+      <div id="insp-form" style="display:none;margin-top:10px">
+        <input type="text" id="insp-name" placeholder="Dish name" style="width:100%;padding:9px 11px;border:1px solid #D97706;border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:6px;box-sizing:border-box">
+        <input type="url" id="insp-url" placeholder="Link (YouTube, Insta, any site) — optional" style="width:100%;padding:9px 11px;border:1px solid #D97706;border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px;box-sizing:border-box">
+        <button class="gen-btn" style="margin-bottom:0;background:#D97706" onclick="addInspirationFromPlan()">Save it</button>
+      </div>
+    </div>
+
+    <div style="background:var(--berry-light,#F5EAEF);border:1px solid var(--berry,#8C3B58);border-radius:12px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:var(--berry,#8C3B58);margin-bottom:8px">🔍 Get a recipe for anything</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Want to cook something that's not on your plan? Type the dish name and get real ingredients and steps.</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="recipe-lookup-name" placeholder="e.g. Baingan Bharta" style="flex:1;padding:9px 11px;border:1px solid var(--berry,#8C3B58);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')lookupRecipe()">
+        <button class="gen-btn" style="margin-bottom:0;width:auto;padding:0 16px;background:var(--berry,#8C3B58)" onclick="lookupRecipe()">Get it</button>
+      </div>
+      <div id="recipe-lookup-status" style="display:none;font-size:12px;color:var(--ink-soft);margin-top:8px"></div>
+      <div id="recipe-lookup-result" style="display:none;margin-top:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px"></div>
+    </div>
+
+    <!-- SURPRISE ME -->
+    <div style="background:var(--accent-light);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px">Surprise me — something outside your usual</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('breakfast')">🌅 Breakfast</button>
+        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('lunch')">🍱 Lunch</button>
+        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('dinner')">🌙 Dinner</button>
+      </div>
+    </div>
+
+    <!-- VEGGIE SIDE DISH -->
+    <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:12px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:6px">🥦 What veggie side today?</div>
+      <div style="font-size:12px;color:#166534;margin-bottom:10px">Pick a vegetable and get a quick side dish suggestion that pairs with your meals.</div>
+      <button onclick="showVeggieSides()" style="width:100%;padding:9px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Pick a vegetable →</button>
+    </div>
+    <!-- Everything that is not "this week's plan" lives below it. These three are quiet extras, folded into one row
+    so they do not stand between a parent and tonight's dinner. -->
+    <details class="more-extras" id="more-extras">
+      <summary>More: cooks nearby, call for help, music</summary>
     <!-- Community dish exchange — collapsed by default, city-scoped. This is
     the direct answer to "cooking alone is lonely": a low-effort way to see
     that other households nearby made something today too, and borrow from
@@ -780,83 +862,8 @@
       </div>
     </div>
 
-    <div class="season-row" id="season-row"></div>
-    <div id="immunity-tip" style="display:none;background:#EBF1FA;border:1px solid #B7CDEA;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#1E3A5F;line-height:1.5"></div>
-    <button class="gen-btn" onclick="if(!showPaywall('generating new plans'))regenAll()">↻ Generate New Plan</button>
+    </details>
 
-    <!-- QUICK MEAL SOLVER — moved up front from the old buried "Surprise me"
-    section. This answers a specific, common, stressful moment: it's early
-    evening, the weekly shopping isn't done, and you've just got whatever's
-    sitting in the fridge. That's not the same need as planning the whole
-    week — it needs to be the first thing you see, not the fourth section
-    down. Same working code underneath (surpriseMePrompt/surpriseMePhoto),
-    just repositioned and renamed for what it's actually solving. -->
-    <div style="background:var(--accent-light);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:14px">
-      <div style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:var(--accent);margin-bottom:4px">🥘 What can I cook right now?</div>
-      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Shopping's not done and you've just got whatever's in the fridge — tell me what you have and what you're in the mood for, or snap a photo.</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px">
-        <input type="text" id="surprise-prompt" placeholder="e.g. cabbage, carrot — want a salad or sambar" style="flex:1;padding:9px 11px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')surpriseMePrompt()">
-        <button id="surprise-mic-btn" onclick="startVoiceInput()" style="padding:9px 12px;background:var(--white);border:1px solid var(--accent);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Speak your ingredients instead of typing">
-          <svg id="surprise-mic-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="9" y="2" width="6" height="12" rx="3" fill="var(--accent,#5C7A29)"/>
-            <path d="M5 11a7 7 0 0 0 14 0" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round" fill="none"/>
-            <line x1="12" y1="18" x2="12" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
-            <line x1="8" y1="22" x2="16" y2="22" stroke="var(--accent,#5C7A29)" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <button onclick="surpriseMePrompt()" style="padding:9px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Go</button>
-      </div>
-      <div style="display:flex;gap:6px">
-        <input type="file" id="surprise-photo-input" accept="image/*" capture="environment" style="display:none" onchange="surpriseMePhoto(this)">
-        <input type="file" id="surprise-gallery-input" accept="image/*" style="display:none" onchange="surpriseMePhoto(this)">
-        <button onclick="document.getElementById('surprise-photo-input').click()" style="flex:1;padding:7px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink)">📷 Photo of what I have</button>
-        <button onclick="document.getElementById('surprise-gallery-input').click()" style="flex:1;padding:7px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink)">🖼 From gallery</button>
-      </div>
-      <div id="surprise-ai-status" style="font-size:12px;color:var(--ink-soft);margin-top:8px;display:none"></div>
-      <div id="surprise-result" style="margin-top:10px;display:none"></div>
-    </div>
-
-    <div id="cards"></div>
-
-    <div style="background:#FEF9E7;border:1.5px dashed #D97706;border-radius:12px;padding:12px 14px;margin-bottom:14px;margin-top:6px">
-      <div onclick="toggleInspirationForm()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-        <span style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:#92400E">🔖 Add your inspiration</span>
-        <span id="insp-count" style="font-size:11px;color:#92400E;font-weight:600"></span>
-      </div>
-      <div id="insp-form" style="display:none;margin-top:10px">
-        <input type="text" id="insp-name" placeholder="Dish name" style="width:100%;padding:9px 11px;border:1px solid #D97706;border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:6px;box-sizing:border-box">
-        <input type="url" id="insp-url" placeholder="Link (YouTube, Insta, any site) — optional" style="width:100%;padding:9px 11px;border:1px solid #D97706;border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px;box-sizing:border-box">
-        <button class="gen-btn" style="margin-bottom:0;background:#D97706" onclick="addInspirationFromPlan()">Save it</button>
-      </div>
-    </div>
-
-    <div style="background:var(--berry-light,#F5EAEF);border:1px solid var(--berry,#8C3B58);border-radius:12px;padding:14px 16px;margin-bottom:14px">
-      <div style="font-family:var(--font-dish);font-size:19px;font-weight:700;color:var(--berry,#8C3B58);margin-bottom:8px">🔍 Get a recipe for anything</div>
-      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">Want to cook something that's not on your plan? Type the dish name and get real ingredients and steps.</div>
-      <div style="display:flex;gap:8px">
-        <input type="text" id="recipe-lookup-name" placeholder="e.g. Baingan Bharta" style="flex:1;padding:9px 11px;border:1px solid var(--berry,#8C3B58);border-radius:8px;font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')lookupRecipe()">
-        <button class="gen-btn" style="margin-bottom:0;width:auto;padding:0 16px;background:var(--berry,#8C3B58)" onclick="lookupRecipe()">Get it</button>
-      </div>
-      <div id="recipe-lookup-status" style="display:none;font-size:12px;color:var(--ink-soft);margin-top:8px"></div>
-      <div id="recipe-lookup-result" style="display:none;margin-top:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px"></div>
-    </div>
-
-    <!-- SURPRISE ME -->
-    <div style="background:var(--accent-light);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:14px">
-      <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px">Surprise me — something outside your usual</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
-        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('breakfast')">🌅 Breakfast</button>
-        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('lunch')">🍱 Lunch</button>
-        <button style="padding:8px;background:var(--white);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)" onclick="surpriseMe('dinner')">🌙 Dinner</button>
-      </div>
-    </div>
-
-    <!-- VEGGIE SIDE DISH -->
-    <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:12px;padding:14px 16px;margin-bottom:14px">
-      <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:6px">🥦 What veggie side today?</div>
-      <div style="font-size:12px;color:#166534;margin-bottom:10px">Pick a vegetable and get a quick side dish suggestion that pairs with your meals.</div>
-      <button onclick="showVeggieSides()" style="width:100%;padding:9px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Pick a vegetable →</button>
-    </div>
   </div>
 
   <!-- SHOPPING -->

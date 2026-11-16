@@ -27,3 +27,9 @@ function filterLF(){renderLF(document.getElementById("lf-input").value);}
 
 // ═══════ ACTIONS ═══════
 function regenAll(){generatePlan();renderPlan();renderShopping();renderCook();}
+// The big Generate button used to replace the whole week in one tap with no way back. Ask first.
+function confirmRegenAll(){
+  if(showPaywall('generating new plans')) return;
+  if(!confirm("Replace this week's plan with a new one? You can't undo this.")) return;
+  regenAll();
+}
