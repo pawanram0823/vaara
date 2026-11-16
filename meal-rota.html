@@ -1305,7 +1305,7 @@
     box.appendChild(el("div", "src", S.standupSrc === "live"
       ? "Read from the school's sheet " + ago(S.standupAt || Date.now()) + "."
       : "A copy from 4 Nov. The school's sheet could not be reached just now."));
-    box.appendChild(el("div", "how", "Remind me and Send to someone at home open WhatsApp. Add to calendar sets a phone alert a day before and an hour before."));
+    box.appendChild(el("div", "how", "Add to calendar and your phone reminds you the day before, and an hour before."));
     var shown = 0;
     [["standup", "Stand-up", "stand-up"], ["observation", "Parent observation", "observation"]].forEach(function (K) {
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
