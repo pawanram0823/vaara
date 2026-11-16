@@ -109,11 +109,7 @@ function finish(){
   // blocks the UI.
   if(profile.email){
     try {
-      fetch("/.netlify/functions/profile", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ email: profile.email, profile: profile }),
-      }).catch(()=>{});
+      saveProfileToServer(profile.email, profile).catch(()=>{});
     } catch(e) {}
   }
   // Funnel: onboarding completed / trial started

@@ -1,4 +1,11 @@
 exports.handler = async (event) => {
+  // Only the Vaara site itself may call this (it spends the Anthropic/Sarvam balance). Headers can be spoofed, so the
+  // per-IP limit below is the second lock: a loop from one address stops after a handful of calls.
+  {
+    const origin = (event.headers && (event.headers.origin || event.headers.referer)) || "";
+    if (!require("./_allowed-origins").some(o => origin.startsWith(o))) return { statusCode: 403, body: JSON.stringify({ error: "Forbidden" }) };
+  }
+  if (await require("./_rate-limit").overLimit(event, "surprise", 30, 10 * 60 * 1000)) return require("./_rate-limit").TOO_MANY;
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
   if (!ANTHROPIC_API_KEY) {

@@ -201,9 +201,9 @@ test("server: a chosen language adds a line for the reason, none by default", as
   try {
     delete require.cache[require.resolve("../netlify/functions/surprise.js")];
     const { handler } = require("../netlify/functions/surprise.js");
-    await handler({ body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "kn" }) });
-    await handler({ body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "en" }) });
-    await handler({ body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "xx" }) });
+    await handler({ headers: { origin: "https://getvaara.com" }, body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "kn" }) });
+    await handler({ headers: { origin: "https://getvaara.com" }, body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "en" }) });
+    await handler({ headers: { origin: "https://getvaara.com" }, body: JSON.stringify({ prompt: "For dinner: curd", mode: "craving", lang: "xx" }) });
     assert.match(seen[0], /Write the "why" sentence in Kannada/);
     assert.match(seen[0], /Keep the dish name itself in English/);
     assert.doesNotMatch(seen[1], /sentence in/);

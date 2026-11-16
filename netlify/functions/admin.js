@@ -114,7 +114,10 @@ exports.handler = async function (event, context) {
       const base = (existing && existing.until && new Date(existing.until) > new Date())
         ? new Date(existing.until)
         : new Date();
-      base.setMonth(base.getMonth() + months);
+      // setMonth() ignores the fraction, so 0.5 months used to add nothing (and still showed "Granted"). Whole months
+      // stay calendar months; a part-month adds days (30 per month).
+      if (Number.isInteger(months)) base.setMonth(base.getMonth() + months);
+      else base.setDate(base.getDate() + Math.round(months * 30));
       const record = {
         email,
         until: base.toISOString(),

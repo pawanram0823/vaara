@@ -49,12 +49,14 @@ async function handleGuestUpgradeCredential(response){
     return;
   }
   const email = payload.email.trim().toLowerCase();
+  lastGoogleIdToken = response.credential;
   const statusEl = document.getElementById("guest-upgrade-status");
   if(statusEl){ statusEl.style.display = "block"; statusEl.textContent = "Checking..."; }
   try {
     const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(email) + "&idToken=" + encodeURIComponent(response.credential));
     if(res.ok){
       const data = await res.json();
+      rememberOwnerKey(email, data && data.ownerKey);
       if(data && data.profile){
         // An account already exists under this email — that one wins, same
         // as the normal restore flow elsewhere in the app, rather than
@@ -81,11 +83,7 @@ async function handleGuestUpgradeCredential(response){
   try { localStorage.setItem("vaara_profile", JSON.stringify(profile)); } catch(e) {}
   saveNamedProfile(profile);
   try {
-    fetch("/.netlify/functions/profile", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ email: profile.email, profile: profile }),
-    }).catch(()=>{});
+    saveProfileToServer(profile.email, profile).catch(()=>{});
   } catch(e) {}
   trackEvent("guest_upgraded_to_account", { email });
   toast("Saved — your plan will now follow you across devices ✓");

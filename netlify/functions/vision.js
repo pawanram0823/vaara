@@ -14,6 +14,7 @@ exports.handler = async function (event, context) {
     return { statusCode: 403, body: JSON.stringify({ error: "Forbidden" }) };
   }
 
+  if (await require("./_rate-limit").overLimit(event, "vision", 20, 10 * 60 * 1000)) return require("./_rate-limit").TOO_MANY;
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
   if (!ANTHROPIC_API_KEY) {
     return { statusCode: 500, body: JSON.stringify({ error: "API key not configured" }) };

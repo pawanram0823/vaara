@@ -13,11 +13,7 @@ async function submitSecureEmail(){
   try { localStorage.setItem("vaara_profile", JSON.stringify(profile)); } catch(e) {}
   saveNamedProfile(profile);
   try {
-    await fetch("/.netlify/functions/profile", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ email: trimmed, profile: profile }),
-    });
+    await saveProfileToServer(trimmed, profile);
   } catch(e) {
     // Not user-blocking -- localStorage already saved above, so their
     // data isn't lost, just not yet synced to the backend. But this was
@@ -55,6 +51,10 @@ async function showRestoreByEmail(){
   toast("Looking for your plan...");
   try {
     const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(trimmed));
+    if(res.status === 403){
+      toast("That account is protected. Please use Sign in with Google to restore it.");
+      return;
+    }
     if(!res.ok){
       toast("No saved plan found for that email — you can set up fresh below");
       return;
@@ -216,7 +216,7 @@ function showRestoreLink(){
   // a routing bug, not a network problem.
   fetch("/.netlify/functions/restore-token", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders(email, { "Content-Type": "application/json" }),
     body: JSON.stringify({ email })
   })
   .then(r => {
@@ -279,7 +279,7 @@ function showRestoreLink(){
         })
         .then(data => {
           if (!data.email) { toast("Restore link not found or expired"); return; }
-          return fetch("/.netlify/functions/profile?email=" + encodeURIComponent(data.email));
+          return fetch("/.netlify/functions/profile?email=" + encodeURIComponent(data.email) + "&rt=" + encodeURIComponent(rtToken));
         })
         .then(r => {
           if (r && !r.ok) throw new Error("profile fetch failed: " + r.status);
@@ -287,6 +287,7 @@ function showRestoreLink(){
         })
         .then(data => {
           if (data && data.profile) {
+            rememberOwnerKey(data.profile.email, data.ownerKey);
             localStorage.setItem("vaara_profile", JSON.stringify(data.profile));
             toast("Profile restored ✓ — refreshing…");
             setTimeout(() => window.location.reload(), 800);

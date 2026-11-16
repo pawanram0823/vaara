@@ -714,7 +714,15 @@
       var c = el("div", "card yours");
       var who = many ? firstName(kid) + "'s day" : "Your day";
       c.appendChild(el("div", "lbl", who + (mine ? " \u00b7 " + whenText(mine) : "")));
-      if (!mine) { c.appendChild(el("div", "what", (many ? firstName(kid) + " has" : "You have") + " no upcoming day on this schedule.")); host.appendChild(c); return; }
+      if (!mine) {
+        c.appendChild(el("div", "what", (many ? firstName(kid) + " has" : "You have") + " no upcoming meal day on this schedule."));
+        // Say why, and what happens next, instead of leaving a dead end (the schedule runs out before the school shares the next one).
+        // (S.byDate only holds today onward, so the true last day has to come from the whole schedule.)
+        var lastDay = (S.rota.days || []).reduce(function (m, d) { return d && d.date > m ? d.date : m; }, "");
+        if (lastDay && lastDay < todayISO()) c.appendChild(el("div", "muted", "The meal schedule ran to " + pretty(lastDay) + ". Your day will show here as soon as the school shares the next one."));
+        else if (lastDay) c.appendChild(el("div", "muted", "The meal schedule runs to " + pretty(lastDay) + ". If " + (many ? "this child is" : "you are") + " on the next one, it will show here as soon as the school shares it."));
+        host.appendChild(c); return;
+      }
       shownAny = true;
       var d = S.byDate[mine], p = proposalFor(mine);
       c.appendChild(el("div", "big", pretty(mine)));

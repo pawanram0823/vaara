@@ -176,7 +176,7 @@ test("server: the leftover wording reaches the dish generator", async () => {
   try {
     delete require.cache[require.resolve("../netlify/functions/surprise.js")];
     const { handler } = require("../netlify/functions/surprise.js");
-    const res = await handler({ body: JSON.stringify({ prompt: "For dinner: I have leftover rice", mode: "craving" }) });
+    const res = await handler({ headers: { origin: "https://getvaara.com" }, body: JSON.stringify({ prompt: "For dinner: I have leftover rice", mode: "craving" }) });
     assert.strictEqual(res.statusCode, 200);
     assert.match(seen[0], /already HAVE something at home/);
     assert.match(seen[0], /USES that up/);

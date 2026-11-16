@@ -40,6 +40,7 @@ exports.handler = async (event) => {
   }
   if (event.httpMethod !== "POST") return { statusCode: 405, headers: CORS_HEADERS, body: "Method not allowed" };
 
+  if (await require("./_rate-limit").overLimit(event, "parsehousehold", 20, 10 * 60 * 1000)) return { statusCode: 429, headers: CORS_HEADERS, body: JSON.stringify({ error: "Too many requests. Please wait a few minutes and try again." }) };
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
   if (!ANTHROPIC_API_KEY) {
     return { statusCode: 500, headers: CORS_HEADERS, body: JSON.stringify({ error: "ANTHROPIC_API_KEY not configured" }) };

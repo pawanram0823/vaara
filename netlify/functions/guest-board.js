@@ -20,6 +20,7 @@
 // POST /.netlify/functions/guest-board  { action: "setClosed", id, closed }              (stop/allow new replies)
 // POST /.netlify/functions/guest-board  { action: "restoreBoard", id, title, date?, venue?, note?, hostDishes?, guests?, closed? }
 const { getStore } = require("@netlify/blobs");
+const { safeEqual, newKey } = require("./_auth");
 
 const MAX_GUESTS = 300;
 const MAX_PARTY = 50; // sane cap on "how many of you" for one RSVP
@@ -85,6 +86,22 @@ function boardsStore() {
   });
 }
 
+// The host key is the secret that proves "I made this board". It is handed out once, when the board is created,
+// and never sent back out with the board. Boards made before host keys existed have none and stay open as they
+// were, so a party link that is already out keeps working for its host.
+function publicBoard(board) {
+  if (!board || typeof board !== "object") return board;
+  const out = Object.assign({}, board);
+  delete out.hostKey;
+  return out;
+}
+function isHost(board, event, body) {
+  if (!board || !board.hostKey) return true; // an older board: no key to check
+  const sent = String((body && body.hostKey) || ((event.headers || {})["x-host-key"]) || "");
+  return !!sent && safeEqual(board.hostKey, sent);
+}
+const HOST_ONLY = { error: "Only the host can do that" };
+
 exports.handler = async function (event, context) {
   const headers = { "Content-Type": "application/json" };
 
@@ -112,7 +129,7 @@ exports.handler = async function (event, context) {
           if (typeof g.count !== "number") g.count = g.status === "Confirmed" ? 1 : 0;
         });
       }
-      return { statusCode: 200, headers, body: JSON.stringify(board) };
+      return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
     }
 
     if (event.httpMethod === "POST") {
@@ -141,6 +158,7 @@ exports.handler = async function (event, context) {
           venue,
           note,
           guests: guestNames.map((name) => ({ name, status: "Pending", count: 0 })),
+          hostKey: newKey(),
           createdAt: Date.now(),
         };
 
@@ -162,7 +180,7 @@ exports.handler = async function (event, context) {
         if (!created) {
           return { statusCode: 500, headers, body: JSON.stringify({ error: "Could not create board, try again" }) };
         }
-        return { statusCode: 200, headers, body: JSON.stringify({ id }) };
+        return { statusCode: 200, headers, body: JSON.stringify({ id, hostKey: board.hostKey }) };
       }
 
       // A guest RSVPs for themselves. If the name already exists (someone pre-
@@ -210,7 +228,7 @@ exports.handler = async function (event, context) {
           board.guests.push({ name, status, count, dish });
         }
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       if (body.action === "updateStatus") {
@@ -230,13 +248,14 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (!isHost(board, event, body)) return { statusCode: 403, headers, body: JSON.stringify(HOST_ONLY) };
         if (!Array.isArray(board.guests) || index >= board.guests.length) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Guest not found" }) };
         }
         board.guests[index].status = status;
         board.guests[index].count = clampCount(status, board.guests[index].count || 1);
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       if (body.action === "addGuest") {
@@ -252,13 +271,14 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (!isHost(board, event, body)) return { statusCode: 403, headers, body: JSON.stringify(HOST_ONLY) };
         if (!Array.isArray(board.guests)) board.guests = [];
         if (board.guests.length >= MAX_GUESTS) {
           return { statusCode: 400, headers, body: JSON.stringify({ error: "Guest list is full" }) };
         }
         board.guests.push({ name, status: "Pending", count: 0 });
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       // Close = stop new replies, keep everything visible. Reopen = undo.
@@ -271,9 +291,10 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (!isHost(board, event, body)) return { statusCode: 403, headers, body: JSON.stringify(HOST_ONLY) };
         board.closed = body.closed === true;
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       // Recreate a board under a chosen id (e.g. a hard-deleted one whose link is
@@ -301,10 +322,11 @@ exports.handler = async function (event, context) {
             .slice(0, 10),
           guests: cleanGuests(body.guests),
           closed: body.closed === true,
+          hostKey: newKey(),
           createdAt: Date.now(),
         };
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify({ id }) };
+        return { statusCode: 200, headers, body: JSON.stringify({ id, hostKey: board.hostKey }) };
       }
 
       if (body.action === "deleteBoard") {
@@ -312,6 +334,8 @@ exports.handler = async function (event, context) {
         if (!ID_RE.test(id)) {
           return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid board id" }) };
         }
+        const doomed = await store.get(id, { type: "json" });
+        if (doomed && !isHost(doomed, event, body)) return { statusCode: 403, headers, body: JSON.stringify(HOST_ONLY) };
         await store.delete(id);
         return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
       }
@@ -330,9 +354,10 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        if (!isHost(board, event, body)) return { statusCode: 403, headers, body: JSON.stringify(HOST_ONLY) };
         board.hostDishes = dishes;
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       if (body.action === "removeGuest") {
@@ -348,6 +373,7 @@ exports.handler = async function (event, context) {
         if (!board) {
           return { statusCode: 404, headers, body: JSON.stringify({ error: "Board not found" }) };
         }
+        // Deliberately NOT host-only: the public RSVP list lets any guest remove a row, same trust as a WhatsApp group.
         if (board.closed) {
           return { statusCode: 403, headers, body: JSON.stringify({ error: "This board is closed. Reopen it to remove guests" }) };
         }
@@ -365,7 +391,7 @@ exports.handler = async function (event, context) {
         }
         board.guests.splice(at, 1);
         await store.setJSON(id, board);
-        return { statusCode: 200, headers, body: JSON.stringify(board) };
+        return { statusCode: 200, headers, body: JSON.stringify(publicBoard(board)) };
       }
 
       return { statusCode: 400, headers, body: JSON.stringify({ error: "Unknown action" }) };

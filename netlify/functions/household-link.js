@@ -23,10 +23,11 @@ const { getStore } = require("@netlify/blobs");
 const crypto = require("crypto");
 
 const allowedOrigins = require("./_allowed-origins");
+const { normalizeEmail, proveEmail, headerKey } = require("./_auth");
 
-function normalizeEmail(email) {
-  return (email || "").trim().toLowerCase();
-}
+// Every action acts AS one email (the inviter, the accepter, the one listing, the one asking). That email has to be
+// proved, or one person can play both sides of an invite and read another family's diet.
+const NEEDS_SIGN_IN = { statusCode: 401, body: JSON.stringify({ error: "Sign in with Google to use household linking" }) };
 
 function linkKey(emailA, emailB) {
   // Order-independent key so A-invites-B and B-invites-A land on the same
@@ -69,6 +70,7 @@ exports.handler = async function (event, context) {
       if (fromEmail === toEmail) {
         return { statusCode: 400, body: JSON.stringify({ error: "Can't link an account to itself" }) };
       }
+      if (!(await proveEmail(fromEmail, { idToken: body.idToken, key: headerKey(event) })).ok) return NEEDS_SIGN_IN;
       const token = crypto.randomBytes(16).toString("hex");
       const key = linkKey(fromEmail, toEmail);
       await linksStore.setJSON(key, {
@@ -85,6 +87,7 @@ exports.handler = async function (event, context) {
       if (!token || !acceptingEmail) {
         return { statusCode: 400, body: JSON.stringify({ error: "token and acceptingEmail are required" }) };
       }
+      if (!(await proveEmail(acceptingEmail, { idToken: body.idToken, key: headerKey(event) })).ok) return NEEDS_SIGN_IN;
       // Have to find which link record this token belongs to -- tokens
       // aren't used as the storage key itself (linkKey is), so scan the
       // small set of pending links for this specific accepting email.
@@ -120,6 +123,7 @@ exports.handler = async function (event, context) {
     if (action === "list") {
       const email = normalizeEmail(params.email);
       if (!email) return { statusCode: 400, body: JSON.stringify({ error: "email required" }) };
+      if (!(await proveEmail(email, { idToken: params.idToken, key: headerKey(event) })).ok) return NEEDS_SIGN_IN;
       const { blobs } = await linksStore.list({ prefix: "link-" });
       const linked = [];
       for (const blob of blobs) {
@@ -144,6 +148,7 @@ exports.handler = async function (event, context) {
       if (!forEmail || !requestingEmail) {
         return { statusCode: 400, body: JSON.stringify({ error: "forEmail and requestingEmail are required" }) };
       }
+      if (!(await proveEmail(requestingEmail, { idToken: params.idToken, key: headerKey(event) })).ok) return NEEDS_SIGN_IN;
       const record = await linksStore.get(linkKey(forEmail, requestingEmail), { type: "json" });
       if (!record || record.status !== "accepted") {
         return { statusCode: 403, body: JSON.stringify({ error: "No accepted link exists between these accounts" }) };

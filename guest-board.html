@@ -121,6 +121,13 @@ if (!boardId) {
   if (m) boardId = SLUG_TO_ID[m[1].toLowerCase()] || m[1];
 }
 const manage = params.get('manage') === '1';
+// Host key: from the manage link's # part (works on any device) or saved on this phone when the board was made.
+let hostKey = '';
+try {
+  const hm = (window.location.hash || '').match(/k=([a-f0-9]{16,64})/i);
+  if (hm) { hostKey = hm[1]; if (boardId) localStorage.setItem('vaara_hostkey_' + boardId, hostKey); }
+  else if (boardId) hostKey = localStorage.getItem('vaara_hostkey_' + boardId) || '';
+} catch (e) {}
 const app = document.getElementById('app');
 
 let board = null;
@@ -338,7 +345,7 @@ function wireHost() {
     const dishes = raw.split(',').map(s => s.trim()).filter(Boolean);
     saveDishes.disabled = true;
     try {
-      const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setHostDishes', id: boardId, dishes }) });
+      const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setHostDishes', id: boardId, dishes, hostKey }) });
       const data = await res.json();
       if (res.ok) { board = data; render(); }
     } catch (e) {} finally { saveDishes.disabled = false; }
@@ -388,7 +395,7 @@ function renderClosed() {
 async function setClosed(closed) {
   pendingWrites++;
   try {
-    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setClosed', id: boardId, closed }) });
+    const res = await fetch('/.netlify/functions/guest-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setClosed', id: boardId, closed, hostKey }) });
     const data = await res.json();
     if (res.ok) { board = data; render(); }
   } catch (e) {} finally { pendingWrites--; }
@@ -515,7 +522,7 @@ async function deleteBoard() {
     const res = await fetch('/.netlify/functions/guest-board', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'deleteBoard', id: boardId })
+      body: JSON.stringify({ action: 'deleteBoard', id: boardId, hostKey })
     });
     if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Could not delete'); }
     app.innerHTML = '<div class="state">This board has been deleted. The link no longer works.</div>';

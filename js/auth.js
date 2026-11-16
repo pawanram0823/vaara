@@ -118,6 +118,7 @@ async function handleGoogleCredential(response){
   }
   googleAuthEmail = payload.email.trim().toLowerCase();
   googleAuthName = payload.given_name || payload.name || "";
+  lastGoogleIdToken = response.credential;
   const btn = document.getElementById("google-signin-btn");
   if(btn) btn.style.display = "none";
   showAuthStatus("Checking your account...");
@@ -125,6 +126,7 @@ async function handleGoogleCredential(response){
     const res = await fetch("/.netlify/functions/profile?email=" + encodeURIComponent(googleAuthEmail) + "&idToken=" + encodeURIComponent(response.credential));
     if(res.ok){
       const data = await res.json();
+      rememberOwnerKey(googleAuthEmail, data && data.ownerKey);
       if(data && data.profile){
         // Existing profile found — this is a returning user on a new device.
         // Skip onboarding entirely; land straight on their current plan.

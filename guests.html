@@ -110,7 +110,10 @@ form.addEventListener('submit', async (e) => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Something went wrong');
-    window.location.href = '/guest-board.html?id=' + encodeURIComponent(data.id) + '&manage=1';
+    // The host key proves "I made this board". Keep it on this phone, and in the manage link's # part (never sent to a
+    // server) so the host can open the same link on another device.
+    try { if (data.hostKey) localStorage.setItem('vaara_hostkey_' + data.id, data.hostKey); } catch (e) {}
+    window.location.href = '/guest-board.html?id=' + encodeURIComponent(data.id) + '&manage=1' + (data.hostKey ? '#k=' + data.hostKey : '');
   } catch (err) {
     errorBox.textContent = err.message || 'Something went wrong. Try again.';
     errorBox.style.display = 'block';

@@ -895,3 +895,32 @@ test("opening a day's details is counted on its own: school events and meal days
   assert.strictEqual(pings.filter(n => n === "tap").length, 1, "only the close button falls into 'something else': " + pings.join(","));
   await page.close();
 });
+
+test("a family with no upcoming meal day is told why and what happens next, not left at a dead end", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  // set up the schedule (it ends on 12 Nov)
+  const p1 = await openPage();
+  await p1.goto(BASE() + "/meal-rota.html?setup=1");
+  await p1.waitForSelector("#setup");
+  await p1.fill("#mychild", "Anagha");
+  await p1.setInputFiles("#file", { name: "rota.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]) });
+  await p1.click("#create");
+  await p1.waitForSelector("#months", { timeout: 15000 });
+  const url = p1.url();
+
+  // a parent opens it after the schedule has run out
+  const p2 = await openPage();
+  await p2.context().clock.setFixedTime(new Date("2026-11-20T10:00:00+05:30"));
+  await p2.goto(url);
+  await p2.waitForSelector("#meChips button");
+  await p2.click("#meChips button:has-text('Anagha')");
+  await p2.waitForSelector("#meBadge");
+  const txt = await p2.locator("#yourDay").innerText();
+  assert.match(txt, /no upcoming meal day on this schedule/);
+  assert.match(txt, /The meal schedule ran to Thu 12 Nov/);
+  assert.match(txt, /as soon as the school shares the next one/);
+  assert.ok(!/[–—]/.test(txt), "no en or em dashes");
+  assert.deepStrictEqual(p2.__errors, []);
+  await p1.context().close();
+  await p2.context().close();
+});

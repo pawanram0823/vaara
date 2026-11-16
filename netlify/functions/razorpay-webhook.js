@@ -58,7 +58,9 @@ exports.handler = async (event) => {
     .update(rawBody)
     .digest("hex");
 
-  if (expectedSignature !== signature) {
+  // Constant-time compare, so the signature can't be guessed a character at a time from response timing.
+  const sigA = Buffer.from(expectedSignature), sigB = Buffer.from(String(signature));
+  if (sigA.length !== sigB.length || !crypto.timingSafeEqual(sigA, sigB)) {
     // Not a genuine Razorpay request — reject without processing anything.
     return { statusCode: 401, body: "invalid_signature" };
   }
