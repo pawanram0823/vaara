@@ -1,0 +1,6 @@
+{
+  "name": "rwa-dues",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}

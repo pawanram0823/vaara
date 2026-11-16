@@ -1,0 +1,14 @@
+# Only the public/ folder is served as web pages. The house list (private/) is bundled
+# into the lookup function on the server and is never downloadable.
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  included_files = ["private/dues.json"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"

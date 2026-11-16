@@ -24,6 +24,13 @@
 
 # Never serve server-side code as web pages. The site publishes the repo root, so without
 # this, /netlify/functions/*.js could be downloaded by anyone.
+# The rwa-dues folder is a separate Netlify site (base directory rwa-dues); never serve it from Vaara.
+[[redirects]]
+  from = "/rwa-dues/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/netlify/*"
   to = "/404.html"

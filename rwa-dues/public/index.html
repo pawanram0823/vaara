@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Association dues</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #fff; color: #000; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 22px; line-height: 1.45; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 22px 48px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  .step { font-size: 18px; margin: 0 0 22px; }
+  label { display: block; font-size: 26px; font-weight: 700; margin: 0 0 12px; }
+  .hint { font-size: 20px; margin: 0 0 16px; }
+  input { width: 100%; font-size: 34px; padding: 14px 16px; border: 3px solid #000; border-radius: 10px; color: #000; background: #fff; letter-spacing: .04em; }
+  input:focus { outline: 4px solid #000; outline-offset: 2px; }
+  button { display: block; width: 100%; min-height: 70px; margin-top: 22px; font-size: 26px; font-weight: 700; border-radius: 12px; cursor: pointer; }
+  .go { background: #000; color: #fff; border: 3px solid #000; }
+  .back { background: #fff; color: #000; border: 3px solid #000; }
+  .err { font-size: 22px; font-weight: 700; margin: 14px 0 0; }
+  .card { border: 3px solid #000; border-radius: 12px; padding: 22px; margin: 6px 0 4px; }
+  .card p { margin: 0 0 10px; }
+  .big { font-size: 32px; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check your association dues</h1>
+
+  <section id="s1">
+    <p class="step">Step 1 of 2</p>
+    <label for="house">Your house number</label>
+    <p class="hint">For example: 23A</p>
+    <input id="house" autocomplete="off" autocapitalize="characters" maxlength="12" inputmode="text">
+    <p class="err" id="e1" hidden>Please type your house number.</p>
+    <button class="go" id="next" type="button">Next</button>
+  </section>
+
+  <section id="s2" hidden>
+    <p class="step">Step 2 of 2</p>
+    <label for="last4">Last 4 digits of your mobile number</label>
+    <p class="hint">The mobile number the association has for your house.</p>
+    <input id="last4" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    <p class="err" id="e2" hidden>Please type exactly 4 digits.</p>
+    <button class="go" id="check" type="button">Check my dues</button>
+    <button class="back" id="back" type="button">Go back</button>
+  </section>
+
+  <section id="s3" hidden>
+    <div class="card" id="result" role="status" aria-live="polite"></div>
+    <button class="back" id="again" type="button">Check another house</button>
+  </section>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function show(n) { ["s1", "s2", "s3"].forEach(function (id, i) { $(id).hidden = i !== n - 1; }); window.scrollTo(0, 0); }
+  function p(text, cls) { var e = document.createElement("p"); e.textContent = text; if (cls) e.className = cls; return e; }
+
+  $("next").onclick = function () {
+    var h = $("house").value.trim();
+    $("e1").hidden = !!h;
+    if (!h) return $("house").focus();
+    show(2); $("last4").value = ""; $("last4").focus();
+  };
+  $("house").addEventListener("keydown", function (e) { if (e.key === "Enter") $("next").click(); });
+  $("last4").addEventListener("keydown", function (e) { if (e.key === "Enter") $("check").click(); });
+  $("back").onclick = function () { show(1); $("house").focus(); };
+  $("again").onclick = function () { $("house").value = ""; $("last4").value = ""; show(1); $("house").focus(); };
+
+  $("check").onclick = function () {
+    var d = $("last4").value.replace(/\D/g, "");
+    $("e2").hidden = d.length === 4;
+    if (d.length !== 4) return $("last4").focus();
+    var btn = $("check"); btn.disabled = true; btn.textContent = "Checking…";
+    fetch("/.netlify/functions/dues-lookup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ house: $("house").value.trim(), last4: d }) })
+      .then(function (r) { return r.json(); })
+      .then(render)
+      .catch(function () { render({ status: "error", message: "Something went wrong. Please try again in a minute." }); })
+      .then(function () { btn.disabled = false; btn.textContent = "Check my dues"; });
+  };
+
+  function render(r) {
+    var c = $("result"); c.textContent = "";
+    if (r.status === "due") {
+      c.appendChild(p(r.owner, "big"));
+      c.appendChild(p("House number " + r.house));
+      var due = p("Dues pending: ", "big"), amt = document.createElement("span");
+      amt.style.whiteSpace = "nowrap"; amt.textContent = "Rs " + Number(r.due).toLocaleString("en-IN");
+      due.appendChild(amt); c.appendChild(due);
+    } else {
+      c.appendChild(p(r.message || "Something went wrong. Please try again in a minute."));
+    }
+    show(3);
+  }
+})();
+</script>
+</body>
+</html>

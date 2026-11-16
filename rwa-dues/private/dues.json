@@ -1,0 +1,297 @@
+{
+ "_how_to_edit": [
+  "One entry per house. To mark a house as paid, change \"paid\": false to \"paid\": true and save (commit). The site updates by itself in about a minute.",
+  "last4 holds only the last 4 digits of each registered mobile. Full numbers and admin notes are deliberately NOT kept here.",
+  "To change the amount for one house, edit its due. To add a house, copy an entry, then change house, owner and last4."
+ ],
+ "committeePhone": "COMMITTEE NUMBER",
+ "houses": [
+  {
+   "house": "2",
+   "owner": "Dr.(Mrs)Anand Rajam",
+   "last4": [
+    "6850"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "3",
+   "owner": "Dr.V.Krishnan",
+   "last4": [
+    "2230"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "4",
+   "owner": "Dr.K.V.Lakshminaraya Rao",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "8",
+   "owner": "M.R.Narasimha Swamy",
+   "last4": [
+    "5890"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "14",
+   "owner": "Wasim Rehman",
+   "last4": [
+    "6619"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "17",
+   "owner": "C.C.Joseph",
+   "last4": [
+    "5162"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "20",
+   "owner": "Sahil Kumar/C.I.Haque",
+   "last4": [
+    "0968"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "21",
+   "owner": "Shashikala Rajappa",
+   "last4": [
+    "6131"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "22",
+   "owner": "Sheshadri",
+   "last4": [
+    "3871"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "23A",
+   "owner": "Anand Kumar",
+   "last4": [
+    "9425"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "33",
+   "owner": "Najib Khan",
+   "last4": [
+    "9999"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "36",
+   "owner": "C.R.Dwaraknath",
+   "last4": [
+    "1331"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "37",
+   "owner": "K.Srikanth",
+   "last4": [
+    "3463"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "38",
+   "owner": "Syed Mohsin",
+   "last4": [
+    "1395"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "38A",
+   "owner": "Dr.H.N.Arun Kumar",
+   "last4": [
+    "1589"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "45",
+   "owner": "Hemanth Kumar",
+   "last4": [
+    "3617"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "49",
+   "owner": "Raghunandan Rao",
+   "last4": [
+    "5400"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "51",
+   "owner": "(Late) Nagarathna Murthy",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "52",
+   "owner": "B.K.Chandrappa",
+   "last4": [
+    "4256",
+    "7620"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "53",
+   "owner": "Ahmed Baig",
+   "last4": [
+    "8696",
+    "6020"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "55",
+   "owner": "S.W.Rasquina",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "56",
+   "owner": "Tajuddin Mohammed",
+   "last4": [
+    "9340"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "57A",
+   "owner": "Sheela Kumar",
+   "last4": [
+    "4110"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "57",
+   "owner": "G.Gururaj",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "60",
+   "owner": "K.Kailashnath",
+   "last4": [
+    "9752"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "64",
+   "owner": "K.B.Parameshwarappa",
+   "last4": [
+    "9554"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "65",
+   "owner": "Srinivas/Rajashekara",
+   "last4": [
+    "4184"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "66",
+   "owner": "J.Loknath",
+   "last4": [
+    "5300"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "69",
+   "owner": "Satish Pai",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "70",
+   "owner": "ATLN Murthy",
+   "last4": [
+    "0256"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "72",
+   "owner": "M.S.Shankar",
+   "last4": [
+    "1587"
+   ],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "89",
+   "owner": "Papa Reddy",
+   "last4": [],
+   "due": 6000,
+   "paid": false
+  },
+  {
+   "house": "90",
+   "owner": "K.M.Mruthyunjaya Swamy",
+   "last4": [
+    "5178"
+   ],
+   "due": 6000,
+   "paid": false
+  }
+ ]
+}
