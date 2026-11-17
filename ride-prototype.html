@@ -69,9 +69,9 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 </head>
 <body>
 <div class="wrap">
-  <h1>Rides for parents</h1>
-  <p class="sub">Book a ride in two taps and pay at the end. No typing, no choices, no map, and nobody else needed.</p>
-  <div class="note"><b>Prototype.</b> Fake drivers, fake prices and no real booking. It shows how the app would feel to a 70 year old and to the child who worries.</div>
+  <h1>A taxi for your parents that never asks them a question.</h1>
+  <p class="sub">Ride apps assume you are comfortable with maps and menus. Most parents are not, so they call you, and you are in a meeting. Here there are three big buttons: Home, Where I went last, Somewhere new. For somewhere new she can say it, paste the WhatsApp invite, or type it. She books and pays on her own phone, and family can follow along.</p>
+  <div class="note"><b>Prototype.</b> Fake drivers, fake prices and no real booking. Tap "Next step" to move through it. Looking for a partner to build this.</div>
 
   <div class="tabs">
     <button class="tab" id="tabP" aria-pressed="true">Amma's phone</button>
@@ -86,6 +86,36 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
       <button class="place" data-go="Home"><span class="ic">🏠</span><div><b data-t="home"></b><span data-t="homeSub"></span></div></button>
       <button class="place" data-go="Last"><span class="ic">🕘</span><div><b data-t="last"></b><span id="lastSub"></span></div></button>
       <button class="place new" id="newplace"><span class="ic">✉️</span><div><b data-t="somewhere"></b><span data-t="somewhereSub"></span></div></button>
+    </div>
+
+    <div class="screen" id="s-new">
+      <button class="back" data-back>← <span data-t="back"></span></button>
+      <p class="q" data-t="newQ"></p>
+      <button class="big" id="say">🎤 <span data-t="say"></span></button>
+      <button class="big ghost" id="toPaste">✉️ <span data-t="pasteOpt"></span></button>
+      <button class="big ghost" id="toType">⌨️ <span data-t="typeOpt"></span></button>
+    </div>
+
+    <div class="screen center" id="s-listen">
+      <div class="pulse"></div>
+      <p class="q" data-t="listening"></p>
+      <p class="lblsm" data-t="listeningSub"></p>
+    </div>
+
+    <div class="screen" id="s-heard">
+      <button class="back" data-back>← <span data-t="back"></span></button>
+      <p class="lblsm" data-t="heard"></p>
+      <p class="q" id="heardTxt"></p>
+      <p class="lblsm" data-t="isRight"></p>
+      <button class="big" id="heardYes" data-t="yesGo"></button>
+      <button class="big ghost" id="heardNo" data-t="sayAgain"></button>
+    </div>
+
+    <div class="screen" id="s-type">
+      <button class="back" data-back>← <span data-t="back"></span></button>
+      <p class="q" data-t="typeQ"></p>
+      <textarea id="typed" style="min-height:90px"></textarea>
+      <button class="big" id="typeGo" data-t="findIt"></button>
     </div>
 
     <div class="screen" id="s-paste">
@@ -185,24 +215,31 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 (function(){
   var $=function(i){return document.getElementById(i)};
   var T={
-    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",last:"Where I went last",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reachedPay:"You have reached",fareLbl:"Fare",payUpi:"Pay by UPI",payCash:"Pay cash to the driver",payNote:"Pay on your own phone. Nobody else needs to.",reached:"All done. Thank you.",ravisaw:"Ravi was told you arrived safely.",home2:"Go back to start"},
+    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",last:"Where I went last",somewhere:"Somewhere new",somewhereSub:"Say it, paste a message, or type",newQ:"How would you like to tell me?",say:"Tell me where",pasteOpt:"Paste a message",typeOpt:"Type it",listening:"Listening",listeningSub:"Say the place or area.",heard:"I heard",isRight:"Is this right?",sayAgain:"No, say it again",typeQ:"Type the place or address",findIt:"Find it",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reachedPay:"You have reached",fareLbl:"Fare",payUpi:"Pay by UPI",payCash:"Pay cash to the driver",payNote:"Pay on your own phone. Nobody else needs to.",reached:"All done. Thank you.",ravisaw:"Ravi was told you arrived safely.",home2:"Go back to start"},
   };
   var PLACES={Home:{en:"Home",price:"₹110"},Last:{en:"Lakshmi Aunty's house",price:"₹140"},New:{en:"Sri Lakshmi Kalyana Mantapa",price:"₹180"}};
   var SAMPLE="With joy we invite you to the wedding of Priya and Karthik.\nSunday, 14 December, 10:30 am.\nSri Lakshmi Kalyana Mantapa, 4th Cross, Malleshwaram, Bengaluru 560003.\nLunch will be served.";
   var lang="en",dest="Home",step="home",order=["home","finding","driver","riding","pay","done"];
 
-  function t(){var d=T[lang];[].forEach.call(document.querySelectorAll("[data-t]"),function(e){e.textContent=d[e.getAttribute("data-t")]});$("paste").placeholder=d.pasteQ;paintDest()}
+  function t(){var d=T[lang];[].forEach.call(document.querySelectorAll("[data-t]"),function(e){e.textContent=d[e.getAttribute("data-t")]});$("paste").placeholder=d.pasteQ;$("typed").placeholder=d.typeQ;paintDest()}
   function paintDest(){$("lastSub").textContent=PLACES.Last.en;var p=PLACES[dest];$("cDest").textContent=p[lang];$("rDest").textContent="→ "+p[lang];$("cPrice").textContent=p.price;$("pFare").textContent=p.price}
   function show(id){[].forEach.call(document.querySelectorAll(".screen"),function(s){s.classList.toggle("on",s.id==="s-"+id)});step=id;family()}
   function family(){
-    var map={home:["No ride right now","Amma is at home."],confirm:["Amma is choosing","She is about to book a ride."],paste:["Amma is choosing","She is looking for a new address."],finding:["Finding a driver","Booked to "+PLACES[dest].en+"."],driver:["Driver is coming","Manjunath is on the way to Amma."],riding:["On the way","Heading to "+PLACES[dest].en+", about 12 minutes."],pay:["Reached","Amma reached "+PLACES[dest].en+" and is paying the driver."],done:["Reached safely","Amma reached "+PLACES[dest].en+" and paid "+PLACES[dest].price+"."]};
+    var map={home:["No ride right now","Amma is at home."],confirm:["Amma is choosing","She is about to book a ride."],paste:["Amma is choosing","She is looking for a new address."],new:["Amma is choosing","She is looking for a new address."],listen:["Amma is choosing","She is saying where she wants to go."],heard:["Amma is choosing","She is checking the place she said."],type:["Amma is choosing","She is typing a new address."],finding:["Finding a driver","Booked to "+PLACES[dest].en+"."],driver:["Driver is coming","Manjunath is on the way to Amma."],riding:["On the way","Heading to "+PLACES[dest].en+", about 12 minutes."],pay:["Reached","Amma reached "+PLACES[dest].en+" and is paying the driver."],done:["Reached safely","Amma reached "+PLACES[dest].en+" and paid "+PLACES[dest].price+"."]};
     var m=map[step]||map.home;$("fStat").textContent=m[0];$("fLine").textContent=m[1];
     $("fDriver").style.display=(step==="driver"||step==="riding"||step==="done")?"block":"none";
   }
   function go(d){dest=d;paintDest();show("confirm")}
   document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-go"))}});
   document.querySelectorAll("[data-back]").forEach(function(b){b.onclick=function(){show("home")}});
-  $("newplace").onclick=function(){$("found").style.display="none";$("pasteGo").style.display="none";$("paste").value="";show("paste")};
+  $("newplace").onclick=function(){$("found").style.display="none";$("pasteGo").style.display="none";$("paste").value="";show("new")};
+  $("toPaste").onclick=function(){show("paste")};
+  $("toType").onclick=function(){$("typed").value="";show("type")};
+  var HEARD="Sri Lakshmi Kalyana Mantapa, Malleshwaram";
+  function sayIt(){show("listen");setTimeout(function(){if(step==="listen"){$("heardTxt").textContent=HEARD;show("heard")}},1800)}
+  $("say").onclick=sayIt;$("heardNo").onclick=sayIt;
+  $("heardYes").onclick=function(){go("New")};
+  $("typeGo").onclick=function(){var v=$("typed").value.trim();if(v.length<3)return;PLACES.New.en=v;go("New")};
   $("sample").onclick=function(){
     $("paste").value=SAMPLE;
     $("found").innerHTML="📍 "+PLACES.New.en+"<br><span style='font-weight:500;font-size:16px'>4th Cross, Malleshwaram</span>";
@@ -216,7 +253,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   function learn(){if(dest!=="Home"&&dest!=="Last"){PLACES.Last={en:PLACES[dest].en,price:PLACES[dest].price};paintDest()}}
   $("next").onclick=function(){
     if(step==="home"){go("Last");return}
-    if(step==="confirm"||step==="paste"){show("finding");setTimeout(function(){if(step==="finding")show("driver")},1500);return}
+    if(step==="confirm"||step==="paste"||step==="new"||step==="heard"||step==="type"||step==="listen"){show("finding");setTimeout(function(){if(step==="finding")show("driver")},1500);return}
     var i=order.indexOf(step);if(i>-1&&i<order.length-1)show(order[i+1]);else show("home")
   };
   document.querySelectorAll("[data-fgo]").forEach(function(b){b.onclick=function(){dest=b.getAttribute("data-fgo");paintDest();show("finding");setTimeout(function(){if(step==="finding")show("driver")},2000)}});
