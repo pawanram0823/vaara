@@ -1,12 +1,5 @@
-// Shared proof-of-identity helpers. Before this existed, "knowing someone's email" was treated as being
-// that person: profile.js, household-link.js and restore-token.js all took an email from the request and
-// believed it. Now an email is only trusted when the caller proves they own it, one of two ways:
-//   1. A Google ID token, checked with Google itself (signature, audience, expiry, verified email).
-//   2. An owner key: a random secret the server hands to the real owner the first time they prove (1),
-//      kept on their device and sent back in the x-vaara-key header. It does not expire in an hour the
-//      way a Google token does, so ordinary saves keep working.
-// A profile that has never been "claimed" by a Google sign-in stays on the old email-only behaviour, so
-// nobody who signed up before this change is locked out. It becomes protected the next time they sign in.
+// Small shared helpers. guest-board.js uses safeEqual and newKey for party-board host keys.
+// (An earlier version also proved identity by Google sign-in for profiles; that was reverted, profiles are email-only again.)
 const crypto = require("crypto");
 const { getStore } = require("@netlify/blobs");
 
