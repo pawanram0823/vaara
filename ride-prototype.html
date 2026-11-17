@@ -54,8 +54,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 
 /* colour: orange = the thing to press, green = reassurance, blue and orange tints tell the places apart */
 .place[data-go=Home]{background:#e8f6ee;border-color:#bfe3cd}.place[data-go=Home] b{color:#134a2e}
-.place[data-go=Doctor]{background:#e8f1fb;border-color:#c4d9f1}.place[data-go=Doctor] b{color:#1d4a80}
-.place[data-go=Temple]{background:#fff3e6;border-color:#f7c99a}.place[data-go=Temple] b{color:#8a4a0d}
+.place[data-go=Last]{background:#e8f1fb;border-color:#c4d9f1}.place[data-go=Last] b{color:#1d4a80}
 .big{background:#f07e1d}
 .big.ghost{background:#fff;color:var(--ink)}
 .pulse{background:#fff3e6;border-color:#f07e1d}
@@ -85,8 +84,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
       <p class="who" data-t="hello"></p>
       <p class="q" data-t="where"></p>
       <button class="place" data-go="Home"><span class="ic">🏠</span><div><b data-t="home"></b><span data-t="homeSub"></span></div></button>
-      <button class="place" data-go="Doctor"><span class="ic">🩺</span><div><b data-t="doctor"></b><span data-t="doctorSub"></span></div></button>
-      <button class="place" data-go="Temple"><span class="ic">🛕</span><div><b data-t="temple"></b><span data-t="templeSub"></span></div></button>
+      <button class="place" data-go="Last"><span class="ic">🕘</span><div><b data-t="last"></b><span id="lastSub"></span></div></button>
       <button class="place new" id="newplace"><span class="ic">✉️</span><div><b data-t="somewhere"></b><span data-t="somewhereSub"></span></div></button>
     </div>
 
@@ -171,8 +169,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
     </div>
     <p class="lblsm">Book for Amma, if she asks (she can also book on her own)</p>
     <div class="chipline">
-      <button data-fgo="Doctor">🩺 Doctor</button>
-      <button data-fgo="Temple">🛕 Temple</button>
+      <button data-fgo="Last">🕘 Where she went last</button>
       <button data-fgo="Home">🏠 Home</button>
     </div>
     <div class="card" id="fDriver" style="display:none">
@@ -180,7 +177,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
       <p class="route">Manjunath · KA 05 AB 4821</p>
       <p class="line">Amma booked this herself and pays the driver herself.</p>
     </div>
-    <div class="note">Amma books and pays on her own, so a ride never waits for you. You can watch it, and book for her if she asks.</div>
+    <div class="note">Amma books and pays on her own, so a ride never waits for you. Her places are learned from where she goes, so nobody has to set them up. You can watch it, and book for her if she asks.</div>
   </div>
 </div>
 
@@ -188,14 +185,14 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 (function(){
   var $=function(i){return document.getElementById(i)};
   var T={
-    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",doctor:"Doctor",doctorSub:"Dr. Rao's clinic",temple:"Temple",templeSub:"Ganesha temple",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reachedPay:"You have reached",fareLbl:"Fare",payUpi:"Pay by UPI",payCash:"Pay cash to the driver",payNote:"Pay on your own phone. Nobody else needs to.",reached:"All done. Thank you.",ravisaw:"Ravi was told you arrived safely.",home2:"Go back to start"},
+    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",last:"Where I went last",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reachedPay:"You have reached",fareLbl:"Fare",payUpi:"Pay by UPI",payCash:"Pay cash to the driver",payNote:"Pay on your own phone. Nobody else needs to.",reached:"All done. Thank you.",ravisaw:"Ravi was told you arrived safely.",home2:"Go back to start"},
   };
-  var PLACES={Home:{en:"Home",price:"₹110"},Doctor:{en:"Dr. Rao's clinic",price:"₹90"},Temple:{en:"Ganesha temple",price:"₹60"},New:{en:"Sri Lakshmi Kalyana Mantapa",price:"₹180"}};
+  var PLACES={Home:{en:"Home",price:"₹110"},Last:{en:"Lakshmi Aunty's house",price:"₹140"},New:{en:"Sri Lakshmi Kalyana Mantapa",price:"₹180"}};
   var SAMPLE="With joy we invite you to the wedding of Priya and Karthik.\nSunday, 14 December, 10:30 am.\nSri Lakshmi Kalyana Mantapa, 4th Cross, Malleshwaram, Bengaluru 560003.\nLunch will be served.";
   var lang="en",dest="Home",step="home",order=["home","finding","driver","riding","pay","done"];
 
   function t(){var d=T[lang];[].forEach.call(document.querySelectorAll("[data-t]"),function(e){e.textContent=d[e.getAttribute("data-t")]});$("paste").placeholder=d.pasteQ;paintDest()}
-  function paintDest(){var p=PLACES[dest];$("cDest").textContent=p[lang];$("rDest").textContent="→ "+p[lang];$("cPrice").textContent=p.price;$("pFare").textContent=p.price}
+  function paintDest(){$("lastSub").textContent=PLACES.Last.en;var p=PLACES[dest];$("cDest").textContent=p[lang];$("rDest").textContent="→ "+p[lang];$("cPrice").textContent=p.price;$("pFare").textContent=p.price}
   function show(id){[].forEach.call(document.querySelectorAll(".screen"),function(s){s.classList.toggle("on",s.id==="s-"+id)});step=id;family()}
   function family(){
     var map={home:["No ride right now","Amma is at home."],confirm:["Amma is choosing","She is about to book a ride."],paste:["Amma is choosing","She is looking for a new address."],finding:["Finding a driver","Booked to "+PLACES[dest].en+"."],driver:["Driver is coming","Manjunath is on the way to Amma."],riding:["On the way","Heading to "+PLACES[dest].en+", about 12 minutes."],pay:["Reached","Amma reached "+PLACES[dest].en+" and is paying the driver."],done:["Reached safely","Amma reached "+PLACES[dest].en+" and paid "+PLACES[dest].price+"."]};
@@ -214,10 +211,11 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   $("pasteGo").onclick=function(){go("New")};
   $("book").onclick=function(){show("finding");setTimeout(function(){if(step==="finding")show("driver")},2600)};
   $("again").onclick=function(){show("home")};
-  $("payUpi").onclick=function(){show("done")};
-  $("payCash").onclick=function(){show("done")};
+  $("payUpi").onclick=function(){learn();show("done")};
+  $("payCash").onclick=function(){learn();show("done")};
+  function learn(){if(dest!=="Home"&&dest!=="Last"){PLACES.Last={en:PLACES[dest].en,price:PLACES[dest].price};paintDest()}}
   $("next").onclick=function(){
-    if(step==="home"){go("Doctor");return}
+    if(step==="home"){go("Last");return}
     if(step==="confirm"||step==="paste"){show("finding");setTimeout(function(){if(step==="finding")show("driver")},1500);return}
     var i=order.indexOf(step);if(i>-1&&i<order.length-1)show(order[i+1]);else show("home")
   };
