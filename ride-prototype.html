@@ -71,7 +71,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 <body>
 <div class="wrap">
   <h1>Rides for parents</h1>
-  <p class="sub">Book a ride in two taps. No typing, no choices, no map.</p>
+  <p class="sub">Book a ride in two taps and pay at the end. No typing, no choices, no map, and nobody else needed.</p>
   <div class="note"><b>Prototype.</b> Fake drivers, fake prices and no real booking. It shows how the app would feel to a 70 year old and to the child who worries.</div>
 
   <div class="tabs">
@@ -141,6 +141,16 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
       <div class="call"><button class="big ghost">📞 Ravi</button></div>
     </div>
 
+    <div class="screen center" id="s-pay">
+      <p class="lblsm" data-t="reachedPay"></p>
+      <p class="q" style="margin:4px 0">Manjunath</p>
+      <p class="lblsm" data-t="fareLbl"></p>
+      <p class="huge" id="pFare" style="margin:0 0 14px"></p>
+      <button class="big" id="payUpi" data-t="payUpi"></button>
+      <button class="big ghost" id="payCash" data-t="payCash"></button>
+      <p class="lblsm" data-t="payNote"></p>
+    </div>
+
     <div class="screen center" id="s-done">
       <p style="font-size:64px;margin:30px 0 6px">✅</p>
       <p class="q" data-t="reached"></p>
@@ -159,7 +169,7 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
       <p class="stat" id="fStat" style="margin:0">No ride right now</p>
       <p class="line" id="fLine" style="color:var(--soft)">Amma is at home.</p>
     </div>
-    <p class="lblsm">Book for Amma</p>
+    <p class="lblsm">Book for Amma, if she asks (she can also book on her own)</p>
     <div class="chipline">
       <button data-fgo="Doctor">🩺 Doctor</button>
       <button data-fgo="Temple">🛕 Temple</button>
@@ -168,9 +178,9 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
     <div class="card" id="fDriver" style="display:none">
       <p class="lblsm">Driver</p>
       <p class="route">Manjunath · KA 05 AB 4821</p>
-      <p class="line">You booked this ride. You pay. Amma only taps.</p>
+      <p class="line">Amma booked this herself and pays the driver herself.</p>
     </div>
-    <div class="note">Amma never sees a price list or a map. You set up her places once, and you can book, watch and pay from here.</div>
+    <div class="note">Amma books and pays on her own, so a ride never waits for you. You can watch it, and book for her if she asks.</div>
   </div>
 </div>
 
@@ -178,17 +188,17 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 (function(){
   var $=function(i){return document.getElementById(i)};
   var T={
-    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",doctor:"Doctor",doctorSub:"Dr. Rao's clinic",temple:"Temple",templeSub:"Ganesha temple",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reached:"You have reached",ravisaw:"Ravi was told you arrived.",home2:"Go back to start"},
+    en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",doctor:"Doctor",doctorSub:"Dr. Rao's clinic",temple:"Temple",templeSub:"Ganesha temple",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reachedPay:"You have reached",fareLbl:"Fare",payUpi:"Pay by UPI",payCash:"Pay cash to the driver",payNote:"Pay on your own phone. Nobody else needs to.",reached:"All done. Thank you.",ravisaw:"Ravi was told you arrived safely.",home2:"Go back to start"},
   };
   var PLACES={Home:{en:"Home",price:"₹110"},Doctor:{en:"Dr. Rao's clinic",price:"₹90"},Temple:{en:"Ganesha temple",price:"₹60"},New:{en:"Sri Lakshmi Kalyana Mantapa",price:"₹180"}};
   var SAMPLE="With joy we invite you to the wedding of Priya and Karthik.\nSunday, 14 December, 10:30 am.\nSri Lakshmi Kalyana Mantapa, 4th Cross, Malleshwaram, Bengaluru 560003.\nLunch will be served.";
-  var lang="en",dest="Home",step="home",order=["home","finding","driver","riding","done"];
+  var lang="en",dest="Home",step="home",order=["home","finding","driver","riding","pay","done"];
 
   function t(){var d=T[lang];[].forEach.call(document.querySelectorAll("[data-t]"),function(e){e.textContent=d[e.getAttribute("data-t")]});$("paste").placeholder=d.pasteQ;paintDest()}
-  function paintDest(){var p=PLACES[dest];$("cDest").textContent=p[lang];$("rDest").textContent="→ "+p[lang];$("cPrice").textContent=p.price}
+  function paintDest(){var p=PLACES[dest];$("cDest").textContent=p[lang];$("rDest").textContent="→ "+p[lang];$("cPrice").textContent=p.price;$("pFare").textContent=p.price}
   function show(id){[].forEach.call(document.querySelectorAll(".screen"),function(s){s.classList.toggle("on",s.id==="s-"+id)});step=id;family()}
   function family(){
-    var map={home:["No ride right now","Amma is at home."],confirm:["Amma is choosing","She is about to book a ride."],paste:["Amma is choosing","She is looking for a new address."],finding:["Finding a driver","Booked to "+PLACES[dest].en+"."],driver:["Driver is coming","Manjunath is on the way to Amma."],riding:["On the way","Heading to "+PLACES[dest].en+", about 12 minutes."],done:["Reached safely","Amma reached "+PLACES[dest].en+"."]};
+    var map={home:["No ride right now","Amma is at home."],confirm:["Amma is choosing","She is about to book a ride."],paste:["Amma is choosing","She is looking for a new address."],finding:["Finding a driver","Booked to "+PLACES[dest].en+"."],driver:["Driver is coming","Manjunath is on the way to Amma."],riding:["On the way","Heading to "+PLACES[dest].en+", about 12 minutes."],pay:["Reached","Amma reached "+PLACES[dest].en+" and is paying the driver."],done:["Reached safely","Amma reached "+PLACES[dest].en+" and paid "+PLACES[dest].price+"."]};
     var m=map[step]||map.home;$("fStat").textContent=m[0];$("fLine").textContent=m[1];
     $("fDriver").style.display=(step==="driver"||step==="riding"||step==="done")?"block":"none";
   }
@@ -204,6 +214,8 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   $("pasteGo").onclick=function(){go("New")};
   $("book").onclick=function(){show("finding");setTimeout(function(){if(step==="finding")show("driver")},2600)};
   $("again").onclick=function(){show("home")};
+  $("payUpi").onclick=function(){show("done")};
+  $("payCash").onclick=function(){show("done")};
   $("next").onclick=function(){
     if(step==="home"){go("Doctor");return}
     if(step==="confirm"||step==="paste"){show("finding");setTimeout(function(){if(step==="finding")show("driver")},1500);return}
