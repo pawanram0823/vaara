@@ -539,35 +539,3 @@ let cookLang="english";
 let cookMsgSendable=false; // false while the Send to Cook box shows a notice instead of a real message
 let cookFormat="week"; // "week" (default, unchanged) or "today" -- see selCookFormat()
 
-
-
-// ═══════ ACCOUNT PROOF (owner key) ═══════
-// The server no longer trusts an email just because a request names it. When someone signs in with Google the server
-// hands back an "owner key"; this device keeps it (one per email) and sends it with every save, restore-link and
-// household-link request, so the server knows it is really them. See netlify/functions/_auth.js.
-let lastGoogleIdToken = ""; // set at Google sign-in; lets the very first save of a brand-new account claim it
-function ownerKeyFor(email){
-  try { return localStorage.getItem("vaara_ok_" + String(email || "").trim().toLowerCase()) || ""; } catch(e){ return ""; }
-}
-function rememberOwnerKey(email, key){
-  if(!key || !email) return;
-  try { localStorage.setItem("vaara_ok_" + String(email).trim().toLowerCase(), key); } catch(e){}
-}
-function authHeaders(email, extra){
-  const h = Object.assign({}, extra || {});
-  const k = ownerKeyFor(email);
-  if(k) h["x-vaara-key"] = k;
-  return h;
-}
-// Saves the profile to the server and keeps any owner key it hands back. Resolves to the fetch Response.
-async function saveProfileToServer(email, prof){
-  const body = { email: email, profile: prof };
-  if(lastGoogleIdToken) body.idToken = lastGoogleIdToken; // an hour-old token just counts as no proof; the key covers it
-  const r = await fetch("/.netlify/functions/profile", {
-    method: "POST",
-    headers: authHeaders(email, {"Content-Type": "application/json"}),
-    body: JSON.stringify(body),
-  });
-  try { const d = await r.clone().json(); rememberOwnerKey(email, d && d.ownerKey); } catch(e){}
-  return r;
-}

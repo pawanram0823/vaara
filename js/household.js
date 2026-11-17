@@ -36,7 +36,7 @@ async function loadHouseholdLinkedList(){
   const el = document.getElementById("household-linked-list");
   if(!el) return;
   try {
-    const listRes = await fetch("/.netlify/functions/household-link?action=list&email=" + encodeURIComponent(profile.email), { headers: authHeaders(profile.email) });
+    const listRes = await fetch("/.netlify/functions/household-link?action=list&email=" + encodeURIComponent(profile.email));
     const listData = await listRes.json();
     const linked = listData.linked || [];
     if(!linked.length){
@@ -44,7 +44,7 @@ async function loadHouseholdLinkedList(){
       return;
     }
     const infoResults = await Promise.all(linked.map(email =>
-      fetch("/.netlify/functions/household-link?action=info&forEmail=" + encodeURIComponent(email) + "&requestingEmail=" + encodeURIComponent(profile.email), { headers: authHeaders(profile.email) })
+      fetch("/.netlify/functions/household-link?action=info&forEmail=" + encodeURIComponent(email) + "&requestingEmail=" + encodeURIComponent(profile.email))
         .then(r => r.json()).catch(() => ({}))
     ));
     el.innerHTML = linked.map((email, i) => {
@@ -72,7 +72,7 @@ async function sendHouseholdInvite(){
   try {
     const res = await fetch("/.netlify/functions/household-link", {
       method: "POST",
-      headers: authHeaders(profile.email, {"Content-Type": "application/json"}),
+      headers: {"Content-Type": "application/json"},
       body: JSON.stringify({ action: "invite", fromEmail: profile.email, toEmail })
     });
     const data = await res.json();
@@ -127,7 +127,7 @@ async function checkForPendingInviteAccept(){
   try {
     const res = await fetch("/.netlify/functions/household-link", {
       method: "POST",
-      headers: authHeaders(profile.email, {"Content-Type": "application/json"}),
+      headers: {"Content-Type": "application/json"},
       body: JSON.stringify({ action: "accept", token, acceptingEmail: profile.email })
     });
     const data = await res.json();

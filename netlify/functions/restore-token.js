@@ -19,7 +19,6 @@ const { getStore } = require("@netlify/blobs");
 const crypto = require("crypto");
 
 const allowedOrigins = require("./_allowed-origins");
-const { proveEmail, headerKey } = require("./_auth");
 
 const TOKEN_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours
 
@@ -49,12 +48,6 @@ exports.handler = async function (event, context) {
     const email = normalizeEmail(body.email);
     if (!email || !email.includes("@")) {
       return { statusCode: 400, body: JSON.stringify({ error: "Valid email required" }) };
-    }
-
-    // Only the real owner may mint a link for an email: without this, anyone could make a restore link for anyone.
-    const proof = await proveEmail(email, { idToken: body.idToken, key: headerKey(event) });
-    if (!proof.ok) {
-      return { statusCode: 401, body: JSON.stringify({ error: "Sign in with Google to create a restore link" }) };
     }
 
     const token = crypto.randomBytes(16).toString("hex"); // 32 hex chars
