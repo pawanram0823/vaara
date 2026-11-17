@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV lock (prototype)</title>
+<meta name="description" content="A prototype of a TV timer that cuts the TV off at zero and needs a password to switch it back on.">
+<meta name="robots" content="noindex">
+<style>
+:root{--g:#3f9a68;--gs:#e8f6ee;--gl:#bfe3cd;--ink:#1f2a24;--soft:#66726b;--line:#e4ece7;--tv:#0f1511}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;line-height:1.45}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 6px;font-size:15px}
+.note{background:var(--gs);border:1px solid var(--gl);color:#1d5c3b;border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 20px}
+.stage{display:grid;grid-template-columns:1.6fr 1fr;gap:22px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:1fr}}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
+/* TV */
+.tvframe{background:#1b1f1c;border-radius:18px;padding:12px 12px 22px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.tv{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--tv);color:#fff}
+.show{position:absolute;inset:0;background:linear-gradient(135deg,#2a6f9e,#6bb6a0 55%,#f0c36a);display:flex;align-items:center;justify-content:center;font-size:clamp(18px,4vw,34px);font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.badge{position:absolute;top:10px;right:12px;background:rgba(0,0,0,.55);border-radius:999px;padding:4px 12px;font-weight:700;font-size:clamp(12px,2.2vw,18px);font-variant-numeric:tabular-nums}
+.badge.warn{background:#b8741a}
+.badge.hot{background:#b23b2e}
+.off{position:absolute;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px}
+.off.on{display:flex}
+.off h2{margin:0 0 4px;font-size:clamp(16px,3vw,26px)}
+.off p{margin:0 0 6px;color:#b9c4bd;font-size:clamp(11px,1.8vw,15px)}
+.pins{display:flex;gap:10px;margin:2px 0 4px}
+.pin{width:clamp(14px,3vw,22px);height:clamp(14px,3vw,22px);border-radius:50%;border:2px solid #6a766f}
+.pin.f{background:#fff;border-color:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,clamp(40px,7vw,56px));gap:6px}
+.pad button{height:clamp(26px,4.6vw,36px);border-radius:10px;border:0;background:#26302a;color:#fff;font-size:clamp(13px,2.2vw,18px);font-weight:700;cursor:pointer}
+.pad button:active{background:#3a463e}
+.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.err{color:#ff9a8f;min-height:1.1em;font-size:clamp(11px,1.8vw,14px);margin-bottom:2px}
+.ritual{margin-top:5px;font-size:clamp(10px,1.7vw,13px);color:#8fd0aa}
+.led{display:flex;justify-content:center;margin-top:10px}
+.led i{width:8px;height:8px;border-radius:50%;background:#555;display:block}
+.led i.on{background:#4bd08a}
+/* phone */
+.phone{border:2px solid var(--line);border-radius:26px;padding:16px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.status{font-size:15px;color:var(--soft);margin:0 0 12px}
+.status b{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:1.5px solid var(--gl);background:#fff;color:#1d5c3b;border-radius:999px;padding:9px 14px;font-weight:700;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:700;background:var(--g);color:#fff;cursor:pointer;margin:8px 0}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:#b23b2e}
+.btn:disabled{opacity:.45;cursor:default}
+.field{display:flex;gap:8px;align-items:center;margin:8px 0}
+.field input{flex:1;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;letter-spacing:.3em}
+.field .btn{width:auto;margin:0;padding:11px 16px}
+.small{font-size:13px;color:var(--soft)}
+.demo{margin-top:14px;border-top:1px dashed var(--gl);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TV lock</h1>
+  <p class="sub">Set a time. The TV cuts off at zero. It stays off until someone enters the password.</p>
+  <div class="note"><b>Prototype.</b> This is a simulation of how it works. It does not control a real TV yet. The real version would switch a smart plug or a smart TV off from your phone. Password for this demo: <b>1234</b>.</div>
+
+  <div class="stage">
+    <div>
+      <p class="lbl">The TV</p>
+      <div class="tvframe">
+        <div class="tv" id="tv">
+          <div class="show" id="show">Cartoons</div>
+          <div class="badge" id="badge">30:00</div>
+          <div class="off" id="off">
+            <h2 id="offTitle">Time is up</h2>
+            <p id="offMsg">The TV is locked. Enter the password to switch it on.</p>
+            <div class="pins" id="pins"><span class="pin"></span><span class="pin"></span><span class="pin"></span><span class="pin"></span></div>
+            <div class="err" id="err"></div>
+            <div class="pad" id="pad"></div>
+            <div class="ritual">Next: 15 minutes of a Wonder Mission with Pip.</div>
+          </div>
+        </div>
+        <div class="led"><i id="led"></i></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="lbl">Your phone</p>
+      <div class="phone">
+        <p class="status" id="status">TV is <b>on</b>. Nothing is timed.</p>
+        <div class="small">Time allowed</div>
+        <div class="row" id="mins"></div>
+        <button class="btn" id="start">Start timer</button>
+        <button class="btn ghost" id="plus" disabled>Add 10 minutes</button>
+        <button class="btn red" id="lock" disabled>Lock the TV now</button>
+        <button class="btn ghost" id="unlock" disabled>Unlock from my phone</button>
+        <div class="small">Change the password (4 digits)</div>
+        <div class="field"><input id="newpw" inputmode="numeric" maxlength="4" placeholder="••••"><button class="btn" id="setpw">Save</button></div>
+        <div class="small" id="pwmsg"></div>
+        <div class="demo">
+          <div class="small">For the demo</div>
+          <button class="btn ghost" id="skip" disabled>Skip to the last 10 seconds</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var S={state:"on",minutes:30,left:0,pw:"1234",entry:"",timer:null};
+  var MINS=[15,30,45,60];
+  function fmt(s){var m=Math.floor(s/60),x=s%60;return (m<10?"0":"")+m+":"+(x<10?"0":"")+x}
+  function status(html){$("status").innerHTML=html}
+
+  // minutes chips
+  MINS.forEach(function(m){var b=document.createElement("button");b.className="chip";b.textContent=m+" min";b.setAttribute("aria-pressed",m===S.minutes);b.onclick=function(){if(S.state==="timing")return;S.minutes=m;[].forEach.call($("mins").children,function(c){c.setAttribute("aria-pressed",c===b)});S.left=0;paint()};$("mins").appendChild(b)});
+
+  // keypad on the TV
+  ["1","2","3","4","5","6","7","8","9","C","0","OK"].forEach(function(k){var b=document.createElement("button");b.textContent=k==="C"?"⌫":k;b.onclick=function(){press(k)};$("pad").appendChild(b)});
+
+  function paint(){
+    var timing=S.state==="timing",locked=S.state==="locked";
+    $("show").style.display=locked?"none":"flex";
+    $("badge").style.display=locked?"none":"block";
+    $("off").classList.toggle("on",locked);
+    $("led").className=locked?"":"on";
+    var left=timing?S.left:S.minutes*60;
+    $("badge").textContent=timing?fmt(left):"No timer";
+    $("badge").className="badge"+(timing&&left<=60?" hot":timing&&left<=300?" warn":"");
+    $("start").disabled=timing||locked;
+    $("plus").disabled=!timing;
+    $("lock").disabled=locked;
+    $("unlock").disabled=!locked;
+    $("skip").disabled=!timing;
+    if(locked)status("TV is <b>locked</b>. It stays off until the password is entered.");
+    else if(timing)status("TV is on. <b>"+fmt(left)+"</b> left, then it locks.");
+    else status("TV is <b>on</b>. Nothing is timed.");
+  }
+  function tick(){
+    if(S.state!=="timing")return;
+    S.left--;
+    if(S.left<=0){lockNow("Time is up","The TV is locked. Enter the password to switch it on.");return}
+    paint();
+  }
+  function startTimer(){S.state="timing";S.left=S.minutes*60;clearInterval(S.timer);S.timer=setInterval(tick,1000);paint()}
+  function lockNow(t,m){clearInterval(S.timer);S.state="locked";S.entry="";$("offTitle").textContent=t;$("offMsg").textContent=m;$("err").textContent="";dots();paint()}
+  function unlock(){clearInterval(S.timer);S.state="on";S.entry="";paint()}
+  function dots(){[].forEach.call($("pins").children,function(d,i){d.className="pin"+(i<S.entry.length?" f":"")})}
+  function press(k){
+    if(S.state!=="locked")return;
+    if(k==="C"){S.entry=S.entry.slice(0,-1)}
+    else if(k==="OK"){check();return}
+    else if(S.entry.length<4){S.entry+=k}
+    dots();
+    if(S.entry.length===4)check();
+  }
+  function check(){
+    if(S.entry===S.pw){unlock();return}
+    $("err").textContent="Wrong password. Try again.";
+    $("pins").classList.remove("shake");void $("pins").offsetWidth;$("pins").classList.add("shake");
+    S.entry="";dots();
+  }
+  $("start").onclick=startTimer;
+  $("plus").onclick=function(){S.left+=600;paint()};
+  $("lock").onclick=function(){lockNow("Locked from your phone","The TV is off. Enter the password to switch it on.")};
+  $("unlock").onclick=unlock;
+  $("skip").onclick=function(){if(S.state==="timing"){S.left=10;paint()}};
+  $("setpw").onclick=function(){
+    var v=$("newpw").value;
+    if(!/^\d{4}$/.test(v)){$("pwmsg").textContent="Use exactly 4 digits.";return}
+    S.pw=v;$("newpw").value="";$("pwmsg").textContent="Password changed. The new one works from now on."
+  };
+  paint();
+})();
+</script>
+</body>
+</html>
