@@ -17,9 +17,6 @@ h1{font-size:22px;margin:0 0 4px}
 .tabs{display:flex;gap:8px;margin:0 0 10px}
 .tab{flex:1;border:1.5px solid var(--gl);background:#fff;color:#1d5c3b;border-radius:12px;padding:10px;font-weight:700;font-size:14px;cursor:pointer}
 .tab[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
-.lang{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}
-.lang button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--soft)}
-.lang button[aria-pressed=true]{background:var(--gs);border-color:var(--gl);color:#1d5c3b;font-weight:700}
 .phone{border:2px solid var(--line);border-radius:28px;padding:18px 16px;min-height:600px;box-shadow:0 8px 24px rgba(0,0,0,.08);background:#fff}
 .screen{display:none}
 .screen.on{display:block}
@@ -54,6 +51,21 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
 .fam .chipline{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
 .fam .chipline button{border:1.5px solid var(--gl);background:#fff;color:#1d5c3b;border-radius:999px;padding:9px 14px;font-weight:700;font-size:15px;cursor:pointer}
 .safe{display:inline-block;background:var(--gs);color:#1d5c3b;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+
+/* colour: orange = the thing to press, green = reassurance, blue and orange tints tell the places apart */
+.place[data-go=Home]{background:#e8f6ee;border-color:#bfe3cd}.place[data-go=Home] b{color:#134a2e}
+.place[data-go=Doctor]{background:#e8f1fb;border-color:#c4d9f1}.place[data-go=Doctor] b{color:#1d4a80}
+.place[data-go=Temple]{background:#fff3e6;border-color:#f7c99a}.place[data-go=Temple] b{color:#8a4a0d}
+.big{background:#f07e1d}
+.big.ghost{background:#fff;color:var(--ink)}
+.pulse{background:#fff3e6;border-color:#f07e1d}
+.tab[aria-pressed=true]{background:#f07e1d;border-color:#f07e1d}
+.tab{border-color:#f7c99a;color:#8a4a0d}
+.stat{color:#134a2e}
+.found{background:#fff3e6;border-color:#f7c99a}
+.safe{background:#e8f1fb;color:#1d4a80}
+.demo button{border-color:#f7c99a;color:#8a4a0d}
+.fam .chipline button{border-color:#f7c99a;color:#8a4a0d}
 </style>
 </head>
 <body>
@@ -65,11 +77,6 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   <div class="tabs">
     <button class="tab" id="tabP" aria-pressed="true">Amma's phone</button>
     <button class="tab" id="tabF" aria-pressed="false">Ravi's phone (family)</button>
-  </div>
-  <div class="lang" id="lang">
-    <button data-l="en" aria-pressed="true">English</button>
-    <button data-l="hi" aria-pressed="false">हिन्दी</button>
-    <button data-l="kn" aria-pressed="false">ಕನ್ನಡ</button>
   </div>
 
   <!-- PARENT -->
@@ -172,10 +179,8 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   var $=function(i){return document.getElementById(i)};
   var T={
     en:{hello:"Namaste, Amma",where:"Where would you like to go?",home:"Home",homeSub:"My house",doctor:"Doctor",doctorSub:"Dr. Rao's clinic",temple:"Temple",templeSub:"Ganesha temple",somewhere:"Somewhere new",somewhereSub:"From a message or invitation",back:"Back",pasteQ:"Paste the message with the address",useSample:"Use a sample wedding invite",yesGo:"Yes, take me there",goingTo:"Going to",auto:"Auto",price:"About",pickup:"From where you are now.",book:"Book it",notNow:"Not now",finding:"Finding your driver",findingSub:"Please wait. Nothing to do.",coming:"Your driver is coming",rating:"4.9 stars · 2,300 rides",vehicle:"Vehicle number",otp:"Tell the driver this number",callDriver:"Driver",riding:"You are on your way",eta:"About 12 minutes",ravisees:"Ravi can see your ride",reached:"You have reached",ravisaw:"Ravi was told you arrived.",home2:"Go back to start"},
-    hi:{hello:"नमस्ते अम्मा",where:"कहाँ जाना है?",home:"घर",homeSub:"मेरा घर",doctor:"डॉक्टर",doctorSub:"डॉ. राव का क्लिनिक",temple:"मंदिर",templeSub:"गणेश मंदिर",somewhere:"कोई नई जगह",somewhereSub:"मैसेज या निमंत्रण से",back:"पीछे",pasteQ:"पता वाला मैसेज यहाँ डालें",useSample:"शादी के निमंत्रण का नमूना",yesGo:"हाँ, वहाँ ले चलो",goingTo:"जा रहे हैं",auto:"ऑटो",price:"लगभग",pickup:"आप जहाँ हैं, वहीं से।",book:"बुक करें",notNow:"अभी नहीं",finding:"ड्राइवर ढूँढ रहे हैं",findingSub:"कृपया रुकें। कुछ करना नहीं है।",coming:"आपका ड्राइवर आ रहा है",rating:"4.9 स्टार · 2,300 सवारी",vehicle:"गाड़ी का नंबर",otp:"ड्राइवर को यह नंबर बताएँ",callDriver:"ड्राइवर",riding:"आप रास्ते में हैं",eta:"लगभग 12 मिनट",ravisees:"रवि आपकी सवारी देख सकता है",reached:"आप पहुँच गए",ravisaw:"रवि को बता दिया गया है।",home2:"शुरू में जाएँ"},
-    kn:{hello:"ನಮಸ್ತೆ ಅಮ್ಮ",where:"ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",home:"ಮನೆ",homeSub:"ನನ್ನ ಮನೆ",doctor:"ಡಾಕ್ಟರ್",doctorSub:"ಡಾ. ರಾವ್ ಕ್ಲಿನಿಕ್",temple:"ದೇವಸ್ಥಾನ",templeSub:"ಗಣೇಶ ದೇವಸ್ಥಾನ",somewhere:"ಹೊಸ ಜಾಗ",somewhereSub:"ಸಂದೇಶ ಅಥವಾ ಆಮಂತ್ರಣದಿಂದ",back:"ಹಿಂದೆ",pasteQ:"ವಿಳಾಸ ಇರುವ ಸಂದೇಶ ಇಲ್ಲಿ ಹಾಕಿ",useSample:"ಮದುವೆ ಆಮಂತ್ರಣದ ಮಾದರಿ",yesGo:"ಹೌದು, ಅಲ್ಲಿಗೆ ಹೋಗೋಣ",goingTo:"ಹೋಗುತ್ತಿರುವುದು",auto:"ಆಟೋ",price:"ಸುಮಾರು",pickup:"ನೀವು ಇರುವ ಜಾಗದಿಂದ.",book:"ಬುಕ್ ಮಾಡಿ",notNow:"ಈಗ ಬೇಡ",finding:"ಡ್ರೈವರ್ ಹುಡುಕುತ್ತಿದ್ದೇವೆ",findingSub:"ದಯವಿಟ್ಟು ಕಾಯಿರಿ. ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",coming:"ನಿಮ್ಮ ಡ್ರೈವರ್ ಬರುತ್ತಿದ್ದಾರೆ",rating:"4.9 ಸ್ಟಾರ್ · 2,300 ಟ್ರಿಪ್",vehicle:"ವಾಹನ ಸಂಖ್ಯೆ",otp:"ಡ್ರೈವರ್‌ಗೆ ಈ ಸಂಖ್ಯೆ ಹೇಳಿ",callDriver:"ಡ್ರೈವರ್",riding:"ನೀವು ದಾರಿಯಲ್ಲಿದ್ದೀರಿ",eta:"ಸುಮಾರು 12 ನಿಮಿಷ",ravisees:"ರವಿ ನಿಮ್ಮ ಪ್ರಯಾಣ ನೋಡಬಹುದು",reached:"ನೀವು ತಲುಪಿದ್ದೀರಿ",ravisaw:"ರವಿಗೆ ತಿಳಿಸಲಾಗಿದೆ.",home2:"ಮೊದಲಿಗೆ ಹೋಗಿ"}
   };
-  var PLACES={Home:{en:"Home",hi:"घर",kn:"ಮನೆ",price:"₹110"},Doctor:{en:"Dr. Rao's clinic",hi:"डॉ. राव का क्लिनिक",kn:"ಡಾ. ರಾವ್ ಕ್ಲಿನಿಕ್",price:"₹90"},Temple:{en:"Ganesha temple",hi:"गणेश मंदिर",kn:"ಗಣೇಶ ದೇವಸ್ಥಾನ",price:"₹60"},New:{en:"Sri Lakshmi Kalyana Mantapa",hi:"श्री लक्ष्मी कल्याण मंडप",kn:"ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಕಲ್ಯಾಣ ಮಂಟಪ",price:"₹180"}};
+  var PLACES={Home:{en:"Home",price:"₹110"},Doctor:{en:"Dr. Rao's clinic",price:"₹90"},Temple:{en:"Ganesha temple",price:"₹60"},New:{en:"Sri Lakshmi Kalyana Mantapa",price:"₹180"}};
   var SAMPLE="With joy we invite you to the wedding of Priya and Karthik.\nSunday, 14 December, 10:30 am.\nSri Lakshmi Kalyana Mantapa, 4th Cross, Malleshwaram, Bengaluru 560003.\nLunch will be served.";
   var lang="en",dest="Home",step="home",order=["home","finding","driver","riding","done"];
 
@@ -207,7 +212,6 @@ textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:
   document.querySelectorAll("[data-fgo]").forEach(function(b){b.onclick=function(){dest=b.getAttribute("data-fgo");paintDest();show("finding");setTimeout(function(){if(step==="finding")show("driver")},2000)}});
   $("tabP").onclick=function(){$("parent").style.display="block";$("family").style.display="none";$("tabP").setAttribute("aria-pressed",true);$("tabF").setAttribute("aria-pressed",false)};
   $("tabF").onclick=function(){$("parent").style.display="none";$("family").style.display="block";$("tabF").setAttribute("aria-pressed",true);$("tabP").setAttribute("aria-pressed",false);family()};
-  [].forEach.call($("lang").children,function(b){b.onclick=function(){lang=b.getAttribute("data-l");[].forEach.call($("lang").children,function(x){x.setAttribute("aria-pressed",x===b)});t()}});
   t();family();
 })();
 </script>
