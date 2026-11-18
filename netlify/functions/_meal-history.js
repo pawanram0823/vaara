@@ -29,6 +29,21 @@ const HISTORY = [
   { date: "2026-11-04",
     dishes: ["Idiyappam, green peas curry (has coconut)", "Veg pulao, palak dal (red lentil)", "Curd", "Watermelon"],
     avoid: ["idiyappam", "palak", "pulao", "watermelon"] },
+  { date: "2026-11-18",
+    dishes: ["Beetroot roti", "Palak paneer", "Tomato methi rice", "Beans and carrot stir fry", "Curd", "Apples"],
+    avoid: ["beetroot", "palak", "paneer", "methi", "beans", "apple"] },
+  { date: "2026-11-18",
+    dishes: ["Phulkas", "Palak paneer", "White rice", "Drumstick sambar", "Curd", "Persimmon"],
+    avoid: ["palak", "paneer", "drumstick", "sambar", "persimmon"] },
+  { date: "2026-11-18",
+    dishes: ["Kadabu", "Huruli palya", "Huruli (horse gram) saaru", "Rice", "Curd", "Orange"],
+    avoid: ["kadabu", "huruli", "horse gram", "saaru", "orange"] },
+  { date: "2026-11-18",
+    dishes: ["Mini dosa", "Veg stew", "Jeera rice", "Sprouts dal", "Curd", "Strawberry"],
+    avoid: ["dosa", "stew", "jeera", "sprouts", "strawberry"] },
+  { date: "2026-11-18",
+    dishes: ["Button idli and chutney", "Small onion sambar", "Mixed vegetable and paneer curry", "Pulav", "Curd", "Apples"],
+    avoid: ["idli", "sambar", "mixed vegetable", "paneer", "pulao", "pulav", "apple"] },
 ];
 
 const WINDOW_DAYS = 14; // older than this and it no longer counts as "lately"
