@@ -574,7 +574,7 @@
       distinctChildren().forEach(function (n) {
         if (isMe(n)) return;
         var b = el("button", "chip2", n); b.type = "button";
-        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); render(); window.scrollTo({ top: 0 }); };
+        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); ping("child_added"); render(); window.scrollTo({ top: 0 }); };
         chips.appendChild(b);
       });
     }
@@ -1171,6 +1171,7 @@
         fail(msg); refresh(); return;
       }
       if (ev) track(ev);
+      if (body.action === "acceptSwap") ping("day_swapped");
       S.rota = res; render(); if (after) after();
     }).catch(function () { fail("Could not reach the server. Check your connection."); });
   }
