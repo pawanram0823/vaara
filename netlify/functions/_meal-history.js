@@ -46,7 +46,7 @@ const HISTORY = [
     avoid: ["idli", "sambar", "mixed vegetable", "paneer", "pulao", "pulav", "apple"] },
 ];
 
-const WINDOW_DAYS = 14; // older than this and it no longer counts as "lately"
+const WINDOW_DAYS = 21; // three weeks (Pawan, 18 Nov 2026); older than this and it no longer counts as "lately"
 
 function todayIST() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()); // YYYY-MM-DD
