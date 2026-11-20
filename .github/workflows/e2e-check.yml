@@ -37,61 +37,21 @@ jobs:
         env:
           VAARA_CHECK_URL: https://getvaara.com
 
-      # Real bug found 2026-09-29: for 10 days straight, the mail steps
-      # below reported "success" in the Actions tab while sending NOTHING,
-      # because EMAIL_USERNAME / EMAIL_PASSWORD were never actually added
-      # as repo secrets, and the mail action doesn't error on empty
-      # credentials -- it just silently no-ops. This step makes that loud
-      # instead of silent: it fails the whole job with a clear message if
-      # either secret is missing, so a broken mail setup is visible in the
-      # Actions tab even on days you don't check your inbox.
-      - name: Verify email secrets are configured
-        if: always()
-        run: |
-          if [ -z "${{ secrets.EMAIL_USERNAME }}" ] || [ -z "${{ secrets.EMAIL_PASSWORD }}" ]; then
-            echo "::error::EMAIL_USERNAME and/or EMAIL_PASSWORD is not set as a repo secret. No email can be sent until both are added under Settings -> Secrets and variables -> Actions. EMAIL_USERNAME is a Gmail address; EMAIL_PASSWORD is a Gmail App Password from myaccount.google.com/apppasswords (not your normal password)."
-            exit 1
-          fi
-          echo "Email secrets are present -- proceeding to send."
+      # --- Email steps disabled 2026-11-20 at Pawan's request ---
+      # The health check and daily digest still run and log to GitHub
+      # Actions; they just no longer email the results. The weekly
+      # class-page summary (a separate scheduled task) still sends a
+      # push notification. To re-enable emails, uncomment the steps
+      # below.
 
-      # Sends a real email with the actual pass/fail details, not just
-      # GitHub's generic "workflow failed" notice. Requires the two
-      # secrets verified above.
-      - name: Email the result
-        if: always()
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 465
-          username: ${{ secrets.EMAIL_USERNAME }}
-          password: ${{ secrets.EMAIL_PASSWORD }}
-          subject: ${{ steps.run_check.outcome == 'success' && '✅ Vaara check — all clear' || '⚠️ Vaara check — issue found' }}
-          to: pawanram0823@gmail.com
-          from: Vaara Health Check <${{ secrets.EMAIL_USERNAME }}>
-          body: |
-            Vaara live site check ran at ${{ github.event.repository.updated_at }}.
-            Result: ${{ steps.run_check.outcome }}
+      # - name: Verify email secrets are configured
+      #   ...
+      # - name: Email the result
+      #   ...
+      # - name: Email the usage digest
+      #   ...
 
-            Full logs: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      # Separate from the technical health check above -- this reports on
-      # REAL people: logins, real plans generated, real feature usage, and
-      # real errors real users hit. Pulled from stats.js's ?format=digest
-      # mode, which reads the same tracking data already being recorded.
       - name: Fetch usage digest
         id: digest
         if: always()
         run: node scripts/daily-digest.js
-
-      - name: Email the usage digest
-        if: always()
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 465
-          username: ${{ secrets.EMAIL_USERNAME }}
-          password: ${{ secrets.EMAIL_PASSWORD }}
-          subject: "📊 Vaara daily usage — ${{ steps.digest.outputs.summary }}"
-          to: pawanram0823@gmail.com
-          from: Vaara Daily Digest <${{ secrets.EMAIL_USERNAME }}>
-          body: file://digest-email-body.txt
