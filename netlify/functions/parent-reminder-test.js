@@ -39,19 +39,44 @@ exports.handler = async (event) => {
     results.members++;
 
     const rota = await rotas.get(record.rotaId || "kvhgc967", { type: "json" });
-    // Find the first upcoming item (today out to 14 days) relevant to this
+    // Optional ?only=meal|halfday|holiday|swap to preview one kind of reminder.
+    const only = ((event.queryStringParameters || {}).only || "").toLowerCase();
+    function keep(key) {
+      if (!only) return true;
+      if (only === "meal") return /\|meal$/.test(key);
+      if (only === "halfday" || only === "half") return /\|halfday$/.test(key);
+      if (only === "holiday") return /\|holiday$/.test(key);
+      if (only === "swap") return key.indexOf("swap|") === 0;
+      return true;
+    }
+    // Find the first upcoming item(s) (today out to 21 days) relevant to this
     // parent, so the test shows a real, concrete reminder.
     let lines = [];
+    let sample = false;
     if (rota) {
-      for (let d = 0; d <= 14 && !lines.length; d++) {
+      for (let d = 0; d <= 21 && !lines.length; d++) {
         const probe = Object.assign({}, record, { leadDays: d });
         const out = engine.buildReminders(probe, rota, now);
-        if (out.lines.length) lines = out.lines;
+        const filtered = [];
+        for (let i = 0; i < out.lines.length; i++) if (keep(out.keys[i])) filtered.push(out.lines[i]);
+        if (filtered.length) lines = filtered;
       }
     }
-    const body = lines.length
-      ? "TEST — this is how your reminders will look:\n" + lines.join("\n")
-      : "TEST — your reminders are set up. You'll get a nudge at your chosen time when a school date is coming up.";
+    // If a meal preview was asked for but this child has no upcoming meal day,
+    // show a clearly-labelled sample in the exact production format.
+    if (!lines.length && only === "meal") {
+      const kid = (record.children && record.children[0]) || "Your child";
+      const tmr = engine.addDaysISO(engine.istParts(now).date, 1);
+      const sampleRota = { days: [{ date: tmr, child: kid, groceries: "2kg rice, 1kg toor dal, 500g curd" }], events: [], proposals: [] };
+      const out = engine.buildReminders(Object.assign({}, record, { leadDays: 1 }), sampleRota, now);
+      lines = out.lines;
+      sample = true;
+    }
+    const body = sample
+      ? "TEST (sample) — this is how a meal-day reminder will look:\n" + lines.join("\n")
+      : lines.length
+        ? "TEST — this is how your reminders will look:\n" + lines.join("\n")
+        : "TEST — your reminders are set up. You'll get a nudge at your chosen time when a school date is coming up.";
 
     const sub = await subs.get(b.key, { type: "json" });
     if (!sub || !sub.subscription) { results.noSub++; continue; }
