@@ -1599,8 +1599,19 @@
   }
   function savedTime() { try { return localStorage.getItem("vaara-notify-time") || "19:00"; } catch (e) { return "19:00"; } }
   function savedLead() { try { var v = parseInt(localStorage.getItem("vaara-notify-lead"), 10); return (v >= 0 && v <= 7) ? v : 2; } catch (e) { return 2; } }
-  function fmtTime(hhmm) { var p = String(hhmm || "19:00").split(":"); var h = parseInt(p[0], 10) || 0; var m = p[1] || "00"; var ap = h < 12 ? "am" : "pm"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + m + " " + ap; }
+  function fmtTime(hhmm) { var p = String(hhmm || "19:00").split(":"); var h = parseInt(p[0], 10) || 0; var m = p[1] || "00"; var ap = h < 12 ? "AM" : "PM"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + m + " " + ap; }
   function leadLabel(n) { return n === 1 ? "the day before" : (n + " days before"); }
+  // A plain 12-hour dropdown (6:00 AM to 11:30 PM, half-hour steps) so the time
+  // reads the same on every phone instead of the device's 24-hour time box.
+  function timeOptionsHtml(selected) {
+    var out = "";
+    for (var mins = 6 * 60; mins <= 23 * 60 + 30; mins += 30) {
+      var h = Math.floor(mins / 60), m = mins % 60;
+      var val = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+      out += '<option value="' + val + '"' + (val === selected ? " selected" : "") + '>' + fmtTime(val) + '</option>';
+    }
+    return out;
+  }
 
   // Save this parent's reminder settings (time, lead, children) to the server
   // so the scheduled engine can nudge them. Uses the current push subscription
@@ -1639,13 +1650,14 @@
         '<p class="nc-sub">We\'ll remind you about your child\'s meal day (and what to bring), half days, holidays and swaps.</p>' +
         '<label style="display:block;font-size:12.5px;color:var(--soft);margin:0 0 6px">Remind me at</label>' +
         '<div style="display:flex;gap:8px;margin:0 0 10px">' +
-          '<input type="time" id="notifyTime" value="' + t + '" style="' + fieldStyle + '">' +
+          '<select id="notifyTime" style="' + fieldStyle + '">' + timeOptionsHtml(t) + '</select>' +
           '<select id="notifyLead" style="' + fieldStyle + '">' +
             '<option value="1"' + (ld === 1 ? " selected" : "") + '>the day before</option>' +
             '<option value="2"' + (ld === 2 ? " selected" : "") + '>2 days before</option>' +
             '<option value="3"' + (ld === 3 ? " selected" : "") + '>3 days before</option>' +
           '</select>' +
         '</div>' +
+        '<p style="font-size:12px;color:var(--soft);margin:-2px 0 10px">You\'ll get it around this time, not to the exact minute.</p>' +
         '<button class="btn go block" id="notifySave" type="button">Save reminder time</button>' +
         '<p id="notifySaved" style="display:none;font-size:12.5px;margin:8px 0 0"></p>' +
         '<p class="nc-priv">' + lockSvg + 'Nothing stored that identifies you. No phone number, no email, no account.</p>' +
