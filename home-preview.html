@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Vaara home (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,480;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF7EF; --card:#FFFFFF; --ink:#2B2621; --soft:#857C6F; --line:#ECE4D6;
+    --meal:#5C7A29; --meal-wash:#EDF2E0;
+    --school:#3F6FA8; --school-wash:#E7EEF7;
+    --cal:#DD6B4F; --cal-wash:#FBEADF;
+    --save:#C98A2B; --save-wash:#F7EDD8;
+    --font:'DM Sans',system-ui,sans-serif; --display:'Fraunces',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#E7E1D4;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 12px}
+  .phone{width:100%;max-width:400px;background:var(--paper);border-radius:34px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(60,48,30,.22);border:1px solid #fff}
+  .screen{padding:26px 20px 30px}
+
+  .top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .hello{font-family:var(--display);font-weight:480;font-size:27px;line-height:1.12;letter-spacing:-.01em}
+  .hello b{font-weight:600}
+  .date{font-size:13px;color:var(--soft);margin-top:5px}
+  .me{width:40px;height:40px;border-radius:50%;background:var(--meal);color:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+
+  .nudge{display:flex;gap:11px;align-items:center;background:#fff;border:1px solid var(--line);
+    border-radius:16px;padding:12px 14px;margin-bottom:22px}
+  .nudge .bell{font-size:18px;flex:none}
+  .nudge p{font-size:13px;line-height:1.4;color:var(--ink)}
+  .nudge .go{margin-left:auto;flex:none;background:var(--ink);color:#fff;border:0;font-family:inherit;
+    font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;cursor:pointer}
+
+  .lead{font-size:12px;letter-spacing:.02em;color:var(--soft);margin:0 2px 11px}
+
+  .tiles{display:flex;flex-direction:column;gap:12px}
+  .tile{display:block;border-radius:20px;padding:17px 17px 16px;border:1px solid var(--line);
+    background:var(--card);text-decoration:none;color:inherit;position:relative}
+  .tile .row{display:flex;align-items:center;gap:12px}
+  .chip{width:42px;height:42px;border-radius:13px;flex:none;display:flex;align-items:center;
+    justify-content:center;font-size:21px}
+  .tile h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .tile .hint{font-size:13px;color:var(--soft);margin-top:3px;line-height:1.4}
+  .tile .count{margin-left:auto;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;align-self:flex-start}
+
+  .t-meal .chip{background:var(--meal-wash)} .t-meal .count{background:var(--meal-wash);color:var(--meal)}
+  .t-school .chip{background:var(--school-wash)} .t-school .count{background:var(--school-wash);color:var(--school)}
+  .t-cal .chip{background:var(--cal-wash)} .t-cal .count{background:var(--cal-wash);color:var(--cal)}
+
+  /* Saved reads as an inbox, not another section card */
+  .saved{margin-top:4px;border-radius:20px;padding:16px 17px;border:1px dashed #E4C98F;background:var(--save-wash)}
+  .saved .row{display:flex;align-items:center;gap:12px}
+  .saved .chip{background:#fff}
+  .saved h3{font-size:17px;font-weight:700}
+  .saved .hint{font-size:13px;color:#8a6a2b;margin-top:3px}
+  .saved .add{margin-top:13px;width:100%;background:var(--save);color:#fff;border:0;font-family:inherit;
+    font-size:14px;font-weight:600;padding:12px;border-radius:13px;cursor:pointer}
+
+  .foot{text-align:center;font-size:12px;color:var(--soft);margin-top:22px;font-family:var(--display);font-style:italic}
+  .tag{position:absolute;top:12px;right:12px;background:#0009;color:#fff;font-size:10px;font-weight:600;
+    letter-spacing:.04em;padding:3px 8px;border-radius:999px}
+</style>
+</head>
+<body>
+  <div class="phone">
+    <span class="tag">MOCKUP</span>
+    <div class="screen">
+      <div class="top">
+        <div>
+          <div class="hello">Good evening,<br><b>Pawan</b></div>
+          <div class="date">Sunday, 22 November</div>
+        </div>
+        <div class="me">P</div>
+      </div>
+
+      <div class="nudge">
+        <span class="bell">&#128276;</span>
+        <p>Get a nudge before meal days, half days and events.</p>
+        <button class="go" type="button">Turn on</button>
+      </div>
+
+      <p class="lead">Your family's week</p>
+
+      <div class="tiles">
+        <a class="tile t-meal" href="#">
+          <div class="row">
+            <span class="chip">&#127858;</span>
+            <div>
+              <h3>Meal planner</h3>
+              <div class="hint">This week's plan is ready.</div>
+            </div>
+            <span class="count">7 days</span>
+          </div>
+        </a>
+
+        <a class="tile t-school" href="#">
+          <div class="row">
+            <span class="chip">&#127979;</span>
+            <div>
+              <h3>Anagha's school</h3>
+              <div class="hint">Nothing due this week. Next: half day, 18 Dec.</div>
+            </div>
+          </div>
+        </a>
+
+        <a class="tile t-cal" href="#">
+          <div class="row">
+            <span class="chip">&#128197;</span>
+            <div>
+              <h3>Family calendar</h3>
+              <div class="hint">2 this week. Vidya back late Tuesday.</div>
+            </div>
+            <span class="count">2</span>
+          </div>
+        </a>
+
+        <div class="saved">
+          <div class="row">
+            <span class="chip">&#128278;</span>
+            <div>
+              <h3>Saved</h3>
+              <div class="hint">4 new. 2 recipes, 1 event, 1 to sort.</div>
+            </div>
+          </div>
+          <button class="add" type="button">+ Save something</button>
+        </div>
+      </div>
+
+      <p class="foot">One home for the whole family's week.</p>
+    </div>
+  </div>
+</body>
+</html>
