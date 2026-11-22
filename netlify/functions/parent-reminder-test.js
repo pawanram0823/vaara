@@ -78,12 +78,15 @@ exports.handler = async (event) => {
         ? "TEST — this is how your reminders will look:\n" + lines.join("\n")
         : "TEST — your reminders are set up. You'll get a nudge at your chosen time when a school date is coming up.";
 
+    // A short IST time stamp makes each test push distinct, so iOS shows it
+    // instead of coalescing identical repeats during testing.
+    const stamp = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19);
     const sub = await subs.get(b.key, { type: "json" });
     if (!sub || !sub.subscription) { results.noSub++; continue; }
     try {
       await webpush.sendNotification(
         sub.subscription,
-        JSON.stringify({ title: "Vaara test reminder", body, url: "https://getvaara.com/parentplanner" })
+        JSON.stringify({ title: "Vaara test reminder (" + stamp + ")", body, url: "https://getvaara.com/parentplanner" })
       );
       results.sent++;
     } catch (e) {
