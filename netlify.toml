@@ -82,6 +82,22 @@
   to = "/meal-rota.html"
   status = 200
 
+# Clean links for the unified Vaara app: home hub, saved inbox, family calendar.
+[[redirects]]
+  from = "/home"
+  to = "/home.html"
+  status = 200
+
+[[redirects]]
+  from = "/saved"
+  to = "/saved.html"
+  status = 200
+
+[[redirects]]
+  from = "/calendar"
+  to = "/calendar.html"
+  status = 200
+
 # Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path). Old links keep working.
 [[redirects]]
   from = "/rota/:id"

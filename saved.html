@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Saved — Vaara</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#C98A2B">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,480;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF7EF; --card:#FFFFFF; --ink:#2B2621; --soft:#857C6F; --line:#ECE4D6;
+    --save:#C98A2B; --save-wash:#F7EDD8;
+    --font:'DM Sans',system-ui,sans-serif; --display:'Fraunces',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .screen{max-width:460px;margin:0 auto;padding:22px 20px 48px}
+  .back{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);text-decoration:none;margin-bottom:14px}
+  .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+  h1{font-family:var(--display);font-weight:600;font-size:26px;letter-spacing:-.01em}
+  .sub{font-size:13px;color:var(--soft);margin-bottom:18px;line-height:1.45}
+
+  .add{display:flex;gap:8px;margin-bottom:10px}
+  .add input{flex:1;padding:12px;border:1px solid var(--line);border-radius:13px;font:inherit;font-size:14px;
+    color:var(--ink);background:#fff}
+  .add button{flex:none;background:var(--save);color:#fff;border:0;font:inherit;font-size:14px;font-weight:600;
+    padding:0 16px;border-radius:13px;cursor:pointer}
+  .shareline{font-size:12.5px;color:var(--soft);margin:0 2px 20px}
+  .shareline button{background:none;border:0;color:var(--save);font:inherit;font-size:12.5px;font-weight:600;
+    text-decoration:underline;cursor:pointer;padding:0}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px 14px;position:relative}
+  .item a.open{text-decoration:none;color:inherit;display:block;padding-right:22px}
+  .item .ttl{font-size:14.5px;font-weight:600;line-height:1.35;word-break:break-word}
+  .item .meta{font-size:12px;color:var(--soft);margin-top:4px;word-break:break-all}
+  .item .note{font-size:13px;color:var(--ink);margin-top:5px;line-height:1.4;word-break:break-word}
+  .item .x{position:absolute;top:10px;right:10px;width:24px;height:24px;border:0;background:none;color:#c0b6a6;
+    font-size:18px;line-height:1;cursor:pointer}
+  .empty{text-align:center;color:var(--soft);font-size:14px;padding:38px 10px;line-height:1.5}
+  .empty .big{font-size:28px;display:block;margin-bottom:8px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;
+    font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+  <div class="screen">
+    <a class="back" href="/home.html">&#8249; Vaara</a>
+    <div class="head"><h1>Saved</h1></div>
+    <p class="sub">Links, recipes and events you and Vidya want to keep. Paste one below, or share straight from Instagram into Vaara.</p>
+
+    <div class="add">
+      <input id="addInput" type="text" inputmode="url" placeholder="Paste a link or type a note" autocomplete="off">
+      <button id="addBtn" type="button">Save</button>
+    </div>
+    <p class="shareline">Both of you can add to the same list. <button id="shareBtn" type="button">Share this list with Vidya</button></p>
+
+    <div class="list" id="list"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function(){
+    "use strict";
+    var FN = "/.netlify/functions/saved";
+    var listEl = document.getElementById("list");
+
+    function fam(){
+      try {
+        var q = new URLSearchParams(location.search).get("fam");
+        if (q) { localStorage.setItem("vaara_fam", q); return q; }
+        var f = localStorage.getItem("vaara_fam");
+        if (!f) { f = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); localStorage.setItem("vaara_fam", f); }
+        return f;
+      } catch (e) { return "f0"; }
+    }
+    var FAM = fam();
+
+    function toast(msg){
+      var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+      setTimeout(function(){ t.classList.remove("show"); }, 1800);
+    }
+    function esc(s){ return String(s||"").replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+    function host(u){ try { return new URL(u).hostname.replace(/^www\./,""); } catch(e){ return ""; } }
+    function when(ts){
+      var d = Math.floor((Date.now()-ts)/86400000);
+      if (d <= 0) return "today"; if (d === 1) return "yesterday"; if (d < 7) return d+" days ago";
+      try { return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"short"}); } catch(e){ return ""; }
+    }
+
+    function render(items){
+      if (!items || !items.length){
+        listEl.innerHTML = '<div class="empty"><span class="big">&#128278;</span>Nothing saved yet.<br>Paste a link above, or share a post from Instagram into Vaara.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map(function(it){
+        var title = it.title || host(it.url) || (it.text ? it.text.slice(0,60) : "Saved link");
+        var metaBits = [];
+        if (it.url) metaBits.push(host(it.url) || it.url);
+        metaBits.push(when(it.ts));
+        var inner =
+          '<div class="ttl">' + esc(title) + '</div>' +
+          '<div class="meta">' + esc(metaBits.filter(Boolean).join(" · ")) + '</div>' +
+          (it.text && it.text !== title ? '<div class="note">' + esc(it.text) + '</div>' : '');
+        var body = it.url
+          ? '<a class="open" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+          : '<div class="open">' + inner + '</div>';
+        return '<div class="item" data-id="' + esc(it.id) + '">' + body +
+               '<button class="x" type="button" aria-label="Remove" data-id="' + esc(it.id) + '">&times;</button></div>';
+      }).join("");
+      Array.prototype.forEach.call(listEl.querySelectorAll(".x"), function(b){
+        b.addEventListener("click", function(){ removeItem(b.getAttribute("data-id")); });
+      });
+    }
+
+    function load(){
+      fetch(FN + "?fam=" + encodeURIComponent(FAM), { cache: "no-store" })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ render(j.items || []); })
+        .catch(function(){ listEl.innerHTML = '<div class="empty">Could not load your saved items. Check your connection and refresh.</div>'; });
+    }
+
+    function save(payload){
+      payload.fam = FAM;
+      return fetch(FN, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ render(j.items || []); return true; })
+        .catch(function(){ toast("Couldn't save. Try again."); return false; });
+    }
+    function removeItem(id){
+      save({ action:"remove", id:id });
+    }
+
+    document.getElementById("addBtn").addEventListener("click", function(){
+      var v = document.getElementById("addInput").value.trim();
+      if (!v) return;
+      document.getElementById("addInput").value = "";
+      save({ text: v }).then(function(ok){ if (ok) toast("Saved"); });
+    });
+    document.getElementById("addInput").addEventListener("keydown", function(e){
+      if (e.key === "Enter") document.getElementById("addBtn").click();
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", function(){
+      var link = location.origin + "/saved?fam=" + encodeURIComponent(FAM);
+      if (navigator.share) { navigator.share({ title:"Our Vaara saved list", url: link }).catch(function(){}); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(link).then(function(){ toast("Link copied"); }); }
+      else { prompt("Copy this link:", link); }
+    });
+
+    // Web Share Target: Android shares land here as ?title=&text=&url=
+    (function(){
+      try {
+        var q = new URLSearchParams(location.search);
+        var url = q.get("url"), text = q.get("text"), title = q.get("title");
+        if (url || text || title){
+          save({ url:url||"", text:text||"", title:title||"" }).then(function(ok){ if (ok) toast("Saved to Vaara"); });
+          history.replaceState({}, "", "/saved");
+          return;
+        }
+      } catch (e) {}
+      load();
+    })();
+  })();
+  </script>
+</body>
+</html>

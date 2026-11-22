@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Vaara</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#5C7A29">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,480;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF7EF; --card:#FFFFFF; --ink:#2B2621; --soft:#857C6F; --line:#ECE4D6;
+    --meal:#5C7A29; --meal-wash:#EDF2E0;
+    --school:#3F6FA8; --school-wash:#E7EEF7;
+    --cal:#DD6B4F; --cal-wash:#FBEADF;
+    --save:#C98A2B; --save-wash:#F7EDD8;
+    --font:'DM Sans',system-ui,sans-serif; --display:'Fraunces',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .screen{max-width:460px;margin:0 auto;padding:30px 20px 40px}
+
+  .top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .hello{font-family:var(--display);font-weight:480;font-size:28px;line-height:1.12;letter-spacing:-.01em}
+  .hello b{font-weight:600}
+  .date{font-size:13px;color:var(--soft);margin-top:5px}
+  .me{width:42px;height:42px;border-radius:50%;background:var(--meal);color:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+
+  .nudge{display:flex;gap:11px;align-items:center;background:#fff;border:1px solid var(--line);
+    border-radius:16px;padding:12px 14px;margin-bottom:24px;text-decoration:none;color:inherit}
+  .nudge .bell{font-size:18px;flex:none}
+  .nudge p{font-size:13px;line-height:1.4}
+  .nudge .go{margin-left:auto;flex:none;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;
+    padding:8px 13px;border-radius:999px}
+
+  .lead{font-size:12px;letter-spacing:.02em;color:var(--soft);margin:0 2px 11px}
+  .tiles{display:flex;flex-direction:column;gap:12px}
+  .tile{display:block;border-radius:20px;padding:17px;border:1px solid var(--line);
+    background:var(--card);text-decoration:none;color:inherit}
+  .tile .row{display:flex;align-items:center;gap:12px}
+  .chip{width:44px;height:44px;border-radius:13px;flex:none;display:flex;align-items:center;
+    justify-content:center;font-size:22px}
+  .tile h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .tile .hint{font-size:13px;color:var(--soft);margin-top:3px;line-height:1.4}
+  .tile .count{margin-left:auto;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;align-self:flex-start}
+  .t-meal .chip{background:var(--meal-wash)} .t-meal .count{background:var(--meal-wash);color:var(--meal)}
+  .t-school .chip{background:var(--school-wash)}
+  .t-cal .chip{background:var(--cal-wash)} .t-cal .count{background:var(--cal-wash);color:var(--cal)}
+
+  .saved{display:block;margin-top:4px;border-radius:20px;padding:17px;border:1px dashed #E4C98F;
+    background:var(--save-wash);text-decoration:none;color:inherit}
+  .saved .row{display:flex;align-items:center;gap:12px}
+  .saved .chip{background:#fff}
+  .saved h3{font-size:17px;font-weight:700}
+  .saved .hint{font-size:13px;color:#8a6a2b;margin-top:3px}
+  .saved .cta{margin-top:13px;background:var(--save);color:#fff;font-size:14px;font-weight:600;
+    padding:11px;border-radius:13px;text-align:center}
+
+  .foot{text-align:center;font-size:13px;color:var(--soft);margin-top:24px;font-family:var(--display);font-style:italic}
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="top">
+      <div>
+        <div class="hello" id="hello">Welcome</div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="me">P</div>
+    </div>
+
+    <a class="nudge" href="/parentplanner">
+      <span class="bell">&#128276;</span>
+      <p>Reminders for school dates are set up in the school section.</p>
+      <span class="go">Open</span>
+    </a>
+
+    <p class="lead">Your family's week</p>
+    <div class="tiles">
+      <a class="tile t-meal" href="/">
+        <div class="row">
+          <span class="chip">&#127858;</span>
+          <div><h3>Meal planner</h3><div class="hint">Plan the week's meals and send them to your cook.</div></div>
+        </div>
+      </a>
+      <a class="tile t-school" href="/parentplanner">
+        <div class="row">
+          <span class="chip">&#127979;</span>
+          <div><h3>Anagha's school</h3><div class="hint">Meal days, half days, holidays and swaps.</div></div>
+        </div>
+      </a>
+      <a class="tile t-cal" href="/calendar">
+        <div class="row">
+          <span class="chip">&#128197;</span>
+          <div><h3>Family calendar</h3><div class="hint">Everyone's week in one place.</div></div>
+        </div>
+      </a>
+    </div>
+
+    <a class="saved" href="/saved">
+      <div class="row">
+        <span class="chip">&#128278;</span>
+        <div><h3>Saved</h3><div class="hint">Recipes, events and links you want to keep.</div></div>
+      </div>
+      <div class="cta">+ Save something</div>
+    </a>
+
+    <p class="foot">One home for the whole family's week.</p>
+  </div>
+
+  <script>
+    (function(){
+      var h = new Date().getHours();
+      var part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      document.getElementById("hello").innerHTML = part + ",<br><b>Pawan</b>";
+      try {
+        document.getElementById("date").textContent =
+          new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+      } catch (e) {}
+      if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(function(){}); }
+    })();
+  </script>
+</body>
+</html>
