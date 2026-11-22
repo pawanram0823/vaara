@@ -185,6 +185,7 @@ const STAT_LINES = [
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
   ["event_open", "opened a school event's details"], ["day_open", "opened a meal day's details"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
+  ["reminders_on", "turned on reminders"],
 ];
 function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }
 function statsText(days) {

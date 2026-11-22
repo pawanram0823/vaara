@@ -1632,6 +1632,9 @@
         rotaId: rotaId(),
       }),
     });
+    // Record the sign-up in the organiser's own stats view (deduped per
+    // device, owner devices excluded) so adoption is visible next to opens.
+    if (resp.ok) { try { if (window.VaaraPing) window.VaaraPing("reminders_on"); } catch (e) {} }
     return resp.ok;
   }
 
