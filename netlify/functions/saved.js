@@ -55,7 +55,7 @@ exports.handler = async (event) => {
     let finalText = text;
     if (!finalUrl) {
       const m = text.match(/https?:\/\/\S+/);
-      if (m) { finalUrl = m[0]; if (finalText === m[0]) finalText = ""; }
+      if (m) { finalUrl = m[0]; finalText = text.replace(m[0], "").replace(/\s+/g, " ").trim(); }
     }
 
     const item = {
