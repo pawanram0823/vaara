@@ -17,6 +17,13 @@
 [functions."send-push-reminders"]
   schedule = "*/15 * * * *"
 
+# Parent planner reminders: at each parent's chosen time, nudge them about
+# their child's meal day (and what to bring), half days, holidays and pending
+# swaps, N days ahead. Stop instantly, no deploy, by setting
+# PARENT_REMINDERS_KILL_SWITCH=1 in Netlify env.
+[functions."parent-reminders"]
+  schedule = "*/15 * * * *"
+
 # Family calendar: refresh every connected parent calendar. Stop instantly,
 # no deploy, by setting CALENDAR_SYNC_KILL_SWITCH=1 in Netlify env.
 [functions."calendar-sync"]
