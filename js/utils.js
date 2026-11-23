@@ -289,6 +289,24 @@ function trackEvent(eventName, extra){
     // carries it, signed in or not.
     const ownerDevice = (typeof localStorage !== "undefined" && localStorage.getItem("vaara_owner_device") === "1") || undefined;
 
+    // Detect device type from user agent so the stats page can tell a phone
+    // from a laptop. Previously every browser was labelled "phone" with no
+    // distinction -- Instinct caught this when the office laptop visit could
+    // only be identified because Pawan said so, not from the data itself.
+    // Three buckets: "mobile", "tablet", "desktop". Tablet is kept separate
+    // because iPads and Android tablets behave like desktops for Vaara's
+    // layout but are still touch-first, worth knowing about. The UA string
+    // is enough here -- we don't need a heavy library for three buckets.
+    let deviceType = "desktop";
+    if (typeof navigator !== "undefined") {
+      const ua = navigator.userAgent || "";
+      if (/tablet|ipad|playbook|silk/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua))) {
+        deviceType = "tablet";
+      } else if (/mobile|iphone|ipod|android.*mobile|windows phone|blackberry|bb\d+|meego.+mobile|avantgo|bada\/|blazer|compal|elaine|fennec|hiptop|iemobile|iris|kindle|lge |maemo|midp|mmp|netfront|opera m(ob|in)i|palm( os)?|phone|p(ixi|re)\/|plucker|pocket|psp|series(4|6)0|symbian|treo|up\.(browser|link)|vodafone|wap|windows ce|xda|xiino/i.test(ua)) {
+        deviceType = "mobile";
+      }
+    }
+
     fetch("/.netlify/functions/track", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -300,6 +318,7 @@ function trackEvent(eventName, extra){
         email: (profile && profile.email) || undefined,
         phone: (profile && profile.phone) || undefined,
         timezone: tz,
+        deviceType: deviceType,
         timestamp: new Date().toISOString(),
         isUS: typeof isUS === 'function' ? isUS() : false,
         ownerDevice: ownerDevice,

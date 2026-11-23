@@ -250,7 +250,7 @@ exports.handler = async function (event, context) {
   // invisible on this page, making them useless for the exact debugging
   // they were built for. Now shows whatever extra fields exist on any
   // event, so a new event type never needs a matching manual patch here.
-  const KNOWN_COLUMNS = new Set(["ts", "event", "email", "city", "isUS"]);
+  const KNOWN_COLUMNS = new Set(["ts", "event", "email", "city", "isUS", "deviceType"]);
   function detailFor(e) {
     if (e.plan) return e.plan;
     if (e.featureName) return e.featureName;
@@ -260,7 +260,7 @@ exports.handler = async function (event, context) {
   }
 
   const rows = allEvents.slice(0, 100).map(e =>
-    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}${e.locationMismatch ? ' <span title="City is likely just the untouched default -- timezone suggests they are not actually in India">⚠️</span>' : ''}</td><td>${escapeHtml(detailFor(e))}</td><td>${e.isUS ? "US" : "IN"}</td></tr>`
+    `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.event)}</td><td>${escapeHtml(e.email)}</td><td>${escapeHtml(e.city)}${e.locationMismatch ? ' <span title="City is likely just the untouched default -- timezone suggests they are not actually in India">⚠️</span>' : ''}</td><td>${escapeHtml(detailFor(e))}</td><td>${e.isUS ? "US" : "IN"}</td><td>${escapeHtml(e.deviceType || "")}</td></tr>`
   ).join("");
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -306,7 +306,7 @@ exports.handler = async function (event, context) {
 
   ${Object.entries(funnel).map(([label, count]) => `<div class="card">${label}<div class="big">${count}</div></div>`).join("")}
   <h2>Recent activity (last ${Math.min(allEvents.length, 100)} events)</h2>
-  <table><tr><th>Time</th><th>Event</th><th>Email</th><th>City</th><th>Detail</th><th>Region</th></tr>${rows}</table>
+  <table><tr><th>Time</th><th>Event</th><th>Email</th><th>City</th><th>Detail</th><th>Region</th><th>Device</th></tr>${rows}</table>
   </body></html>`;
 
   return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
