@@ -1035,3 +1035,24 @@ test("stats: a plain visit is counted; owner and preview visits are never counte
   assert.deepStrictEqual(owner.__errors, []);
   await owner.context().close();
 });
+
+test("planner-stats page: shows today's devices split into phones and laptops, and the taps, with no device ids", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const post = (body) => fetch(`${BASE()}/.netlify/functions/meal-rota`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  await post({ action: "event", name: "open", device: "statspagephone1", dtype: "mobile" });
+  await post({ action: "event", name: "open", device: "statspagelaptop2", dtype: "desktop" });
+  await post({ action: "event", name: "calendar_add", device: "statspagephone1", dtype: "mobile" });
+  const page = await openPage();
+  await page.goto(`${BASE()}/planner-stats.html`);
+  await page.waitForFunction(() => /Checked/.test(document.getElementById("asof").textContent));
+  const body = await page.locator("body").innerText();
+  assert.match(body, /Today, devices that opened it/);
+  assert.match(body, /\d+ phones?/, "phones are counted");
+  assert.match(body, /\d+ laptops?/, "laptops are counted");
+  assert.match(body, /Last 7 days/);
+  assert.match(body, /Laptop \d+/, "taps name the device type");
+  assert.match(body, /tapped Add to calendar/, "and what was tapped");
+  assert.ok(!/statspage(phone|laptop)/.test(body), "no device id is shown");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+});

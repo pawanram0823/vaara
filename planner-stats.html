@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Class page stats</title>
+<style>
+  :root { --ink:#1c2621; --soft:#66726b; --line:#e6ece9; --green:#2f7d5b; --red:#9c342a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
+  .wrap { max-width:520px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  .asof { font-size:12.5px; color:var(--soft); margin:0 0 18px; }
+  .big { font-size:56px; font-weight:800; letter-spacing:-.03em; line-height:1; margin:6px 0 4px; }
+  .lead { font-size:15px; color:var(--soft); margin:0 0 4px; }
+  .mix { font-size:15px; font-weight:600; margin:0 0 6px; }
+  h2 { font-size:13px; font-weight:700; color:var(--soft); margin:26px 0 8px; }
+  .day { display:flex; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .day:first-of-type { border-top:0; }
+  .day .d { width:78px; flex:none; font-size:14px; color:var(--soft); }
+  .day .n { width:34px; flex:none; font-size:20px; font-weight:800; }
+  .day .m { font-size:13.5px; color:var(--ink); }
+  .tap { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .tap:first-of-type { border-top:0; }
+  .tap .t { width:58px; flex:none; color:var(--soft); }
+  .tap .p { width:74px; flex:none; font-weight:600; }
+  .err { color:var(--red); font-size:14px; margin:6px 0 0; }
+  .ok { color:var(--green); font-size:14px; margin:6px 0 0; }
+  .empty { color:var(--soft); font-size:14px; padding:6px 0; }
+  .note { font-size:12.5px; color:var(--soft); margin-top:26px; }
+  button { font:inherit; font-weight:700; background:var(--ink); color:#fff; border:0; border-radius:10px; padding:11px 16px; min-height:44px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Class page stats</h1>
+  <p class="asof" id="asof">Loading</p>
+  <div id="today"></div>
+  <h2>Last 7 days</h2>
+  <div id="days"></div>
+  <h2>What was tapped, last 24 hours</h2>
+  <div id="taps"></div>
+  <p class="note">Counts devices, not people. One parent on a phone and a laptop is two. Your own flagged devices and previews are never counted.</p>
+  <p><button type="button" id="refresh">Refresh</button></p>
+</div>
+<script>
+(function () {
+  var FN = "/.netlify/functions/meal-rota";
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function mixText(m) {
+    if (!m) return "";
+    var parts = [];
+    if (m.phone) parts.push(plural(m.phone, "phone", "phones"));
+    if (m.laptop) parts.push(plural(m.laptop, "laptop", "laptops"));
+    if (m.tablet) parts.push(plural(m.tablet, "tablet", "tablets"));
+    if (m.unknown) parts.push(m.unknown + " not identified");
+    return parts.join(", ");
+  }
+  function dayLabel(iso) {
+    var d = new Date(iso + "T00:00:00Z");
+    return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  }
+  function clock(iso) {
+    return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+  }
+  function render(j) {
+    var days = j.days || [];
+    var t = days[0] || { people: 0, deviceMix: null, errors: [] };
+    document.getElementById("asof").textContent = "Checked " + new Date(j.generatedAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time";
+    var today = document.getElementById("today"); today.textContent = "";
+    today.appendChild(el("div", "lead", "Today, devices that opened it"));
+    today.appendChild(el("div", "big", String(t.people)));
+    var mx = mixText(t.deviceMix); if (mx) today.appendChild(el("div", "mix", mx));
+    var bad = (t.errors || []).length;
+    today.appendChild(el("div", bad ? "err" : "ok", bad ? plural(bad, "problem", "problems") + " hit today: " + t.errors.map(function (e) { return e.text; }).join("; ") : "No problems hit"));
+
+    var dh = document.getElementById("days"); dh.textContent = "";
+    days.slice(0, 7).forEach(function (d) {
+      var row = el("div", "day");
+      row.appendChild(el("div", "d", dayLabel(d.day)));
+      row.appendChild(el("div", "n", String(d.people)));
+      row.appendChild(el("div", "m", mixText(d.deviceMix) || (d.people ? "" : "Nobody")));
+      dh.appendChild(row);
+    });
+
+    var th = document.getElementById("taps"); th.textContent = "";
+    var recent = (j.recent || []).slice().reverse();
+    if (!recent.length) th.appendChild(el("div", "empty", "Nothing in the last 24 hours."));
+    recent.forEach(function (e) {
+      var row = el("div", "tap");
+      row.appendChild(el("div", "t", clock(e.at)));
+      row.appendChild(el("div", "p", e.phone));
+      row.appendChild(el("div", "w", e.what));
+      th.appendChild(row);
+    });
+  }
+  function load() {
+    document.getElementById("asof").textContent = "Loading";
+    fetch(FN + "?stats=1&days=7", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(render)
+      .catch(function (e) { document.getElementById("asof").textContent = "Could not load the numbers (" + String(e.message || e) + "). Tap Refresh."; });
+  }
+  document.getElementById("refresh").onclick = load;
+  load();
+})();
+</script>
+</body>
+</html>

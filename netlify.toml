@@ -82,6 +82,12 @@
   to = "/meal-rota.html"
   status = 200
 
+# The organiser's view of the class page: how many devices opened it and what they tapped. One tap on a phone.
+[[redirects]]
+  from = "/planner-stats"
+  to = "/planner-stats.html"
+  status = 200
+
 # Clean links for the unified Vaara app: home hub, saved inbox, family calendar.
 [[redirects]]
   from = "/home"
@@ -119,6 +125,18 @@
 # The class meal planner is for the class only: keep it out of search engines and do not pass its address on to other sites.
 [[headers]]
   for = "/parentplanner"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/planner-stats"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/planner-stats.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Referrer-Policy = "no-referrer"
