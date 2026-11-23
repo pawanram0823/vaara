@@ -976,3 +976,62 @@ test("planner layout: own day before the promos, two months shown and the rest b
   await page.context().close();
   delete store["testcal01"];
 });
+
+test("stats: a plain visit is counted; owner and preview visits are never counted, and preview hides the owner panel", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", school: "Brahmakamala", days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }], events: [] }),
+  });
+  const { id } = await res.json();
+  const statPosts = (page) => { const sent = []; page.on("request", rq => { if (rq.method() === "POST" && /"action":"event"/.test(rq.postData() || "")) sent.push(JSON.parse(rq.postData())); }); return sent; };
+
+  // 1. an ordinary parent: counted, with a device type, and no owner panel
+  const parent = await openPage(); const parentSent = statPosts(parent);
+  await parent.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await parent.waitForSelector("#months");
+  await parent.waitForTimeout(400);
+  assert.ok(parentSent.some(e => e.name === "open"), "a parent's visit is counted");
+  assert.ok(parentSent.every(e => e.dtype === "desktop" || e.dtype === "mobile" || e.dtype === "tablet"), "and it carries a device type");
+  assert.strictEqual(await parent.locator("#ownerBox").count(), 0, "parents never see the owner panel");
+  await parent.context().close();
+
+  // 2. the owner link: owner panel shows, nothing is counted
+  const owner = await openPage(); const ownerSent = statPosts(owner);
+  await owner.goto(`${BASE()}/meal-rota.html?id=${id}&owner=1`);
+  await owner.waitForSelector("#ownerBox");
+  await owner.waitForTimeout(400);
+  assert.strictEqual(ownerSent.length, 0, "an owner visit is never counted");
+
+  // 2b. preview on its own, in a browser with NO owner flag (a home laptop never flagged): parent view, not counted
+  const solo = await openPage(); const soloSent = statPosts(solo);
+  await solo.goto(`${BASE()}/meal-rota.html?id=${id}&preview=1`);
+  await solo.waitForSelector("#months");
+  await solo.waitForTimeout(400);
+  assert.strictEqual(soloSent.length, 0, "preview alone, with no owner flag, is never counted");
+  await solo.locator("#months .row.has").first().click().catch(() => {});
+  await solo.waitForTimeout(300);
+  assert.strictEqual(soloSent.length, 0, "and neither are the taps made while previewing");
+  assert.strictEqual(await solo.locator("#ownerBox").count(), 0, "no owner panel");
+  await solo.context().close();
+
+  // 3. preview, in the same browser that is flagged as owner: parent view, still not counted
+  await owner.goto(`${BASE()}/meal-rota.html?id=${id}&preview=1`);
+  await owner.waitForSelector("#months");
+  await owner.waitForTimeout(400);
+  assert.strictEqual(await owner.locator("#ownerBox").count(), 0, "preview hides the owner panel, exactly as a parent sees it");
+  assert.strictEqual(await owner.locator("#ownerAll").count(), 0, "and the full owner list");
+  assert.strictEqual(ownerSent.length, 0, "a preview visit is never counted");
+  // 4. a refresh without the parameter stays in preview for this tab
+  await owner.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await owner.waitForSelector("#months");
+  await owner.waitForTimeout(400);
+  assert.strictEqual(await owner.locator("#ownerBox").count(), 0, "refreshing keeps the preview");
+  assert.strictEqual(ownerSent.length, 0, "and it is still not counted");
+  // 5. ?preview=0 ends it: the owner panel is back
+  await owner.goto(`${BASE()}/meal-rota.html?id=${id}&preview=0`);
+  await owner.waitForSelector("#ownerBox");
+  assert.strictEqual(ownerSent.length, 0, "ending the preview does not start counting an owner");
+  assert.deepStrictEqual(owner.__errors, []);
+  await owner.context().close();
+});

@@ -471,7 +471,7 @@
   })();
   var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
   function track(name) {
-    if (OWNER) return; // the organiser is never counted, here or in the page analytics
+    if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
     if (PING_NAME[name]) { TAPPED = true; ping(PING_NAME[name]); }
   }
@@ -483,8 +483,16 @@
     if (oq === "1") localStorage.setItem("vaara_rota_owner", "1"); else if (oq === "0") localStorage.removeItem("vaara_rota_owner");
     OWNER = oq === "1" || localStorage.getItem("vaara_rota_owner") === "1";
   } catch (e) {}
+  // Preview: the page exactly as a parent sees it (no owner panel), and still never counted.
+  // Open with ?preview=1. It lasts for this browser tab, so a refresh keeps it. ?preview=0 ends it.
+  var PREVIEW = false;
+  try {
+    var pq = new URLSearchParams(location.search).get("preview");
+    if (pq === "1") sessionStorage.setItem("vaara_rota_preview", "1"); else if (pq === "0") sessionStorage.removeItem("vaara_rota_preview");
+    PREVIEW = pq === "1" || sessionStorage.getItem("vaara_rota_preview") === "1";
+  } catch (e) { PREVIEW = new URLSearchParams(location.search).get("preview") === "1"; }
   function ping(name, text) {
-    if (OWNER) return;
+    if (OWNER || PREVIEW) return;
     try { fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "event", name: name, device: DEVICE, dtype: DTYPE, text: text || undefined }), keepalive: true }).catch(function () {}); } catch (e) {}
   }
 
@@ -501,7 +509,7 @@
   }
   document.addEventListener("click", function () { TAPPED = false; }, true);
   document.addEventListener("click", function (e) {
-    if (OWNER || TAPPED) return;
+    if (OWNER || PREVIEW || TAPPED) return;
     var n = e.target && e.target.nodeType === 1 ? e.target : null, hops = 0;
     while (n && n !== document.body && hops++ < 8) {
       if (n.onclick || (n.matches && n.matches("button,a[href],summary,input,select,label,[role=button]"))) { ping("tap", tapLabel(n)); return; }
@@ -1513,7 +1521,7 @@
 
   // Owner view: only on a phone or laptop opened once with ?owner=1. Parents never see it.
   function renderOwner() {
-    if (!OWNER || $("ownerBox")) return;
+    if (!OWNER || PREVIEW || $("ownerBox")) return;
     var anchor = $("yourDay"); if (!anchor || !anchor.parentNode) return;
     var box = el("div", "ownerbox"); box.id = "ownerBox";
     box.appendChild(el("div", "ownerh", "Owner view. Your own opens and taps are not counted."));
@@ -1539,7 +1547,7 @@
   }
   // The owner's complete view: every meal day with its family and list, every school event, every stand-up and observation slot, names in full.
   function fillOwnerAll() {
-    var host = $("ownerAll"); if (!host || !OWNER) return;
+    var host = $("ownerAll"); if (!host || !OWNER || PREVIEW) return;
     while (host.children.length > 1) host.removeChild(host.lastChild);
     var today = todayISO();
     function section(title) { host.appendChild(el("div", "oh", title)); }
