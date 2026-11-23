@@ -15,6 +15,9 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Brahmakamala class page">
 <meta name="twitter:description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Hanken+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root { --ink:#1f2a24; --soft:#66726b; --line:#e4ece7; --paper:#fff; --card:#fff; --coral:#3f9a68; --coralsoft:#e8f6ee; --go:#2f9e6f; --gosoft:#eaf7f0; --warn:#c98a2b; --warnsoft:#fdf3e3; --pick:#4f8fe8; --picksoft:#eaf2fd; }
   * { box-sizing: border-box; }
@@ -97,7 +100,7 @@
   .chev { color:var(--soft); font-size:26px; line-height:1; flex:none; padding-left:4px; }
   .hint { font-size:13px; color:var(--soft); margin:10px 2px 4px; }
   #tapHint { font-size:14px; font-weight:600; color:#1d5c3b; background:#e8f6ee; border:1px solid #bfe3cd; border-radius:12px; padding:10px 12px; margin:12px 0 6px; }
-  .soon h2 { font-size:15px; margin:14px 0 0; }
+  .soon h2 { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:13px; font-weight:700; color:#8a9089; letter-spacing:.01em; margin:20px 0 6px; }
   .soonrow { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-top:8px; }
 
   /* Push notification opt-in card */
@@ -118,6 +121,21 @@
   .soonrow .evs { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
   .soonrow .evs .ev { font-size:12px; padding:2px 8px; }
   .soonrow .row-acts { margin-top:8px; }
+  /* Marquee events list */
+  .mqx-row { display:flex; align-items:center; gap:13px; width:100%; text-align:left; background:none; border:0; border-top:1px solid #edeeea; padding:13px 0; font:inherit; color:var(--ink); cursor:pointer; min-height:56px; }
+  .soon h2 + .mqx-row { border-top:0; }
+  .mqx-ic { width:26px; height:26px; flex:0 0 26px; color:#15201a; }
+  .mqx-ic.a { color:#9a6a1a; } .mqx-ic.r { color:#8f3a2f; }
+  .mqx-ic svg { width:100%; height:100%; display:block; }
+  .mqx-day { width:30px; flex:0 0 30px; text-align:center; }
+  .mqx-day .n { font-family:'Bricolage Grotesque',ui-sans-serif,sans-serif; font-weight:700; font-size:19px; line-height:1; }
+  .mqx-day .w { font-size:10px; color:#a0a69e; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  .mqx-b { flex:1; min-width:0; }
+  .mqx-b .t { font-size:15px; font-weight:700; line-height:1.25; }
+  .mqx-b .s { font-size:13px; color:var(--soft); margin-top:1px; }
+  .mqx-b .mqx-note { font-size:12px; color:var(--warn); margin-top:4px; }
+  .mqx-tag { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:3px; }
+  .mqx-tag.g { color:#0e6b61; } .mqx-tag.a { color:#9a6a1a; } .mqx-tag.r { color:#8f3a2f; }
   .topnotice { margin:14px 0 4px; border:2px solid #854F0B; border-radius:16px; padding:14px; background:#FAEEDA; }
   .topnotice .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#854F0B; }
   .topnotice .t2 { font-size:20px; font-weight:700; color:#412402; margin:4px 0 4px; line-height:1.25; }
@@ -132,7 +150,7 @@
   .row.wend { background:#fafcfb; }
   .yours { background:var(--coralsoft); border-color:#bfe3cd; }
   .yours .lbl { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b8502f; }
-  .yours .big { font-size:26px; font-weight:800; margin:2px 0 0; }
+  .yours .big { font-family:'Bricolage Grotesque',ui-sans-serif,sans-serif; font-size:31px; font-weight:800; letter-spacing:-.02em; margin:3px 0 0; }
   .yours .what { font-size:14px; color:var(--ink); margin:2px 0 10px; }
   .ask { background:var(--warnsoft); border-color:#ecd29d; }
   @media (min-width:760px) { .rows { display:none; } }
@@ -954,10 +972,33 @@
     box.appendChild(open);
     host.appendChild(box);
   }
+  // Marquee list: one line icon per event kind, a word tag, meaning never carried by colour alone,
+  // so it reads the same for a grandparent, a driver, or a colour-blind parent.
+  var MQ_ICON = {
+    sprout: '<path d="M12 21V11"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Z"/><path d="M12 11c3 0 5-2 5-4-3 0-5 2-5 4Z"/>',
+    spark: '<path d="M12 2.5l1.8 6 6 1.8-6 1.8L12 18l-1.8-5.9-6-1.8 6-1.8z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+    cam: '<path d="M3 8.5h3l1.5-2h9L18 8.5h3v11H3z"/><circle cx="12" cy="13.5" r="3.2"/>',
+    moon: '<path d="M19 15.5A7.5 7.5 0 0 1 9 6a7.5 7.5 0 1 0 10 9.5Z"/>',
+    meet: '<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 7a3 3 0 0 1 0 6"/><path d="M20.5 19a5 5 0 0 0-3-4.6"/>'
+  };
+  function mqIco(kind, tone) {
+    var w = el("span", "mqx-ic" + (tone && tone !== "g" ? " " + tone : ""));
+    w.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (MQ_ICON[kind] || MQ_ICON.spark) + '</svg>';
+    return w;
+  }
+  function mqMeta(e) {
+    if (e.half || e.type === "halfday") return { ico: "clock", tone: "a", tag: "Half day", sub: "Pick up at 11:30 am" };
+    if (e.type === "holiday") { var n = holidayName(e); return { ico: "moon", tone: "r", tag: "Closed", sub: /^holiday/i.test(n) ? "No school" : "No school \u00B7 " + n }; }
+    if (e.type === "outing") return { ico: "sprout", tone: "g", tag: "Outing", sub: "Normal school hours" };
+    if (e.type === "meeting") return { ico: "meet", tone: "g", tag: "Meeting", sub: "" };
+    return { ico: "spark", tone: "g", tag: "Event", sub: "Normal school hours" };
+  }
   function renderComingUp() {
     var host = $("comingUp"); if (!host) return; host.textContent = "";
     if (S.swapFrom) return;
     var today = todayISO();
+    var SDOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var list = (S.rota.events || []).filter(function (e) { return e.date >= today && e.type !== "standup"; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var runs = [];
     list.forEach(function (e) {
@@ -967,20 +1008,25 @@
     });
     if (!runs.length) return;
     host.appendChild(el("h2", "", "Coming up"));
-    runs.slice(0, 3).forEach(function (r) {
-      var e = r.e, card = el("div", "soonrow");
-      var head = el("button", "soonhead"); head.type = "button";
-      var txt = el("div"); txt.appendChild(el("b", "", r.end !== r.start ? pretty(r.start) + " to " + pretty(r.end) : pretty(r.start)));
-      var evs = el("div", "evs"); evs.appendChild(el("span", "ev " + e.type, rowLabel(e))); txt.appendChild(evs);
-      if (e.tentative) txt.appendChild(el("div", "muted", "Date may change. The school will confirm."));
-      head.appendChild(txt);
-      var chev = el("span", "chev", "\u203A"); chev.setAttribute("aria-hidden", "true"); head.appendChild(chev);
+    runs.slice(0, 6).forEach(function (r) {
+      var e = r.e, m = mqMeta(e), dt = parseISO(r.start);
+      var row = el("button", "mqx-row"); row.type = "button";
+      row.appendChild(mqIco(m.ico, m.tone));
+      var day = el("div", "mqx-day");
+      day.appendChild(el("div", "n", String(dt.getUTCDate())));
+      day.appendChild(el("div", "w", SDOW[dt.getUTCDay()]));
+      row.appendChild(day);
+      var b = el("div", "mqx-b");
+      b.appendChild(el("div", "t", (e.type === "holiday" ? holidayName(e) : e.title) + star(e)));
+      var sub = r.end !== r.start ? "Until " + pretty(r.end) : m.sub;
+      if (sub) b.appendChild(el("div", "s", sub));
+      if (e.tentative) b.appendChild(el("div", "mqx-note", "Date may change. The school will confirm."));
+      row.appendChild(b);
+      row.appendChild(el("span", "mqx-tag " + m.tone, m.tag));
       var d = S.byDate[r.start];
-      head.onclick = function () { onCell(r.start, d, S.evByDate[r.start] || [], d ? proposalFor(r.start) : null); };
-      card.appendChild(head);
-      var nt = noticeFor(r.start); if (nt) card.appendChild(topNoticeShown() === nt ? el("div", "rsub", "PM visit: see the map at the top of the page.") : noticeBox(nt));
-      // Remind me / Send to someone at home / Add to calendar live in the day's detail (tap the row), once, not on every card.
-      host.appendChild(card);
+      row.onclick = function () { onCell(r.start, d, S.evByDate[r.start] || [], d ? proposalFor(r.start) : null); };
+      host.appendChild(row);
+      var nt = noticeFor(r.start); if (nt) host.appendChild(topNoticeShown() === nt ? el("div", "rsub", "PM visit: see the map at the top of the page.") : noticeBox(nt));
     });
   }
 
