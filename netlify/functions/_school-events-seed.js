@@ -2,7 +2,7 @@
 // Stand-ups and parent observations are left out on purpose: the class page reads those live from the school's own sheets.
 // Merged into the default class schedule by meal-rota.js; the school's live events sheet wins on any date and type it also lists.
 module.exports = {
- "version": 2,
+ "version": 3,
  "events": [
   {
    "date": "2026-11-13",
@@ -26,6 +26,13 @@ module.exports = {
    "seed": true
   },
   {
+   "date": "2026-12-12",
+   "title": "Kriyothsava 2026",
+   "type": "outing",
+   "half": false,
+   "seed": true
+  },
+  {
    "date": "2026-12-18",
    "title": "Professional Development Day - half day for children",
    "type": "halfday",
@@ -34,10 +41,9 @@ module.exports = {
   },
   {
    "date": "2026-12-19",
-   "title": "Kriyothsava / Family Photo",
+   "title": "Family Photo",
    "type": "outing",
    "half": false,
-   "tentative": true,
    "seed": true
   },
   {
