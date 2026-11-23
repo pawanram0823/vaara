@@ -193,8 +193,8 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   assert.ok(await page.locator(".row.has .chev").count() >= 2, "every tappable row has an arrow");
   // Coming up: the next school events (stand-ups are left to their own card); their buttons live in the day detail, tapped open once
   const soon = await page.locator("#comingUp").innerText();
-  assert.match(soon, /Coming up/); assert.match(soon, /Mon 9 Nov/); assert.match(soon, /No school \u00B7 Deepavali/);
-  assert.match(soon, /Fri 13 Nov/); assert.match(soon, /Half day\. Pick up at 11:30/); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
+  assert.match(soon, /Coming up/); assert.match(soon, /Mon[\s\S]*No school \u00B7 Deepavali/i, "the holiday shows its weekday and words");
+  assert.match(soon, /Fri[\s\S]*Pick up at 11:30/i); assert.match(soon, /Half day/i); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
   assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 0, "the three buttons are not repeated on every Coming up card; they are in the day detail (checked below)");
   assert.strictEqual(await page.locator("#comingUp a", { hasText: "Send to someone at home" }).count(), 0);
   // tapping the holiday day opens its detail
@@ -236,12 +236,12 @@ test("a date the school may move is starred and says so; a holiday week is one C
   const { id } = await res.json();
   const page = await openPage();
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
-  await page.waitForSelector("#comingUp .soonrow");
+  await page.waitForSelector("#comingUp .mqx-row");
   const soon = await page.locator("#comingUp").innerText();
-  assert.match(soon, /Kriyothsava \/ Family Photo\*/, "the star shows on the chip");
+  assert.match(soon, /Kriyothsava \/ Family Photo\*/, "the star shows on the title");
   assert.match(soon, /Date may change\. The school will confirm\./);
-  assert.match(soon, /Thu 24 Dec to Mon 28 Dec/, "the holiday week is one row");
-  assert.strictEqual(await page.locator("#comingUp .soonrow").count(), 2);
+  assert.match(soon, /Thu[\s\S]*Until Mon 28 Dec/i, "the holiday week is one row, shown as a range");
+  assert.strictEqual(await page.locator("#comingUp .mqx-row").count(), 2);
   await page.locator(".row.has", { hasText: "Kriyothsava" }).first().click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet .maychange").innerText(), /Date may change\. The school will confirm\./);

@@ -62,13 +62,15 @@ async function recordEvent(body) {
   const name = String(body.name || "");
   if (!EVENT_NAMES.has(name)) return;
   const dev = String(body.device || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+  const dtype = ["mobile", "tablet", "desktop"].includes(body.dtype) ? body.dtype : "";
   const st = statsStore(), key = istDay();
-  const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, errors: [] };
+  const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, devType: {}, errors: [] };
   if (dev && !day.devices.includes(dev) && day.devices.length < MAX_DEVICES_PER_DAY) day.devices.push(dev);
+  if (dev && dtype) { day.devType = day.devType || {}; day.devType[dev] = dtype; }
   day.counts[name] = (day.counts[name] || 0) + 1;
   // a short timeline (time, what, which phone) so "what did they tap in the last 12 hours" has an answer. The phone is a random token, nothing personal.
   day.log = day.log || [];
-  if (day.log.length < MAX_LOG_PER_DAY) day.log.push(name === "tap" ? { t: Date.now(), n: name, d: dev.slice(0, 8), x: cleanTapText(body.text) } : { t: Date.now(), n: name, d: dev.slice(0, 8) });
+  if (day.log.length < MAX_LOG_PER_DAY) day.log.push(name === "tap" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined });
   // how many different phones did each thing
   day.byDevice = day.byDevice || {};
   if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
@@ -82,7 +84,10 @@ async function readStats(days) {
     const d = await st.get(key, { type: "json" });
     const by = (d && d.byDevice) || {};
     const people = {}; for (const k of Object.keys(by)) people[k] = by[k].length;
-    out.push({ day: key, people: d ? d.devices.length : 0, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
+    const dt = (d && d.devType) || {};
+    const mix = { phone: 0, laptop: 0, tablet: 0, unknown: 0 };
+    ((d && d.devices) || []).forEach(function (dev) { const t = dt[dev]; if (t === "mobile") mix.phone++; else if (t === "desktop") mix.laptop++; else if (t === "tablet") mix.tablet++; else mix.unknown++; });
+    out.push({ day: key, people: d ? d.devices.length : 0, deviceMix: mix, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
   }
   return out;
 }
@@ -95,17 +100,17 @@ async function readRecent(hours) {
     for (const e of (d && d.log) || []) if (e.t >= since) ev.push(e);
   }
   ev.sort((a, b) => a.t - b.t);
-  const phones = {}, label = Object.fromEntries(STAT_LINES);
+  const seen = {}, nByType = { Phone: 0, Laptop: 0, Tablet: 0, Device: 0 }, label = Object.fromEntries(STAT_LINES);
   return ev.map(e => {
     const k = e.d || "unknown";
-    if (!phones[k]) phones[k] = "Phone " + (Object.keys(phones).length + 1);
-    return { at: new Date(e.t).toISOString(), action: e.n, what: e.n === "tap" ? "tapped \"" + (e.x || "something") + "\"" : (label[e.n] || e.n), phone: phones[k] };
+    if (!seen[k]) { const base = e.y === "mobile" ? "Phone" : e.y === "desktop" ? "Laptop" : e.y === "tablet" ? "Tablet" : "Device"; seen[k] = base + " " + (++nByType[base]); }
+    return { at: new Date(e.t).toISOString(), action: e.n, what: e.n === "tap" ? "tapped \"" + (e.x || "something") + "\"" : (label[e.n] || e.n), phone: seen[k] };
   });
 }
 function recentText(hours, ev) {
   const fmt = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
   const phones = new Set(ev.map(e => e.phone));
-  const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " phone" : " phones")];
+  const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " device" : " devices")];
   for (const e of ev) out.push(fmt(e.at) + "  " + e.phone + "  " + e.what);
   out.push("Counted from when this timeline was switched on. Taps from your own owner phone are never counted.", asOf());
   return out.join("\n") + "\n";
@@ -193,7 +198,15 @@ function statsText(days) {
   days.forEach((d, i) => {
     const when = new Date(d.day + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
     out.push((i === 0 ? "Today, " : "") + when + " (India time)");
-    out.push(d.people === 1 ? "1 phone opened it" : d.people + " phones opened it");
+    out.push(d.people === 1 ? "1 device opened it" : d.people + " devices opened it");
+    if (d.deviceMix) {
+      const m = d.deviceMix, parts = [];
+      if (m.phone) parts.push(m.phone + (m.phone === 1 ? " phone" : " phones"));
+      if (m.laptop) parts.push(m.laptop + (m.laptop === 1 ? " laptop" : " laptops"));
+      if (m.tablet) parts.push(m.tablet + (m.tablet === 1 ? " tablet" : " tablets"));
+      if (m.unknown) parts.push(m.unknown + " not yet identified");
+      if (parts.length) out.push("Of those: " + parts.join(", "));
+    }
     for (const [k, label] of STAT_LINES) {
       if (k === "open") continue;
       const n = (d.peopleWhoDid || {})[k] || 0;

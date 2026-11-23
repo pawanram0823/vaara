@@ -247,15 +247,15 @@ test("usage counts: different phones are counted once each, actions are counted,
 });
 
 test("usage counts: the last-N-hours timeline says what each phone tapped, in order, with no device ids or personal text", async () => {
-  const ev = (device, name) => post({ action: "event", name, device });
-  await ev("tlphoneaaa1", "open"); await ev("tlphoneaaa1", "picked_child"); await ev("tlphonebbb2", "open"); await ev("tlphonebbb2", "standup_wa"); await ev("tlphoneaaa1", "order_instamart");
+  const ev = (device, name, dtype) => post({ action: "event", name, device, dtype });
+  await ev("tlphoneaaa1", "open", "mobile"); await ev("tlphoneaaa1", "picked_child", "mobile"); await ev("tlphonebbb2", "open", "desktop"); await ev("tlphonebbb2", "standup_wa", "desktop"); await ev("tlphoneaaa1", "order_instamart", "mobile");
   const j = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12" } }));
   const mine = j.events.filter(e => /^(open|picked_child|standup_wa|order_instamart)$/.test(e.action)).slice(-5);
   assert.deepStrictEqual(mine.map(e => e.action), ["open", "picked_child", "open", "standup_wa", "order_instamart"], "in the order they happened");
   assert.ok(mine[0].phone === mine[1].phone && mine[1].phone === mine[4].phone && mine[2].phone === mine[3].phone && mine[0].phone !== mine[2].phone, "one label per phone, a different one for the other phone");
   assert.ok(!/tlphone/.test(JSON.stringify(j)), "no device id is ever shown");
   const t = (await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12", format: "text" } })).body;
-  assert.match(t, /Phone \d+ {2}tapped their child's name/); assert.match(t, /Phone \d+ {2}sent a stand-up or observation reminder to WhatsApp/); assert.match(t, /tapped Instamart/);
+  assert.match(t, /Phone \d+ {2}tapped their child's name/); assert.match(t, /Laptop \d+ {2}sent a stand-up or observation reminder to WhatsApp/, "a desktop device is labelled Laptop, not Phone"); assert.match(t, /tapped Instamart/);
   assert.ok(!/[–—]/.test(t), "no long dashes");
   const whole = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1" } }));
   assert.ok(Array.isArray(whole.recent) && whole.recent.some(e => e.action === "order_instamart" && e.what === "tapped Instamart" && /^\d{4}-\d\d-\d\dT/.test(e.at)), "the normal stats response carries the last 24 hours of taps, with time and action");
@@ -328,17 +328,18 @@ test("other schedules are never filled from the bundled sheet", async () => {
 });
 
 test("usage counts: ?format=text gives plain English a parent-time-starved owner can read at a glance", async () => {
-  const ev = (device, name, text) => post({ action: "event", name, device, text });
-  await ev("txtphone01", "open"); await ev("txtphone01", "open"); await ev("txtphone02", "open");
-  await ev("txtphone01", "picked_child"); await ev("txtphone02", "grocery_whatsapp");
+  const ev = (device, name, dtype) => post({ action: "event", name, device, dtype });
+  await ev("txtphone01", "open", "mobile"); await ev("txtphone01", "open", "mobile"); await ev("txtphone02", "open", "desktop");
+  await ev("txtphone01", "picked_child", "mobile"); await ev("txtphone02", "grocery_whatsapp", "desktop");
   const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1", format: "text" } });
   assert.strictEqual(r.statusCode, 200);
   assert.match(r.headers["Content-Type"], /text\/plain/);
   assert.match(r.body, /^Today, \d{1,2} \w{3} \(India time\)/);
-  assert.match(r.body, /\d+ phones? opened it/);
+  assert.match(r.body, /\d+ devices? opened it/);
   const day = JSON.parse((await stats()).body).days[0];
   const phones = (n, label) => new RegExp("(^|\\n)" + n + (n === 1 ? " phone " : " phones ") + label + "(\\n|$)");
-  assert.match(r.body, phones(day.people, "opened it"));
+  assert.match(r.body, new RegExp("(^|\\n)" + day.people + (day.people === 1 ? " device " : " devices ") + "opened it(\\n|$)"));
+  assert.match(r.body, /Of those:.*phone/, "the device mix names phones"); assert.match(r.body, /Of those:.*laptop/, "and laptops");
   assert.match(r.body, phones(day.peopleWhoDid.picked_child, "tapped their child's name"));
   assert.match(r.body, phones(day.peopleWhoDid.grocery_whatsapp, "sent a grocery list to their WhatsApp"));
   assert.ok(day.peopleWhoDid.picked_child >= 1 && day.peopleWhoDid.grocery_whatsapp >= 1);
