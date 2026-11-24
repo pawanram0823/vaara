@@ -320,6 +320,18 @@ test("default class schedule: the school's annual calendar is merged in once; th
   assert.strictEqual(json(await get(id)).events.length, 0);
 });
 
+test("community service day is an event, not an outing, even when an older sheet read stored it as one", async () => {
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
+    school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [],
+    events: [{ date: "2026-12-11", title: "Community Service Day", type: "outing" }, { date: "2027-03-10", title: "Class picnic", type: "outing" }],
+  };
+  const b = json(await get("kvhgc967"));
+  const cs = b.events.filter(e => e.date === "2026-12-11");
+  assert.strictEqual(cs.length, 1, "one copy, not two");
+  assert.strictEqual(cs[0].type, "event");
+  assert.strictEqual(b.events.find(e => e.title === "Class picnic").type, "outing", "a real outing stays an outing");
+});
+
 test("other schedules are never filled from the bundled sheet", async () => {
   const id = await make();
   const b = json(await get(id));

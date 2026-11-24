@@ -1025,9 +1025,9 @@
   function mqMeta(e) {
     if (e.half || e.type === "halfday") return { ico: "clock", tone: "a", tag: "Half day", sub: "Pick up at 11:30 am" };
     if (e.type === "holiday") { var n = holidayName(e); return { ico: "moon", tone: "r", tag: "Closed", sub: /^holiday/i.test(n) ? "No school" : "No school \u00B7 " + n }; }
-    if (e.type === "outing") return { ico: "sprout", tone: "g", tag: "Outing", sub: "Normal school hours" };
+    if (e.type === "outing") return { ico: "sprout", tone: "g", tag: "Outing", sub: "" };
     if (e.type === "meeting") return { ico: "meet", tone: "g", tag: "Meeting", sub: "" };
-    return { ico: "spark", tone: "g", tag: "Event", sub: "Normal school hours" };
+    return { ico: "spark", tone: "g", tag: "Event", sub: "" };
   }
   function renderComingUp() {
     var host = $("comingUp"); if (!host) return; host.textContent = "";

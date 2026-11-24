@@ -652,7 +652,7 @@
     if (/half day|professional development|\bpdd\b/.test(t)) return "halfday";
     if (/holiday|deepavali|diwali|rajyotsava|balipadyami|jayanti|chaturthi|habba|gowri|muharram|christmas|sankranti|republic|gandhi|varamahalakshmi|milad|mahashivaratri|shivaratri|ramzan|ramadan|id\b|eid|good friday|amavasya|navratri|dussehra|dusshera|ugadi|onam|pongal/.test(t)) return "holiday";
     if (/gptm|\bptms?\b|meeting|montessori for families|orientation|workshop|parenting/.test(t)) return "meeting";
-    if (/outing|gathering|community|photo|picnic|outdoor|day out|reopen/.test(t)) return "outing";
+    if (/outing|picnic|outdoor|day out/.test(t)) return "outing"; // community days, photo days, gatherings and school reopening are plain events
     return "event";
   }
   function cleanEventTitle(s) {

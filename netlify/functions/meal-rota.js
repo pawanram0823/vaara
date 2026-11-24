@@ -169,10 +169,16 @@ function cleanEvents(raw) {
 
 // The default class schedule also carries the school's annual calendar. A date and type the live events
 // sheet already lists is left alone (the sheet wins); everything else from the calendar is added.
+// Earlier sheet reads typed community days, photo days, gatherings and school reopening as outings. Correct those
+// when the annual calendar is merged, so a stored copy never sits next to the corrected one.
+const NOT_OUTINGS = /community|photo|gathering|reopen|kriyothsava/i, REAL_OUTING = /outing|picnic|outdoor|day out/i;
+function fixOutingType(e) {
+  return e && e.type === "outing" && NOT_OUTINGS.test(e.title || "") && !REAL_OUTING.test(e.title || "") ? Object.assign({}, e, { type: "event" }) : e;
+}
 function withSeedEvents(events) {
   // Copies of the annual calendar merged earlier are dropped first, so a corrected calendar replaces them.
   // (The first version marked uncertain dates in the title instead of a flag, so those are dropped too.)
-  const list = (Array.isArray(events) ? events : []).filter(e => !e.seed && !/\(subject to change\)/i.test(e.title || ""));
+  const list = (Array.isArray(events) ? events : []).filter(e => !e.seed && !/\(subject to change\)/i.test(e.title || "")).map(fixOutingType);
   const have = new Set(list.map(e => e.date + "|" + e.type));
   return cleanEvents(list.concat(EVENT_SEED.events.filter(e => !have.has(e.date + "|" + e.type))));
 }
