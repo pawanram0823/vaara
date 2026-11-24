@@ -179,6 +179,7 @@
   .calchips .cachip:focus-visible { outline:2px solid #8fd0aa; outline-offset:2px; }
   .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
   .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
+  .errbtn { margin-top:10px; min-height:44px; padding:0 20px; border:0; border-radius:10px; background:#15201a; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
   .fb { text-align:center; margin:22px 0 8px; }
   .also { text-align:center; margin:26px 0 6px; font-size:13px; color:var(--soft); }
   .also a { color:var(--soft); text-decoration:underline; text-underline-offset:3px; margin:0 8px; display:inline-block; padding:8px 2px; }
@@ -518,7 +519,24 @@
   }, false);
 
   function api(body) { return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
-  function getRota(id) { return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+  // A phone on a patchy connection can drop a request even when the page itself loaded. Try the schedule up to three
+  // times before telling a parent it failed; a dropped request usually succeeds on the next attempt.
+  function delay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  function getRota(id) {
+    var tries = 0;
+    function go() {
+      return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, j: j, status: r.status }; });
+      }).then(function (res) {
+        if (!res.ok && res.status >= 500 && tries < 2) { tries++; return delay(700 * tries).then(go); }
+        return res;
+      }, function (err) {
+        if (tries < 2) { tries++; return delay(700 * tries).then(go); }
+        throw err;
+      });
+    }
+    return go();
+  }
 
   // ---------- sheet reading (browser only) ----------
   function loadSheetJS() {
@@ -1585,7 +1603,7 @@
     if (!C || !C.parseRoster) { show("err"); showErr("Could not load. Refresh the page."); return; }
     if (!id) { show("setup"); $("create").onclick = doCreate; return; }
     S.id = id;
-    getRota(id).then(function (r) {
+    getRota(id).then(function (r) { try {
       if (!r.ok || !r.j || r.j.error) {
         if (!explicit && r.j && r.j.error === "not_found") { show("setup"); $("create").onclick = doCreate; return; } // default schedule gone: let the organiser set it up again
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
@@ -1599,7 +1617,16 @@
       $("meAddCancel").onclick = function () { S.addingChild = false; render(); };
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
       $("shareBtn").onclick = function () { copy(shareUrl()); };
-    }).catch(function () { show("err"); showErr("Could not reach the server."); });
+    } catch (e) {
+      // A bug while drawing the page is not a network problem: say so, and keep the real reason for the organiser's error log.
+      ping("error", "render: " + String(e && e.message || e).slice(0, 90));
+      show("err"); showErr("Could not show the schedule."); addRetry();
+    } }, function () { show("err"); showErr("Could not reach the server. Check your connection."); addRetry(); });
+  }
+  function addRetry() {
+    var e = $("err"), b = el("button", "errbtn", "Try again"); b.type = "button";
+    b.onclick = function () { location.reload(); };
+    e.appendChild(document.createElement("br")); e.appendChild(b);
   }
   boot();
 })();

@@ -1056,3 +1056,42 @@ test("planner-stats page: shows today's devices split into phones and laptops, a
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
 });
+
+test("a dropped schedule request is retried: a parent on a patchy connection still gets the schedule", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", school: "Brahmakamala", days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }], events: [] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  let attempts = 0, dropFirst = 2;
+  await page.route(/meal-rota\?id=/, (route) => { attempts++; if (attempts <= dropFirst) return route.abort("connectionreset"); return route.continue(); });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#months", { timeout: 15000 });
+  assert.strictEqual(attempts, 3, "two dropped requests, then it got through");
+  assert.strictEqual(await page.locator("#err").isVisible(), false, "the parent never sees an error");
+  await page.context().close();
+});
+
+test("when every attempt drops, the parent gets a plain message and a Try again button that works once the connection is back", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const res = await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", school: "Brahmakamala", days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }], events: [] }),
+  });
+  const { id } = await res.json();
+  const page = await openPage();
+  let online = false;
+  await page.route(/meal-rota\?id=/, (route) => online ? route.continue() : route.abort("connectionreset"));
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#err .errbtn", { timeout: 15000 });
+  const msg = await page.locator("#err").innerText();
+  assert.match(msg, /Could not reach the server\. Check your connection\./);
+  assert.strictEqual(await page.locator("#months").isVisible().catch(() => false), false, "no half-drawn schedule");
+  online = true;
+  await page.locator("#err .errbtn").click();
+  await page.waitForSelector("#months", { timeout: 15000 });
+  assert.strictEqual(await page.locator("#err").isVisible(), false, "after Try again the schedule loads and the error is gone");
+  await page.context().close();
+});
