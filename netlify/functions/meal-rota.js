@@ -173,6 +173,8 @@ function cleanEvents(raw) {
 // when the annual calendar is merged, so a stored copy never sits next to the corrected one.
 const NOT_OUTINGS = /community|photo|gathering|reopen|kriyothsava/i, REAL_OUTING = /outing|picnic|outdoor|day out/i;
 function fixOutingType(e) {
+  // The school sheet words 19 Dec as "Kriyothsava / Family Photo"; Kriyothsava is on 12 Dec, so 19 Dec is just the photo.
+  if (e && e.date === "2026-12-19" && /^\s*kriyothsava\s*\/\s*family photo\s*$/i.test(e.title || "")) e = Object.assign({}, e, { title: "Family Photo" });
   return e && e.type === "outing" && NOT_OUTINGS.test(e.title || "") && !REAL_OUTING.test(e.title || "") ? Object.assign({}, e, { type: "event" }) : e;
 }
 function withSeedEvents(events) {

@@ -330,6 +330,9 @@ test("community service day is an event, not an outing, even when an older sheet
   assert.strictEqual(cs.length, 1, "one copy, not two");
   assert.strictEqual(cs[0].type, "event");
   assert.strictEqual(b.events.find(e => e.title === "Class picnic").type, "outing", "a real outing stays an outing");
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = { school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [], events: [{ date: "2026-12-19", title: "Kriyothsava / Family Photo", type: "event" }] };
+  const c = json(await get("kvhgc967")).events.filter(e => e.date === "2026-12-19");
+  assert.deepStrictEqual(c.map(e => e.title), ["Family Photo"], "Kriyothsava is not on the 19th");
 });
 
 test("other schedules are never filled from the bundled sheet", async () => {
