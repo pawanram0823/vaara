@@ -1095,3 +1095,40 @@ test("when every attempt drops, the parent gets a plain message and a Try again 
   assert.strictEqual(await page.locator("#err").isVisible(), false, "after Try again the schedule loads and the error is gone");
   await page.context().close();
 });
+
+test("a page left open picks up schedule changes when the parent comes back to it, and offers the home screen once", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["testsync01"] = { school: "Brahmakamala", proposals: [], createdAt: 1,
+    days: [{ date: "2026-12-09", child: "Anika", original: "Anika", weekday: "Wed", meals: 29, swapped: false }],
+    events: [{ date: "2026-12-11", title: "Old title", type: "event", half: false }] };
+  // a parent on an Android phone, not yet on the home screen
+  const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", viewport: { width: 390, height: 800 } });
+  const page = await ctx.newPage();
+  await page.route("**/.netlify/functions/meal-rota**", async (route) => {
+    const req = route.request();
+    if (req.method() === "GET" && /[?&]id=testsync01/.test(req.url())) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(Object.assign({ id: "testsync01" }, store["testsync01"])) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  await page.clock.install({ time: new Date("2026-11-24T10:00:00+05:30") });
+  await page.goto(BASE() + "/meal-rota.html?id=testsync01&owner=0");
+  await page.waitForSelector("#sched", { state: "visible" });
+  assert.match(await page.locator("#sched").innerText(), /Old title/);
+  assert.strictEqual(await page.locator("#a2hsCard .card").count(), 1, "home screen nudge is shown on a phone browser");
+  await page.click("#a2hsCard button:has-text('Not now')");
+  assert.strictEqual(await page.locator("#a2hsCard .card").count(), 0, "dismissed");
+
+  // the school changes the title while the page sits in the background
+  store["testsync01"].events[0].title = "New title";
+  const hide = (v) => page.evaluate((v) => { Object.defineProperty(document, "visibilityState", { value: v, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  await hide("hidden");
+  await page.clock.fastForward(5 * 60 * 1000);
+  await hide("visible");
+  await page.waitForFunction(() => /New title/.test(document.getElementById("sched").innerText));
+
+  // a reload brings no second nudge once dismissed
+  await page.reload();
+  await page.waitForSelector("#sched", { state: "visible" });
+  assert.strictEqual(await page.locator("#a2hsCard .card").count(), 0, "does not nag after Not now");
+  await ctx.close();
+});

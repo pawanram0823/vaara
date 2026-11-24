@@ -179,6 +179,11 @@
   .calchips .cachip:focus-visible { outline:2px solid #8fd0aa; outline-offset:2px; }
   .savephone .sp-body p { margin:8px 0 0; font-size:14px; }
   .errlink { font-weight:700; color:#1b7f46; white-space:nowrap; }
+  .a2hs { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .a2hs p { margin:0; flex:1 1 200px; font-size:15px; line-height:1.4; }
+  .a2hs .row { display:flex; gap:8px; }
+  .a2hs button { min-height:44px; padding:0 16px; border-radius:10px; font:inherit; font-weight:700; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .a2hs button.go { background:#15201a; color:#fff; border-color:#15201a; }
   .errbtn { margin-top:10px; min-height:44px; padding:0 20px; border:0; border-radius:10px; background:#15201a; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
   .fb { text-align:center; margin:22px 0 8px; }
   .also { text-align:center; margin:26px 0 6px; font-size:13px; color:var(--soft); }
@@ -333,6 +338,7 @@
     <div id="topNotice"></div>
 
     <div id="notifyCard"></div>
+    <div id="a2hsCard"></div>
 
     <div class="card" id="meCard">
       <div class="k">Find your day</div>
@@ -1628,6 +1634,51 @@
     b.onclick = function () { location.reload(); };
     e.appendChild(document.createElement("br")); e.appendChild(b);
   }
+
+  // ---------- stay current without the parent doing anything ----------
+  // A parent may leave the page open for days. When they come back to it, redraw from the live schedule,
+  // and if it has been away a long time, reload so they also get the latest version of the page itself.
+  var lastSync = Date.now(), hiddenAt = 0, SYNC_GAP = 60 * 1000, RELOAD_GAP = 3 * 60 * 60 * 1000;
+  function idle() { return !S.swapFrom && !S.addingChild && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)); }
+  function syncNow() {
+    if (!S.rota || !S.id || !idle()) return;
+    lastSync = Date.now();
+    getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error && idle()) { S.rota = r.j; render(); } }, function () {});
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > RELOAD_GAP && idle()) { location.reload(); return; }
+    if (Date.now() - lastSync > SYNC_GAP) syncNow();
+  });
+  setInterval(function () { if (document.visibilityState === "visible" && Date.now() - lastSync > 10 * 60 * 1000) syncNow(); }, 60 * 1000);
+
+  // ---------- one gentle nudge to put the planner on the home screen ----------
+  (function () {
+    var card = $("a2hsCard"), KEY = "vaara_a2hs_dismissed", deferred = null;
+    if (!card) return;
+    function standalone() { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
+    function dismissed() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
+    function dismiss() { try { localStorage.setItem(KEY, "1"); } catch (e) {} card.textContent = ""; }
+    var phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    function draw() {
+      card.textContent = "";
+      if (!phone || standalone() || dismissed() || OWNER) return;
+      var c = el("div", "card a2hs");
+      c.appendChild(el("p", "", ios ? "Keep this on your home screen. Tap Share, then Add to Home Screen." : "Keep this on your home screen so it opens like an app."));
+      var row = el("div", "row");
+      if (!ios && deferred) {
+        var go = el("button", "go", "Add"); go.type = "button";
+        go.onclick = function () { var d = deferred; deferred = null; d.prompt(); d.userChoice.then(function () { dismiss(); }, dismiss); track("a2hs_add"); };
+        row.appendChild(go);
+      }
+      var no = el("button", "", "Not now"); no.type = "button"; no.onclick = dismiss; row.appendChild(no);
+      c.appendChild(row); card.appendChild(c);
+    }
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; draw(); });
+    window.addEventListener("appinstalled", dismiss);
+    draw();
+  })();
   boot();
 })();
 </script>
