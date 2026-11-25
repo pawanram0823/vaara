@@ -99,6 +99,13 @@
   to = "/saved.html"
   status = 200
 
+# A picture shared into the installed app is answered by the service worker. If the worker is not there yet,
+# the person still lands on the Saved page instead of an error.
+[[redirects]]
+  from = "/share-target"
+  to = "/saved"
+  status = 303
+
 [[redirects]]
   from = "/calendar"
   to = "/calendar.html"
