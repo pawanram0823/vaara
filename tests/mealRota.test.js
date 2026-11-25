@@ -367,3 +367,16 @@ test("usage counts: ?format=text gives plain English a parent-time-starved owner
   const j = JSON.parse((await stats()).body);
   assert.ok(Array.isArray(j.days), "the default is still JSON, so the daily report keeps working");
 });
+
+test("the school's 'Regular working day' lines are not kept as events", async () => {
+  fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
+    school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [],
+    events: [{ date: "2026-12-18", title: "Regular working day", type: "event", half: false }, { date: "2026-12-12", title: "Kriyothsava 2026 - Born to Move", type: "event", half: false }],
+  };
+  const b = json(await get("kvhgc967"));
+  assert.ok(!b.events.some(e => e.date === "2026-12-18"), "18 Dec shows nothing: it is an ordinary day");
+  assert.ok(b.events.some(e => e.date === "2026-12-12"), "real events stay");
+  // and an Update that reads the line again does not bring it back
+  const r = json(await post({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-12-18", title: "Normal school day", type: "event" }] }));
+  assert.ok(!r.events.some(e => e.date === "2026-12-18"));
+});

@@ -1177,3 +1177,20 @@ test("a child link opens straight to that child's days; an unknown name is ignor
   await page.context().close();
   delete store["kvhgc967"];
 });
+
+test("a stored 'Regular working day' line is not drawn on the planner", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  const seedVersion = require("../netlify/functions/_school-events-seed.js").version;
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, eventsSeeded: seedVersion,
+    days: [{ date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false }],
+    events: [{ date: "2026-11-27", title: "Regular working day", type: "event", half: false }, { date: "2026-11-30", title: "Stand up Meeting", type: "event", half: false }] };
+  const page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html"); await page.waitForSelector("#months .row.has");
+  const body = await page.locator("body").innerText();
+  assert.doesNotMatch(body, /Regular working day/);
+  assert.match(body, /Stand up Meeting/);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  delete store["kvhgc967"];
+});

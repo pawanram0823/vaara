@@ -609,6 +609,8 @@
     });
   }
 
+  // The school's sheet lists some ordinary days as "Regular working day". That is not news for a parent, so it is never drawn.
+  function tidyRota(r) { if (r && Array.isArray(r.events)) r.events = r.events.filter(function (e) { return !/^\s*(regular|normal)\s+(working|school)\s+day\s*$/i.test((e && e.title) || ""); }); return r; }
   // ---------- identity ----------
   function meKey() { return "vaara_rota_me_" + S.id; }
   // A parent can have more than one child in the class. Phones that saved a single name keep working: a plain name
@@ -1288,10 +1290,10 @@
       }
       if (ev) track(ev);
       if (body.action === "acceptSwap") ping("day_swapped");
-      S.rota = res; render(); if (after) after();
+      S.rota = tidyRota(res); render(); if (after) after();
     }).catch(function () { fail("Could not reach the server. Check your connection."); });
   }
-  function refresh() { getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error) { S.rota = r.j; render(); } }); }
+  function refresh() { getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error) { S.rota = tidyRota(r.j); render(); } }); }
 
   // ---------- organiser: update from the school sheets ----------
   function doRefresh() {
@@ -1309,7 +1311,7 @@
         var body = { action: "refresh", id: S.id, days: days }; if (events) body.events = events;
         api(body).then(function (res) {
           if (res.error) { done("Could not update. Try again."); return; }
-          track("rota_refresh"); S.rota = res; render(); done("Updated. " + days.length + " days read from the sheet.");
+          track("rota_refresh"); S.rota = tidyRota(res); render(); done("Updated. " + days.length + " days read from the sheet.");
         }).catch(function () { done("Could not reach the server."); });
       });
     }).catch(function () { done("Could not open that sheet. Share it as 'Anyone with the link'."); });
@@ -1638,7 +1640,7 @@
         if (!explicit && r.j && r.j.error === "not_found") { show("setup"); $("create").onclick = doCreate; return; } // default schedule gone: let the organiser set it up again
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
-      S.rota = r.j; S.mine = loadMe(); S.me = S.mine[0] || null;
+      S.rota = tidyRota(r.j); S.mine = loadMe(); S.me = S.mine[0] || null;
       applyChildLinks(qs);
       show("sched"); render(); loadStandups();
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
@@ -1668,7 +1670,7 @@
   function syncNow() {
     if (!S.rota || !S.id || !idle()) return;
     lastSync = Date.now();
-    getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error && idle()) { S.rota = r.j; render(); } }, function () {});
+    getRota(S.id).then(function (r) { if (r.ok && r.j && !r.j.error && idle()) { S.rota = tidyRota(r.j); render(); } }, function () {});
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }

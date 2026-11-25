@@ -177,10 +177,12 @@ function fixOutingType(e) {
   if (e && e.date === "2026-12-19" && /^\s*kriyothsava\s*\/\s*family photo\s*$/i.test(e.title || "")) e = Object.assign({}, e, { title: "Family Photo" });
   return e && e.type === "outing" && NOT_OUTINGS.test(e.title || "") && !REAL_OUTING.test(e.title || "") ? Object.assign({}, e, { type: "event" }) : e;
 }
+// The school's monthly sheet lists some ordinary days as "Regular working day". That is not news for a parent, so it is not kept.
+const ROUTINE_DAY = /^\s*(regular|normal)\s+(working|school)\s+day\s*$/i;
 function withSeedEvents(events) {
   // Copies of the annual calendar merged earlier are dropped first, so a corrected calendar replaces them.
   // (The first version marked uncertain dates in the title instead of a flag, so those are dropped too.)
-  const list = (Array.isArray(events) ? events : []).filter(e => !e.seed && !/\(subject to change\)/i.test(e.title || "")).map(fixOutingType);
+  const list = (Array.isArray(events) ? events : []).filter(e => !e.seed && !/\(subject to change\)/i.test(e.title || "") && !ROUTINE_DAY.test(e.title || "")).map(fixOutingType);
   const have = new Set(list.map(e => e.date + "|" + e.type));
   return cleanEvents(list.concat(EVENT_SEED.events.filter(e => !have.has(e.date + "|" + e.type))));
 }
