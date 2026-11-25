@@ -21,7 +21,9 @@ const { getStore } = require("@netlify/blobs");
 
 const SEED = require("./_meal-seed.js");
 const EVENT_SEED = require("./_school-events-seed.js"); // the school's annual calendar PDF, parents-only items
-const SEED_ID = "kvhgc967";        // the default class schedule the parent page opens
+const SEED_ID = "kvhgc967";
+// Class pages whose name is spelled the way the school spells it, whatever was typed at setup.
+const CLASS_NAMES = { "4y97jjqg": "Paarijatha" };        // the default class schedule the parent page opens
 const MAX_DAYS = 400;             // a rota rarely runs past a school year
 const MAX_NAME = 60;
 const MAX_SCHOOL = 80;
@@ -279,6 +281,7 @@ exports.handler = async function (event) {
           await s.setJSON(id, rota);
         } catch (e) { /* the page still opens without the calendar */ }
       }
+      if (CLASS_NAMES[id]) rota.school = CLASS_NAMES[id];
       return reply(200, rota);
     }
 

@@ -380,3 +380,13 @@ test("the school's 'Regular working day' lines are not kept as events", async ()
   const r = json(await post({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-12-18", title: "Normal school day", type: "event" }] }));
   assert.ok(!r.events.some(e => e.date === "2026-12-18"));
 });
+
+
+test("Paarijatha's page shows the school's spelling, and /paarijatha opens it", async () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "netlify.toml"), "utf8");
+  assert.match(src, /from = "\/paarijatha"\s+to = "\/meal-rota\.html\?id=4y97jjqg"\s+status = 200/);
+  assert.match(src, /for = "\/paarijatha"/);
+  const fn = require("fs").readFileSync(require("path").join(__dirname, "..", "netlify", "functions", "meal-rota.js"), "utf8");
+  assert.match(fn, /CLASS_NAMES = \{ "4y97jjqg": "Paarijatha" \}/);
+  assert.match(fn, /if \(CLASS_NAMES\[id\]\) rota\.school = CLASS_NAMES\[id\];/);
+});
