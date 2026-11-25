@@ -300,14 +300,17 @@ test("default class schedule: the school's annual calendar is merged in once; th
   const ev = require("../netlify/functions/_school-events-seed.js");
   fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
     school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [],
-    events: [{ date: "2026-12-18", title: "PD Day (sheet wording)", type: "halfday", half: true }],
+    events: [{ date: "2026-12-23", title: "PD Day (sheet wording)", type: "halfday", half: true }],
   };
   const b = json(await get("kvhgc967"));
   assert.ok(b.events.length > 40, "calendar events added");
-  assert.strictEqual(b.events.filter(e => e.date === "2026-12-18" && e.type === "halfday").length, 1, "no duplicate where the sheet already has it");
-  assert.strictEqual(b.events.find(e => e.date === "2026-12-18").title, "PD Day (sheet wording)", "the sheet's wording stays");
-  const pd = b.events.find(e => e.date === "2026-12-23");
-  assert.strictEqual(pd.type, "holiday"); assert.strictEqual(pd.half, false, "a PD day that is a holiday for children is not a half day");
+  assert.strictEqual(b.events.filter(e => e.date === "2026-12-23" && e.type === "halfday").length, 1, "no duplicate where the sheet already has it");
+  assert.strictEqual(b.events.find(e => e.date === "2026-12-23").title, "PD Day (sheet wording)", "the sheet's wording stays");
+  // the school's monthly sheet (25 Nov 2026): 18 Dec is a regular working day, 11 Dec and 23 Dec are half days
+  assert.ok(!b.events.some(e => e.date === "2026-12-18"), "18 Dec is a normal school day with lunch: no half day on it");
+  const cs = b.events.find(e => e.date === "2026-12-11" && /Community Service/.test(e.title));
+  assert.strictEqual(cs.half, true, "Community Service Day is a half day for children");
+  assert.strictEqual(cs.type, "event");
   assert.ok(b.events.some(e => e.date === "2027-02-26" && /Extended family/.test(e.title)), "Care takers / Extended family Day is there");
   assert.ok(!b.events.some(e => /stand.?up|observation/i.test(e.title)), "stand-ups and observations stay with the live school sheets");
   // an Update from the school sheet replaces the sheet's events but keeps the annual calendar

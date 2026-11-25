@@ -1,8 +1,9 @@
 // School events from the Children's House Calendar 2026-27 (the school's annual PDF), parents-only items.
+// December 2026 follows the school's monthly parent sheet as of 25 Nov 2026: 11 Dec and 23 Dec are half days, 18 Dec is a regular day.
 // Stand-ups and parent observations are left out on purpose: the class page reads those live from the school's own sheets.
 // Merged into the default class schedule by meal-rota.js; the school's live events sheet wins on any date and type it also lists.
 module.exports = {
- "version": 5,
+ "version": 6,
  "events": [
   {
    "date": "2026-11-13",
@@ -22,7 +23,7 @@ module.exports = {
    "date": "2026-12-11",
    "title": "Community Service Day",
    "type": "event",
-   "half": false,
+   "half": true,
    "seed": true
   },
   {
@@ -30,13 +31,6 @@ module.exports = {
    "title": "Kriyothsava 2026",
    "type": "event",
    "half": false,
-   "seed": true
-  },
-  {
-   "date": "2026-12-18",
-   "title": "Professional Development Day - half day for children",
-   "type": "halfday",
-   "half": true,
    "seed": true
   },
   {
@@ -48,9 +42,9 @@ module.exports = {
   },
   {
    "date": "2026-12-23",
-   "title": "Professional Development Day - holiday for children",
-   "type": "holiday",
-   "half": false,
+   "title": "Professional Development Day - half day for children",
+   "type": "halfday",
+   "half": true,
    "seed": true
   },
   {
