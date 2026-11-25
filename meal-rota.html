@@ -9,11 +9,11 @@
 <link rel="manifest" href="/manifest-pp.json">
 <meta name="description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Brahmakamala class page">
-<meta property="og:title" content="Brahmakamala class page">
+<meta property="og:site_name" content="Children's House class page">
+<meta property="og:title" content="Children's House class page">
 <meta property="og:description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Brahmakamala class page">
+<meta name="twitter:title" content="Children's House class page">
 <meta name="twitter:description" content="Holidays, stand-ups, half days, PTMs, outings and the communal meal days, all in one place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -449,6 +449,12 @@
   // The class schedule the bare page opens. Created once by the organiser (setup at ?setup=1).
   var DEFAULT_ID = "kvhgc967";
   var S = { id: null, rota: null, me: null, mine: [], addingChild: false, swapFrom: null };
+  // Each class has its own schedule. The words on the page use that class's name; the default class is Brahmakamala.
+  function className() { var s = S.rota && S.rota.school; return S.id === DEFAULT_ID || !s ? "Brahmakamala" : s; }
+  // The stand-up and observation sheets belong to Brahmakamala only
+  function isBrahmakamala() { return /^brahmakamala$/i.test(className()); }
+  // /rota/<id> is served by a rewrite, so the browser address keeps the id in the path, not in ?id=
+  function pathId() { var m = /^\/rota\/([A-Za-z0-9_-]+)/.exec(location.pathname); return m ? m[1] : ""; }
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var WDFULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -909,7 +915,7 @@
       if (S.plan.open) { track("rota_plan_open"); if (S.plan.api) S.plan.api.load(); }
     };
     hero.appendChild(go);
-    if (mine && daysUntil(mine) >= 0) { var cb = calBtn("Brahmakamala class meal: groceries by 8:45, lunch by 10:45", mine, "8:45 AM to 10:45 AM", "Add my meal day to calendar"); cb.style.cssText = "display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:8px;padding:12px 16px;font-size:15px"; hero.appendChild(cb); }
+    if (mine && daysUntil(mine) >= 0) { var cb = calBtn(className() + " class meal: groceries by 8:45, lunch by 10:45", mine, "8:45 AM to 10:45 AM", "Add my meal day to calendar"); cb.style.cssText = "display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:8px;padding:12px 16px;font-size:15px"; hero.appendChild(cb); }
     host.appendChild(hero); host.appendChild(S.plan.body);
     S.plan.body.hidden = !S.plan.open;
   }
@@ -1120,7 +1126,7 @@
     }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
-    if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn("Brahmakamala class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
+    if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn(className() + " class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
 
     if (p) {
@@ -1362,8 +1368,8 @@
       return a;
     }
     var row = el("div", "row-acts");
-    row.appendChild(mk("Remind me", "Reminder: " + what + ". Brahmakamala class page: " + url));
-    row.appendChild(mk("Send to someone at home", "Please note: " + what + ". Brahmakamala class page: " + url));
+    row.appendChild(mk("Remind me", "Reminder: " + what + ". " + className() + " class page: " + url));
+    row.appendChild(mk("Send to someone at home", "Please note: " + what + ". " + className() + " class page: " + url));
     if (cal) row.appendChild(calBtn(cal.title, cal.iso, cal.label));
     return row;
   }
@@ -1447,7 +1453,7 @@
   }
   function isApple() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
   function calBtn(title, iso, label, text) {
-    var notes = "Brahmakamala class page: " + shareUrl();
+    var notes = className() + " class page: " + shareUrl();
     var a = el("a", "btn ghost small cal", text || "Add to calendar"); a.target = "_blank"; a.rel = "noopener";
     if (isApple()) {
       a.href = "#";
@@ -1499,7 +1505,7 @@
         mineList.forEach(function (mine) {
           var multi = meNames.length > 1;
           box.appendChild(el("div", "mine", (multi ? firstName(mine.sl.name) + "'s " : "Your ") + K[2] + ": " + pretty(mine.e.date) + ", " + mine.sl.start));
-          box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: "Brahmakamala " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
+          box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: className() + " " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
         });
       } else {
         // not signed up: only the slots that are still free (none if the school has closed sign-ups)
@@ -1517,7 +1523,7 @@
           box.appendChild(row);
           // same three buttons as a slot of your own: WhatsApp to you, WhatsApp to your partner, and a calendar alert. No child pick needed.
           var times = free.map(function (sl) { return sl.start; }).join(", ");
-          var ra = remindRow(K[2] + " sign-up on " + pretty(e.date) + ", open at " + times, "standup_wa", { title: "Brahmakamala " + K[2] + " (sign up first)", iso: e.date, label: free[0].label });
+          var ra = remindRow(K[2] + " sign-up on " + pretty(e.date) + ", open at " + times, "standup_wa", { title: className() + " " + K[2] + " (sign up first)", iso: e.date, label: free[0].label });
           ra.style.marginTop = "2px"; ra.style.marginBottom = "8px";
           box.appendChild(ra);
         });
@@ -1629,7 +1635,7 @@
     // Parents never see the setup form: the bare page opens the class schedule. Setup is for
     // whoever organises it, at ?setup=1.
     var qs = new URLSearchParams(location.search);
-    var explicit = qs.get("id");
+    var explicit = qs.get("id") || pathId();
     var id = explicit || (qs.has("setup") ? "" : DEFAULT_ID);
     hide("loading");
     if (!C || !C.parseRoster) { show("err"); showErr("Could not load. Refresh the page."); return; }
@@ -1642,7 +1648,7 @@
       }
       S.rota = tidyRota(r.j); S.mine = loadMe(); S.me = S.mine[0] || null;
       applyChildLinks(qs);
-      show("sched"); render(); loadStandups();
+      show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }
       $("meChange").onclick = function () { setMine([]); S.addingChild = false; S.swapFrom = null; render(); };
@@ -1755,7 +1761,7 @@
   // Which class schedule this page is showing, and the children this phone has
   // marked as its own -- read from the same localStorage the page itself uses.
   function rotaId() {
-    try { var q = new URLSearchParams(location.search); return q.get("id") || "kvhgc967"; } catch (e) { return "kvhgc967"; }
+    try { var q = new URLSearchParams(location.search), pm = /^\/rota\/([A-Za-z0-9_-]+)/.exec(location.pathname); return q.get("id") || (pm ? pm[1] : "") || "kvhgc967"; } catch (e) { return "kvhgc967"; }
   }
   function myChildren() {
     try {

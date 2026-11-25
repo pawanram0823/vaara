@@ -61,7 +61,7 @@ test.before(async () => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/meal-rota") return lambda(rotaFn)(req, res);
     if (p === "/.netlify/functions/communal-meal") return lambda(mealFn)(req, res);
-    const f = path.join(root, p === "/" ? "meal-rota.html" : p);
+    const f = path.join(root, p === "/" || p.startsWith("/rota/") ? "meal-rota.html" : p);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
@@ -841,9 +841,9 @@ test("privacy: the class planner is kept out of search engines and does not leak
 test("what WhatsApp shows when the link is pasted: neutral class-page title and description, never the old product wording", async () => {
   const html = require("fs").readFileSync(require("path").join(__dirname, "..", "meal-rota.html"), "utf8");
   const meta = (attr, name) => (html.match(new RegExp('<meta ' + attr + '="' + name + '" content="([^"]*)"')) || [])[1];
-  assert.strictEqual(meta("property", "og:title"), "Brahmakamala class page");
+  assert.strictEqual(meta("property", "og:title"), "Children's House class page", "neutral, because every class shares this page");
   assert.match(meta("property", "og:description"), /Holidays, stand-ups.*communal meal days/);
-  assert.strictEqual(meta("name", "twitter:title"), "Brahmakamala class page");
+  assert.strictEqual(meta("name", "twitter:title"), "Children's House class page");
   assert.match(html, /<title>Brahmakamala class page<\/title>/);
   for (const v of [meta("property", "og:title"), meta("property", "og:description"), meta("name", "description")]) assert.ok(!/communal meal schedule|rota/i.test(v) && !/[–—]/.test(v), v);
   assert.match(html, /name="robots" content="noindex/, "still kept off search engines");
@@ -1193,4 +1193,27 @@ test("a stored 'Regular working day' line is not drawn on the planner", async (t
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
   delete store["kvhgc967"];
+});
+
+test("a second class opens at /rota/<id> with its own name, its own days, and none of Brahmakamala's stand-ups", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["pj2026ab"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
+  let page = await openPage();
+  await page.goto(BASE() + "/rota/pj2026ab"); await page.waitForSelector("#months .row.has");
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Pranit's family"], "Paarijatha's days, not Brahmakamala's");
+  assert.strictEqual(await page.title(), "Paarijatha class page");
+  assert.strictEqual(await page.locator("#standupCard").innerText(), "", "Brahmakamala stand-up slots are not shown to another class");
+  await page.locator(".row.has", { hasText: "Pranit" }).first().click();
+  const body = await page.locator("body").innerText();
+  assert.doesNotMatch(body, /Brahmakamala/);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  // the default page still shows Brahmakamala's own days
+  page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html"); await page.waitForSelector("#months .row.has");
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Anagha's family"]);
+  await page.context().close();
+  delete store["kvhgc967"]; delete store["pj2026ab"];
 });
