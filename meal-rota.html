@@ -424,6 +424,9 @@
       <input type="text" id="orgEvurl" placeholder="holidays, stand-ups, meetings, PTMs..." autocomplete="off">
       <button class="btn block" id="orgGo" type="button" style="margin:12px 0">Update the schedule</button>
       <div class="muted" id="orgMsg" role="status" style="margin-bottom:12px">Adds new months and each family's grocery list. Who has which day, and any swaps, stay as they are. Pick your child at the top first.</div>
+      <label for="orgLinks">A link for each child (opens straight to their days)</label>
+      <textarea id="orgLinks" rows="6" readonly style="width:100%"></textarea>
+      <button class="btn block" id="orgLinksCopy" type="button" style="margin:8px 0 12px">Copy all links</button>
     </details>
 
   </div>
@@ -1597,6 +1600,27 @@
     }
   }
 
+  // A link like /parentplanner?child=Anagha opens straight to that child's days: the child is added to this phone as if the
+  // parent had tapped the name. A name that is not in the class is ignored, so the parent just sees the name chips.
+  // Two children: two child= parts. The part is removed from the address afterwards, so removing a child later sticks.
+  function applyChildLinks(qs) {
+    var want = qs.getAll("child"); if (!want.length) return;
+    var known = distinctChildren(), added = 0;
+    want.forEach(function (w) {
+      w = String(w || "").trim().toLowerCase();
+      var hit = known.filter(function (k) { return k.toLowerCase() === w; })[0];
+      if (hit && !myChildOf(hit)) { S.mine.push(hit); added++; }
+    });
+    if (added) { setMine(S.mine); track("rota_me_link"); ping("child_added"); }
+    try { var u = new URL(location.href); u.searchParams.delete("child"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {}
+  }
+  // Organiser: one ready link per child, to paste into the parents' group.
+  function fillChildLinks() {
+    var ta = $("orgLinks"); if (!ta) return;
+    var base = shareUrl();
+    ta.value = distinctChildren().map(function (n) { return n + ": " + base + "?child=" + encodeURIComponent(n); }).join("\n");
+    $("orgLinksCopy").onclick = function () { copy(ta.value); };
+  }
   function boot() {
     renderOwner();
     renderFeedback(); // the Feedback pill works even if the schedule fails to load
@@ -1615,9 +1639,10 @@
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
       S.rota = r.j; S.mine = loadMe(); S.me = S.mine[0] || null;
+      applyChildLinks(qs);
       show("sched"); render(); loadStandups();
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
-      if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; }
+      if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }
       $("meChange").onclick = function () { setMine([]); S.addingChild = false; S.swapFrom = null; render(); };
       $("meAdd").onclick = function () { S.addingChild = true; render(); };
       $("meAddCancel").onclick = function () { S.addingChild = false; render(); };

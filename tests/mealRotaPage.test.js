@@ -1132,3 +1132,48 @@ test("a page left open picks up schedule changes when the parent comes back to i
   assert.strictEqual(await page.locator("#a2hsCard .card").count(), 0, "does not nag after Not now");
   await ctx.close();
 });
+
+test("a child link opens straight to that child's days; an unknown name is ignored; the organiser gets one link per child", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1,
+    days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false },
+           { date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false },
+           { date: "2026-11-13", child: "Ayaan Rao", original: "Ayaan Rao", weekday: "Fri", meals: 29, swapped: false }] };
+  // 1. the link picks the child: no name chips, the badge names her, the address is cleaned, a reload keeps her
+  let page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html?child=anika");
+  await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#meCard").isVisible(), false, "no picker once the link has chosen");
+  assert.match(await page.locator("#meName").innerText(), /Anika/);
+  assert.doesNotMatch(page.url(), /child=/, "child= is removed from the address");
+  await page.reload(); await page.waitForSelector("#months .row.has");
+  assert.match(await page.locator("#meName").innerText(), /Anika/, "remembered after a reload");
+  // opening the same link again does not double her
+  await page.goto(BASE() + "/meal-rota.html?child=Anika"); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#meName b").count(), 1);
+  // a second link adds a second child (a parent with two children in the class)
+  await page.goto(BASE() + "/meal-rota.html?child=Anagha"); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#meName b").count(), 2);
+  // removing one sticks, because child= is not re-applied from the address
+  await page.locator("#meName button[aria-label='Remove Anagha']").click();
+  await page.reload(); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#meName b").count(), 1);
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  // 2. a name that is not in the class, or a name with a space, behaves: unknown shows the chips, spaced name works
+  page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html?child=Nobody"); await page.waitForSelector("#meCard");
+  assert.strictEqual(await page.locator("#meChips .chip2").count(), 3, "unknown name: parent just picks from the chips");
+  await page.goto(BASE() + "/meal-rota.html?child=" + encodeURIComponent("Ayaan Rao")); await page.waitForSelector("#months .row.has");
+  assert.match(await page.locator("#meName").innerText(), /Ayaan Rao/);
+  await page.context().close();
+  // 3. the organiser sees one ready link per child, with names encoded
+  page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html?organiser=1&owner=1"); await page.waitForSelector("#orgLinks");
+  const links = (await page.inputValue("#orgLinks")).split("\n");
+  assert.deepStrictEqual(links.map(l => l.split(": ")[0]), ["Anagha", "Anika", "Ayaan Rao"]);
+  assert.match(links[2], /\/meal-rota\.html\?child=Ayaan%20Rao$|\/parentplanner\?child=Ayaan%20Rao$/);
+  await page.context().close();
+  delete store["kvhgc967"];
+});
