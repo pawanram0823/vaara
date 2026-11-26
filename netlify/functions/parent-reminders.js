@@ -53,7 +53,8 @@ function inWindow(record, now) {
 // Build the due reminder lines for this parent. Calendar items look at the
 // target date (today + leadDays); a pending swap awaiting them is included
 // regardless of date, because it is a thing to act on now.
-function buildReminders(record, rota, now) {
+function buildReminders(record, rota, now, suffix) {
+  suffix = suffix || "";
   const { date: today } = istParts(now);
   const lead = Number.isFinite(record.leadDays) ? record.leadDays : DEFAULT_LEAD;
   const target = addDaysISO(today, lead);
@@ -69,7 +70,7 @@ function buildReminders(record, rota, now) {
       let line = d.child + "'s communal meal day " + leadPhrase(lead) + " (" + prettyDate(target) + ")";
       if (d.groceries) line += ". Bring: " + d.groceries;
       lines.push(line);
-      keys.push(target + "|meal");
+      keys.push(target + "|meal" + suffix);
     }
   }
 
@@ -78,10 +79,10 @@ function buildReminders(record, rota, now) {
     if (e.date !== target) continue;
     if (e.type === "halfday") {
       lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + ")");
-      keys.push(target + "|halfday");
+      keys.push(target + "|halfday" + suffix);
     } else if (e.type === "holiday") {
       lines.push((e.title || "Holiday") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")");
-      keys.push(target + "|holiday");
+      keys.push(target + "|holiday" + suffix);
     }
   }
 
@@ -151,17 +152,31 @@ exports.handler = async function () {
     if (!record || !inWindow(record, now)) continue;
     results.checked++;
 
-    const rota = await getRota(record.rotaId || "kvhgc967");
-    if (!rota || !Array.isArray(rota.days)) continue;
-
-    const { lines, keys } = buildReminders(record, rota, now);
+    // Every class this phone follows (older records only have the one rotaId).
+    const classes = record.classes && Object.keys(record.classes).length
+      ? record.classes
+      : { [record.rotaId || "kvhgc967"]: record.children || [] };
     const sent = record.sent || {};
-    // Only the items we haven't already sent.
     const fresh = [];
     const freshKeys = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (!sent[keys[i]]) { fresh.push(lines[i]); freshKeys.push(keys[i]); }
+    const seenLines = new Set();
+    const allProposals = [];
+    let anyRota = false;
+    for (const rid of Object.keys(classes)) {
+      const rota = await getRota(rid);
+      if (!rota || !Array.isArray(rota.days)) continue;
+      anyRota = true;
+      for (const p of rota.proposals || []) allProposals.push(p);
+      const suffix = Object.keys(classes).length > 1 ? "|" + rid : "";
+      const { lines, keys } = buildReminders(Object.assign({}, record, { children: classes[rid] }), rota, now, suffix);
+      for (let i = 0; i < lines.length; i++) {
+        // Only the items we haven't already sent; a class-wide line shared by two classes goes once.
+        if (sent[keys[i]]) { seenLines.add(lines[i]); continue; }
+        if (!seenLines.has(lines[i])) { seenLines.add(lines[i]); fresh.push(lines[i]); }
+        freshKeys.push(keys[i]); // marked even when the line was already said for the other class
+      }
     }
+    if (!anyRota) continue;
     if (!fresh.length) { results.skippedNoItems++; continue; }
     results.due++;
 
@@ -179,7 +194,7 @@ exports.handler = async function () {
       await webpush.sendNotification(sub.subscription, payload);
       const ts = Date.now();
       for (const k of freshKeys) sent[k] = ts;
-      record.sent = pruneSent(sent, rota, today);
+      record.sent = pruneSent(sent, { proposals: allProposals }, today);
       await prefs.setJSON(b.key, record);
       results.sent++;
     } catch (err) {

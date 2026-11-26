@@ -61,12 +61,26 @@ exports.handler = async (event) => {
   // Keep any already-sent bookkeeping so a settings change doesn't re-fire
   // reminders the parent has already received today.
   const existing = (await store.get(key, { type: "json" })) || {};
+  // One phone can follow children in more than one class. Keep every class the
+  // phone has set up (rotaId -> children); time and lead days are per phone.
+  const classes = {};
+  if (existing.classes && typeof existing.classes === "object") {
+    for (const id of Object.keys(existing.classes)) classes[id] = existing.classes[id];
+  } else if (existing.rotaId && Array.isArray(existing.children) && existing.children.length) {
+    classes[existing.rotaId] = existing.children;
+  }
+  if (children.length) classes[rotaId] = children; else delete classes[rotaId];
+  if (!Object.keys(classes).length) {
+    await store.delete(key);
+    return { statusCode: 200, body: JSON.stringify({ ok: true, off: true }) };
+  }
   await store.setJSON(key, {
     key,
     children,
     time,
     leadDays,
     rotaId,
+    classes,
     sent: existing.sent || {},
     updatedAt: new Date().toISOString(),
   });
