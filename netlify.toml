@@ -122,6 +122,16 @@
   to = "/meal-rota.html?id=4y97jjqg"
   status = 200
 
+[[redirects]]
+  from = "/parentplanner-stats"
+  to = "/.netlify/functions/meal-rota?stats=1&days=2&format=text"
+  status = 200
+
+[[redirects]]
+  from = "/parentplanner-recent"
+  to = "/.netlify/functions/meal-rota?stats=1&hours=24&format=text"
+  status = 200
+
 # Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path). Old links keep working.
 [[redirects]]
   from = "/rota/:id"
@@ -193,3 +203,15 @@
   [headers.values]
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/parentplanner-stats"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/parentplanner-recent"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
