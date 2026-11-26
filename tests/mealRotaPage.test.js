@@ -61,7 +61,7 @@ test.before(async () => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/meal-rota") return lambda(rotaFn)(req, res);
     if (p === "/.netlify/functions/communal-meal") return lambda(mealFn)(req, res);
-    const f = path.join(root, p === "/" || p.startsWith("/rota/") ? "meal-rota.html" : p);
+    const f = path.join(root, p === "/" || p === "/parentplanner" || p.startsWith("/rota/") ? "meal-rota.html" : p);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
@@ -1216,4 +1216,44 @@ test("a second class opens at /rota/<id> with its own name, its own days, and no
   assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Anagha's family"]);
   await page.context().close();
   delete store["kvhgc967"]; delete store["pj2026ab"];
+});
+
+test("/parentplanner offers the two classes once, then remembers; other ways in skip the choice", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["4y97jjqg"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
+  // first visit: two boxes, each leading to its class
+  let page = await openPage();
+  await page.goto(BASE() + "/parentplanner");
+  await page.waitForSelector("#chooser a.cls");
+  assert.deepStrictEqual(await page.locator("#chooser a.cls").allInnerTexts(), ["Brahmakamala", "Paarijatha"]);
+  assert.deepStrictEqual(await page.locator("#chooser a.cls").evaluateAll(a => a.map(x => x.getAttribute("href"))), ["/brahmakamala", "/paarijatha"]);
+  assert.strictEqual(await page.locator("#sched").isVisible(), false);
+  await page.context().close();
+  // a phone that remembers Paarijatha opens it directly, with a way back to the boxes
+  page = await openPage();
+  await page.addInitScript(() => { try { localStorage.setItem("vaara_class", "4y97jjqg"); } catch (e) {} });
+  await page.goto(BASE() + "/parentplanner"); await page.waitForSelector("#months .row.has");
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Pranit's family"]);
+  assert.strictEqual(await page.locator("#chooser").isVisible(), false);
+  assert.strictEqual(await page.locator("#chooseLink").getAttribute("href"), "/parentplanner?choose=1");
+  await page.goto(BASE() + "/parentplanner?choose=1"); await page.waitForSelector("#chooser a.cls");
+  assert.strictEqual(await page.locator("#sched").isVisible(), false);
+  await page.context().close();
+  // an old Brahmakamala link with ?child= still goes straight to that class, never to the boxes
+  page = await openPage();
+  await page.goto(BASE() + "/parentplanner?child=Anagha"); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#chooser").isVisible(), false);
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Your family"], "Anagha is marked as yours");
+  await page.context().close();
+  // opening a class link remembers it
+  page = await openPage();
+  await page.goto(BASE() + "/rota/4y97jjqg"); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem("vaara_class")), "4y97jjqg");
+  await page.context().close();
+  const toml = require("fs").readFileSync(require("path").join(__dirname, "..", "netlify.toml"), "utf8");
+  assert.match(toml, /from = "\/brahmakamala"\s+to = "\/meal-rota\.html\?id=kvhgc967"\s+status = 200/);
+  assert.match(toml, /for = "\/brahmakamala"/);
+  delete store["kvhgc967"]; delete store["4y97jjqg"];
 });

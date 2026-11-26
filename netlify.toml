@@ -113,6 +113,11 @@
 
 # Paarijatha's clean link, the same page as /rota/4y97jjqg
 [[redirects]]
+  from = "/brahmakamala"
+  to = "/meal-rota.html?id=kvhgc967"
+  status = 200
+
+[[redirects]]
   from = "/paarijatha"
   to = "/meal-rota.html?id=4y97jjqg"
   status = 200
@@ -138,6 +143,12 @@
 # The class meal planner is for the class only: keep it out of search engines and do not pass its address on to other sites.
 [[headers]]
   for = "/parentplanner"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/brahmakamala"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Referrer-Policy = "no-referrer"

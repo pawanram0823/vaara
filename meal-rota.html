@@ -295,6 +295,11 @@
   .center { text-align:center; padding:40px 0; color:var(--soft); }
   .foot { margin-top:22px; font-size:13px; color:var(--soft); }
   a { color:var(--coral); }
+  .clsgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  a.cls { display: flex; align-items: flex-end; min-height: 110px; padding: 20px 14px; border-radius: 12px; font-size: 17px; font-weight: 600; text-decoration: none; }
+  a.cls.b { background: #F1EFE8; border: 1px solid #B4B2A9; color: #444441; }
+  a.cls.p { background: #FAEEDA; border: 1px solid #EF9F27; color: #633806; }
+  a.cls:focus-visible { outline: 3px solid #2e9e6e; outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -328,10 +333,22 @@
     </div>
   </div>
 
+  <!-- CHOOSE a class -->
+  <div id="chooser" style="display:none">
+    <h1 style="margin-bottom:0">Children's House class page</h1>
+    <p class="sub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p>
+    <h2 style="margin:20px 0 0">Which class is your child in?</h2>
+    <div class="clsgrid">
+      <a class="cls b" id="clsBrahma" href="/brahmakamala">Brahmakamala</a>
+      <a class="cls p" id="clsPaari" href="/paarijatha">Paarijatha</a>
+    </div>
+    <div class="muted">Your phone remembers your class, so next time this page opens straight to it.</div>
+  </div>
+
   <!-- VIEW / use a shared rota -->
   <div id="sched" style="display:none">
     <div class="top">
-      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p></div>
+      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p><p class="sub" style="margin-top:2px"><a id="chooseLink" href="/parentplanner?choose=1" style="display:none">Change class</a></p></div>
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
@@ -1629,6 +1646,10 @@
     ta.value = distinctChildren().map(function (n) { return n + ": " + base + "?child=" + encodeURIComponent(n); }).join("\n");
     $("orgLinksCopy").onclick = function () { copy(ta.value); };
   }
+  // The classes on this page. A phone remembers the last one, so the chooser is a one-time stop.
+  var CLASS_IDS = [DEFAULT_ID, "4y97jjqg"];
+  function lastClass() { try { var v = localStorage.getItem("vaara_class"); return CLASS_IDS.indexOf(v) >= 0 ? v : ""; } catch (e) { return ""; } }
+  function rememberClass(id) { try { if (CLASS_IDS.indexOf(id) >= 0) localStorage.setItem("vaara_class", id); } catch (e) {} }
   function boot() {
     renderOwner();
     renderFeedback(); // the Feedback pill works even if the schedule fails to load
@@ -1636,6 +1657,13 @@
     // whoever organises it, at ?setup=1.
     var qs = new URLSearchParams(location.search);
     var explicit = qs.get("id") || pathId();
+    // Only the parents' own link /parentplanner offers the choice. Every other way in goes straight to a class.
+    var bare = /^\/parentplanner\/?$/.test(location.pathname) && !explicit && !["setup", "organiser", "child", "owner", "preview"].some(function (k) { return qs.has(k); });
+    if (bare) {
+      var last = lastClass();
+      if (qs.has("choose") || !last) { hide("loading"); document.title = "Children's House class page"; show("chooser"); return; }
+      explicit = last;
+    }
     var id = explicit || (qs.has("setup") ? "" : DEFAULT_ID);
     hide("loading");
     if (!C || !C.parseRoster) { show("err"); showErr("Could not load. Refresh the page."); return; }
@@ -1648,6 +1676,8 @@
       }
       S.rota = tidyRota(r.j); S.mine = loadMe(); S.me = S.mine[0] || null;
       applyChildLinks(qs);
+      if (!qs.has("organiser") && !qs.has("setup") && !qs.has("owner") && !qs.has("preview")) rememberClass(id);
+      if (CLASS_IDS.indexOf(id) >= 0) $("chooseLink").style.display = "";
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }
