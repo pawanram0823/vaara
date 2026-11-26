@@ -61,7 +61,7 @@ test.before(async () => {
     const p = req.url.split("?")[0];
     if (p === "/.netlify/functions/meal-rota") return lambda(rotaFn)(req, res);
     if (p === "/.netlify/functions/communal-meal") return lambda(mealFn)(req, res);
-    const f = path.join(root, p === "/" || p === "/parentplanner" || p.startsWith("/rota/") ? "meal-rota.html" : p);
+    const f = path.join(root, p === "/" || p === "/parentplanner" || p === "/brahmakamala" || p === "/paarijatha" || p.startsWith("/rota/") ? "meal-rota.html" : p);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
@@ -1255,5 +1255,22 @@ test("/parentplanner offers the two classes once, then remembers; other ways in 
   const toml = require("fs").readFileSync(require("path").join(__dirname, "..", "netlify.toml"), "utf8");
   assert.match(toml, /from = "\/brahmakamala"\s+to = "\/meal-rota\.html\?id=kvhgc967"\s+status = 200/);
   assert.match(toml, /for = "\/brahmakamala"/);
+  delete store["kvhgc967"]; delete store["4y97jjqg"];
+});
+
+test("the clean links /paarijatha and /brahmakamala open their own class, though the address carries no id", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["4y97jjqg"] = { school: "Parijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
+  let page = await openPage();
+  await page.goto(BASE() + "/paarijatha"); await page.waitForSelector("#months .row.has");
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Pranit's family"], "Paarijatha's own days");
+  assert.strictEqual(await page.locator("#schoolName").innerText(), "Paarijatha class page", "the school's spelling, whatever was typed at setup");
+  await page.context().close();
+  page = await openPage();
+  await page.goto(BASE() + "/brahmakamala"); await page.waitForSelector("#months .row.has");
+  assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Anagha's family"]);
+  await page.context().close();
   delete store["kvhgc967"]; delete store["4y97jjqg"];
 });

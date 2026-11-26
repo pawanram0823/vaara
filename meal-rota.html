@@ -471,7 +471,13 @@
   // The stand-up and observation sheets belong to Brahmakamala only
   function isBrahmakamala() { return /^brahmakamala$/i.test(className()); }
   // /rota/<id> is served by a rewrite, so the browser address keeps the id in the path, not in ?id=
-  function pathId() { var m = /^\/rota\/([A-Za-z0-9_-]+)/.exec(location.pathname); return m ? m[1] : ""; }
+  var CLASS_PATHS = { brahmakamala: "kvhgc967", paarijatha: "4y97jjqg" };
+  function pathId() {
+    var m = /^\/rota\/([A-Za-z0-9_-]+)/.exec(location.pathname);
+    if (m) return m[1];
+    var c = /^\/([a-z]+)\/?$/.exec(location.pathname);
+    return c && CLASS_PATHS[c[1]] ? CLASS_PATHS[c[1]] : "";
+  }
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var WDFULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -1791,7 +1797,7 @@
   // Which class schedule this page is showing, and the children this phone has
   // marked as its own -- read from the same localStorage the page itself uses.
   function rotaId() {
-    try { var q = new URLSearchParams(location.search), pm = /^\/rota\/([A-Za-z0-9_-]+)/.exec(location.pathname); return q.get("id") || (pm ? pm[1] : "") || "kvhgc967"; } catch (e) { return "kvhgc967"; }
+    try { var q = new URLSearchParams(location.search); return q.get("id") || pathId() || "kvhgc967"; } catch (e) { return "kvhgc967"; }
   }
   function myChildren() {
     try {
