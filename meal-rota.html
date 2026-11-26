@@ -1152,7 +1152,7 @@
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
     if (d.swapped && d.prev && isMe(d.child) && date >= todayISO()) {
-      var ts = el("a", "btn ghost block", "Tell the school about this swap"); ts.href = schoolMailHref(d); ts.rel = "noopener";
+      var ts = el("a", "btn ghost block", "Tell the school about this swap"); ts.href = schoolMailHref(d); ts.rel = "noopener"; ts.style.cssText = "display:block;text-align:center;text-decoration:none;margin:10px 0 4px;box-sizing:border-box";
       ts.onclick = function () { track("tell_school"); };
       box.appendChild(ts);
       box.appendChild(el("div", "muted", "Opens your email with the note to the school already written. You press send."));
