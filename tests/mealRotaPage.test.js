@@ -1311,3 +1311,34 @@ test("turning on notifications: the prompt, the saved class, and the stats event
   assert.strictEqual(granted.saved.rotaId, "4y97jjqg", "reminders follow the class the page is showing, not the default class");
   delete store["4y97jjqg"];
 });
+
+test("after a swap, the day sheet offers a prefilled email to the school office, only on my own swapped day", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["swapmail1"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [
+    { date: "2027-02-10", child: "Anagha", prev: "Anika", swapped: true, original: "Anika", weekday: "Wed", meals: 30 },
+    { date: "2027-02-03", child: "Anika", prev: "Anagha", swapped: true, original: "Anagha", weekday: "Wed", meals: 30 },
+    { date: "2027-02-17", child: "Rohan", original: "Rohan", weekday: "Wed", meals: 30 }] };
+  const page = await openPage();
+  const pings = []; page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") pings.push(b.name); } catch (e) {} } });
+  await page.goto(BASE() + "/rota/swapmail1?child=Anagha"); await page.waitForSelector("#months .row.has");
+  await page.locator(".row.mine").first().click(); await page.waitForSelector(".sheet");
+  const link = page.locator(".sheet a", { hasText: "Tell the school" });
+  assert.strictEqual(await link.count(), 1);
+  const href = decodeURIComponent(await link.getAttribute("href"));
+  assert.match(href, /^mailto:officebougainvillea@themontessorischool\.org\.in\?cc=kavyac@themontessorischool\.org\.in/);
+  assert.match(href, /subject=Communal meal day swap: Paarijatha/);
+  assert.match(href, /Anagha's family \(Paarijatha\) has swapped communal meal days with Anika's family/);
+  assert.match(href, /bring the meal on Wed 10 Feb, and Anika's family will bring it on Wed 3 Feb/);
+  assert.ok(!/[\u2013\u2014]/.test(href), "no en or em dashes");
+  await link.evaluate(a => a.addEventListener("click", e => e.preventDefault()));
+  await link.click(); await page.waitForTimeout(300);
+  assert.ok(pings.includes("tell_school"), "the tap is counted");
+  await page.locator(".sheet .x").click();
+  await row(page, "Rohan").first().click(); await page.waitForSelector(".sheet");
+  assert.strictEqual(await page.locator(".sheet a", { hasText: "Tell the school" }).count(), 0, "not shown on a day that was not swapped");
+  await page.locator(".sheet .x").click();
+  await row(page, "Anika").first().click(); await page.waitForSelector(".sheet");
+  assert.strictEqual(await page.locator(".sheet a", { hasText: "Tell the school" }).count(), 0, "not shown on another family's day");
+  delete store["swapmail1"];
+});

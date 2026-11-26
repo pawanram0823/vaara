@@ -508,7 +508,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
+  var PING_NAME = { tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -1151,6 +1151,12 @@
     }
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
+    if (d.swapped && d.prev && isMe(d.child) && date >= todayISO()) {
+      var ts = el("a", "btn ghost block", "Tell the school about this swap"); ts.href = schoolMailHref(d); ts.rel = "noopener";
+      ts.onclick = function () { track("tell_school"); };
+      box.appendChild(ts);
+      box.appendChild(el("div", "muted", "Opens your email with the note to the school already written. You press send."));
+    }
     if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn(className() + " class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
 
@@ -1161,7 +1167,7 @@
       box.appendChild(el("div", "banner", line));
       if (mineAsk) {
         var acc = el("button", "btn go", "Accept the swap"); acc.type = "button";
-        acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: askedKid }, "rota_accept", closeSheet); };
+        acc.onclick = function () { act({ action: "acceptSwap", id: S.id, pid: p.pid, byChild: askedKid }, "rota_accept", function () { closeSheet(); flash("Swap done. Open your new day to tell the school."); }); };
         var dec = el("button", "btn ghost", "Decline"); dec.type = "button";
         dec.onclick = function () { act({ action: "declineSwap", id: S.id, pid: p.pid, byChild: askedKid }, "rota_decline", closeSheet); };
         var r1 = el("div", "row-acts"); r1.appendChild(acc); r1.appendChild(dec); box.appendChild(r1);
@@ -1220,6 +1226,15 @@
     });
     shop.appendChild(sa); box.appendChild(shop);
     return box;
+  }
+  // The school office gets swaps by email. This writes the note; the parent sends it from their own email app.
+  var SCHOOL_MAIL = { to: "officebougainvillea@themontessorischool.org.in", cc: "kavyac@themontessorischool.org.in" };
+  function schoolMailHref(d) {
+    var other = null, days = (S.rota && S.rota.days) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].child === d.prev && days[i].swapped && days[i].prev === d.child) { other = days[i]; break; }
+    var parent = S.mine && S.mine.length > 1 ? namesText(S.mine) : (S.me || d.child);
+    var body = "Dear Team,\n\nThis is to let you know that " + firstName(d.child) + "'s family (" + className() + ") has swapped communal meal days with " + firstName(d.prev) + "'s family. We will now bring the meal on " + pretty(d.date) + (other ? ", and " + firstName(d.prev) + "'s family will bring it on " + pretty(other.date) : "") + ". Kindly make a note of the change.\n\nThank you,\nParent of " + firstName(d.child);
+    return "mailto:" + SCHOOL_MAIL.to + "?cc=" + encodeURIComponent(SCHOOL_MAIL.cc) + "&subject=" + encodeURIComponent("Communal meal day swap: " + className()) + "&body=" + encodeURIComponent(body);
   }
   function shareUrl() { return location.origin + (S.id === DEFAULT_ID ? "/parentplanner" : "/rota/" + S.id); }
   function swapText(aDate, bDate, aChild, bChild) {
