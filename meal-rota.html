@@ -515,6 +515,8 @@
     if (PING_NAME[name]) { TAPPED = true; ping(PING_NAME[name]); }
   }
   window.VaaraTrack = track; window.VaaraPing = function (n, x) { ping(n, x); };
+  // The notification script below is a separate block and cannot see S, so it asks for the class here
+  window.VaaraRotaId = function () { return S.id || ""; };
   // Open the page once with ?owner=1 on your own phone or laptop and it is left out of the counts. ?owner=0 undoes it.
   var OWNER = false;
   try {
@@ -1797,7 +1799,7 @@
   // Which class schedule this page is showing, and the children this phone has
   // marked as its own -- read from the same localStorage the page itself uses.
   function rotaId() {
-    try { var q = new URLSearchParams(location.search); return q.get("id") || pathId() || "kvhgc967"; } catch (e) { return "kvhgc967"; }
+    try { var q = new URLSearchParams(location.search); return (window.VaaraRotaId && window.VaaraRotaId()) || q.get("id") || "kvhgc967"; } catch (e) { return "kvhgc967"; }
   }
   function myChildren() {
     try {
@@ -1909,17 +1911,21 @@
     document.getElementById("notifyBtn").addEventListener("click", doSubscribe);
   }
 
+  // Why turning notifications on did not work, for the organiser's stats (short, no personal details)
+  function notifyFail(why) { try { if (window.VaaraPing) window.VaaraPing("notify_denied_failed", why); } catch (e) {} }
   async function doSubscribe() {
     var btn = document.getElementById("notifyBtn");
     if (btn) { btn.disabled = true; btn.textContent = "Turning on..."; }
 
     // iOS Safari outside standalone mode: push isn't available
     if (isIOS() && !isStandalone()) {
+      notifyFail("needs home screen");
       render("ios-hint");
       return;
     }
 
     if (!hasSupport()) {
+      notifyFail("browser unsupported");
       render("idle", "Your browser doesn't support notifications. Try opening this page in Safari or Chrome.");
       return;
     }
@@ -1927,6 +1933,7 @@
     try {
       var permission = await Notification.requestPermission();
       if (permission !== "granted") {
+        notifyFail(permission === "denied" ? "denied" : "dismissed");
         render("idle", "Notifications were blocked. You can change this in your browser settings.");
         return;
       }
@@ -1943,12 +1950,14 @@
       if (!resp.ok) throw new Error("Server error " + resp.status);
       currentSub = subscription;
       setState("on");
+      try { if (window.VaaraPing) window.VaaraPing("notify_enabled"); } catch (e) {}
       // Start reminders out of the box with sensible defaults; the parent can
       // change the time and lead on the card and Save.
       try { await postPrefs(); } catch (e) {}
       render("on");
     } catch (err) {
       var msg = (err && err.message) || "Something went wrong.";
+      notifyFail(/denied/i.test(msg) ? "denied" : "failed " + String(msg).slice(0, 24));
       if (/denied/i.test(msg)) {
         render("idle", "Notifications were blocked. Check your browser's site settings.");
       } else {

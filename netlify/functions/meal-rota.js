@@ -20,6 +20,7 @@
 const { getStore } = require("@netlify/blobs");
 
 const SEED = require("./_meal-seed.js");
+const { readReminderCounts } = require("./_reminder-stats.js");
 const EVENT_SEED = require("./_school-events-seed.js"); // the school's annual calendar PDF, parents-only items
 const SEED_ID = "kvhgc967";
 // Class pages whose name is spelled the way the school spells it, whatever was typed at setup.
@@ -53,7 +54,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "reminders_on", "notify_enabled", "notify_denied_failed", "error"]);
 const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -72,7 +73,7 @@ async function recordEvent(body) {
   day.counts[name] = (day.counts[name] || 0) + 1;
   // a short timeline (time, what, which phone) so "what did they tap in the last 12 hours" has an answer. The phone is a random token, nothing personal.
   day.log = day.log || [];
-  if (day.log.length < MAX_LOG_PER_DAY) day.log.push(name === "tap" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined });
+  if (day.log.length < MAX_LOG_PER_DAY) day.log.push(name === "tap" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : name === "notify_denied_failed" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined });
   // how many different phones did each thing
   day.byDevice = day.byDevice || {};
   if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
@@ -89,7 +90,7 @@ async function readStats(days) {
     const dt = (d && d.devType) || {};
     const mix = { phone: 0, laptop: 0, tablet: 0, unknown: 0 };
     ((d && d.devices) || []).forEach(function (dev) { const t = dt[dev]; if (t === "mobile") mix.phone++; else if (t === "desktop") mix.laptop++; else if (t === "tablet") mix.tablet++; else mix.unknown++; });
-    out.push({ day: key, people: d ? d.devices.length : 0, deviceMix: mix, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
+    out.push({ day: key, reminders: await readReminderCounts(key), people: d ? d.devices.length : 0, deviceMix: mix, actions: d ? d.counts : {}, peopleWhoDid: people, errors: d ? d.errors : [] });
   }
   return out;
 }
@@ -203,6 +204,7 @@ const STAT_LINES = [
   ["event_open", "opened a school event's details"], ["day_open", "opened a meal day's details"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
   ["reminders_on", "turned on reminders"],
+  ["notify_enabled", "allowed notifications and were saved"], ["notify_denied_failed", "were blocked or failed when turning on notifications"],
 ];
 function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }
 function statsText(days) {
@@ -220,10 +222,13 @@ function statsText(days) {
       if (parts.length) out.push("Of those: " + parts.join(", "));
     }
     for (const [k, label] of STAT_LINES) {
-      if (k === "open") continue;
+      if (k === "open" || k.indexOf("notify_") === 0) continue;
       const n = (d.peopleWhoDid || {})[k] || 0;
       if (n) out.push(n + (n === 1 ? " phone " : " phones ") + label);
     }
+    const pw = d.peopleWhoDid || {}, rm = d.reminders || {};
+    out.push("Notifications " + (i === 0 ? "today" : "that day") + ": " + (pw.notify_enabled || 0) + " turned on, " + (pw.notify_denied_failed || 0) + " blocked or failed, " + (rm.sent || 0) + " reminders sent, " + (rm.failed || 0) + " reminders failed");
+    if (rm.failed && rm.lastError) out.push("Last reminder problem: " + rm.lastError);
     const bad = (d.errors || []).length;
     out.push(bad ? bad + (bad === 1 ? " problem" : " problems") + " hit: " + d.errors.map(e => e.text).join("; ") : "No problems hit");
     out.push("");

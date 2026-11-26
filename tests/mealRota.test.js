@@ -390,3 +390,21 @@ test("Paarijatha's page shows the school's spelling, and /paarijatha opens it", 
   assert.match(fn, /CLASS_NAMES = \{ "4y97jjqg": "Paarijatha" \}/);
   assert.match(fn, /if \(CLASS_NAMES\[id\]\) rota\.school = CLASS_NAMES\[id\];/);
 });
+
+
+test("notification stats: allowed and blocked turn-ons and the reminder counts show on one line a day", async () => {
+  const ev = (device, name, text) => post({ action: "event", name, device, dtype: "mobile", text });
+  await ev("ntfdev0001", "notify_enabled"); await ev("ntfdev0002", "notify_denied_failed", "denied"); await ev("ntfdev0003", "reminders_on");
+  await require("../netlify/functions/_reminder-stats.js").addReminderCounts({ sent: 3, failed: 1, expired: 0 }, "410 gone");
+  const j = JSON.parse((await stats()).body).days[0];
+  assert.ok(j.peopleWhoDid.notify_enabled >= 1 && j.peopleWhoDid.notify_denied_failed >= 1 && j.peopleWhoDid.reminders_on >= 1, "all three events are recorded");
+  assert.ok(j.reminders.sent >= 3 && j.reminders.failed >= 1);
+  const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1", format: "text" } });
+  const line = r.body.split("\n").find(l => /^Notifications today:/.test(l));
+  assert.ok(line, "the stats text has the notifications line");
+  assert.match(line, /^Notifications today: \d+ turned on, \d+ blocked or failed, \d+ reminders sent, \d+ reminders failed$/);
+  assert.match(r.body, /Last reminder problem: 410 gone/);
+  assert.ok(!/[–—]/.test(r.body));
+  const tl = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "1", format: "text" } });
+  assert.match(tl.body, /blocked or failed when turning on notifications/);
+});

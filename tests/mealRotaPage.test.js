@@ -1274,3 +1274,40 @@ test("the clean links /paarijatha and /brahmakamala open their own class, though
   await page.context().close();
   delete store["kvhgc967"]; delete store["4y97jjqg"];
 });
+
+test("turning on notifications: the prompt, the saved class, and the stats events for allowed and for blocked", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["4y97jjqg"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
+  async function run(permission) {
+    const page = await openPage();
+    const seen = { events: [], eventText: {}, subscribed: 0, saved: null };
+    await page.addInitScript((perm) => {
+      window.__asked = 0;
+      Notification.requestPermission = async () => { window.__asked++; return perm; };
+      const sub = { endpoint: "https://push.example/abc", keys: { p256dh: "x", auth: "y" }, toJSON() { return { endpoint: this.endpoint, keys: this.keys }; } };
+      Object.defineProperty(navigator.serviceWorker, "ready", { get: () => Promise.resolve({ pushManager: { subscribe: async () => sub, getSubscription: async () => null } }) });
+    }, permission);
+    await page.route(/push-subscribe/, r => { seen.subscribed++; r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); });
+    await page.route(/parent-reminder-save/, r => { try { seen.saved = JSON.parse(r.request().postData() || "{}"); } catch (e) {} r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); });
+    page.on("request", r => { if (r.method() === "POST" && /meal-rota/.test(r.url())) { try { const b = JSON.parse(r.postData() || "{}"); if (b.action === "event") { seen.events.push(b.name); seen.eventText[b.name] = b.text; } } catch (e) {} } });
+    await page.goto(BASE() + "/paarijatha"); await page.waitForSelector("#notifyBtn");
+    await page.click("#notifyBtn");
+    await page.waitForTimeout(600);
+    seen.asked = await page.evaluate(() => window.__asked);
+    await page.context().close();
+    return seen;
+  }
+  const denied = await run("denied");
+  assert.strictEqual(denied.asked, 1, "the browser's permission prompt is requested once, from the tap");
+  assert.ok(denied.events.includes("notify_denied_failed") && denied.eventText.notify_denied_failed === "denied");
+  assert.ok(!denied.events.includes("notify_enabled"));
+  assert.strictEqual(denied.subscribed, 0, "nothing is saved when blocked");
+  const dismissed = await run("default");
+  assert.strictEqual(dismissed.eventText.notify_denied_failed, "dismissed", "closing the prompt is told apart from blocking it");
+  const granted = await run("granted");
+  assert.strictEqual(granted.subscribed, 1);
+  assert.ok(granted.events.includes("notify_enabled") && !granted.events.includes("notify_denied_failed"));
+  assert.strictEqual(granted.saved.rotaId, "4y97jjqg", "reminders follow the class the page is showing, not the default class");
+  delete store["4y97jjqg"];
+});

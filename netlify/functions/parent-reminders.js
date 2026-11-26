@@ -13,6 +13,7 @@
 // Stop instantly, no deploy: set PARENT_REMINDERS_KILL_SWITCH=1 on Netlify.
 const { getStore } = require("@netlify/blobs");
 const webpush = require("web-push");
+const { addReminderCounts } = require("./_reminder-stats.js");
 
 const WINDOW_MIN = 30; // a reminder is due from its time until this many minutes later
 const DEFAULT_TIME = "19:00";
@@ -141,6 +142,7 @@ exports.handler = async function () {
   }
 
   const results = { checked: 0, due: 0, sent: 0, failed: 0, expired: 0, skippedNoItems: 0 };
+  let lastError = "";
   const { blobs } = await prefs.list();
   const { date: today } = istParts(now);
 
@@ -164,7 +166,7 @@ exports.handler = async function () {
     results.due++;
 
     const sub = await subs.get(b.key, { type: "json" });
-    if (!sub || !sub.subscription) continue;
+    if (!sub || !sub.subscription) { results.failed++; lastError = "no saved subscription"; continue; }
 
     const title = fresh.length === 1 ? "School reminder" : "A few school reminders";
     const payload = JSON.stringify({
@@ -185,13 +187,16 @@ exports.handler = async function () {
         await subs.delete(b.key);
         await prefs.delete(b.key);
         results.expired++;
+        lastError = err.statusCode + " subscription expired";
       } else {
         console.error("Parent reminder failed for " + b.key + ":", err.message);
         results.failed++;
+        lastError = (err.statusCode ? err.statusCode + " " : "") + (err.message || "send failed");
       }
     }
   }
 
+  try { await addReminderCounts(results, lastError); } catch (e) { /* counting must never break the reminders */ }
   console.log("Parent reminder results:", JSON.stringify(results));
   return { statusCode: 200, body: JSON.stringify(results) };
 };
