@@ -54,7 +54,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "reminders_on", "notify_enabled", "notify_denied_failed", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "other_class", "reminders_on", "notify_enabled", "notify_denied_failed", "error"]);
 const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -203,7 +203,7 @@ const STAT_LINES = [
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
   ["event_open", "opened a school event's details"], ["day_open", "opened a meal day's details"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
-  ["reminders_on", "turned on reminders"], ["tell_school", "tapped Tell the school about a swap"],
+  ["reminders_on", "turned on reminders"], ["tell_school", "tapped Tell the school about a swap"], ["other_class", "opened the other class from a class page"],
   ["notify_enabled", "allowed notifications and were saved"], ["notify_denied_failed", "were blocked or failed when turning on notifications"],
 ];
 function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }

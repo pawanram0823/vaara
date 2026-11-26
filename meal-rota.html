@@ -342,7 +342,7 @@
       <a class="cls b" id="clsBrahma" href="/brahmakamala">Brahmakamala</a>
       <a class="cls p" id="clsPaari" href="/paarijatha">Paarijatha</a>
     </div>
-    <div class="muted">Your phone remembers your class, so next time this page opens straight to it.</div>
+    <div class="muted">Your phone remembers your class, so next time this page opens straight to it. Children in both classes? Tap one, then use the link at the top to open the other.</div>
   </div>
 
   <!-- VIEW / use a shared rota -->
@@ -508,7 +508,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
+  var PING_NAME = { other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -1700,7 +1700,12 @@
       S.rota = tidyRota(r.j); S.mine = loadMe(); S.me = S.mine[0] || null;
       applyChildLinks(qs);
       if (!qs.has("organiser") && !qs.has("setup") && !qs.has("owner") && !qs.has("preview")) rememberClass(id);
-      if (CLASS_IDS.indexOf(id) >= 0) $("chooseLink").style.display = "";
+      if (CLASS_IDS.indexOf(id) >= 0) {
+        // a parent with a child in each class gets one tap to the other class
+        var other = id === DEFAULT_ID ? { n: "Paarijatha", u: "/paarijatha" } : { n: "Brahmakamala", u: "/brahmakamala" };
+        var cl = $("chooseLink"); cl.textContent = "Child in " + other.n + " too? Open " + other.n; cl.href = other.u; cl.style.display = "";
+        cl.onclick = function () { track("other_class"); };
+      }
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }

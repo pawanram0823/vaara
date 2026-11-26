@@ -1237,7 +1237,9 @@ test("/parentplanner offers the two classes once, then remembers; other ways in 
   await page.goto(BASE() + "/parentplanner"); await page.waitForSelector("#months .row.has");
   assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Pranit's family"]);
   assert.strictEqual(await page.locator("#chooser").isVisible(), false);
-  assert.strictEqual(await page.locator("#chooseLink").getAttribute("href"), "/parentplanner?choose=1");
+  assert.strictEqual(await page.locator("#chooseLink").getAttribute("href"), "/brahmakamala", "Paarijatha page links straight to the other class");
+  assert.match(await page.locator("#chooseLink").innerText(), /Child in Brahmakamala too\? Open Brahmakamala/);
+  assert.match(await page.locator("#chooser").innerText(), /Children in both classes\?/, "the first-time boxes say what to do");
   await page.goto(BASE() + "/parentplanner?choose=1"); await page.waitForSelector("#chooser a.cls");
   assert.strictEqual(await page.locator("#sched").isVisible(), false);
   await page.context().close();
