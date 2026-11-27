@@ -1344,3 +1344,32 @@ test("after a swap, the day sheet offers a prefilled email to the school office,
   assert.strictEqual(await page.locator(".sheet a", { hasText: "Tell the school" }).count(), 0, "not shown on another family's day");
   delete store["swapmail1"];
 });
+
+test("what was served: the family adds it on the meal day itself, others only read it", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["menu1"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [
+    { date: "2026-11-01", child: "Meera", original: "Meera", weekday: "Sun", meals: 30 },
+    { date: "2026-11-02", child: "Diya", original: "Diya", weekday: "Mon", meals: 30, menu: "Idli\nSambar" },
+    { date: "2026-11-05", child: "Kabir", original: "Kabir", weekday: "Thu", meals: 30 } ] };
+  let page = await openPage();
+  await page.goto(BASE() + "/rota/menu1?child=Meera"); await page.waitForSelector("#months .row");
+  await page.locator(".row.mine").first().click(); await page.waitForSelector(".sheet");
+  await page.locator(".sheet textarea").fill("[26/11, 10:26] +91 99803 01471: Meal from Meera's\n- Idli\n- Sambar");
+  await page.locator(".sheet button", { hasText: "Save menu" }).click();
+  await page.waitForTimeout(500);
+  assert.match(JSON.stringify(store["menu1"].days[0]), /Meal from Meera's\\n- Idli\\n- Sambar/);
+  assert.ok(!/99803|\+91/.test(JSON.stringify(store["menu1"])), "no phone number stored");
+  await page.context().close();
+  page = await openPage();
+  await page.goto(BASE() + "/rota/menu1?child=Diya"); await page.waitForSelector("#months .row");
+  await page.locator(".row", { hasText: "Meera" }).first().click(); await page.waitForSelector(".sheet");
+  assert.match(await page.locator(".sheet").innerText(), /What was served/);
+  assert.match(await page.locator(".sheet").innerText(), /Sambar/);
+  assert.strictEqual(await page.locator(".sheet textarea").count(), 0, "another family cannot edit it");
+  assert.strictEqual(await page.locator(".sheet .groc button", { hasText: /^Edit$/ }).count(), 0, "no Edit button for another family");
+  await page.locator(".sheet .x").click();
+  await page.locator(".row", { hasText: "Kabir" }).first().click(); await page.waitForSelector(".sheet");
+  assert.strictEqual(await page.locator(".sheet textarea").count(), 0, "no form on another family's empty day");
+  delete store["menu1"];
+});

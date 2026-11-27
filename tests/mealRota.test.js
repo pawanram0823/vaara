@@ -408,3 +408,22 @@ test("notification stats: allowed and blocked turn-ons and the reminder counts s
   const tl = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "1", format: "text" } });
   assert.match(tl.body, /blocked or failed when turning on notifications/);
 });
+
+
+test("what was served: only the day's family can add it, phone numbers are stripped, empty clears, a sheet refresh keeps it", async () => {
+  const id = await make();
+  const pasted = "[26/11, 10:26] +91 99803 01471: Meal from _Annokhi's_ for *Brahmakamala*\n\n- Rava Idli\n- Peanut Chutney\nCall 98865 55886 for more";
+  let b = json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: pasted }));
+  const m = b.days.find(d => d.date === "2026-11-06").menu;
+  assert.match(m, /^Meal from _Annokhi's_ for \*Brahmakamala\*/);
+  assert.match(m, /- Rava Idli\n- Peanut Chutney/);
+  assert.ok(!/\d{5}|\+91|\[26/.test(m), "no phone number or WhatsApp header is kept: " + m);
+  assert.strictEqual(json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anika", menu: "x" })).error, "not_your_day");
+  assert.strictEqual(json(await post({ action: "setMenu", id, date: "2026-12-25", byChild: "Anagha", menu: "x" })).error, "no_such_day");
+  await post({ action: "refresh", id, days: DAYS });
+  assert.match(json(await get(id)).days.find(d => d.date === "2026-11-06").menu, /Rava Idli/, "a refresh from the sheet does not wipe it");
+  b = json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: "   " }));
+  assert.strictEqual(b.days.find(d => d.date === "2026-11-06").menu, undefined);
+  const long = json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: "a".repeat(2000) }));
+  assert.strictEqual(long.days.find(d => d.date === "2026-11-06").menu.length, 600);
+});

@@ -508,7 +508,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -1159,6 +1159,7 @@
     }
     if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn(className() + " class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
+    var mb = menuBlock(date, d); if (mb) box.appendChild(mb);
 
     if (p) {
       // there is a pending proposal on this day
@@ -1198,6 +1199,31 @@
     var items = groceryItems(d.groceries);
     return ["Groceries for the communal meal on " + pretty(date) + (d.meals ? " (" + d.meals + " meals)" : "") + ":"].concat(items.map(function (i) { return "- " + i; }))
       .concat(["", "Groceries by 8:45 with the child. Lunch by 10:45."]).join("\n");
+  }
+  // What the family served, pasted from their WhatsApp post. Everyone can read it; only the family whose day it was can add or edit it.
+  function menuBlock(date, d) {
+    var canEdit = isMe(d.child) && date <= todayISO();
+    if (!d.menu && !canEdit) return null;
+    var box = el("div", "groc");
+    function showView() {
+      box.innerHTML = "";
+      box.appendChild(el("h4", "", "What was served (" + pretty(date) + ")"));
+      var t = el("div", "", d.menu); t.style.whiteSpace = "pre-wrap"; box.appendChild(t);
+      if (canEdit) { var ed = el("button", "btn ghost small", "Edit"); ed.type = "button"; ed.onclick = showForm; var r = el("div", "row-acts"); r.appendChild(ed); box.appendChild(r); }
+    }
+    function showForm() {
+      box.innerHTML = "";
+      box.appendChild(el("h4", "", "What did you send? (" + pretty(date) + ")"));
+      var ta = document.createElement("textarea"); ta.value = d.menu || ""; ta.rows = 6; ta.maxLength = 700; ta.placeholder = "Paste your WhatsApp menu here";
+      ta.style.cssText = "width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #d9d9d2;border-radius:10px";
+      box.appendChild(ta);
+      box.appendChild(el("div", "muted", "Phone numbers are removed automatically. Everyone in the class can read it."));
+      var sv = el("button", "btn go small", "Save menu"); sv.type = "button";
+      sv.onclick = function () { act({ action: "setMenu", id: S.id, date: date, byChild: d.child, menu: ta.value }, "menu_saved", function () { flash("Menu saved."); }); };
+      var r = el("div", "row-acts"); r.appendChild(sv); box.appendChild(r);
+    }
+    if (d.menu) showView(); else showForm();
+    return box;
   }
   // The family's grocery list with a button that opens WhatsApp so the parent can send it to themselves.
   function groceryBlock(date, d) {
