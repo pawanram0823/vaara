@@ -40,7 +40,8 @@ const DEC = tabCsv("Dec-26", [
 ]);
 let sheetReply = { nov: NOV, dec: DEC };
 sheetFetch._setFetcherForTest(async (url) => {
-  const body = /gid=1130006775/.test(url) ? sheetReply.nov : /gid=1095098459/.test(url) ? sheetReply.dec : "";
+  const body = /gid=1130006775/.test(url) ? sheetReply.nov : /gid=1095098459/.test(url) ? sheetReply.dec
+    : /gid=1370165814/.test(url) ? sheetReply.pNov : /gid=1381993567/.test(url) ? sheetReply.pDec : "";
   return Buffer.from(body, "utf8");
 });
 
@@ -53,7 +54,7 @@ const day = (date, child, extra) => Object.assign({ date, child, original: child
 function reset(days) {
   fakeStores["vaara-meal-rotas"] = { kvhgc967: { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, days } };
   fakeStores["vaara-meal-rota-sync"] = {};
-  sheetReply = { nov: NOV, dec: DEC };
+  sheetReply = { nov: NOV, dec: DEC, pNov: NOV, pDec: tabCsv("Dec-26", [["1", "Pranit", "rice", "Tuesday", "30"], ["14", "Ayra", "flowers", "Monday", "30"], ["18", "Inara", "beans", "Friday", "30"]]) };
 }
 const stored = (date) => fakeStores["vaara-meal-rotas"].kvhgc967.days.find(d => d.date === date);
 
@@ -122,5 +123,23 @@ test("the log is readable at /parentplanner-sync and the kill switch stops the w
     process.env.MEAL_ROTA_SYNC_KILL_SWITCH = "1";
     try { await sync.handler(); } finally { delete process.env.MEAL_ROTA_SYNC_KILL_SWITCH; }
     assert.strictEqual(stored("2026-12-16").child, "Farah", "switched off: nothing changed");
+  });
+});
+
+test("Paarijatha is watched too: its own sheet, its own page; a swap made in the app is kept", async () => {
+  await withClock("2026-11-27T06:00:00Z", async () => {
+    reset([day("2026-12-16", "Farah")]);
+    fakeStores["vaara-meal-rotas"]["4y97jjqg"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [
+      day("2026-12-01", "Old Pranit"),                                   // the sheet says Pranit
+      day("2026-12-14", "Inara", { swapped: true, original: "Ayra" }),    // swapped in the app, so the sheet's Ayra does not win
+      day("2026-12-18", "Ayra", { swapped: true, original: "Inara" }),
+    ] };
+    const st = await sync._run();
+    const p = d => fakeStores["vaara-meal-rotas"]["4y97jjqg"].days.find(x => x.date === d);
+    assert.strictEqual(p("2026-12-01").child, "Pranit");
+    assert.strictEqual(p("2026-12-14").child, "Inara", "the swap is kept");
+    assert.strictEqual(p("2026-12-18").child, "Ayra", "the swap is kept");
+    assert.strictEqual(stored("2026-12-16").child, "Anagha", "Brahmakamala is handled in the same run");
+    assert.match(st.lastResult, /Paarijatha: 1 family changes/);
   });
 });

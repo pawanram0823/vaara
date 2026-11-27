@@ -19,6 +19,10 @@ const CLASSES = [
     id: "kvhgc967", name: "Brahmakamala", sheet: "1jl_F4Z97mMviV44Y466X4h5GDSy8nO0-6YR5L6FSxSc",
     tabs: [{ name: "Nov 2026", gid: "1130006775" }, { name: "Dec 2026", gid: "1095098459" }],
   },
+  {
+    id: "4y97jjqg", name: "Paarijatha", sheet: "1lAMbv0VJNtFLarAgqHWWkcU9XMHXLzvM4TNtx-Gcz1M",
+    tabs: [{ name: "Nov 2026", gid: "1370165814" }, { name: "Dec 2026", gid: "1381993567" }],
+  },
 ];
 const MAX_CHANGES = 8;
 const MAX_LOG = 60;
@@ -84,7 +88,7 @@ async function run(opts) {
     st.held = null;
     if (res.changes.length || res.added) {
       await rs.setJSON(cls.id, trial);
-      for (const c of res.changes) st.log.push({ at: Date.now(), date: c.date, from: c.from, to: c.to });
+      for (const c of res.changes) st.log.push({ at: Date.now(), cls: cls.name, date: c.date, from: c.from, to: c.to });
       st.log = st.log.slice(-MAX_LOG);
       results.push(cls.name + ": " + res.changes.length + " family changes, " + res.added + " days added");
     } else {

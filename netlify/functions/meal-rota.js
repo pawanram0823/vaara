@@ -246,11 +246,11 @@ const STAT_LINES = [
 function syncText(st) {
   if (!st) return "The school sheet watcher has not run yet.\n" + asOf() + "\n";
   const fmt = t => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
-  const out = ["School sheet watcher (Brahmakamala)", "Last checked: " + (st.lastRun ? fmt(st.lastRun) : "never") + ". Result: " + (st.lastResult || "unknown")];
+  const out = ["School sheet watcher (Brahmakamala and Paarijatha)", "Last checked: " + (st.lastRun ? fmt(st.lastRun) : "never") + ". Result: " + (st.lastResult || "unknown")];
   if (st.held) out.push("HELD, NOT APPLIED: " + st.held.count + " changes at once looked wrong (" + fmt(st.held.at) + "). Check the sheet, then tap Update on the organiser view.");
   const log = Array.isArray(st.log) ? st.log : [];
   out.push(log.length ? "Changes made to who has a day (newest first):" : "No changes made yet.");
-  for (const c of log.slice().reverse().slice(0, 30)) out.push(fmt(c.at) + "  " + c.date + "  " + c.from + " -> " + c.to);
+  for (const c of log.slice().reverse().slice(0, 30)) out.push(fmt(c.at) + "  " + (c.cls ? c.cls + "  " : "") + c.date + "  " + c.from + " -> " + c.to);
   out.push("Switch it off any time: set MEAL_ROTA_SYNC_KILL_SWITCH=1 in Netlify.", asOf());
   return out.join("\n") + "\n";
 }
