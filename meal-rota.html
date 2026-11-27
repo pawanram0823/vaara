@@ -1781,8 +1781,8 @@
 
   // ---------- stay current without the parent doing anything ----------
   // A parent may leave the page open for days. When they come back to it, redraw from the live schedule,
-  // and if it has been away a long time, reload so they also get the latest version of the page itself.
-  var lastSync = Date.now(), hiddenAt = 0, SYNC_GAP = 60 * 1000, RELOAD_GAP = 3 * 60 * 60 * 1000;
+  // and if it has been away more than a few minutes, reload so they also get the latest version of the page itself.
+  var lastSync = Date.now(), hiddenAt = 0, SYNC_GAP = 60 * 1000, RELOAD_GAP = 5 * 60 * 1000;
   function idle() { return !S.swapFrom && !S.addingChild && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)); }
   function syncNow() {
     if (!S.rota || !S.id || !idle()) return;
