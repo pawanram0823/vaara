@@ -81,4 +81,21 @@ async function fetchSheet(rawUrl) {
   return { data: buf };
 }
 
-module.exports = { fetchSheet, parseSheetUrl, exportUrl, hostAllowed, _setFetcherForTest, MAX_BYTES };
+
+// One tab as CSV text, by its gid. Same guards as the .xlsx read. A sheet that is not shared with
+// "Anyone with the link" answers with a sign-in page (HTML), which is reported as "private".
+function csvUrl(id, gid) { return "https://docs.google.com/spreadsheets/d/" + id + "/export?format=csv&gid=" + encodeURIComponent(gid); }
+async function fetchCsvTab(id, gid) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(String(id)) || !/^\d{1,12}$/.test(String(gid))) return { error: "bad_link" };
+  let buf;
+  try {
+    buf = testFetcher ? await testFetcher(csvUrl(id, gid)) : await once(csvUrl(id, gid), MAX_REDIRECTS, true);
+  } catch (e) {
+    return { error: (e && ["private", "too_big", "timeout", "unreachable"].includes(e.code)) ? e.code : "unreachable" };
+  }
+  const text = Buffer.isBuffer(buf) ? buf.toString("utf8") : String(buf || "");
+  if (!text.trim() || /^\s*</.test(text)) return { error: "private" };
+  return { text };
+}
+
+module.exports = { fetchCsvTab, csvUrl, fetchSheet, parseSheetUrl, exportUrl, hostAllowed, _setFetcherForTest, MAX_BYTES };

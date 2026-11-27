@@ -1377,3 +1377,43 @@ test("what was served: the family adds it on the meal day itself, others only re
   assert.strictEqual(await page.locator(".sheet textarea").count(), 0, "no form on another family's empty day");
   delete store["menu1"];
 });
+
+test("Brahmakamala shows a 'Change in December communal meal dates' box at the top, with the family's own new date, and 'Got it' hides it", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version,
+    days: [{ date: "2026-12-16", child: "Anagha", original: "Anagha", weekday: "Wed", meals: 32, swapped: false },
+           { date: "2026-12-21", child: "Farah", original: "Farah", weekday: "Mon", meals: 32, swapped: false }] };
+  // nobody chosen yet: the box is the first thing, with no personal date
+  let page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html");
+  await page.waitForSelector("#dateChangeNotice .datechange");
+  const box = await page.locator("#dateChangeNotice").innerText();
+  assert.match(box, /Change in December communal meal dates/);
+  assert.match(box, /The school has updated the order\. Please check your date\./);
+  assert.ok(!/Your date now/.test(box), "no personal date before a child is chosen");
+  assert.ok(!/[–—]/.test(box), "no dashes");
+  const top = await page.evaluate(() => { const n = document.getElementById("dateChangeNotice").getBoundingClientRect().top; const c = document.getElementById("meCard").getBoundingClientRect().top; return n < c; });
+  assert.strictEqual(top, true, "above the 'find your day' card");
+  await page.context().close();
+  // a family that has picked its child sees its own new date
+  page = await openPage();
+  await page.goto(BASE() + "/meal-rota.html?child=Anagha");
+  await page.waitForSelector("#dateChangeNotice .datechange");
+  assert.match(await page.locator("#dateChangeNotice").innerText(), /Your date now: Anagha: Wed 16 Dec/);
+  // "Got it" hides it and it stays hidden after a reload
+  await page.click("#dateChangeNotice button");
+  assert.strictEqual(await page.locator("#dateChangeNotice .datechange").count(), 0);
+  await page.reload(); await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#dateChangeNotice .datechange").count(), 0, "stays hidden on this phone");
+  assert.deepStrictEqual(page.__errors, []);
+  await page.context().close();
+  // another class's page does not show it
+  const other = await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", days: [{ date: "2026-12-16", child: "Zoya", meals: 29 }] }) })).json();
+  page = await openPage();
+  await page.goto(`${BASE()}/meal-rota.html?id=${other.id}`);
+  await page.waitForSelector("#months .row.has");
+  assert.strictEqual(await page.locator("#dateChangeNotice .datechange").count(), 0);
+  await page.context().close();
+  delete store["kvhgc967"];
+});

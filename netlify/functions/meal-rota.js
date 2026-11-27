@@ -209,21 +209,24 @@ function istToday() { return new Date(Date.now() + 330 * 60000).toISOString().sl
 function reconcileDays(rota, fresh) {
   const today = istToday();
   let added = 0, changed = 0;
+  const changes = [];                                            // who moved: [{ date, from, to }]
   for (const f of fresh) {
     const have = rota.days.find(d => d.date === f.date);
     if (!have) { if (rota.days.length < MAX_DAYS) { rota.days.push(f); added++; } continue; }
     if (f.date >= today && !have.swapped && !sameName(have.child, f.child)) {
+      const oldChild = have.child;
       have.child = f.child; have.original = f.child; have.weekday = f.weekday || have.weekday;
       have.groceries = f.groceries || ""; have.meals = f.meals || have.meals || null;
       delete have.menu; delete have.menuAt;                   // a menu belongs to the family that served it
       rota.proposals = rota.proposals.filter(p => p.aDate !== f.date && p.bDate !== f.date);
+      changes.push({ date: f.date, from: oldChild, to: f.child });
       changed++; continue;
     }
     if (f.groceries && f.groceries !== have.groceries) have.groceries = f.groceries;
     if (!have.meals && f.meals) have.meals = f.meals;
   }
   rota.days.sort((a, b) => a.date.localeCompare(b.date));
-  return { added, changed };
+  return { added, changed, changes };
 }
 function inProposal(rota, date) {
   return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
@@ -240,6 +243,17 @@ const STAT_LINES = [
   ["reminders_on", "turned on reminders"], ["tell_school", "tapped Tell the school about a swap"], ["other_class", "opened the other class from a class page"], ["menu_saved", "saved what they served"],
   ["notify_enabled", "allowed notifications and were saved"], ["notify_denied_failed", "were blocked or failed when turning on notifications"],
 ];
+function syncText(st) {
+  if (!st) return "The school sheet watcher has not run yet.\n" + asOf() + "\n";
+  const fmt = t => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+  const out = ["School sheet watcher (Brahmakamala)", "Last checked: " + (st.lastRun ? fmt(st.lastRun) : "never") + ". Result: " + (st.lastResult || "unknown")];
+  if (st.held) out.push("HELD, NOT APPLIED: " + st.held.count + " changes at once looked wrong (" + fmt(st.held.at) + "). Check the sheet, then tap Update on the organiser view.");
+  const log = Array.isArray(st.log) ? st.log : [];
+  out.push(log.length ? "Changes made to who has a day (newest first):" : "No changes made yet.");
+  for (const c of log.slice().reverse().slice(0, 30)) out.push(fmt(c.at) + "  " + c.date + "  " + c.from + " -> " + c.to);
+  out.push("Switch it off any time: set MEAL_ROTA_SYNC_KILL_SWITCH=1 in Netlify.", asOf());
+  return out.join("\n") + "\n";
+}
 function asOf() { return "Checked " + new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time. If this time is old, you are looking at a saved copy."; }
 function statsText(days) {
   const out = [];
@@ -281,6 +295,11 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
+      if (q.sync) { // what the sheet watcher did: last run, and every change it made to who has a day
+        let st = null;
+        try { st = await getStore({ name: "vaara-meal-rota-sync", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN }).get("state", { type: "json" }); } catch (e) { /* none yet */ }
+        return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: syncText(st) };
+      }
       if (q.stats) { // counts only, safe to read: how many phones, how many of each action, error texts
         if (q.hours) {
           const h = Math.min(48, Math.max(1, parseInt(q.hours, 10) || 12)), ev = await readRecent(h);
@@ -423,6 +442,8 @@ exports.handler = async function (event) {
 
 // test seams
 exports._cleanDays = cleanDays;
+exports._reconcileDays = reconcileDays;
+exports._istToday = istToday;
 exports._cleanEvents = cleanEvents;
 exports._validDate = validDate;
 exports._istDay = istDay;

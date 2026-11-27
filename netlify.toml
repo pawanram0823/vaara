@@ -24,6 +24,12 @@
 [functions."parent-reminders"]
   schedule = "*/15 * * * *"
 
+# School sheet watcher: reads the school's meals sheet every hour and makes the Brahmakamala class page
+# follow it (who has each day). Held if too many days would move at once. Log at /parentplanner-sync.
+# Stop instantly, no deploy, by setting MEAL_ROTA_SYNC_KILL_SWITCH=1 in Netlify env.
+[functions."meal-rota-sync"]
+  schedule = "10 * * * *"
+
 # Family calendar: refresh every connected parent calendar. Stop instantly,
 # no deploy, by setting CALENDAR_SYNC_KILL_SWITCH=1 in Netlify env.
 [functions."calendar-sync"]
@@ -128,6 +134,11 @@
   status = 200
 
 [[redirects]]
+  from = "/parentplanner-sync"
+  to = "/.netlify/functions/meal-rota?sync=1"
+  status = 200
+
+[[redirects]]
   from = "/parentplanner-recent"
   to = "/.netlify/functions/meal-rota?stats=1&hours=24&format=text"
   status = 200
@@ -206,6 +217,12 @@
 
 [[headers]]
   for = "/parentplanner-stats"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/parentplanner-sync"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Referrer-Policy = "no-referrer"

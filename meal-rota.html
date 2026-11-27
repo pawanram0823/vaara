@@ -136,6 +136,9 @@
   .mqx-b .mqx-note { font-size:12px; color:var(--warn); margin-top:4px; }
   .mqx-tag { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:3px; }
   .mqx-tag.g { color:#0e6b61; } .mqx-tag.a { color:#9a6a1a; } .mqx-tag.r { color:#8f3a2f; }
+  .datechange { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:14px; background:#E7F5EF; }
+  .datechange .t2 { font-size:18px; font-weight:700; color:#04342C; line-height:1.25; }
+  .datechange .p2 { margin:6px 0 0; font-size:15px; line-height:1.5; color:#04342C; }
   .topnotice { margin:14px 0 4px; border:2px solid #854F0B; border-radius:16px; padding:14px; background:#FAEEDA; }
   .topnotice .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#854F0B; }
   .topnotice .t2 { font-size:20px; font-weight:700; color:#412402; margin:4px 0 4px; line-height:1.25; }
@@ -352,6 +355,7 @@
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
+    <div id="dateChangeNotice"></div>
     <div id="topNotice"></div>
 
     <div id="notifyCard"></div>
@@ -715,6 +719,7 @@
     renderBreakCard();
     renderYourDay();
     renderStandups();
+    renderDateChange();
     renderTopNotice();
     renderComingUp();
     renderCalAlerts();
@@ -1034,6 +1039,27 @@
     var today = todayISO();
     for (var i = 0; i < NOTICES.length; i++) { var n = NOTICES[i]; if (n.date >= today && noticeFor(n.date)) return n; }
     return null;
+  }
+  // Brahmakamala only: the school re-ordered the December communal meal dates on 26 Nov, so say so at the very top
+  // until the last December meal day, with the family's own new date when this phone knows who they are.
+  var DEC_NOTICE_KEY = "vaara_dec_dates_notice_1", DEC_NOTICE_UNTIL = "2026-12-22";
+  function renderDateChange() {
+    var host = $("dateChangeNotice"); if (!host) return; host.textContent = "";
+    if (S.id !== DEFAULT_ID || todayISO() > DEC_NOTICE_UNTIL || S.swapFrom) return;
+    try { if (localStorage.getItem(DEC_NOTICE_KEY) === "1") return; } catch (e) {}
+    var box = el("div", "datechange");
+    box.appendChild(el("div", "t2", "Change in December communal meal dates"));
+    box.appendChild(el("p", "p2", "The school has updated the order. Please check your date."));
+    var mine = [];
+    ((S.rota && S.rota.days) || []).forEach(function (d) {
+      if (d.date.slice(0, 7) !== "2026-12") return;
+      S.mine.forEach(function (n) { if (String(d.child).toLowerCase() === String(n).toLowerCase()) mine.push(n + ": " + pretty(d.date)); });
+    });
+    if (mine.length) { var m = el("p", "p2", "Your date now: " + mine.join(", ")); m.style.fontWeight = "700"; box.appendChild(m); }
+    var ok = el("button", "btn ghost small", "Got it"); ok.type = "button"; ok.style.marginTop = "10px";
+    ok.onclick = function () { try { localStorage.setItem(DEC_NOTICE_KEY, "1"); } catch (e) {} host.textContent = ""; };
+    box.appendChild(ok);
+    host.appendChild(box);
   }
   function renderTopNotice() {
     var host = $("topNotice"); if (!host) return; host.textContent = "";
