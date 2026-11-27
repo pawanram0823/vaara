@@ -86,3 +86,27 @@ test("sending needs the exact confirm number, goes only to Brahmakamala follower
   assert.strictEqual(pushed.length, 0);
 });
 
+
+test("test mode reaches exactly one phone, is labelled TEST, and does not use up the real send", async () => {
+  setup();
+  assert.strictEqual((await call({ test: "1" })).statusCode, 400, "no id: refused");
+  assert.strictEqual((await call({ test: "1", only: "a" })).statusCode, 400, "too short: refused");
+  assert.strictEqual(pushed.length, 0);
+  fakeStores["vaara-parent-reminders"]["anon-abc123"] = { classes: { kvhgc967: ["Anagha"] } };
+  fakeStores["vaara-push-subscriptions"]["anon-abc123"] = { subscription: { endpoint: "me" } };
+  fakeStores["vaara-parent-reminders"]["anon-zzabc123"] = { classes: { kvhgc967: ["Farah"] } };
+  fakeStores["vaara-push-subscriptions"]["anon-zzabc123"] = { subscription: { endpoint: "other" } };
+  assert.strictEqual((await call({ test: "1", only: "abc123" })).statusCode, 400, "matches two: refused");
+  assert.strictEqual(pushed.length, 0);
+  const r = await call({ test: "1", only: "zzabc123".slice(-6) === "abc123" ? "nzabc123" : "x" });
+  assert.strictEqual(r.statusCode, 400);
+  delete fakeStores["vaara-parent-reminders"]["anon-zzabc123"];
+  const ok = await call({ test: "1", only: "abc123" });
+  assert.strictEqual(ok.statusCode, 200);
+  assert.strictEqual(pushed.length, 1);
+  assert.strictEqual(pushed[0].sub.endpoint, "me");
+  assert.match(pushed[0].payload.title, /^TEST: /);
+  const dry = await call({});
+  assert.match(dry.body, /Anagha's new date is Wed 16 Dec\..*id abc123/);
+  assert.ok(!Object.keys(fakeStores["vaara-parent-broadcasts"]).length, "nothing recorded");
+});

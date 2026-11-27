@@ -69,11 +69,22 @@ exports.handler = async (event) => {
   }
   const todo = targets.filter(t => !t.already);
 
+  if (q.test === "1") {
+    const only = String(q.only || "");
+    const hit = only.length >= 6 ? targets.filter(t => t.key.endsWith(only)) : [];
+    if (hit.length !== 1) return { statusCode: 400, body: "Test not sent. 'only' must be the 6 character id from the dry run and match exactly one phone (matched " + hit.length + ")." };
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { statusCode: 500, body: "VAPID keys not configured" };
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:pawanram0823@gmail.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    try {
+      await webpush.sendNotification(hit[0].subscription, JSON.stringify({ title: "TEST: " + TITLE, body: hit[0].body, url: "https://getvaara.com/" + (classId === CLASS_ID ? "brahmakamala" : "parentplanner") }));
+    } catch (e) { return { statusCode: 502, body: "Test failed: " + ((e && e.statusCode) || "error") }; }
+    return { statusCode: 200, body: "Test sent to 1 phone (" + hit[0].kids.join(", ") + "). Nothing recorded, nobody else got anything.\n" };
+  }
   if (q.send !== "1") {
     const lines = ["DRY RUN. Nothing has been sent.", "Class: " + (rota.school || classId), "Title on every phone: " + TITLE, "Opens: https://getvaara.com/" + (classId === CLASS_ID ? "brahmakamala" : "parentplanner"), "",
       "Would send to " + todo.length + " phone" + (todo.length === 1 ? "" : "s") + " (" + targets.filter(t => t.already).length + " already got it, " + notInClass + " follow other classes or none, " + noSub + " have no working subscription):", ""];
-    todo.forEach((t, i) => lines.push((i + 1) + ". " + t.body + "   [" + t.kids.join(", ") + "]"));
-    lines.push("", "To send: add &send=1&confirm=" + todo.length + " to this address.");
+    todo.forEach((t, i) => lines.push((i + 1) + ". " + t.body + "   [" + t.kids.join(", ") + "]   id " + t.key.slice(-6)));
+    lines.push("", "Test to ONE phone first: add &test=1&only=<its id> (not recorded, so the real send is unaffected).", "To send to all: add &send=1&confirm=" + todo.length + " to this address.");
     return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: lines.join("\n") + "\n" };
   }
   if (String(q.confirm) !== String(todo.length)) return { statusCode: 400, body: "Not sent. The confirm number must be exactly " + todo.length + " (the phones in the dry run)." };
