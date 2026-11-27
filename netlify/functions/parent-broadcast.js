@@ -39,7 +39,7 @@ function messageFor(children, rota) {
     parts.push(mine.length ? kid + ": " + mine.join(", ") : kid + " has no December date now");
   }
   if (!parts.length) return "The school updated the order. Tap to check your date.";
-  return (children.length === 1 && /: /.test(parts[0]) ? children[0] + "'s new date is " + parts[0].split(": ")[1] + ". " : parts.join(". ") + ". ") + "Tap to check.";
+  return (children.length === 1 && /: /.test(parts[0]) ? children[0] + "'s December date is " + parts[0].split(": ")[1] + ". " : parts.join(". ") + ". ") + "Tap to check.";
 }
 
 exports.handler = async (event) => {

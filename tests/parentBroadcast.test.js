@@ -57,7 +57,7 @@ test("the dry run lists each phone's own message and sends nothing", async () =>
   const r = await call({});
   assert.strictEqual(r.statusCode, 200);
   assert.match(r.body, /DRY RUN\. Nothing has been sent\./);
-  assert.match(r.body, /Anagha's new date is Wed 16 Dec\. Tap to check\./);
+  assert.match(r.body, /Anagha's December date is Wed 16 Dec\. Tap to check\./);
   assert.match(r.body, /Farah: Mon 21 Dec\. Anika: Tue 22 Dec\. Tap to check\./);
   assert.match(r.body, /Annokhi has no December date now\. Tap to check\./);
   assert.match(r.body, /Would send to 6 phones/, "a, b, c, e, f, g; d follows only the other class");
@@ -107,6 +107,6 @@ test("test mode reaches exactly one phone, is labelled TEST, and does not use up
   assert.strictEqual(pushed[0].sub.endpoint, "me");
   assert.match(pushed[0].payload.title, /^TEST: /);
   const dry = await call({});
-  assert.match(dry.body, /Anagha's new date is Wed 16 Dec\..*id abc123/);
+  assert.match(dry.body, /Anagha's December date is Wed 16 Dec\..*id abc123/);
   assert.ok(!Object.keys(fakeStores["vaara-parent-broadcasts"]).length, "nothing recorded");
 });
