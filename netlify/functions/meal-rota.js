@@ -201,6 +201,30 @@ function withSeedEvents(events) {
 }
 
 // A day is locked while it sits in a pending proposal, so one day is never in two trades at once.
+// The school sheet decides who has a day. Apply a fresh read of it to a stored rota:
+// new dates are added, lists and meal counts follow the sheet, and from today on a day whose family
+// changed in the sheet changes here too. A day two families swapped is left alone, and so are past days.
+// If a changed day had a pending swap request, that request is dropped (it named the old family).
+function istToday() { return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
+function reconcileDays(rota, fresh) {
+  const today = istToday();
+  let added = 0, changed = 0;
+  for (const f of fresh) {
+    const have = rota.days.find(d => d.date === f.date);
+    if (!have) { if (rota.days.length < MAX_DAYS) { rota.days.push(f); added++; } continue; }
+    if (f.date >= today && !have.swapped && !sameName(have.child, f.child)) {
+      have.child = f.child; have.original = f.child; have.weekday = f.weekday || have.weekday;
+      have.groceries = f.groceries || ""; have.meals = f.meals || have.meals || null;
+      delete have.menu; delete have.menuAt;                   // a menu belongs to the family that served it
+      rota.proposals = rota.proposals.filter(p => p.aDate !== f.date && p.bDate !== f.date);
+      changed++; continue;
+    }
+    if (f.groceries && f.groceries !== have.groceries) have.groceries = f.groceries;
+    if (!have.meals && f.meals) have.meals = f.meals;
+  }
+  rota.days.sort((a, b) => a.date.localeCompare(b.date));
+  return { added, changed };
+}
 function inProposal(rota, date) {
   return (rota.proposals || []).some(p => p.aDate === date || p.bDate === date);
 }
@@ -274,20 +298,14 @@ exports.handler = async function (event) {
       if (!rota) return reply(404, { error: "not_found" });
       if (!Array.isArray(rota.proposals)) rota.proposals = []; // older rotas
       if (!Array.isArray(rota.events)) rota.events = [];
-      // The default class schedule gets the school's grocery lists once, from the bundled sheet export,
-      // so nobody has to tap Update. Only fills blanks; never changes who has a day.
+      // The default class schedule follows the school's bundled sheet export once per version, so nobody
+      // has to tap Update. Same rules as an update: the sheet decides who has a day, swaps are kept.
       if (id === SEED_ID && rota.seeded !== SEED.version && Array.isArray(rota.days)) {
         try {
-          for (const f of cleanDays(SEED.days)) {
-            const have = rota.days.find(d => d.date === f.date);
-            if (!have) { if (rota.days.length < MAX_DAYS) rota.days.push(f); continue; }
-            if (!have.groceries && f.groceries) have.groceries = f.groceries;
-            if (!have.meals && f.meals) have.meals = f.meals;
-          }
-          rota.days.sort((a, b) => a.date.localeCompare(b.date));
+          reconcileDays(rota, cleanDays(SEED.days));
           rota.seeded = SEED.version;
           await s.setJSON(id, rota);
-        } catch (e) { /* the page still opens without the lists */ }
+        } catch (e) { /* the page still opens without the update */ }
       }
       if (id === SEED_ID && rota.eventsSeeded !== EVENT_SEED.version) {
         try {
@@ -329,18 +347,10 @@ exports.handler = async function (event) {
     if (!Array.isArray(rota.proposals)) rota.proposals = [];
     const dayOf = (date) => rota.days.find(d => d.date === date);
 
-    // Update from the school sheets: adds new days, fills in grocery lists, replaces the events.
-    // It never changes who has a day, so swaps and pending requests are untouched.
+    // Update from the school sheets: the sheet decides who has each day (see reconcileDays), so a change
+    // the school makes shows up here. Swapped days and past days are left alone; events are replaced.
     if (body.action === "refresh") {
-      const fresh = cleanDays(body.days);
-      let added = 0, filled = 0;
-      for (const f of fresh) {
-        const have = dayOf(f.date);
-        if (!have) { if (rota.days.length < MAX_DAYS) { rota.days.push(f); added++; } continue; }
-        if (f.groceries && f.groceries !== have.groceries) { have.groceries = f.groceries; filled++; }
-        if (!have.meals && f.meals) have.meals = f.meals;
-      }
-      rota.days.sort((a, b) => a.date.localeCompare(b.date));
+      reconcileDays(rota, cleanDays(body.days));
       if (Array.isArray(body.events)) rota.events = id === SEED_ID ? withSeedEvents(cleanEvents(body.events)) : cleanEvents(body.events);
       await s.setJSON(id, rota);
       return reply(200, rota);

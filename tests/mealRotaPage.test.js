@@ -301,7 +301,7 @@ test("the bare page opens the class schedule: parents see the names first, never
   await page.waitForSelector("#setup:visible");
   await page.context().close();
   // once the class schedule exists, the bare page shows it straight away
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1,
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version,
     days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false },
            { date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false }] };
   page = await openPage();
@@ -1140,7 +1140,7 @@ test("a page left open picks up schedule changes when the parent comes back to i
 test("a child link opens straight to that child's days; an unknown name is ignored; the organiser gets one link per child", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1,
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version,
     days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false },
            { date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false },
            { date: "2026-11-13", child: "Ayaan Rao", original: "Ayaan Rao", weekday: "Fri", meals: 29, swapped: false }] };
@@ -1186,7 +1186,7 @@ test("a stored 'Regular working day' line is not drawn on the planner", async (t
   if (!browser) return t.skip("no Chromium available");
   const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
   const seedVersion = require("../netlify/functions/_school-events-seed.js").version;
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, eventsSeeded: seedVersion,
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version, eventsSeeded: seedVersion,
     days: [{ date: "2026-11-12", child: "Anika", original: "Anika", weekday: "Thu", meals: 29, swapped: false }],
     events: [{ date: "2026-11-27", title: "Regular working day", type: "event", half: false }, { date: "2026-11-30", title: "Stand up Meeting", type: "event", half: false }] };
   const page = await openPage();
@@ -1202,7 +1202,7 @@ test("a stored 'Regular working day' line is not drawn on the planner", async (t
 test("a second class opens at /rota/<id> with its own name, its own days, and none of Brahmakamala's stand-ups", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
   store["pj2026ab"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
   let page = await openPage();
   await page.goto(BASE() + "/rota/pj2026ab"); await page.waitForSelector("#months .row.has");
@@ -1225,7 +1225,7 @@ test("a second class opens at /rota/<id> with its own name, its own days, and no
 test("/parentplanner offers the two classes once, then remembers; other ways in skip the choice", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
   store["4y97jjqg"] = { school: "Paarijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
   // first visit: two boxes, each leading to its class
   let page = await openPage();
@@ -1267,7 +1267,7 @@ test("/parentplanner offers the two classes once, then remembers; other ways in 
 test("the clean links /paarijatha and /brahmakamala open their own class, though the address carries no id", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const store = (stores["vaara-meal-rotas"] = stores["vaara-meal-rotas"] || {});
-  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
+  store["kvhgc967"] = { school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: require("../netlify/functions/_meal-seed.js").version, days: [{ date: "2026-11-06", child: "Anagha", original: "Anagha", weekday: "Fri", meals: 29, swapped: false }] };
   store["4y97jjqg"] = { school: "Parijatha", proposals: [], events: [], createdAt: 1, days: [{ date: "2026-11-12", child: "Pranit", original: "Pranit", weekday: "Thu", meals: 30, swapped: false }] };
   let page = await openPage();
   await page.goto(BASE() + "/paarijatha"); await page.waitForSelector("#months .row.has");

@@ -195,7 +195,7 @@ test("grocery lists are stored per day and capped", async () => {
   assert.ok(b.days.find(d => d.date === "2026-11-16").groceries.length <= 500);
 });
 
-test("refresh fills in lists and adds new days but never changes who has a day or a pending swap", async () => {
+test("refresh fills in lists and adds new days; a swap and a pending request survive when the sheet still names the same family", async () => {
   const id = await make();                                   // seeded with no grocery lists
   // a swap goes through, and another is left pending
   let b = json(await post({ action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha" }));
@@ -426,4 +426,75 @@ test("what was served: only the day's family can add it, phone numbers are strip
   assert.strictEqual(b.days.find(d => d.date === "2026-11-06").menu, undefined);
   const long = json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: "a".repeat(2000) }));
   assert.strictEqual(long.days.find(d => d.date === "2026-11-06").menu.length, 600);
+});
+
+// ---- the school sheet decides who has a day (27 Nov 2026: the school reshuffled December) ----
+async function withClock(iso, fn) {
+  const realNow = Date.now, t = new Date(iso).getTime();
+  Date.now = () => t;
+  try { return await fn(); } finally { Date.now = realNow; }
+}
+
+test("refresh: a change the school makes in the sheet reaches the app from today on; swapped days, past days and other days are kept", async () => {
+  await withClock("2026-11-27T06:00:00Z", async () => {
+    const id = await make([
+      { date: "2026-11-20", child: "Past Family", groceries: "old past list" },         // already gone by
+      { date: "2026-12-01", child: "Old One", groceries: "old list", meals: 29 },       // the school moved this family
+      { date: "2026-12-02", child: "Taken By Swap", groceries: "swap list" },            // two families traded it
+      { date: "2026-12-03", child: "Stays", groceries: "same" },
+      { date: "2026-12-04", child: "Pending A" },
+      { date: "2026-12-07", child: "Pending B" },
+    ]);
+    let b = json(await get(id));
+    b.days.find(d => d.date === "2026-12-02").swapped = true;
+    b.days.find(d => d.date === "2026-12-01").menu = "Pasta";
+    b.proposals = [{ pid: "p1", aDate: "2026-12-04", aChild: "Pending A", bDate: "2026-12-07", bChild: "Pending B", at: 1 },
+                   { pid: "p2", aDate: "2026-12-01", aChild: "Old One", bDate: "2026-12-03", bChild: "Stays", at: 1 }];
+    fakeStores["vaara-meal-rotas"][id] = b;
+    b = json(await post({ action: "refresh", id, days: [
+      { date: "2026-11-20", child: "Someone New" },
+      { date: "2026-12-01", child: "New One", groceries: "new list", meals: 32 },
+      { date: "2026-12-02", child: "Sheet Name", groceries: "sheet list" },
+      { date: "2026-12-03", child: "Stays", groceries: "same" },
+    ] }));
+    const day = dt => b.days.find(d => d.date === dt);
+    assert.strictEqual(day("2026-12-01").child, "New One", "the sheet's new family has the day");
+    assert.strictEqual(day("2026-12-01").original, "New One");
+    assert.strictEqual(day("2026-12-01").groceries, "new list", "and brings its own list");
+    assert.strictEqual(day("2026-12-01").meals, 32);
+    assert.strictEqual(day("2026-12-01").menu, undefined, "the old family's menu does not carry over");
+    assert.strictEqual(day("2026-12-02").child, "Taken By Swap", "a swapped day stays with the family that took it");
+    assert.strictEqual(day("2026-11-20").child, "Past Family", "past days are never rewritten");
+    assert.strictEqual(day("2026-12-03").child, "Stays");
+    assert.deepStrictEqual(b.proposals.map(p => p.pid), ["p1"], "a request that named the old family is dropped; the others stay");
+  });
+});
+
+test("default class schedule: the school's December order replaces the old one, keeping swaps (27 Nov 2026)", async () => {
+  await withClock("2026-11-27T06:00:00Z", async () => {
+    const seed = require("../netlify/functions/_meal-seed.js");
+    assert.strictEqual(seed.version, 2);
+    const dec = seed.days.filter(d => d.date.startsWith("2026-12"));
+    assert.strictEqual(dec.find(d => d.date === "2026-12-16").child, "Anagha", "the sheet has Anagha on 16 Dec");
+    // the app as it was: the old December order (Farah on 16 Dec, Annokhi first), one day swapped
+    fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
+      school: "Brahmakamala", proposals: [], events: [], createdAt: 1, seeded: 1,
+      days: [
+        { date: "2026-12-01", child: "Annokhi", original: "Annokhi", weekday: "Tuesday", meals: 32, groceries: "", swapped: false },
+        { date: "2026-12-16", child: "Farah", original: "Farah", weekday: "Wednesday", meals: 32, groceries: "", swapped: false },
+        { date: "2026-12-17", child: "Liya", original: "Liya", weekday: "Thursday", meals: 32, groceries: "", swapped: false },
+        { date: "2026-12-21", child: "Simar", original: "Simar", weekday: "Monday", meals: 32, groceries: "", swapped: true },
+      ],
+    };
+    const b = json(await get("kvhgc967"));
+    const on = dt => b.days.find(d => d.date === dt);
+    assert.strictEqual(on("2026-12-01").child, "Vaanya");
+    assert.strictEqual(on("2026-12-16").child, "Anagha", "Anagha is on 16 Dec in the app, as in the sheet");
+    assert.strictEqual(on("2026-12-16").groceries, dec.find(d => d.date === "2026-12-16").groceries);
+    assert.strictEqual(on("2026-12-17").child, "Liya");
+    assert.strictEqual(on("2026-12-21").child, "Simar", "a swapped day is left with the family that took it");
+    assert.strictEqual(b.seeded, 2, "applied once");
+    // the other December dates the app was missing are added
+    assert.ok(b.days.some(d => d.date === "2026-12-22" && d.child === "Anika"));
+  });
 });
