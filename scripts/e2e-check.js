@@ -87,24 +87,9 @@ async function check() {
         const authGateVisible = await page.locator("#auth-gate").isVisible().catch(() => false);
         assert(authGateVisible, "Sign-in/guest screen becomes visible after 'Build my own week'");
 
-        // ═══ PAYMENTS -- verify links are alive, NEVER complete a transaction ═══
-        const razorpayLinks = await page.locator('a[href*="rzp.io"]').all();
-        assert(razorpayLinks.length >= 3, `Found ${razorpayLinks.length} Razorpay subscription links (expected at least 3)`);
-        for (const link of razorpayLinks) {
-          const href = await link.getAttribute("href");
-          if (!href) continue;
-          const checkoutPage = await context.newPage();
-          try {
-            const resp = await checkoutPage.goto(href, { waitUntil: "domcontentloaded", timeout: 15000 });
-            const bodyText = await checkoutPage.textContent("body").catch(() => "");
-            const looksAlive = resp && resp.ok() && bodyText.length > 100 && !bodyText.toLowerCase().includes("link is not active");
-            assert(looksAlive, `Payment link is reachable and not expired: ${href}`);
-          } catch (e) {
-            failures.push(`PAYMENT LINK FAILED TO LOAD: ${href} (${e.message})`);
-          } finally {
-            await checkoutPage.close(); // closed without ever touching a payment field
-          }
-        }
+        // ═══ PAYMENTS -- Razorpay links were removed on purpose (2026-11-27) while plans are rebuilt ═══
+        const razorpayLinks = await page.locator('a[href*="rzp.io"]').count();
+        assert(razorpayLinks === 0, `No Razorpay subscription links on the page (found ${razorpayLinks})`);
 
         // Guest path to reach the main app for the remaining checks
         // 2026-10-07: the guest button now reads "Continue as guest" (the old
