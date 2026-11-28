@@ -63,35 +63,25 @@ async function makePhotos(page, specs) {
   return out;
 }
 
-test("2027 dates: weekdays match the published holiday list", async (t) => {
+test("2027 dates: the four national days fall on the weekdays in the published holiday list", async (t) => {
   const page = await newPage(t); if (!page) return;
   const r = await page.evaluate(() => {
     const k = window.__cal27, name = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-    const find = n => k.FESTS.find(f => f.n.indexOf(n) === 0);
-    const wd = n => { const f = find(n); return f.d + "/" + f.m + " " + name[k.dow(f.m, f.d)]; };
     return {
       jan1: name[k.dow(1, 1)], mar1: name[k.dow(3, 1)], feb: k.dim(2),
-      republic: wd("Republic Day"), eid: wd("Eid-ul-Fitr"), goodFriday: wd("Good Friday"), ram: wd("Ram Navami"),
-      independence: wd("Independence Day"), janmashtami: wd("Janmashtami"), ganesh: wd("Ganesh Chaturthi"),
-      gandhi: wd("Gandhi Jayanti"), dussehra: wd("Dussehra"), diwali: wd("Diwali"), nanak: wd("Guru Nanak"), xmas: wd("Christmas"),
-      pongal: wd("Pongal"), holi: wd("Holi"), ugadi: wd("Ugadi"),
+      days: k.FESTS.map(f => f.n + " " + f.d + "/" + f.m + " " + name[k.dow(f.m, f.d)]),
     };
   });
   assert.equal(r.jan1, "Fri"); assert.equal(r.mar1, "Mon"); assert.equal(r.feb, 28);
-  // Weekdays as printed in the DoPT 2027 list
-  assert.equal(r.republic, "26/1 Tue"); assert.equal(r.eid, "10/3 Wed"); assert.equal(r.goodFriday, "26/3 Fri");
-  assert.equal(r.ram, "15/4 Thu"); assert.equal(r.independence, "15/8 Sun"); assert.equal(r.janmashtami, "25/8 Wed");
-  assert.equal(r.gandhi, "2/10 Sat"); assert.equal(r.dussehra, "9/10 Sat"); assert.equal(r.diwali, "29/10 Fri");
-  assert.equal(r.nanak, "14/11 Sun"); assert.equal(r.xmas, "25/12 Sat");
-  // From panchang sites
-  assert.equal(r.ganesh, "4/9 Sat"); assert.equal(r.pongal, "15/1 Fri"); assert.equal(r.holi, "22/3 Mon"); assert.equal(r.ugadi, "7/4 Wed");
+  assert.deepEqual(r.days, ["Republic Day 26/1 Tue", "Independence Day 15/8 Sun", "Gandhi Jayanti 2/10 Sat", "Christmas 25/12 Sat"]);
   assert.deepEqual(page.errors, []);
 });
 
-test("landing copy, then the whole flow ends in a 14 page A5 PDF", async (t) => {
+test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => {
   const page = await newPage(t); if (!page) return;
   assert.match(await page.locator("#h0").innerText(), /Why hang someone else's calendar when you can make your own\?/);
   assert.match(await page.locator("#s0").innerText(), /Good enough to be on a calendar\./);
+  assert.doesNotMatch(await page.locator("#s0").innerText(), /festival/i);
   await page.click("#start");
 
   // photos: 12 big ones, one small one swapped into March
@@ -128,22 +118,17 @@ test("landing copy, then the whole flow ends in a 14 page A5 PDF", async (t) => 
   await page.click("#bsave");
   assert.equal(await page.locator("#births .row").count(), 2);
 
-  // festivals: big ones ticked, small ones not
+  // a date that is neither birthday nor anniversary
+  await page.click("#addB");
+  await page.fill("#bn", "School annual day");
+  await page.selectOption("#bt", "Other");
+  await page.selectOption("#bd", "5"); await page.selectOption("#bm", "11");
+  await page.click("#bsave");
+  assert.equal(await page.locator("#births .row").count(), 3);
+  assert.match(await page.locator("#s2").innerText(), /Festivals change by region, so they are not included/);
   await page.click("#to3");
-  const checked = async n => page.locator("label.ck", { hasText: n }).locator("input").isChecked();
-  assert.equal(await checked("Diwali"), true);
-  assert.equal(await checked("Holi"), true);
-  assert.equal(await checked("Ram Navami"), false);
-  await page.locator("label.ck", { hasText: "Ram Navami" }).click();
-  assert.equal(await checked("Ram Navami"), true);
-  await page.click("#addF");
-  await page.fill("#fn", "Anagha school day");
-  await page.selectOption("#fd", "5"); await page.selectOption("#fm", "11");
-  await page.click("#fsave");
-  assert.equal(await page.locator("label.ck", { hasText: "Anagha school day" }).count(), 1);
 
-  // ready: preview draws, A5 PDF downloads with 14 pages
-  await page.click("#to4");
+  // ready: preview draws, A5 PDF downloads with 13 pages
   await page.waitForFunction(() => document.getElementById("pv").width === 840);
   assert.equal(await page.evaluate(() => document.getElementById("pv").width), 840);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl")]);
@@ -155,10 +140,10 @@ test("landing copy, then the whole flow ends in a 14 page A5 PDF", async (t) => 
   assert.match(bytes.slice(-8).toString(), /%%EOF/);
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
-    assert.match(info, /Pages:\s+14/);
+    assert.match(info, /Pages:\s+13/);
     assert.match(info, /Page size:\s+595\.\d+ x 419\.\d+ pts/);
-    execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "14", f, path.join(tmp, "a5")]);
-    assert.ok(fs.readdirSync(tmp).filter(n => /^a5-\d+\.png$/.test(n)).length === 14, "all 14 pages rasterise");
+    execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "13", f, path.join(tmp, "a5")]);
+    assert.ok(fs.readdirSync(tmp).filter(n => /^a5-\d+\.png$/.test(n)).length === 13, "all 13 pages rasterise");
   } catch (e) {
     if (e.code !== "ENOENT") throw e; // pdfinfo not installed: the header and trailer checks above still ran
   }
@@ -172,7 +157,7 @@ test("A3 gives an A3 sized PDF and the pincode search link", async (t) => {
   const photos = await makePhotos(page, [[4000, 3000], [3000, 4000]]);
   await page.setInputFiles("#files", photos);
   await page.waitForFunction(() => document.getElementById("cnt").textContent === "2 of 12");
-  await page.click("#to2"); await page.click("#to3"); await page.click("#to4");
+  await page.click("#to2"); await page.click("#to3");
   await page.click("#sz-a3");
   assert.equal(await page.locator("#sz-a3").getAttribute("aria-pressed"), "true");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl")]);
@@ -181,7 +166,7 @@ test("A3 gives an A3 sized PDF and the pincode search link", async (t) => {
   await dl.saveAs(f);
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
-    assert.match(info, /Pages:\s+14/);
+    assert.match(info, /Pages:\s+13/);
     assert.match(info, /Page size:\s+841\.\d+ x 1190\.\d+ pts/);
   } catch (e) { if (e.code !== "ENOENT") throw e; }
 
