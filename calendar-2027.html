@@ -186,12 +186,13 @@
     <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
   </div>
   <div class="note" id="small4" hidden></div>
-  <button class="btn dark" id="dl" type="button"><span>Print version, with crop marks</span><span>₹99</span></button>
-  <p class="lead" style="font-size:14px;margin-top:-8px">Has 3 mm bleed and crop marks, so a print shop can trim it cleanly.</p>
+  <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹99</span></button>
+  <p class="lead" style="font-size:14px;margin-top:-8px">Both files. The print one has 3 mm bleed and crop marks, so a print shop can trim it cleanly. Printing is paid separately, at the shop you pick.</p>
   <div class="prog" id="prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
+    <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
     <p>Your print PDF has 13 pages: the cover, then January to December, with 3 mm bleed and crop marks. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
@@ -703,7 +704,7 @@
   function makePdf(kind) {
     if (busy) return;
     var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
-    busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("dmsg").textContent = "";
+    busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
     var bl = print ? 3 : 0, extra = print ? 16 : 0;
     var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
     var wmm = d.w + extra, hmm = d.h + extra;
@@ -735,12 +736,13 @@
     }).catch(function () {
       $("prog").textContent = "";
       $("dmsg").textContent = "The PDF did not finish. This can happen on an older phone. Try the A5 size, or fewer photos.";
-    }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; });
+    }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; $("alsoD").disabled = false; });
   }
   $("dl").addEventListener("click", function () {
     if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
     makePdf("print");
   });
+  $("alsoD").addEventListener("click", function () { makePdf("digital"); });
   $("dlD").addEventListener("click", function () {
     if (PAY_URL.digital) { window.location.href = PAY_URL.digital; return; }
     makePdf("digital");

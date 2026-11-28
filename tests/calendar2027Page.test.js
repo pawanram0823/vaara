@@ -148,6 +148,9 @@ test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => 
     if (e.code !== "ENOENT") throw e; // pdfinfo not installed: the header and trailer checks above still ran
   }
   assert.equal(await page.locator("#printbox").isVisible(), true);
+  // the 99 includes the digital PDF too
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.click("#alsoD")]);
+  assert.equal(dl2.suggestedFilename(), "Vaara-calendar-2027-digital.pdf");
   assert.deepEqual(page.errors, []);
 });
 
@@ -190,7 +193,7 @@ test("49 for the digital PDF, 99 for the print version with bleed and crop marks
   await page.waitForFunction(() => document.getElementById("cnt").textContent === "1 of 12");
   await page.click("#to2"); await page.click("#to3");
   assert.match(await page.locator("#dlD").innerText(), /Digital version[\s\S]*\u20B949/);
-  assert.match(await page.locator("#dl").innerText(), /Print version[\s\S]*\u20B999/);
+  assert.match(await page.locator("#dl").innerText(), /Print version \+ digital PDF[\s\S]*\u20B999/);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dlD")]);
   assert.equal(dl.suggestedFilename(), "Vaara-calendar-2027-digital.pdf");
   const f = path.join(tmp, "digital.pdf");
