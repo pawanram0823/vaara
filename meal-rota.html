@@ -1058,7 +1058,7 @@
   }
   // Brahmakamala only: the school re-ordered the December communal meal dates on 26 Nov, so say so at the very top
   // until the last December meal day, with the family's own new date when this phone knows who they are.
-  var DEC_NOTICE_KEY = "vaara_dec_dates_notice_1", DEC_NOTICE_UNTIL = "2026-12-22";
+  var DEC_NOTICE_KEY = "vaara_dec_dates_notice_2", DEC_NOTICE_UNTIL = "2026-12-22";
   // Swaps that have been made, shown to everyone above the plan until the first of the two days has passed.
   function swapPairs() {
     var days = (S.rota && S.rota.days) || [], today = todayISO(), seen = {}, out = [];
@@ -1241,6 +1241,7 @@
       var ts = el("a", "btn ghost block", "Tell the school about this swap"); ts.href = schoolMailHref(d); ts.rel = "noopener"; ts.style.cssText = "display:block;text-align:center;text-decoration:none;margin:10px 0 4px;box-sizing:border-box";
       ts.onclick = function () { track("tell_school"); };
       box.appendChild(ts);
+      box.appendChild(schoolMailCopyBtn(d));
       box.appendChild(el("div", "muted", "Opens your email with the note to the school already written. You press send."));
     }
     if (d.swapped) {
@@ -1350,12 +1351,27 @@
   }
   // The school office gets swaps by email. This writes the note; the parent sends it from their own email app.
   var SCHOOL_MAIL = { to: "officebougainvillea@themontessorischool.org.in", cc: "kavyac@themontessorischool.org.in" };
-  function schoolMailHref(d) {
+  function schoolMailParts(d) {
     var other = null, days = (S.rota && S.rota.days) || [];
     for (var i = 0; i < days.length; i++) if (days[i].child === d.prev && days[i].swapped && days[i].prev === d.child) { other = days[i]; break; }
-    var parent = S.mine && S.mine.length > 1 ? namesText(S.mine) : (S.me || d.child);
     var body = "Dear Team,\n\nThis is to let you know that " + firstName(d.child) + "'s family (" + className() + ") has swapped communal meal days with " + firstName(d.prev) + "'s family. We will now bring the meal on " + pretty(d.date) + (other ? ", and " + firstName(d.prev) + "'s family will bring it on " + pretty(other.date) : "") + ". Kindly make a note of the change.\n\nThank you,\nParent of " + firstName(d.child);
-    return "mailto:" + SCHOOL_MAIL.to + "?cc=" + encodeURIComponent(SCHOOL_MAIL.cc) + "&subject=" + encodeURIComponent("Communal meal day swap: " + className()) + "&body=" + encodeURIComponent(body);
+    return { to: SCHOOL_MAIL.to, cc: SCHOOL_MAIL.cc, subject: "Communal meal day swap: " + className(), body: body };
+  }
+  function schoolMailHref(d) {
+    var m = schoolMailParts(d);
+    return "mailto:" + m.to + "?cc=" + encodeURIComponent(m.cc) + "&subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  }
+  // Some phones have no email app set up, so the link above does nothing. This copies the whole note to paste anywhere.
+  function schoolMailCopyBtn(d) {
+    var b = el("button", "btn ghost block", "Email not opening? Copy the email"); b.type = "button"; b.className += " mailcopy"; b.style.marginTop = "6px";
+    b.onclick = function () {
+      var m = schoolMailParts(d);
+      var text = "To: " + m.to + "\nCc: " + m.cc + "\nSubject: " + m.subject + "\n\n" + m.body;
+      track("tell_school_copy");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flash("Copied. Paste it into your email app."); }, function () { flash("Could not copy."); });
+      else flash("Could not copy.");
+    };
+    return b;
   }
   function shareUrl() { return location.origin + (S.id === DEFAULT_ID ? "/parentplanner" : "/rota/" + S.id); }
   function swapText(aDate, bDate, aChild, bChild) {
@@ -1435,6 +1451,7 @@
         var dd = (S.rota.days || []).filter(function (d) { return d.date === toDate; })[0];
         if (dd) ts.href = schoolMailHref(dd);
         done.appendChild(ts);
+        if (dd) done.appendChild(schoolMailCopyBtn(dd));
         done.appendChild(el("div", "muted", "Opens your email with the note already written. You press send."));
         if (e) {
           var un = el("button", "btn ghost block", "Made a mistake? Undo"); un.type = "button"; un.id = "swapUndo"; un.style.marginTop = "8px";

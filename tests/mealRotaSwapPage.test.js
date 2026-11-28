@@ -104,6 +104,13 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   await farah.waitForSelector("#swapTellSchool");
   assert.match(await farah.locator(".sheet").innerText(), /Swap recorded/);
   assert.match(await farah.locator("#swapTellSchool").getAttribute("href"), /^mailto:officebougainvillea@/);
+  // phones with no email app: the whole note can be copied instead
+  await farah.evaluate(() => { window.__copied = ""; Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); });
+  await farah.locator(".mailcopy").click();
+  const copied = await farah.evaluate(() => window.__copied);
+  assert.match(copied, /^To: officebougainvillea@themontessorischool\.org\.in\nCc: kavyac@themontessorischool\.org\.in\nSubject: Communal meal day swap: Brahmakamala\n\nDear Team,/);
+  assert.match(copied, /Farah's family \(Brahmakamala\) has swapped communal meal days with Anika's family\. We will now bring the meal on Tue 22 Dec, and Anika's family will bring it on Mon 21 Dec/);
+  assert.ok(!/[–—]/.test(copied), "no dashes");
   await farah.screenshot({ path: "/tmp/swap-3-recorded.png" });
   await farah.locator(".sheet .x").click();
 
