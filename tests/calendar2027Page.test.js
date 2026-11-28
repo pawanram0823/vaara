@@ -250,3 +250,28 @@ test("the phone calendar file: yearly all-day events with a reminder, text escap
   assert.match(ics, /TRIGGER:-PT15H/);
   assert.deepEqual(page.errors, []);
 });
+
+test("people can add their own festivals or an office holiday list; those do not repeat yearly", async (t) => {
+  const page = await newPage(t); if (!page) return;
+  await page.click("#start");
+  await page.click("#to2");
+  assert.match(await page.locator("#s2").innerText(), /have a holiday list from your office\? Add them here/);
+  await page.click("#addB");
+  await page.fill("#bn", "Diwali");
+  await page.selectOption("#bt", "Festival");
+  await page.selectOption("#bd", "29"); await page.selectOption("#bm", "10");
+  await page.click("#bsave");
+  assert.match(await page.locator("#births .row").first().innerText(), /Diwali[\s\S]*Festival or holiday[\s\S]*29 Oct/);
+  await page.click("#addB");
+  await page.fill("#bn", "Aarav");
+  await page.selectOption("#bd", "14"); await page.selectOption("#bm", "3");
+  await page.click("#bsave");
+  const r = await page.evaluate(() => {
+    const k = window.__cal27;
+    return { ics: k.buildIcs(k.S.births) };
+  });
+  assert.equal((r.ics.match(/RRULE:FREQ=YEARLY/g) || []).length, 1, "only the birthday repeats");
+  assert.match(r.ics, /SUMMARY:Diwali\r\n/);
+  assert.match(r.ics, /SUMMARY:Aarav's birthday\r\n/);
+  assert.deepEqual(page.errors, []);
+});

@@ -149,13 +149,13 @@
   <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 3</span></div>
   <div class="bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
   <h1 id="h2a">Add birthdays and special dates</h1>
-  <p class="lead">They show on the right date in 2027. Festivals change by region, so they are not included. Republic Day, Independence Day, Gandhi Jayanti and Christmas are.</p>
+  <p class="lead">They show on the right date in 2027. Festivals change by region, so they are not included. Know yours, or have a holiday list from your office? Add them here. Republic Day, Independence Day, Gandhi Jayanti and Christmas are already in.</p>
   <div class="rows" id="births"></div>
   <button class="btn line sm" id="addB" type="button" style="border-style:dashed">+ Add a date</button>
   <div class="addbox" id="bform" hidden>
     <label class="f">Name <input type="text" id="bn" maxlength="30" placeholder="Aarav" autocomplete="off"></label>
     <label class="f">What is it?
-      <select id="bt"><option>Birthday</option><option>Anniversary</option><option>Other</option></select>
+      <select id="bt"><option value="Birthday">Birthday</option><option value="Anniversary">Anniversary</option><option value="Festival">Festival or holiday</option><option value="Other">Other</option></select>
     </label>
     <div class="two">
       <label class="f">Day <select id="bd"></select></label>
@@ -177,7 +177,7 @@
     <canvas id="pv" aria-label="Preview of the calendar page"></canvas>
     <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
   </div>
-  <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add your own dates in step 2.</p>
+  <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add yours in step 2.</p>
   <button class="btn dark" id="dlD" type="button"><span>Digital version, for your phone</span><span>₹49</span></button>
   <p class="lead" style="font-size:14px;margin-top:-8px">A5 size, made for screens. Share it on WhatsApp or keep it on your phone.</p>
   <h2 class="h2">Want it on paper?</h2>
@@ -423,7 +423,7 @@
   function renderBirths() {
     var h = "";
     S.births.forEach(function (b, k) {
-      h += '<div class="row"><div class="a"><b>' + esc(b.n) + "</b><span>" + esc(b.type) + "</span></div>" +
+      h += '<div class="row"><div class="a"><b>' + esc(b.n) + "</b><span>" + (b.type === "Festival" ? "Festival or holiday" : esc(b.type)) + "</span></div>" +
         '<div class="d">' + b.d + " " + MON[b.m - 1] + '</div>' +
         '<button class="rm" type="button" data-rm="' + k + '" aria-label="Remove ' + esc(b.n) + '">✕</button></div>';
     });
@@ -443,7 +443,7 @@
     S.births.push({ n: n, type: t, d: d, m: m });
     S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
     save();
-    $("bn").value = ""; $("bmsg").textContent = "";
+    $("bn").value = ""; $("bt").value = "Birthday"; $("bmsg").textContent = "";
     $("bform").hidden = true; $("addB").hidden = false;
     renderBirths();
   });
@@ -455,11 +455,14 @@
   var FDISP = '"Bricolage Grotesque","Public Sans",system-ui,sans-serif';
   var FBODY = '"Public Sans",system-ui,sans-serif';
 
+  function titleOf(b) {
+    return b.type === "Other" || b.type === "Festival" ? b.n : b.n + "'s " + b.type.toLowerCase();
+  }
   function entriesFor(m) {
     var out = [];
     FESTS.forEach(function (f) { if (f.m === m) out.push({ d: f.d, n: f.n, t: "f" }); });
     S.births.forEach(function (b) {
-      if (b.m === m) out.push({ d: b.d, n: b.type === "Other" ? b.n : b.n + "'s " + b.type.toLowerCase(), t: "b" });
+      if (b.m === m) out.push({ d: b.d, n: titleOf(b), t: b.type === "Festival" ? "f" : "b" });
     });
     out.sort(function (a, b) { return a.d - b.d; });
     return out;
@@ -755,10 +758,13 @@
     entries.forEach(function (b, k) {
       var day = new Date(Date.UTC(YEAR, b.m - 1, b.d)), next = new Date(day.getTime() + 86400000);
       function ymd(x) { return x.getUTCFullYear() + pad2(x.getUTCMonth() + 1) + pad2(x.getUTCDate()); }
-      var title = b.type === "Other" ? b.n : b.n + "'s " + b.type.toLowerCase();
+      var title = titleOf(b);
+      // birthdays and anniversaries repeat on the same date every year; festivals and one-off dates do not
+      var yearly = b.type === "Birthday" || b.type === "Anniversary";
       L.push("BEGIN:VEVENT", "UID:cal27-" + k + "-" + b.m + pad2(b.d) + "@getvaara.com", "DTSTAMP:" + stamp,
-        "DTSTART;VALUE=DATE:" + ymd(day), "DTEND;VALUE=DATE:" + ymd(next), "RRULE:FREQ=YEARLY",
-        "SUMMARY:" + icsText(title), "TRANSP:TRANSPARENT",
+        "DTSTART;VALUE=DATE:" + ymd(day), "DTEND;VALUE=DATE:" + ymd(next));
+      if (yearly) L.push("RRULE:FREQ=YEARLY");
+      L.push("SUMMARY:" + icsText(title), "TRANSP:TRANSPARENT",
         "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(title + " is tomorrow"), "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT");
     });
     L.push("END:VCALENDAR");
