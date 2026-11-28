@@ -919,6 +919,14 @@
       var d = S.byDate[mine], p = proposalFor(mine);
       c.appendChild(el("div", "big", pretty(mine)));
       c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
+      if (d.swapped && d.prev) {
+        c.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
+        var tsb = el("a", "btn go block", "Tell the school about this swap"); tsb.id = "yourDayTellSchool"; tsb.href = schoolMailHref(d); tsb.rel = "noopener";
+        tsb.style.cssText = "display:block;text-align:center;text-decoration:none;margin:10px 0 4px;box-sizing:border-box";
+        tsb.onclick = function () { track("tell_school"); };
+        c.appendChild(tsb);
+        c.appendChild(schoolMailCopyBtn(d));
+      }
       if (p) {
         var other = isMe(p.aChild) ? p.bChild : p.aChild;
         c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));

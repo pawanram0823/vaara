@@ -106,7 +106,7 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   assert.match(await farah.locator("#swapTellSchool").getAttribute("href"), /^mailto:officebougainvillea@/);
   // phones with no email app: the whole note can be copied instead
   await farah.evaluate(() => { window.__copied = ""; Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); });
-  await farah.locator(".mailcopy").click();
+  await farah.locator("#sheetHost .mailcopy").click();
   const copied = await farah.evaluate(() => window.__copied);
   assert.match(copied, /^To: officebougainvillea@themontessorischool\.org\.in\nCc: kavyac@themontessorischool\.org\.in\nSubject: Communal meal day swap: Brahmakamala\n\nDear Team,/);
   assert.match(copied, /Farah's family \(Brahmakamala\) has swapped communal meal days with Anika's family\. We will now bring the meal on Tue 22 Dec, and Anika's family will bring it on Mon 21 Dec/);
@@ -155,5 +155,22 @@ test("the family that recorded a swap can undo it from the confirmation, and the
   await p.locator("#swapUndo").click();
   await p.waitForFunction(() => !document.querySelector("#swapNotice .swapnote"));
   assert.match(await p.locator("#yourDay").innerText(), /Wed 16 Dec/, "back to the original day");
+  assert.deepStrictEqual(p.__errors, []);
+});
+
+test("after a swap is recorded, the Your day card itself has the school email buttons, even after a reload", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const created = await rotaFn.handler({ httpMethod: "POST", body: JSON.stringify({ action: "create", school: "Brahmakamala", days: [
+    { date: "2026-12-16", child: "Anagha", weekday: "Wed", meals: 32 },
+    { date: "2026-12-22", child: "Anika", weekday: "Tue", meals: 32 } ] }) });
+  const id = JSON.parse(created.body).id;
+  await rotaFn.handler({ httpMethod: "POST", body: JSON.stringify({ action: "recordSwap", id, fromDate: "2026-12-16", toDate: "2026-12-22", byChild: "Anagha", agreed: true }) });
+  const p = await openAs(id, "Anagha");
+  const card = p.locator("#yourDay");
+  assert.match(await card.innerText(), /Tue 22 Dec[\s\S]*Swapped, was Anika's family/);
+  assert.match(await card.locator("#yourDayTellSchool").getAttribute("href"), /^mailto:officebougainvillea@/);
+  assert.match(decodeURIComponent(await card.locator("#yourDayTellSchool").getAttribute("href")), /Anagha's family \(Brahmakamala\) has swapped communal meal days with Anika's family\. We will now bring the meal on Tue 22 Dec, and Anika's family will bring it on Wed 16 Dec/);
+  assert.strictEqual(await card.locator(".mailcopy").count(), 1);
+  await p.screenshot({ path: "/tmp/yourday-school.png" });
   assert.deepStrictEqual(p.__errors, []);
 });
