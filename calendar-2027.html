@@ -92,6 +92,7 @@
   .sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .size{border:2px solid var(--line);border-radius:14px;background:#fff;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
   .size b{font-size:17px}
+  .size .pr{font-style:normal;color:var(--mute);font-weight:600}
   .size span{font-size:13px;color:var(--mute)}
   .size.on{border-color:var(--navy);background:var(--soft)}
   .printbox{border-top:2px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
@@ -197,8 +198,8 @@
     <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
   </div>
   <div class="sizes" role="group" aria-label="Calendar size">
-    <button class="size on" id="sz-a5" type="button" aria-pressed="true"><b>A5 desk</b><span>21 x 14.8 cm. Stands on a desk.</span></button>
-    <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
+    <button class="size on" id="sz-a5" type="button" aria-pressed="true"><b>A5 desk <i class="pr">₹49</i></b><span>21 x 14.8 cm. Stands on a desk.</span></button>
+    <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall <i class="pr">₹99</i></b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
   </div>
   <div class="note" id="small4" hidden></div>
   <button class="btn dark" id="dl" type="button"><span>Download print-ready PDF</span><span id="price"></span></button>
@@ -206,7 +207,7 @@
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
-    <p>Your PDF has 13 pages: the cover, then January to December, in the size you chose. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
+    <p>Your PDF has 14 pages: the cover, a page of festivals and holidays, then January to December, in the size you chose. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
@@ -221,8 +222,8 @@
   "use strict";
   var YEAR = 2027;
   // Razorpay payment link goes here once it exists. Empty means the PDF downloads free (preview).
-  var PAY_URL = "";
-  var PRICE = "₹__";
+  var PAY_URL = { a5: "", a3: "" };
+  var PRICES = { a5: "₹49", a3: "₹99" };
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -231,7 +232,7 @@
   // 2027 dates. Fixed-date days come from the Government of India holiday list (DoPT, July 2026).
   // Lunar days are checked against panchang sites. "moon" means the day can move by one day.
   var FESTS = [
-    { m:1,  d:15, n:"Pongal / Makar Sankranti", big:true },
+    { m:1,  d:15, n:"Pongal / Sankranti", big:true },
     { m:1,  d:26, n:"Republic Day", big:true },
     { m:3,  d:10, n:"Eid-ul-Fitr", big:true, moon:true },
     { m:3,  d:22, n:"Holi", big:true },
@@ -566,6 +567,40 @@
     var ph = a5 ? { x: 0, y: 0, w: 105, h: 148 } : { x: 0, y: 0, w: 297, h: 230 };
     var ar = a5 ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
 
+    if (pg === -2) {
+      var list = [];
+      FESTS.forEach(function (f, k) { if (S.fest[k]) list.push(f); });
+      S.extra.forEach(function (f) { list.push(f); });
+      list.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
+      var hp = a5 ? 10 : 18, hx = hp, hw = d.w - hp * 2;
+      ctx.fillStyle = NAVY; ctx.textAlign = "left";
+      ctx.font = "700 " + (a5 ? 9 : 16) * u + "px " + FDISP;
+      ctx.fillText("Festivals and holidays", hx * u, (a5 ? 17 : 30) * u);
+      ctx.fillStyle = MUTE; ctx.textAlign = "right";
+      ctx.font = "600 " + (a5 ? 5 : 8.5) * u + "px " + FBODY;
+      ctx.fillText(String(YEAR), (hx + hw) * u, (a5 ? 17 : 30) * u);
+      var hcols = a5 ? (list.length > 16 ? 3 : 2) : (list.length > 22 ? 2 : 1), top = a5 ? 28 : 46, bot = d.h - (a5 ? 8 : 16);
+      var per = Math.max(1, Math.ceil(list.length / hcols));
+      var rh = Math.min(a5 ? 13 : 20, (bot - top) / per), hz = rh * 0.42;
+      var gap = a5 ? 5 : 10, cwid = (hw - gap * (hcols - 1)) / hcols;
+      ctx.textAlign = "left";
+      list.forEach(function (f, k) {
+        var col = Math.floor(k / per), row = k % per;
+        var ex = hx + col * (cwid + gap), ey = top + row * rh + rh * 0.7;
+        if (row % 2 === 0) { ctx.fillStyle = "#F1F4F3"; ctx.fillRect((ex - 1.5) * u, (ey - rh * 0.72) * u, (cwid + 3) * u, rh * u); }
+        ctx.fillStyle = NAVY;
+        ctx.font = "700 " + hz * u + "px " + FBODY;
+        var dl = DAYN[dow(f.m, f.d)] + " " + f.d + " " + MON[f.m - 1];
+        ctx.fillText(dl, ex * u, ey * u);
+        ctx.font = "400 " + hz * u + "px " + FBODY;
+        var off = hz * 6.6, label = f.n, mw = (cwid - off) * u;
+        while (label.length > 3 && ctx.measureText(label).width > mw) label = label.slice(0, -2);
+        if (label !== f.n) label = label.replace(/\s+$/, "") + "...";
+        ctx.fillText(label, (ex + off) * u, ey * u);
+      });
+      return;
+    }
+
     if (pg === -1) {
       ctx.fillStyle = NAVY; ctx.fillRect(ar.x * u, ar.y * u, ar.w * u, ar.h * u);
       if (bm) cover(ctx, ph.x * u, ph.y * u, ph.w * u, ph.h * u, bm);
@@ -675,6 +710,7 @@
 
   function bitmapFor(pg) {
     // the cover uses the first photo that exists
+    if (pg === -2) return Promise.resolve(null);
     var p = pg === -1 ? S.photos.filter(Boolean)[0] : S.photos[pg];
     if (!p) return Promise.resolve(null);
     return createImageBitmap(p.blob);
@@ -683,7 +719,8 @@
   /* ---------- preview ---------- */
   var pvPage = 2; // March, as in the design
   function renderChips() {
-    var h = '<button type="button" class="chip' + (pvPage === -1 ? " on" : "") + '" data-pg="-1">Cover</button>';
+    var h = '<button type="button" class="chip' + (pvPage === -1 ? " on" : "") + '" data-pg="-1">Cover</button>' +
+      '<button type="button" class="chip' + (pvPage === -2 ? " on" : "") + '" data-pg="-2">Festivals</button>';
     MON.forEach(function (m, k) { h += '<button type="button" class="chip' + (pvPage === k ? " on" : "") + '" data-pg="' + k + '">' + m + "</button>"; });
     $("chips").innerHTML = h;
   }
@@ -706,6 +743,8 @@
 
   function setSize(s) {
     S.size = s; save();
+    $("price").textContent = PRICES[s];
+    $("freenote").hidden = !!PAY_URL[s];
     $("sz-a5").classList.toggle("on", s === "a5"); $("sz-a5").setAttribute("aria-pressed", s === "a5");
     $("sz-a3").classList.toggle("on", s === "a3"); $("sz-a3").setAttribute("aria-pressed", s === "a3");
     var sm = smallMonths(s), box = $("small4");
@@ -716,8 +755,6 @@
   $("sz-a3").addEventListener("click", function () { setSize("a3"); });
 
   function renderReady() {
-    $("price").textContent = PRICE;
-    $("freenote").hidden = !!PAY_URL;
     renderChips();
     setSize(S.size);
   }
@@ -759,11 +796,11 @@
     var size = S.size, d = DIM[size], pxmm = size === "a5" ? 300 / 25.4 : 200 / 25.4;
     var W = Math.round(d.w * pxmm), H = Math.round(d.h * pxmm), u = W / d.w;
     var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext("2d"), pages = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
+    var ctx = canvas.getContext("2d"), pages = [-1, -2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
     var p = fontsReady();
     pages.forEach(function (pg, n) {
       p = p.then(function () {
-        $("prog").textContent = "Making page " + (n + 1) + " of 13...";
+        $("prog").textContent = "Making page " + (n + 1) + " of 14...";
         return bitmapFor(pg);
       }).then(function (bm) {
         drawPage(ctx, size, pg, u, bm);
@@ -788,7 +825,7 @@
     }).then(function () { busy = false; $("dl").disabled = false; });
   }
   $("dl").addEventListener("click", function () {
-    if (PAY_URL) { window.location.href = PAY_URL; return; }
+    if (PAY_URL[S.size]) { window.location.href = PAY_URL[S.size]; return; }
     makePdf();
   });
 

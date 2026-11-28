@@ -88,7 +88,7 @@ test("2027 dates: weekdays match the published holiday list", async (t) => {
   assert.deepEqual(page.errors, []);
 });
 
-test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => {
+test("landing copy, then the whole flow ends in a 14 page A5 PDF", async (t) => {
   const page = await newPage(t); if (!page) return;
   assert.match(await page.locator("#h0").innerText(), /Why hang someone else's calendar when you can make your own\?/);
   assert.match(await page.locator("#s0").innerText(), /Good enough to be on a calendar\./);
@@ -142,7 +142,7 @@ test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => 
   await page.click("#fsave");
   assert.equal(await page.locator("label.ck", { hasText: "Anagha school day" }).count(), 1);
 
-  // ready: preview draws, A5 PDF downloads with 13 pages
+  // ready: preview draws, A5 PDF downloads with 14 pages
   await page.click("#to4");
   await page.waitForFunction(() => document.getElementById("pv").width === 840);
   assert.equal(await page.evaluate(() => document.getElementById("pv").width), 840);
@@ -155,10 +155,10 @@ test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => 
   assert.match(bytes.slice(-8).toString(), /%%EOF/);
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
-    assert.match(info, /Pages:\s+13/);
+    assert.match(info, /Pages:\s+14/);
     assert.match(info, /Page size:\s+595\.\d+ x 419\.\d+ pts/);
-    execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "13", f, path.join(tmp, "a5")]);
-    assert.ok(fs.readdirSync(tmp).filter(n => /^a5-\d+\.png$/.test(n)).length === 13, "all 13 pages rasterise");
+    execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "14", f, path.join(tmp, "a5")]);
+    assert.ok(fs.readdirSync(tmp).filter(n => /^a5-\d+\.png$/.test(n)).length === 14, "all 14 pages rasterise");
   } catch (e) {
     if (e.code !== "ENOENT") throw e; // pdfinfo not installed: the header and trailer checks above still ran
   }
@@ -181,7 +181,7 @@ test("A3 gives an A3 sized PDF and the pincode search link", async (t) => {
   await dl.saveAs(f);
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
-    assert.match(info, /Pages:\s+13/);
+    assert.match(info, /Pages:\s+14/);
     assert.match(info, /Page size:\s+841\.\d+ x 1190\.\d+ pts/);
   } catch (e) { if (e.code !== "ENOENT") throw e; }
 
