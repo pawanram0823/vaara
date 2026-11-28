@@ -139,6 +139,20 @@
   .datechange { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:14px; background:#E7F5EF; }
   .datechange .t2 { font-size:18px; font-weight:700; color:#04342C; line-height:1.25; }
   .datechange .p2 { margin:6px 0 0; font-size:15px; line-height:1.5; color:#04342C; }
+  .swapnote { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:12px 14px; background:#E7F5EF; }
+  .swapnote .sw { display:flex; gap:8px; align-items:flex-start; padding:6px 0; }
+  .swapnote .sw + .sw { border-top:1px solid #9FE1CB; }
+  .swapnote .sw b { display:block; font-size:15px; color:#04342C; line-height:1.3; }
+  .swapnote .sw span { display:block; font-size:14px; color:#04342C; line-height:1.4; }
+  .swapnote .nudge { margin:6px 0 0; font-size:14px; color:#085041; }
+  details.howswap { margin:10px 0 4px; border:1px solid #d9d4c7; border-radius:14px; background:#fff; padding:0 14px; }
+  details.howswap summary { cursor:pointer; padding:12px 0; font-size:15px; font-weight:700; }
+  details.howswap ol { list-style:none; margin:0 0 12px; padding:0; }
+  details.howswap li { display:flex; gap:12px; align-items:flex-start; padding:8px 0; }
+  details.howswap li i { flex:none; width:28px; height:28px; border-radius:50%; background:#E6F1FB; color:#0C447C; font-style:normal; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  details.howswap li b { display:block; font-size:15px; }
+  details.howswap li span { display:block; font-size:14px; color:#5b574c; line-height:1.4; }
+  details.howswap .foot { margin:0 0 12px; font-size:13.5px; color:#5b574c; }
   .topnotice { margin:14px 0 4px; border:2px solid #854F0B; border-radius:16px; padding:14px; background:#FAEEDA; }
   .topnotice .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#854F0B; }
   .topnotice .t2 { font-size:20px; font-weight:700; color:#412402; margin:4px 0 4px; line-height:1.25; }
@@ -356,6 +370,7 @@
     </div>
 
     <div id="dateChangeNotice"></div>
+    <div id="swapNotice"></div>
     <div id="topNotice"></div>
 
     <div id="notifyCard"></div>
@@ -720,6 +735,7 @@
     renderYourDay();
     renderStandups();
     renderDateChange();
+    renderSwapNotice();
     renderTopNotice();
     renderComingUp();
     renderCalAlerts();
@@ -1043,6 +1059,49 @@
   // Brahmakamala only: the school re-ordered the December communal meal dates on 26 Nov, so say so at the very top
   // until the last December meal day, with the family's own new date when this phone knows who they are.
   var DEC_NOTICE_KEY = "vaara_dec_dates_notice_1", DEC_NOTICE_UNTIL = "2026-12-22";
+  // Swaps that have been made, shown to everyone above the plan until the first of the two days has passed.
+  function swapPairs() {
+    var days = (S.rota && S.rota.days) || [], today = todayISO(), seen = {}, out = [];
+    days.forEach(function (d) {
+      if (!d.swapped || !d.prev || d.date < today || seen[d.date]) return;
+      var o = null;
+      for (var i = 0; i < days.length; i++) if (days[i] !== d && days[i].swapped && days[i].prev === d.child && d.prev === days[i].child && days[i].date >= today) { o = days[i]; break; }
+      if (!o) return;
+      seen[d.date] = seen[o.date] = true;
+      out.push({ a: d, b: o, first: d.date < o.date ? d.date : o.date });
+    });
+    out.sort(function (x, y) { return x.first < y.first ? -1 : 1; });
+    return out;
+  }
+  function renderSwapNotice() {
+    var host = $("swapNotice"); if (!host) return; host.textContent = "";
+    if (S.swapFrom || !S.rota) return;
+    var pairs = swapPairs(), box;
+    if (pairs.length) {
+      box = el("div", "swapnote");
+      pairs.forEach(function (pr) {
+        var row = el("div", "sw");
+        var txt = el("div");
+        txt.appendChild(el("b", "", "Swap made: " + firstName(pr.a.child) + " and " + firstName(pr.b.child)));
+        txt.appendChild(el("span", "", firstName(pr.a.child) + " now brings " + pretty(pr.a.date) + ". " + firstName(pr.b.child) + " now brings " + pretty(pr.b.date) + "."));
+        row.appendChild(txt); box.appendChild(row);
+      });
+      box.appendChild(el("p", "nudge", "Want to swap too? Tap your date and choose Swap this day."));
+      host.appendChild(box);
+    }
+    var det = el("details", "howswap");
+    det.appendChild(el("summary", "", "How to swap your meal day"));
+    var ol = el("ol");
+    [["Tap your date", "Find your name in the plan and tap it, then tap Swap this day."],
+     ["Pick the family you agreed with", "Already agreed on WhatsApp? Tick the box and tap Record swap. Not agreed yet? Ask on Vaara and they tap Accept."],
+     ["Send the email to the school", "Open your new day and tap Tell the school. The note is already written. You just press send."]].forEach(function (st, i) {
+      var li = el("li"); li.appendChild(el("i", "", String(i + 1)));
+      var t = el("div"); t.appendChild(el("b", "", st[0])); t.appendChild(el("span", "", st[1])); li.appendChild(t); ol.appendChild(li);
+    });
+    det.appendChild(ol);
+    det.appendChild(el("p", "foot", "The school office gets your email, and everyone sees the swap at the top of this page."));
+    host.appendChild(det);
+  }
   function renderDateChange() {
     var host = $("dateChangeNotice"); if (!host) return; host.textContent = "";
     if (S.id !== DEFAULT_ID || todayISO() > DEC_NOTICE_UNTIL || S.swapFrom) return;
@@ -1183,6 +1242,15 @@
       ts.onclick = function () { track("tell_school"); };
       box.appendChild(ts);
       box.appendChild(el("div", "muted", "Opens your email with the note to the school already written. You press send."));
+    }
+    if (d.swapped) {
+      var ent = ((S.rota && S.rota.swapLog) || []).filter(function (x) { return (x.aDate === date || x.bDate === date) && Date.now() - x.at < 24 * 3600 * 1000; }).pop();
+      var who = ent && (myChildOf(ent.aChild) || myChildOf(ent.bChild));
+      if (ent && who) {
+        var ub = el("button", "btn ghost block", "Undo this swap (for 24 hours)"); ub.type = "button"; ub.style.marginTop = "8px";
+        ub.onclick = function () { act({ action: "undoSwap", id: S.id, sid: ent.sid, byChild: who }, "rota_undo", function () { closeSheet(); flash("Swap undone."); }); };
+        box.appendChild(ub);
+      }
     }
     if (isMe(d.child) && date >= todayISO()) { var mrow = el("div", "row-acts"); mrow.appendChild(calBtn(className() + " class meal: groceries by 8:45, lunch by 10:45", date, "8:45 AM to 10:45 AM")); box.appendChild(mrow); }
     var gb = groceryBlock(date, d); if (gb) box.appendChild(gb);
@@ -1347,6 +1415,36 @@
     box.appendChild(el("h3", "", "Swap these two days?"));
     box.appendChild(el("div", "banner", "You bring the meal on " + pretty(toDate) + " (" + firstName(b.child) + "'s day), and " + firstName(b.child) + "'s family brings it on your " + pretty(fromDate) + "."));
     box.appendChild(el("div", "muted", "Nothing changes until " + firstName(b.child) + "'s parents say yes on this page."));
+    var agreeRow = el("label", ""); agreeRow.style.cssText = "display:flex;gap:10px;align-items:center;margin:14px 0 8px;font-size:15px";
+    var agreeBox = el("input"); agreeBox.type = "checkbox"; agreeBox.id = "swapAgreed"; agreeBox.style.cssText = "width:20px;height:20px";
+    agreeRow.appendChild(agreeBox); agreeRow.appendChild(document.createTextNode("We already agreed on this swap"));
+    var rec = el("button", "btn ghost block", "Record swap"); rec.type = "button"; rec.id = "swapRecord";
+    var recErr = el("div", "muted"); recErr.style.color = "#b3261e"; recErr.style.display = "none"; recErr.textContent = "Tick the box to say you both agreed.";
+    rec.onclick = function () {
+      if (!agreeBox.checked) { recErr.style.display = ""; return; }
+      recErr.style.display = "none";
+      act({ action: "recordSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child, agreed: true }, "rota_record", function () {
+        S.swapFrom = null; render();
+        var e = ((S.rota && S.rota.swapLog) || []).filter(function (x) { return x.aDate === fromDate && x.bDate === toDate; }).pop();
+        var host2 = $("sheetHost"); host2.textContent = "";
+        var done = el("div", "sheet");
+        var x2 = el("button", "x", "\u00d7"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
+        done.appendChild(el("h3", "", "Swap recorded"));
+        done.appendChild(el("div", "banner", "You now bring the meal on " + pretty(toDate) + ". " + firstName(b.child) + "'s family brings it on " + pretty(fromDate) + ". Everyone can see it at the top of the page."));
+        var ts = el("a", "btn go block", "Tell the school"); ts.id = "swapTellSchool"; ts.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:10px";
+        var dd = (S.rota.days || []).filter(function (d) { return d.date === toDate; })[0];
+        if (dd) ts.href = schoolMailHref(dd);
+        done.appendChild(ts);
+        done.appendChild(el("div", "muted", "Opens your email with the note already written. You press send."));
+        if (e) {
+          var un = el("button", "btn ghost block", "Made a mistake? Undo"); un.type = "button"; un.id = "swapUndo"; un.style.marginTop = "8px";
+          un.onclick = function () { act({ action: "undoSwap", id: S.id, sid: e.sid, byChild: a.child }, "rota_undo", function () { closeSheet(); flash("Swap undone."); }); };
+          done.appendChild(un);
+          done.appendChild(el("div", "muted", "You can undo for 24 hours."));
+        }
+        host2.appendChild(done);
+      });
+    };
     var go = el("button", "btn go block", "Ask " + firstName(b.child) + "'s parents if they are okay with swapping the meal day"); go.type = "button";
     go.onclick = function () {
       act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child }, "rota_propose", function () {
@@ -1361,6 +1459,8 @@
       });
     };
     box.appendChild(go);
+    var orRow = el("div", "muted"); orRow.style.cssText = "margin:16px 0 0;padding-top:12px;border-top:1px solid #e3dfd3;font-weight:700"; orRow.textContent = "Already agreed with " + firstName(b.child) + "'s family on WhatsApp?";
+    box.appendChild(orRow); box.appendChild(agreeRow); box.appendChild(rec); box.appendChild(recErr);
     var cancel = el("button", "btn ghost block", "Not now"); cancel.type = "button"; cancel.onclick = function () { closeSheet(); };
     box.appendChild(cancel);
     host.appendChild(box);
@@ -1384,7 +1484,7 @@
   function act(body, ev, after) {
     api(body).then(function (res) {
       if (res.error) {
-        var msg = { already_pending: "One of those days is already in a swap. Refreshing.", no_such_proposal: "That swap was already handled. Refreshing.", not_your_day: "You can only offer your own day.", not_yours_to_accept: "Only the family being asked can accept." }[res.error] || "That did not go through. Try again.";
+        var msg = { already_pending: "One of those days is already in a swap. Refreshing.", no_such_proposal: "That swap was already handled. Refreshing.", not_your_day: "You can only offer your own day.", not_yours_to_accept: "Only the family being asked can accept.", not_agreed: "Tick the box to say you both agreed.", past_day: "That day has already passed.", too_late: "Swaps can only be undone for a day.", changed_since: "Those days have changed since, so this can no longer be undone." }[res.error] || "That did not go through. Try again.";
         fail(msg); refresh(); return;
       }
       if (ev) track(ev);

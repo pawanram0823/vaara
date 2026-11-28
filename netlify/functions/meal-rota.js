@@ -423,6 +423,50 @@ exports.handler = async function (event) {
       return reply(200, rota);
     }
 
+    // Record a swap the two families already agreed outside Vaara (WhatsApp, in person). One parent can do it,
+    // there is no Accept step, so the caller must say both sides agreed. It is logged so it can be undone for a day.
+    if (body.action === "recordSwap") {
+      const fromDate = clean(body.fromDate, 10), toDate = clean(body.toDate, 10);
+      const byChild = clean(body.byChild, MAX_NAME);
+      if (body.agreed !== true) return reply(400, { error: "not_agreed" });
+      if (!validDate(fromDate) || !validDate(toDate)) return reply(400, { error: "bad_date" });
+      if (fromDate === toDate) return reply(400, { error: "same_day" });
+      if (!byChild) return reply(400, { error: "no_who" });
+      const today = istToday();
+      if (fromDate < today || toDate < today) return reply(400, { error: "past_day" });
+      const a = dayOf(fromDate), b = dayOf(toDate);
+      if (!a || !b) return reply(404, { error: "no_such_day" });
+      if (!sameName(a.child, byChild)) return reply(403, { error: "not_your_day" });
+      if (sameName(a.child, b.child)) return reply(400, { error: "same_person" });
+      if (inProposal(rota, fromDate) || inProposal(rota, toDate)) return reply(409, { error: "already_pending" });
+      if (!Array.isArray(rota.swapLog)) rota.swapLog = [];
+      const entry = { sid: genId(6), aDate: fromDate, aChild: a.child, bDate: toDate, bChild: b.child, at: Date.now() };
+      a.prev = a.child; b.prev = b.child;
+      const tmp = a.child; a.child = b.child; b.child = tmp;
+      a.swapped = true; b.swapped = true;
+      rota.swapLog.push(entry);
+      rota.swapLog = rota.swapLog.slice(-40);
+      await s.setJSON(id, rota);
+      return reply(200, rota);
+    }
+
+    // Undo a recorded swap within a day, by either family in it, while both days still hold the swapped names.
+    if (body.action === "undoSwap") {
+      const sid = clean(body.sid, 16), byChild = clean(body.byChild, MAX_NAME);
+      const log = Array.isArray(rota.swapLog) ? rota.swapLog : [];
+      const e = log.find(x => x.sid === sid);
+      if (!e) return reply(409, { error: "no_such_swap" });
+      if (!sameName(e.aChild, byChild) && !sameName(e.bChild, byChild)) return reply(403, { error: "not_in_this_swap" });
+      if (Date.now() - e.at > 24 * 3600 * 1000) return reply(409, { error: "too_late" });
+      const a = dayOf(e.aDate), b = dayOf(e.bDate);
+      if (!a || !b || !sameName(a.child, e.bChild) || !sameName(b.child, e.aChild)) return reply(409, { error: "changed_since" });
+      a.child = e.aChild; b.child = e.bChild;
+      delete a.swapped; delete a.prev; delete b.swapped; delete b.prev;
+      rota.swapLog = log.filter(x => x.sid !== sid);
+      await s.setJSON(id, rota);
+      return reply(200, rota);
+    }
+
     // Decline or cancel: either party in the trade can clear it.
     if (body.action === "declineSwap") {
       const pid = clean(body.pid, 16), byChild = clean(body.byChild, MAX_NAME);

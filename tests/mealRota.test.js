@@ -498,3 +498,50 @@ test("default class schedule: the school's December order replaces the old one, 
     assert.ok(b.days.some(d => d.date === "2026-12-22" && d.child === "Anika"));
   });
 });
+
+test("recordSwap: one parent records an agreed swap, it needs the agreed flag, own day, future days; undo works for 24 hours by either family only", async () => {
+  await withClock("2026-11-28T06:00:00Z", async () => {
+    const id = await make([
+      { date: "2026-12-01", child: "Anika", weekday: "Tue" },
+      { date: "2026-12-02", child: "Farah", weekday: "Wed" },
+      { date: "2026-12-03", child: "Lian", weekday: "Thu" },
+      { date: "2026-11-20", child: "Past Family", weekday: "Fri" },
+    ]);
+    const rec = (o) => post(Object.assign({ action: "recordSwap", id, fromDate: "2026-12-01", toDate: "2026-12-02", byChild: "Anika", agreed: true }, o));
+    assert.strictEqual((await rec({ agreed: undefined })).statusCode, 400, "must say both agreed");
+    assert.strictEqual((await rec({ agreed: "yes" })).statusCode, 400, "only a real true counts");
+    assert.strictEqual((await rec({ byChild: "Farah" })).statusCode, 403, "you can only move your own day");
+    assert.strictEqual((await rec({ toDate: "2026-12-01" })).statusCode, 400, "same day");
+    assert.strictEqual((await rec({ toDate: "2026-11-20" })).statusCode, 400, "a day that has passed");
+    let b = json(await get(id));
+    assert.strictEqual(childOn(b, "2026-12-01"), "Anika", "nothing moved by the refused tries");
+
+    const ok = await rec({});
+    assert.strictEqual(ok.statusCode, 200, ok.body);
+    b = json(ok);
+    assert.strictEqual(childOn(b, "2026-12-01"), "Farah");
+    assert.strictEqual(childOn(b, "2026-12-02"), "Anika");
+    assert.ok(b.days.find(d => d.date === "2026-12-01").swapped && b.days.find(d => d.date === "2026-12-02").prev === "Farah");
+    assert.strictEqual(b.swapLog.length, 1);
+    const sid = b.swapLog[0].sid;
+
+    assert.strictEqual((await post({ action: "undoSwap", id, sid, byChild: "Lian" })).statusCode, 403, "a stranger cannot undo");
+    const un = await post({ action: "undoSwap", id, sid, byChild: "Farah" });
+    assert.strictEqual(un.statusCode, 200);
+    b = json(un);
+    assert.strictEqual(childOn(b, "2026-12-01"), "Anika");
+    assert.strictEqual(childOn(b, "2026-12-02"), "Farah");
+    assert.ok(!b.days.find(d => d.date === "2026-12-01").swapped, "marks cleared");
+    assert.strictEqual(b.swapLog.length, 0);
+
+    // after a day it is too late
+    b = json(await rec({}));
+    const sid2 = b.swapLog[0].sid;
+    await withClock("2026-11-29T07:00:00Z", async () => {
+      const late = await post({ action: "undoSwap", id, sid: sid2, byChild: "Anika" });
+      assert.strictEqual(late.statusCode, 409);
+      assert.strictEqual(json(late).error, "too_late");
+    });
+    assert.strictEqual(childOn(json(await get(id)), "2026-12-01"), "Farah", "still swapped");
+  });
+});
