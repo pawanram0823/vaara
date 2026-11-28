@@ -187,12 +187,13 @@
   </div>
   <div class="note" id="small4" hidden></div>
   <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹99</span></button>
-  <p class="lead" style="font-size:14px;margin-top:-8px">Both files. The print one has 3 mm bleed and crop marks, so a print shop can trim it cleanly. Printing is paid separately, at the shop you pick.</p>
+  <p class="lead" style="font-size:14px;margin-top:-8px">Both files, plus your dates for your phone calendar. The print one has 3 mm bleed and crop marks, so a print shop can trim it cleanly. Printing is paid separately, at the shop you pick.</p>
   <div class="prog" id="prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
     <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
+    <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
     <p>Your print PDF has 13 pages: the cover, then January to December, with 3 mm bleed and crop marks. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
@@ -731,7 +732,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       $("prog").textContent = "Done. Check your downloads.";
-      if (print) $("printbox").hidden = false;
+      if (print) { $("printbox").hidden = false; $("alsoCal").hidden = !S.births.length; }
       track("cal27_pdf_" + (print ? "print_" + size : "digital"));
     }).catch(function () {
       $("prog").textContent = "";
@@ -743,6 +744,34 @@
     makePdf("print");
   });
   $("alsoD").addEventListener("click", function () { makePdf("digital"); });
+
+  /* ---------- phone calendar file ---------- */
+  function icsText(v) { return String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function buildIcs(entries) {
+    var now = new Date(), stamp = now.getUTCFullYear() + pad2(now.getUTCMonth() + 1) + pad2(now.getUTCDate()) + "T" +
+      pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
+    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Family calendar 2027//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    entries.forEach(function (b, k) {
+      var day = new Date(Date.UTC(YEAR, b.m - 1, b.d)), next = new Date(day.getTime() + 86400000);
+      function ymd(x) { return x.getUTCFullYear() + pad2(x.getUTCMonth() + 1) + pad2(x.getUTCDate()); }
+      var title = b.type === "Other" ? b.n : b.n + "'s " + b.type.toLowerCase();
+      L.push("BEGIN:VEVENT", "UID:cal27-" + k + "-" + b.m + pad2(b.d) + "@getvaara.com", "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + ymd(day), "DTEND;VALUE=DATE:" + ymd(next), "RRULE:FREQ=YEARLY",
+        "SUMMARY:" + icsText(title), "TRANSP:TRANSPARENT",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(title + " is tomorrow"), "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    return L.join("\r\n") + "\r\n";
+  }
+  $("alsoCal").addEventListener("click", function () {
+    var blob = new Blob([buildIcs(S.births)], { type: "text/calendar" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "Vaara-dates-2027.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    track("cal27_ics");
+  });
   $("dlD").addEventListener("click", function () {
     if (PAY_URL.digital) { window.location.href = PAY_URL.digital; return; }
     makePdf("digital");
@@ -761,7 +790,7 @@
   $("cname").value = S.name;
   try { history.replaceState({ s: 0 }, ""); } catch (e) {}
   show(0, false);
-  window.__cal27 = { S: S, FESTS: FESTS, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
+  window.__cal27 = { buildIcs: buildIcs, S: S, FESTS: FESTS, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
 })();
 </script>
 </body>

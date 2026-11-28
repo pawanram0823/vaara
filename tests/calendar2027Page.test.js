@@ -206,3 +206,47 @@ test("49 for the digital PDF, 99 for the print version with bleed and crop marks
   } catch (e) { if (e.code !== "ENOENT") throw e; }
   assert.deepEqual(page.errors, []);
 });
+
+test("the phone calendar file: yearly all-day events with a reminder, text escaped", async (t) => {
+  const page = await newPage(t); if (!page) return;
+  await page.click("#start");
+  const photos = await makePhotos(page, [[4000, 3000]]);
+  await page.setInputFiles("#files", photos);
+  await page.waitForFunction(() => document.getElementById("cnt").textContent === "1 of 12");
+  await page.click("#to2");
+  await page.click("#to3");
+  // no dates added: the button must stay hidden after the print download
+  await Promise.all([page.waitForEvent("download"), page.click("#dl")]);
+  await page.waitForSelector("#printbox", { state: "visible" });
+  assert.equal(await page.locator("#alsoCal").isHidden(), true);
+
+  await page.click("#s4 [data-back]");
+  await page.click("#addB");
+  await page.fill("#bn", "Rao, Meera; & co");
+  await page.selectOption("#bd", "14"); await page.selectOption("#bm", "3");
+  await page.click("#bsave");
+  await page.click("#addB");
+  await page.fill("#bn", "Mom and Dad");
+  await page.selectOption("#bt", "Anniversary");
+  await page.selectOption("#bd", "21"); await page.selectOption("#bm", "11");
+  await page.click("#bsave");
+  await page.click("#to3");
+  await Promise.all([page.waitForEvent("download"), page.click("#dl")]);
+  await page.waitForSelector("#alsoCal", { state: "visible" });
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#alsoCal")]);
+  assert.equal(dl.suggestedFilename(), "Vaara-dates-2027.ics");
+  const f = path.join(tmp, "dates.ics");
+  await dl.saveAs(f);
+  const ics = fs.readFileSync(f, "utf8");
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n"), "CRLF line endings");
+  assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.equal((ics.match(/END:VEVENT/g) || []).length, 2);
+  assert.equal((ics.match(/RRULE:FREQ=YEARLY/g) || []).length, 2);
+  assert.match(ics, /DTSTART;VALUE=DATE:20270314\r\nDTEND;VALUE=DATE:20270315/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20271121\r\nDTEND;VALUE=DATE:20271122/);
+  assert.match(ics, /SUMMARY:Rao\\, Meera\\; & co's birthday/);
+  assert.match(ics, /SUMMARY:Mom and Dad's anniversary/);
+  assert.match(ics, /TRIGGER:-PT15H/);
+  assert.deepEqual(page.errors, []);
+});
