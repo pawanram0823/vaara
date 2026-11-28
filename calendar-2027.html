@@ -96,6 +96,7 @@
   .size span{font-size:13px;color:var(--mute)}
   .size.on{border-color:var(--navy);background:var(--soft)}
   .printbox{border-top:2px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+  .h2{margin:4px 0 -4px;font-family:var(--display);font-size:20px}
   .printbox h2{margin:0;font-family:var(--display);font-size:22px}
   .printbox p{margin:0;font-size:15px;color:var(--mute)}
   a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
@@ -177,17 +178,21 @@
     <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
   </div>
   <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add your own dates in step 2.</p>
-  <div class="sizes" role="group" aria-label="Calendar size">
+  <button class="btn dark" id="dlD" type="button"><span>Digital version, for your phone</span><span>₹49</span></button>
+  <p class="lead" style="font-size:14px;margin-top:-8px">A5 size, made for screens. Share it on WhatsApp or keep it on your phone.</p>
+  <h2 class="h2">Want it on paper?</h2>
+  <div class="sizes" role="group" aria-label="Print size">
     <button class="size on" id="sz-a5" type="button" aria-pressed="true"><b>A5 desk</b><span>21 x 14.8 cm. Stands on a desk.</span></button>
     <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
   </div>
   <div class="note" id="small4" hidden></div>
-  <button class="btn dark" id="dl" type="button"><span>Download print-ready PDF</span><span id="price"></span></button>
+  <button class="btn dark" id="dl" type="button"><span>Print version, with crop marks</span><span>₹99</span></button>
+  <p class="lead" style="font-size:14px;margin-top:-8px">Has 3 mm bleed and crop marks, so a print shop can trim it cleanly.</p>
   <div class="prog" id="prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
-    <p>Your PDF has 13 pages: the cover, then January to December, in the size you chose. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
+    <p>Your print PDF has 13 pages: the cover, then January to December, with 3 mm bleed and crop marks. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
@@ -202,8 +207,7 @@
   "use strict";
   var YEAR = 2027;
   // Razorpay payment link goes here once it exists. Empty means the PDF downloads free (preview).
-  var PAY_URL = { a5: "", a3: "" };
-  var PRICES = { a5: "₹49", a3: "₹49" };
+  var PAY_URL = { digital: "", print: "" };
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -474,18 +478,46 @@
   }
 
   // pg: -1 for the cover, 0..11 for the months. bm: the photo for this page, or null.
-  function drawPage(ctx, size, pg, u, bm) {
+  // bleed: mm of picture past the trim edge. With bleed the canvas carries an 8 mm margin (3 mm bleed plus 5 mm for crop marks).
+  function drawPage(ctx, size, pg, u, bm, bleed) {
+    var bl = bleed || 0, sl = bl ? 8 : 0, d = DIM[size];
+    ctx.save();
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.translate(sl * u, sl * u);
+    drawPageInner(ctx, size, pg, u, bm, bl);
+    ctx.restore();
+    if (!bl) return;
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 0.25 * u; ctx.lineCap = "butt";
+    [0, d.w].forEach(function (cx) {
+      [0, d.h].forEach(function (cy) {
+        var tx = sl + cx, ty = sl + cy, sx = cx === 0 ? -1 : 1, sy = cy === 0 ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo((tx + sx * bl) * u, ty * u); ctx.lineTo((tx + sx * (bl + 4)) * u, ty * u);
+        ctx.moveTo(tx * u, (ty + sy * bl) * u); ctx.lineTo(tx * u, (ty + sy * (bl + 4)) * u);
+        ctx.stroke();
+      });
+    });
+  }
+
+  function drawPageInner(ctx, size, pg, u, bm, bl) {
     var d = DIM[size], W = d.w * u, H = d.h * u, a5 = size === "a5";
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
     ctx.textBaseline = "alphabetic";
     // photo panel and calendar area, in mm
     var ph = a5 ? { x: 0, y: 0, w: 105, h: 148 } : { x: 0, y: 0, w: 297, h: 230 };
     var ar = a5 ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
+    // panels that touch the page edge run on into the bleed
+    function ex(r) {
+      var x0 = r.x <= 0 ? r.x - bl : r.x, y0 = r.y <= 0 ? r.y - bl : r.y;
+      var x1 = r.x + r.w >= d.w ? r.x + r.w + bl : r.x + r.w, y1 = r.y + r.h >= d.h ? r.y + r.h + bl : r.y + r.h;
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    var pe = ex(ph), ae = ex(ar);
 
     if (pg === -1) {
-      ctx.fillStyle = NAVY; ctx.fillRect(ar.x * u, ar.y * u, ar.w * u, ar.h * u);
-      if (bm) cover(ctx, ph.x * u, ph.y * u, ph.w * u, ph.h * u, bm);
-      else { ctx.fillStyle = "#1d4a54"; ctx.fillRect(ph.x * u, ph.y * u, ph.w * u, ph.h * u); }
+      ctx.fillStyle = NAVY; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
+      if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
+      else { ctx.fillStyle = "#1d4a54"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
       var cx = ar.x + ar.w / 2;
       ctx.textAlign = "center";
       ctx.fillStyle = AMBER;
@@ -505,10 +537,10 @@
     }
 
     // photo or colour page
-    if (bm) cover(ctx, ph.x * u, ph.y * u, ph.w * u, ph.h * u, bm);
+    if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
     else {
       ctx.fillStyle = pg % 2 === 0 ? "#DCE8E6" : "#F6E3B0";
-      ctx.fillRect(ph.x * u, ph.y * u, ph.w * u, ph.h * u);
+      ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u);
       ctx.fillStyle = NAVY; ctx.textAlign = "center";
       ctx.font = "700 " + (a5 ? 16 : 30) * u + "px " + FDISP;
       ctx.fillText(MONTHS[pg], (ph.x + ph.w / 2) * u, (ph.y + ph.h / 2) * u);
@@ -622,8 +654,7 @@
 
   function setSize(s) {
     S.size = s; save();
-    $("price").textContent = PRICES[s];
-    $("freenote").hidden = !!PAY_URL[s];
+    $("freenote").hidden = !!(PAY_URL.print && PAY_URL.digital);
     $("sz-a5").classList.toggle("on", s === "a5"); $("sz-a5").setAttribute("aria-pressed", s === "a5");
     $("sz-a3").classList.toggle("on", s === "a3"); $("sz-a3").setAttribute("aria-pressed", s === "a3");
     var sm = smallMonths(s), box = $("small4");
@@ -669,11 +700,14 @@
   }
 
   var busy = false;
-  function makePdf() {
+  function makePdf(kind) {
     if (busy) return;
-    busy = true; $("dl").disabled = true; $("dmsg").textContent = "";
-    var size = S.size, d = DIM[size], pxmm = size === "a5" ? 300 / 25.4 : 200 / 25.4;
-    var W = Math.round(d.w * pxmm), H = Math.round(d.h * pxmm), u = W / d.w;
+    var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
+    busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("dmsg").textContent = "";
+    var bl = print ? 3 : 0, extra = print ? 16 : 0;
+    var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
+    var wmm = d.w + extra, hmm = d.h + extra;
+    var W = Math.round(wmm * pxmm), H = Math.round(hmm * pxmm), u = pxmm;
     var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d"), pages = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
     var p = fontsReady();
@@ -682,30 +716,34 @@
         $("prog").textContent = "Making page " + (n + 1) + " of 13...";
         return bitmapFor(pg);
       }).then(function (bm) {
-        drawPage(ctx, size, pg, u, bm);
+        drawPage(ctx, size, pg, u, bm, bl);
         if (bm) bm.close();
         return toBlob(canvas, 0.9);
       }).then(function (b) { return b.arrayBuffer(); })
         .then(function (ab) { imgs.push({ w: W, h: H, bytes: new Uint8Array(ab) }); });
     });
     return p.then(function () {
-      var blob = buildPdf(imgs, d.pt[0], d.pt[1]);
+      var blob = buildPdf(imgs, wmm * 72 / 25.4, hmm * 72 / 25.4);
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "Vaara-calendar-2027-" + size.toUpperCase() + ".pdf";
+      a.download = print ? "Vaara-calendar-2027-" + size.toUpperCase() + "-print.pdf" : "Vaara-calendar-2027-digital.pdf";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       $("prog").textContent = "Done. Check your downloads.";
-      $("printbox").hidden = false;
-      track("cal27_pdf_" + size);
+      if (print) $("printbox").hidden = false;
+      track("cal27_pdf_" + (print ? "print_" + size : "digital"));
     }).catch(function () {
       $("prog").textContent = "";
       $("dmsg").textContent = "The PDF did not finish. This can happen on an older phone. Try the A5 size, or fewer photos.";
-    }).then(function () { busy = false; $("dl").disabled = false; });
+    }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; });
   }
   $("dl").addEventListener("click", function () {
-    if (PAY_URL[S.size]) { window.location.href = PAY_URL[S.size]; return; }
-    makePdf();
+    if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
+    makePdf("print");
+  });
+  $("dlD").addEventListener("click", function () {
+    if (PAY_URL.digital) { window.location.href = PAY_URL.digital; return; }
+    makePdf("digital");
   });
 
   /* ---------- print ---------- */
