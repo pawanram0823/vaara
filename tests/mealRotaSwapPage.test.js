@@ -94,12 +94,9 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   await farah.locator("#yourDay button", { hasText: "Swap this day" }).click();
   await farah.waitForSelector(".sheet .swaplist");
   await farah.locator(".sheet .swapopt", { hasText: "Anika" }).first().click();
-  await farah.waitForSelector(".sheet h3:has-text('Swap these two days')");
+  await farah.waitForSelector(".sheet h3:has-text('Swap with Anika')");
+  assert.ok(await farah.locator("#swapAsk").isVisible() && await farah.locator("#swapRecord").isVisible(), "both options are always on the screen");
   await farah.screenshot({ path: "/tmp/swap-2-record-sheet.png" });
-  await farah.locator("#swapRecord").click();
-  assert.ok(await farah.locator(".sheet").innerText().then(x => /Tick the box/.test(x)), "refused without the tick");
-  assert.strictEqual(await farah.locator("#swapNotice .swapnote").count(), 0, "nothing moved without the tick");
-  await farah.check("#swapAgreed");
   await farah.locator("#swapRecord").click();
   await farah.waitForSelector("#swapTellSchool");
   assert.match(await farah.locator(".sheet").innerText(), /Swap recorded/);
@@ -148,7 +145,6 @@ test("the family that recorded a swap can undo it from the confirmation, and the
   await p.locator("#yourDay button", { hasText: "Swap this day" }).click();
   await p.waitForSelector(".sheet .swaplist");
   await p.locator(".sheet .swapopt", { hasText: "Farah" }).first().click();
-  await p.check("#swapAgreed");
   await p.locator("#swapRecord").click();
   await p.waitForSelector("#swapUndo");
   assert.strictEqual(await p.locator("#swapNotice .swapnote").count(), 1, "banner is up");

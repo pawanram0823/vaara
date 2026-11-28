@@ -1436,17 +1436,16 @@
     var host = $("sheetHost"); host.textContent = "";
     var box = el("div", "sheet");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
-    box.appendChild(el("h3", "", "Swap these two days?"));
-    box.appendChild(el("div", "banner", "You bring the meal on " + pretty(toDate) + " (" + firstName(b.child) + "'s day), and " + firstName(b.child) + "'s family brings it on your " + pretty(fromDate) + "."));
-    box.appendChild(el("div", "muted", "Nothing changes until " + firstName(b.child) + "'s parents say yes on this page."));
-    var agreeRow = el("label", ""); agreeRow.style.cssText = "display:flex;gap:10px;align-items:center;margin:14px 0 8px;font-size:15px";
-    var agreeBox = el("input"); agreeBox.type = "checkbox"; agreeBox.id = "swapAgreed"; agreeBox.style.cssText = "width:20px;height:20px";
-    agreeRow.appendChild(agreeBox); agreeRow.appendChild(document.createTextNode("We already agreed on this swap"));
-    var rec = el("button", "btn ghost block", "Record swap"); rec.type = "button"; rec.id = "swapRecord";
-    var recErr = el("div", "muted"); recErr.style.color = "#b3261e"; recErr.style.display = "none"; recErr.textContent = "Tick the box to say you both agreed.";
+    box.appendChild(el("h3", "", "Swap with " + firstName(b.child) + "'s family"));
+    box.appendChild(el("div", "muted", "You bring " + pretty(toDate) + ". " + firstName(b.child) + "'s family brings " + pretty(fromDate) + "."));
+    function optCard(title, desc, btn) {
+      var c = el("div", ""); c.style.cssText = "border:1px solid #d9d4c7;border-radius:14px;padding:12px;margin-top:12px";
+      var t = el("div", ""); t.style.cssText = "font-size:16px;font-weight:700;margin-bottom:2px"; t.textContent = title;
+      var d2 = el("div", "muted"); d2.style.cssText = "margin:0 0 10px"; d2.textContent = desc;
+      c.appendChild(t); c.appendChild(d2); c.appendChild(btn); return c;
+    }
+    var rec = el("button", "btn go block", "We agreed. Record swap"); rec.type = "button"; rec.id = "swapRecord";
     rec.onclick = function () {
-      if (!agreeBox.checked) { recErr.style.display = ""; return; }
-      recErr.style.display = "none";
       act({ action: "recordSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child, agreed: true }, "rota_record", function () {
         S.swapFrom = null; render();
         var e = ((S.rota && S.rota.swapLog) || []).filter(function (x) { return x.aDate === fromDate && x.bDate === toDate; }).pop();
@@ -1470,7 +1469,7 @@
         host2.appendChild(done);
       });
     };
-    var go = el("button", "btn go block", "Ask " + firstName(b.child) + "'s parents if they are okay with swapping the meal day"); go.type = "button";
+    var go = el("button", "btn go block", "Ask " + firstName(b.child) + "'s family"); go.type = "button"; go.id = "swapAsk";
     go.onclick = function () {
       act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child }, "rota_propose", function () {
         S.swapFrom = null; render(); // leave swap mode so the pending markers show on the calendar
@@ -1483,9 +1482,8 @@
         host2.appendChild(done);
       });
     };
-    box.appendChild(go);
-    var orRow = el("div", "muted"); orRow.style.cssText = "margin:16px 0 0;padding-top:12px;border-top:1px solid #e3dfd3;font-weight:700"; orRow.textContent = "Already agreed with " + firstName(b.child) + "'s family on WhatsApp?";
-    box.appendChild(orRow); box.appendChild(agreeRow); box.appendChild(rec); box.appendChild(recErr);
+    box.appendChild(optCard("Ask on Vaara", firstName(b.child) + "'s parents get a request and tap Accept. Nothing changes until they do.", go));
+    box.appendChild(optCard("Already agreed elsewhere", "Agreed on WhatsApp or in person? Update Vaara now. Everyone sees it at the top.", rec));
     var cancel = el("button", "btn ghost block", "Not now"); cancel.type = "button"; cancel.onclick = function () { closeSheet(); };
     box.appendChild(cancel);
     host.appendChild(box);

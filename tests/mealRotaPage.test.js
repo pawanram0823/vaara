@@ -123,9 +123,9 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   assert.match(await p1.locator(".sheet h3").innerText(), /Swap your Fri 6 Nov with/);
   assert.strictEqual(await p1.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0, "my own child is not offered");
   await p1.locator(".sheet .swapopt", { hasText: "Anika" }).first().click();   // the target day
-  await p1.waitForSelector(".sheet h3:has-text('Swap these two days')", { timeout: 5000 });
-  assert.match(await p1.locator(".sheet").innerText(), /Swap these two days/);
-  await p1.locator(".sheet button", { hasText: "parents if they are okay with swapping the meal day" }).click();
+  await p1.waitForSelector(".sheet h3:has-text('Swap with')", { timeout: 5000 });
+  assert.match(await p1.locator(".sheet").innerText(), /Swap with/);
+  await p1.locator(".sheet button", { hasText: "Ask " }).click();
   // the proposal message is offered to send to Anika
   await p1.waitForSelector("#swapText");
   const msg = await p1.inputValue("#swapText");

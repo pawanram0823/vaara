@@ -140,8 +140,8 @@ test("swap for the second child: it is Anika's day that goes, and your other chi
   assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0);
   assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Farah" }).count(), 1);
   await page.locator(".sheet .swapopt", { hasText: "Farah" }).click();
-  await page.waitForSelector(".sheet h3:has-text('Swap these two days')");
-  await page.locator(".sheet button", { hasText: "parents if they are okay with swapping the meal day" }).click();
+  await page.waitForSelector(".sheet h3:has-text('Swap with')");
+  await page.locator(".sheet button", { hasText: "Ask " }).click();
   await page.waitForSelector("#swapText");
   const msg = await page.inputValue("#swapText");
   assert.match(msg, /take our .*12 Nov/, "the message is about Anika's day");
