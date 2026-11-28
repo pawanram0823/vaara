@@ -275,3 +275,49 @@ test("people can add their own festivals or an office holiday list; those do not
   assert.match(r.ics, /SUMMARY:Aarav's birthday\r\n/);
   assert.deepEqual(page.errors, []);
 });
+
+test("pasting an office holiday list: many layouts understood, bad lines named, nothing guessed", async (t) => {
+  const page = await newPage(t); if (!page) return;
+  const text = [
+    "26 Jan Republic Day",
+    "Tuesday, 26 January 2027 - Republic Day Parade",     // weekday and year, extra words kept
+    "Wed 10 Mar Eid-ul-Fitr",
+    "Mar 22, 2027 Holi",
+    "15/08/2027 Independence Day",
+    "02-10-27 Gandhi Jayanti",
+    "Diwali, 29 Oct 2027",
+    "Christmas - Dec 25",
+    "Ganesh Chaturthi 4/9",
+    "• 14 Apr (Wed) Vishu",
+    "26 Jan 2026 Last year's one",                          // wrong year
+    "31 Feb Impossible day",                                // no such date
+    "just some words",                                      // nothing to read
+    "",
+    "5 Nov"                                                 // date with no name
+  ].join("\n");
+  const r = await page.evaluate(t => window.__cal27.parseHolidays(t), text);
+  const key = x => x.n + "|" + x.d + "/" + x.m;
+  assert.deepEqual(r.ok.map(key), [
+    "Republic Day|26/1", "Republic Day Parade|26/1", "Eid-ul-Fitr|10/3", "Holi|22/3", "Independence Day|15/8",
+    "Gandhi Jayanti|2/10", "Diwali|29/10", "Christmas|25/12", "Ganesh Chaturthi|4/9", "Vishu|14/4",
+  ]);
+  assert.deepEqual(r.bad.map(x => x.line), ["26 Jan 2026 Last year's one", "31 Feb Impossible day", "just some words", "5 Nov"]);
+  assert.deepEqual(r.bad.map(x => x.why), ["not 2027", "no such date in 2027", "no date and name found", "no date and name found"]);
+
+  // and through the screen
+  await page.click("#start"); await page.click("#to2");
+  await page.click("#pasteB");
+  await page.fill("#ptext", "26 Jan Republic Day\n29 Oct Diwali\nnonsense line");
+  await page.click("#pcheck");
+  assert.equal(await page.locator("#pres .ok").count(), 2);
+  assert.match(await page.locator("#pres .bad").innerText(), /Could not read: nonsense line/);
+  assert.equal((await page.locator("#padd").innerText()).trim(), "Add 2 dates");
+  await page.click("#padd");
+  assert.equal(await page.locator("#births .row").count(), 2);
+  // pasting the same list again adds nothing twice
+  await page.click("#pasteB");
+  await page.fill("#ptext", "26 Jan Republic Day");
+  await page.click("#pcheck"); await page.click("#padd");
+  assert.equal(await page.locator("#births .row").count(), 2);
+  assert.deepEqual(page.errors, []);
+});

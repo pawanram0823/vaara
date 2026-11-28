@@ -71,6 +71,10 @@
   .row .d{font-size:17px;font-weight:600;white-space:nowrap}
   .row .rm{background:none;border:0;font-size:20px;padding:6px 8px;color:var(--mute)}
   .addbox{border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-family:var(--body);font-size:16px;color:var(--navy);resize:vertical;min-height:120px}
+  .pres{font-size:14px;display:flex;flex-direction:column;gap:6px}
+  .pres .ok{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:10px;padding:8px 12px}
+  .pres .bad{color:#9a2a1a}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   /* festivals */
   .mh{font-family:var(--display);font-size:18px;font-weight:700;margin:8px 0 2px}
@@ -152,6 +156,15 @@
   <p class="lead">They show on the right date in 2027. Festivals change by region, so they are not included. Know yours, or have a holiday list from your office? Add them here. Republic Day, Independence Day, Gandhi Jayanti and Christmas are already in.</p>
   <div class="rows" id="births"></div>
   <button class="btn line sm" id="addB" type="button" style="border-style:dashed">+ Add a date</button>
+  <button class="btn line sm" id="pasteB" type="button">Paste a holiday list</button>
+  <div class="addbox" id="pform" hidden>
+    <label class="f">Paste your list, one holiday on each line
+      <textarea id="ptext" rows="6" placeholder="26 Jan Republic Day&#10;29 Oct Diwali&#10;25 Dec Christmas"></textarea>
+    </label>
+    <button class="btn line sm" id="pcheck" type="button">Check the list</button>
+    <div class="pres" id="pres" role="status"></div>
+    <button class="btn sm" id="padd" type="button" hidden>Add these dates</button>
+  </div>
   <div class="addbox" id="bform" hidden>
     <label class="f">Name <input type="text" id="bn" maxlength="30" placeholder="Aarav" autocomplete="off"></label>
     <label class="f">What is it?
@@ -446,6 +459,76 @@
     $("bn").value = ""; $("bt").value = "Birthday"; $("bmsg").textContent = "";
     $("bform").hidden = true; $("addB").hidden = false;
     renderBirths();
+  });
+
+  /* ---------- paste a holiday list ---------- */
+  var MRE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+  var SEP = "[\\s,:;|\\-\\u2013\\u2014]*", SEPR = "[\\s,:;|\\-\\u2013\\u2014]+";
+  var YR = "(\\d{4}|\\d{2})", ORD = "(?:st|nd|rd|th)?";
+  var WD = "(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*";
+  var PATS = [
+    // 26 Jan 2027 Republic Day
+    { re: new RegExp("^(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + "(?!\\d))?" + SEP + "(.+)$", "i"), d: 1, m: 2, y: 3, n: 4, mn: true },
+    // Jan 26, 2027 Republic Day
+    { re: new RegExp("^" + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?" + SEP + "(.+)$", "i"), m: 1, d: 2, y: 3, n: 4, mn: true },
+    // 26/01/2027 Republic Day (day first, as in India)
+    { re: new RegExp("^(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?" + SEPR + "(.+)$"), d: 1, m: 2, y: 3, n: 4 },
+    // Republic Day, 26 Jan 2027
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + ")?\\s*$", "i"), n: 1, d: 2, m: 3, y: 4, mn: true },
+    // Republic Day, Jan 26 2027
+    { re: new RegExp("^(.+?)" + SEPR + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?\\s*$", "i"), n: 1, m: 2, d: 3, y: 4, mn: true },
+    // Republic Day 26/01/2027
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?\\s*$"), n: 1, d: 2, m: 3, y: 4 }
+  ];
+  function monthNo(w) { return ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(String(w).slice(0, 3).toLowerCase()) + 1; }
+  var WD_PAREN = new RegExp("\\(" + WD + "\\)", "ig");
+  var WD_START = new RegExp("^" + WD + "\\.?[\\s,\\-]+(?=\\d|" + MRE + ")", "i");
+  function parseHolidays(text) {
+    var ok = [], bad = [];
+    String(text).split(/\r?\n/).forEach(function (raw) {
+      var line = raw.replace(/\t+/g, " ").replace(/^[\s•*\-]+/, "").replace(/\s+/g, " ").trim();
+      if (!line) return;
+      line = line.replace(WD_PAREN, " ").replace(WD_START, "").replace(/\s+/g, " ").trim();
+      var hit = null;
+      for (var k = 0; k < PATS.length && !hit; k++) {
+        var m = PATS[k].re.exec(line);
+        if (m) hit = { p: PATS[k], m: m };
+      }
+      if (!hit) { bad.push({ line: raw.trim(), why: "no date and name found" }); return; }
+      var g = function (key) { return hit.m[hit.p[key]]; };
+      var d = +g("d"), mo = hit.p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
+      var nm = String(g("n")).replace(/^[\s,:;|\-–—"']+|[\s,:;|\-–—"']+$/g, "").trim().slice(0, 30);
+      if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) { bad.push({ line: raw.trim(), why: "not " + YEAR }); return; } }
+      if (!nm) { bad.push({ line: raw.trim(), why: "no name" }); return; }
+      if (!(mo >= 1 && mo <= 12) || !(d >= 1 && d <= dim(mo))) { bad.push({ line: raw.trim(), why: "no such date in " + YEAR }); return; }
+      ok.push({ n: nm, d: d, m: mo });
+    });
+    return { ok: ok, bad: bad };
+  }
+  var pasted = [];
+  $("pasteB").addEventListener("click", function () { $("pform").hidden = false; $("pasteB").hidden = true; $("ptext").focus(); });
+  $("pcheck").addEventListener("click", function () {
+    var r = parseHolidays($("ptext").value), h = "";
+    pasted = r.ok;
+    r.ok.forEach(function (x) { h += '<div class="ok"><b>' + esc(x.n) + "</b><span>" + x.d + " " + MON[x.m - 1] + "</span></div>"; });
+    r.bad.forEach(function (x) { h += '<div class="bad">Could not read: ' + esc(x.line) + " (" + esc(x.why) + ")</div>"; });
+    if (!r.ok.length && !r.bad.length) h = '<div class="bad">Paste your list first.</div>';
+    $("pres").innerHTML = h;
+    $("padd").hidden = !r.ok.length;
+    $("padd").textContent = "Add " + r.ok.length + (r.ok.length === 1 ? " date" : " dates");
+  });
+  $("padd").addEventListener("click", function () {
+    var added = 0;
+    pasted.forEach(function (x) {
+      var dup = S.births.some(function (b) { return b.type === "Festival" && b.n === x.n && b.d === x.d && b.m === x.m; });
+      if (dup || S.births.length >= 60) return;
+      S.births.push({ n: x.n, type: "Festival", d: x.d, m: x.m }); added++;
+    });
+    S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
+    save(); renderBirths();
+    pasted = []; $("ptext").value = ""; $("padd").hidden = true;
+    $("pres").innerHTML = '<div class="ok"><b>Added ' + added + (added === 1 ? " date" : " dates") + "</b></div>";
+    $("pform").hidden = true; $("pasteB").hidden = false;
   });
   $("to3").addEventListener("click", function () { show(4); });
 
@@ -796,7 +879,7 @@
   $("cname").value = S.name;
   try { history.replaceState({ s: 0 }, ""); } catch (e) {}
   show(0, false);
-  window.__cal27 = { buildIcs: buildIcs, S: S, FESTS: FESTS, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
+  window.__cal27 = { parseHolidays: parseHolidays, buildIcs: buildIcs, S: S, FESTS: FESTS, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
 })();
 </script>
 </body>
