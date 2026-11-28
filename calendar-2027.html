@@ -218,7 +218,7 @@
   <div class="note" id="small4" hidden></div>
   <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹99</span></button>
   <ul class="perks" aria-label="What the print version includes">
-    <li>Print-ready PDF with 3 mm bleed and crop marks</li>
+    <li>Print PDF at the exact size: A5 or A3, 300 dpi for A5</li>
     <li>The digital PDF for your phone</li>
     <li id="perkCal"></li>
   </ul>
@@ -229,7 +229,7 @@
     <h2>Now print it</h2>
     <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
     <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
-    <p>Your print PDF has 13 pages: the cover, then January to December, with 3 mm bleed and crop marks. Printers ask for pages in different ways, so check what yours wants before you upload.</p>
+    <p>Your print PDF has 13 pages: the cover, then January to December, at the exact size you chose. Shops with fixed sizes can use it as it is. Check the size your shop asks for before you upload.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
@@ -829,7 +829,7 @@
     if (busy) return;
     var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
     busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
-    var bl = print ? 3 : 0, extra = print ? 16 : 0;
+    var bl = 0, extra = 0;
     var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
     var wmm = d.w + extra, hmm = d.h + extra;
     var W = Math.round(wmm * pxmm), H = Math.round(hmm * pxmm), u = pxmm;

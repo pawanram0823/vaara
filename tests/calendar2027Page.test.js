@@ -141,7 +141,7 @@ test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => 
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
     assert.match(info, /Pages:\s+13/);
-    assert.match(info, /Page size:\s+640\.\d+ x 464\.\d+ pts/);
+    assert.match(info, /Page size:\s+595\.\d+ x 419\.\d+ pts/);
     execFileSync("pdftoppm", ["-r", "40", "-png", "-f", "1", "-l", "13", f, path.join(tmp, "a5")]);
     assert.ok(fs.readdirSync(tmp).filter(n => /^a5-\d+\.png$/.test(n)).length === 13, "all 13 pages rasterise");
   } catch (e) {
@@ -170,7 +170,7 @@ test("A3 gives an A3 sized PDF and the pincode search link", async (t) => {
   try {
     const info = execFileSync("pdfinfo", [f]).toString();
     assert.match(info, /Pages:\s+13/);
-    assert.match(info, /Page size:\s+887\.\d+ x 1235\.\d+ pts/);
+    assert.match(info, /Page size:\s+841\.\d+ x 1190\.\d+ pts/);
   } catch (e) { if (e.code !== "ENOENT") throw e; }
 
   await page.fill("#pincode", "56");
@@ -185,7 +185,7 @@ test("A3 gives an A3 sized PDF and the pincode search link", async (t) => {
   assert.deepEqual(page.errors, []);
 });
 
-test("49 for the digital PDF, 99 for the print version with bleed and crop marks", async (t) => {
+test("49 for the digital PDF, 99 for the print version at exact size", async (t) => {
   const page = await newPage(t); if (!page) return;
   await page.click("#start");
   const photos = await makePhotos(page, [[4000, 3000]]);
