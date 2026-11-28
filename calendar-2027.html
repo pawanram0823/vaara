@@ -99,6 +99,9 @@
   .size .pr{font-style:normal;color:var(--mute);font-weight:600}
   .size span{font-size:13px;color:var(--mute)}
   .size.on{border-color:var(--navy);background:var(--soft)}
+  .perks{margin:-4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:15px}
+  .perks li{padding-left:24px;position:relative}
+  .perks li:before{content:"\2713";position:absolute;left:0;color:#12343B;font-weight:700}
   .printbox{border-top:2px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
   .h2{margin:4px 0 -4px;font-family:var(--display);font-size:20px}
   .printbox h2{margin:0;font-family:var(--display);font-size:22px}
@@ -200,7 +203,12 @@
   </div>
   <div class="note" id="small4" hidden></div>
   <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹99</span></button>
-  <p class="lead" style="font-size:14px;margin-top:-8px">Both files, plus your dates for your phone calendar. The print one has 3 mm bleed and crop marks, so a print shop can trim it cleanly. Printing is paid separately, at the shop you pick.</p>
+  <ul class="perks" aria-label="What the print version includes">
+    <li>Print-ready PDF with 3 mm bleed and crop marks</li>
+    <li>The digital PDF for your phone</li>
+    <li id="perkCal"></li>
+  </ul>
+  <p class="lead" style="font-size:14px;margin-top:-8px">Printing is paid separately, at the shop you pick.</p>
   <div class="prog" id="prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
@@ -753,6 +761,10 @@
   $("sz-a3").addEventListener("click", function () { setSize("a3"); });
 
   function renderReady() {
+    var n = S.births.length;
+    $("perkCal").textContent = n
+      ? "Your " + n + (n === 1 ? " date" : " dates") + " as a file for Google or Apple Calendar, with a reminder the evening before"
+      : "A calendar file for Google or Apple Calendar (add dates in step 2 to fill it)";
     renderChips();
     setSize(S.size);
   }
