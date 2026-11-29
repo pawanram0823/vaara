@@ -60,7 +60,7 @@
   .pg .g b.ring{box-shadow:inset 0 0 0 1px var(--navy);border-radius:50%}
   /* photo slots */
   .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  .slot{position:relative;height:76px;border-radius:2px;overflow:hidden;background:var(--teal)}
+  .slot{position:relative;height:60px;border-radius:2px;overflow:hidden;background:var(--teal)}
   .slot .pick{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:2px;padding:0;background:transparent;text-align:left}
   .slot:nth-child(even){background:var(--sand)}
   .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -68,6 +68,21 @@
   .slot.has .m{background:rgba(255,255,255,.9);padding:0 6px;border-radius:2px;left:4px;bottom:4px}
   .slot .x{position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:13px;border:0;background:rgba(18,52,59,.85);color:#fff;font-size:14px;line-height:26px;padding:0;text-align:center}
   .slot .w{pointer-events:none;position:absolute;left:4px;top:4px;background:var(--warnbg);color:var(--warn);border-radius:6px;font-size:11px;font-weight:700;padding:1px 5px}
+  .pv1{display:flex;flex-direction:column;gap:8px}
+  .pv1 canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 8px 24px rgba(38,34,29,.08)}
+  .pvinfo{display:flex;flex-direction:column;gap:2px}
+  .pvinfo b{font-family:var(--display);font-size:24px;font-weight:500}
+  .pvinfo span{font-size:14px;color:var(--mute)}
+  .pvinfo span.warn{color:var(--warn)}
+  .pvact{display:flex;align-items:center;gap:8px}
+  .pvact .btn{flex:1}
+  .slot.sel{outline:2px solid var(--coral);outline-offset:1px}
+  .pmsgs{display:flex;flex-direction:column;gap:6px}
+  .pm{font-size:14px;border-left:3px solid var(--line);padding:6px 10px}
+  .pm.ok{border-color:var(--navy)}
+  .pm.bad{border-color:var(--coral);color:#8f2a1d}
+  .pm.dup{border-color:var(--amber);color:#5c3a00;background:var(--warnbg)}
+  .mlink{background:none;border:0;padding:6px 4px;min-height:44px;font-family:var(--display);font-size:18px;text-decoration:underline;color:inherit}
   .note{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:12px 14px;font-size:14px}
   .note b{display:block;margin-bottom:2px}
   details.tip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px;font-size:14px}
@@ -150,11 +165,16 @@
   <label class="f">Name on the cover (optional)
     <input type="text" id="cname" maxlength="40" placeholder="The Rao family" autocomplete="off">
   </label>
-  <button class="btn dark sm" id="pick" type="button"><span>Choose photos</span><span id="cnt">0 of 12</span></button>
+  <div class="pv1">
+    <canvas id="pv1" aria-label="How the selected month looks on your calendar"></canvas>
+    <div class="pvinfo"><b id="pvt">January 2027</b><span id="pvs"></span></div>
+    <div class="pvact"><button class="btn line sm" id="pvchg" type="button">Add photo</button><button class="link" id="pvdel" type="button" hidden>Remove</button></div>
+  </div>
+  <button class="btn dark sm" id="pick" type="button"><span>Add photos</span><span id="cnt">0 of 12</span></button>
   <input type="file" id="files" accept="image/*" multiple hidden>
   <input type="file" id="file1" accept="image/*" hidden>
+  <div class="pmsgs" id="pmsg" role="status" aria-live="polite"></div>
   <div class="slots" id="slots"></div>
-  <div class="msg" id="pmsg" role="status"></div>
   <div class="note" id="small" hidden></div>
   <details class="tip">
     <summary>Photos from WhatsApp?</summary>
@@ -371,41 +391,126 @@
       c.getContext("2d").drawImage(bm, 0, 0, w, h);
       if (bm.close) bm.close();
       if (bm._u) URL.revokeObjectURL(bm._u);
+      // a tiny 8 x 8 colour sketch of the photo, used to spot the same photo added twice
+      var t1 = document.createElement("canvas"); t1.width = 64; t1.height = 64;
+      t1.getContext("2d").drawImage(c, 0, 0, 64, 64);
+      var t2 = document.createElement("canvas"); t2.width = 8; t2.height = 8;
+      var tx = t2.getContext("2d"); tx.drawImage(t1, 0, 0, 8, 8);
+      var id = tx.getImageData(0, 0, 8, 8).data, th = [];
+      for (var q = 0; q < 256; q += 4) th.push(id[q], id[q + 1], id[q + 2]);
       return toBlob(c, 0.9).then(function (blob) {
         c.width = 0;
-        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h };
+        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, th: th, name: file.name || "photo",
+                 key: (file.name || "") + "|" + file.size + "|" + file.lastModified };
       });
     });
   }
 
-  function setMsg(t) { $("pmsg").textContent = t || ""; }
+  var msgActs = [];
+  function showMsgs(items) {
+    msgActs = [];
+    var h = "";
+    items.forEach(function (it) {
+      var b = "";
+      if (it.act) { msgActs.push(it.act); b = ' <button type="button" class="mlink" data-act="' + (msgActs.length - 1) + '">' + esc(it.label) + "</button>"; }
+      h += '<div class="pm ' + (it.kind || "") + '">' + esc(it.t) + b + "</div>";
+    });
+    $("pmsg").innerHTML = h;
+  }
+  function setMsg(t) { showMsgs(t ? [{ t: t, kind: "bad" }] : []); }
+  $("pmsg").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var f = msgActs[+b.getAttribute("data-act")];
+    if (f) f();
+  });
 
+  // is this the same photo as one already on the calendar? returns that slot, or -1
+  function dupOf(ph, except) {
+    for (var k = 0; k < 12; k++) {
+      var q = S.photos[k];
+      if (!q || k === except) continue;
+      if (q.key && q.key === ph.key) return k;
+      var sum = 0;
+      for (var i = 0; i < 192; i++) sum += Math.abs(q.th[i] - ph.th[i]);
+      if (sum / 192 <= 6) return k;
+    }
+    return -1;
+  }
+  function place(slot, ph) {
+    if (S.photos[slot]) URL.revokeObjectURL(S.photos[slot].url);
+    S.photos[slot] = ph;
+  }
+  function togo() { return S.photos.filter(function (x) { return !x; }).length; }
+  function doneMsg(n) {
+    var left = togo();
+    return { t: "Added " + n + (n === 1 ? " photo. " : " photos. ") + (left ? left + (left === 1 ? " month to go." : " months to go.") : "All 12 months have a photo."), kind: "ok" };
+  }
+
+  var sel = 0;
   function addFiles(files, onlySlot) {
     files = Array.prototype.filter.call(files, function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); });
-    if (!files.length) { setMsg("That file is not a photo."); return Promise.resolve(); }
-    var targets = [];
-    if (typeof onlySlot === "number") targets = [onlySlot];
-    else S.photos.forEach(function (p, k) { if (!p) targets.push(k); });
-    var skipped = Math.max(0, files.length - targets.length);
-    files = files.slice(0, targets.length);
-    var failed = 0, p = Promise.resolve();
+    if (!files.length) { showMsgs([{ t: "That file is not a photo.", kind: "bad" }]); return Promise.resolve(); }
+    var replacing = typeof onlySlot === "number";
+    var placed = [], dups = [], failed = [], extra = 0, p = Promise.resolve();
+    if (replacing && files.length > 1) { extra = files.length - 1; files = files.slice(0, 1); }
+    function nextEmpty() { for (var k = 0; k < 12; k++) if (!S.photos[k]) return k; return -1; }
     files.forEach(function (f, n) {
       p = p.then(function () {
-        setMsg("Reading photo " + (n + 1) + " of " + files.length + "...");
+        showMsgs([{ t: "Reading photo " + (n + 1) + " of " + files.length + "..." }]);
         return processFile(f).then(function (ph) {
-          var slot = targets[n];
-          if (S.photos[slot]) URL.revokeObjectURL(S.photos[slot].url);
-          S.photos[slot] = ph;
+          var slot = replacing ? onlySlot : nextEmpty();
+          if (slot < 0) { extra++; URL.revokeObjectURL(ph.url); return; }
+          var d = dupOf(ph, replacing ? onlySlot : -1);
+          if (d >= 0) { dups.push({ ph: ph, of: d, name: f.name }); return; }
+          place(slot, ph); placed.push(slot);
+          if (placed.length === 1) sel = slot;
           renderSlots();
-        }, function () { failed++; });
+        }, function () { failed.push(f.name || "A file"); });
       });
     });
     return p.then(function () {
       var m = [];
-      if (failed) m.push(failed + (failed === 1 ? " photo" : " photos") + " could not be read.");
-      if (skipped) m.push("Only 12 fit. " + skipped + " extra " + (skipped === 1 ? "photo was" : "photos were") + " left out.");
-      setMsg(m.join(" "));
+      if (placed.length) m.push(doneMsg(placed.length));
+      dups.forEach(function (d) {
+        m.push({ t: (d.name || "This photo") + " is the same photo as " + MONTHS[d.of] + ". Left out.", kind: "dup", label: "Use it anyway", act: function () {
+          var s2 = replacing ? onlySlot : nextEmpty();
+          if (s2 < 0) { showMsgs([{ t: "All 12 months have a photo. Remove one first.", kind: "bad" }]); return; }
+          place(s2, d.ph); sel = s2; renderSlots();
+          showMsgs([{ t: "Added again for " + MONTHS[s2] + ".", kind: "ok" }]);
+        } });
+      });
+      if (failed.length) m.push({ t: failed.join(", ") + (failed.length === 1 ? " could not be opened. " : " could not be opened. ") + "Pick it again from your Photos library. If it is a HEIC photo, the library converts it for you.", kind: "bad" });
+      if (extra) m.push({ t: "Only 12 fit. " + extra + " extra " + (extra === 1 ? "photo was" : "photos were") + " left out.", kind: "bad" });
+      showMsgs(m);
+      renderSlots();
       track("cal27_photos");
+    });
+  }
+
+  var pv1Tok = 0;
+  function pvInfo(k) {
+    var ph = S.photos[k], t = "", warn = false;
+    if (!ph) return { t: "No photo yet. This month gets a plain colour page.", warn: false };
+    var pa = PHOTO_MM[S.size], ar = ph.w / ph.h, ba = pa.w / pa.h;
+    var lost = Math.round((1 - Math.min(ar, ba) / Math.max(ar, ba)) * 100);
+    if (dpiOf(ph, S.size) < MIN_DPI[S.size]) { t = "Small photo. It may print soft. Pick a bigger one if you have it."; warn = true; }
+    else t = "Sharp enough to print.";
+    if (lost >= 35) { t += " About " + lost + "% of it is cropped. " + (S.size === "a5" ? "Portrait photos fit best." : "Landscape photos fit best."); }
+    return { t: t, warn: warn };
+  }
+  function renderPv1() {
+    var k = sel, ph = S.photos[k], tok = ++pv1Tok, c = $("pv1"), d = DIM[S.size], u = 3;
+    var inf = pvInfo(k);
+    $("pvt").textContent = MONTHS[k] + " 2027";
+    $("pvs").textContent = inf.t; $("pvs").className = inf.warn ? "warn" : "";
+    $("pvchg").textContent = ph ? "Change photo" : "Add photo for " + MONTHS[k];
+    $("pvdel").hidden = !ph;
+    return fontsReady().then(function () { return ph ? createImageBitmap(ph.blob) : null; }).then(function (bm) {
+      if (tok !== pv1Tok) { if (bm) bm.close(); return; }
+      c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
+      drawPage(c.getContext("2d"), S.size, k, u, bm);
+      if (bm) bm.close();
     });
   }
 
@@ -413,11 +518,10 @@
     var h = "", n = 0;
     S.photos.forEach(function (p, k) {
       if (p) n++;
-      h += '<div class="slot' + (p ? " has" : "") + '">' + (p ? '<img alt="" src="' + p.url + '">' : "") +
-        '<button type="button" class="pick" data-slot="' + k + '" aria-label="' + MONTHS[k] +
-        (p ? ": photo chosen. Tap to change." : ": no photo. Tap to choose.") + '"></button>' +
+      h += '<div class="slot' + (p ? " has" : "") + (k === sel ? " sel" : "") + '">' + (p ? '<img alt="" src="' + p.url + '">' : "") +
+        '<button type="button" class="pick" data-slot="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' + MONTHS[k] +
+        (p ? ": photo chosen. Tap to see it on the page." : ": no photo. Tap to see the page.") + '"></button>' +
         '<span class="m">' + MON[k] + "</span>" +
-        (p ? '<button type="button" class="x" data-del="' + k + '" aria-label="Remove ' + MONTHS[k] + ' photo">\u2715</button>' : "") +
         "</div>";
     });
     $("slots").innerHTML = h;
@@ -430,22 +534,20 @@
       el.appendChild(w);
     });
     $("gap").hidden = (n === 12);
+    renderPv1();
   }
-  var pendingSlot = null;
   $("slots").addEventListener("click", function (e) {
-    var d = e.target.closest("[data-del]");
-    if (d) {
-      e.stopPropagation();
-      var k = +d.getAttribute("data-del");
-      if (S.photos[k]) URL.revokeObjectURL(S.photos[k].url);
-      S.photos[k] = null; renderSlots(); return;
-    }
     var s = e.target.closest("[data-slot]");
-    if (s) { pendingSlot = +s.getAttribute("data-slot"); $("file1").value = ""; $("file1").click(); }
+    if (s) { sel = +s.getAttribute("data-slot"); renderSlots(); }
+  });
+  $("pvchg").addEventListener("click", function () { $("file1").value = ""; $("file1").click(); });
+  $("pvdel").addEventListener("click", function () {
+    if (S.photos[sel]) URL.revokeObjectURL(S.photos[sel].url);
+    S.photos[sel] = null; showMsgs([]); renderSlots();
   });
   $("pick").addEventListener("click", function () { $("files").value = ""; $("files").click(); });
   $("files").addEventListener("change", function () { addFiles(this.files); });
-  $("file1").addEventListener("change", function () { if (pendingSlot !== null) addFiles(this.files, pendingSlot); });
+  $("file1").addEventListener("change", function () { addFiles(this.files, sel); });
   $("cname").addEventListener("input", function () { S.name = this.value.trim().slice(0, 40); save(); });
   $("to2").addEventListener("click", function () { S.name = $("cname").value.trim().slice(0, 40); save(); show(2); });
 

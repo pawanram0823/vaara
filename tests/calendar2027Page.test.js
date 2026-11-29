@@ -43,7 +43,7 @@ async function newPage(t) {
 }
 
 // Make real JPEG files in the browser itself, so the test needs no image tools.
-async function makePhotos(page, specs) {
+async function makePhotos(page, specs, offset = 0) {
   const out = [];
   for (let i = 0; i < specs.length; i++) {
     const [w, h] = specs[i];
@@ -51,11 +51,11 @@ async function makePhotos(page, specs) {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "hsl(" + (i * 30) + ",70%,55%)"); g.addColorStop(1, "hsl(" + (i * 30 + 60) + ",70%,35%)");
+      const hu = i * 30 + (i >= 100 ? 15 : 0); g.addColorStop(0, "hsl(" + hu + ",70%,55%)"); g.addColorStop(1, "hsl(" + (hu + 60) + ",70%,35%)");
       x.fillStyle = g; x.fillRect(0, 0, w, h);
       x.fillStyle = "#fff"; x.font = (h / 5) + "px sans-serif"; x.fillText("P" + (i + 1), w / 10, h / 2);
       return c.toDataURL("image/jpeg", 0.9).split(",")[1];
-    }, [w, h, i]);
+    }, [w, h, i + offset]);
     const f = path.join(tmp, "p" + i + "-" + w + "x" + h + ".jpg");
     fs.writeFileSync(f, Buffer.from(b64, "base64"));
     out.push(f);
@@ -90,7 +90,7 @@ test("landing copy, then the whole flow ends in a 13 page A5 PDF", async (t) => 
   await page.setInputFiles("#files", big);
   await page.waitForFunction(() => document.getElementById("cnt").textContent === "12 of 12");
   assert.equal(await page.locator("#small").isHidden(), true);
-  const tiny = await makePhotos(page, [[640, 480]]);
+  const tiny = await makePhotos(page, [[640, 480]], 100);
   await page.locator('[data-slot="2"]').click();
   await page.setInputFiles("#file1", tiny);
   await page.waitForSelector("#slots .w");
@@ -319,5 +319,51 @@ test("pasting an office holiday list: many layouts understood, bad lines named, 
   await page.fill("#ptext", "26 Jan Republic Day");
   await page.click("#pcheck"); await page.click("#padd");
   assert.equal(await page.locator("#births .row").count(), 2);
+  assert.deepEqual(page.errors, []);
+});
+
+test("photo step: live preview, same photo is caught, bad files are named", async (t) => {
+  const page = await newPage(t); if (!page) return;
+  await page.click("#start");
+  const photos = await makePhotos(page, [[4000, 3000], [3000, 4000], [4000, 3000]]);
+  // preview starts on January with no photo
+  assert.match(await page.locator("#pvs").innerText(), /No photo yet/);
+  await page.setInputFiles("#files", [photos[0], photos[1]]);
+  await page.waitForFunction(() => document.getElementById("cnt").textContent === "2 of 12");
+  assert.match(await page.locator("#pmsg").innerText(), /Added 2 photos\. 10 months to go\./);
+  // the preview canvas now shows the first photo on the January page
+  assert.equal(await page.locator("#pvt").innerText(), "January 2027");
+  assert.match(await page.locator("#pvs").innerText(), /Sharp enough to print/);
+  assert.match(await page.locator("#pvs").innerText(), /cropped/);   // a landscape photo in the A5 portrait panel
+  const px = await page.evaluate(() => { const c = document.getElementById("pv1"); const d = c.getContext("2d").getImageData(30, 30, 1, 1).data; return [c.width, c.height, d[0], d[1], d[2]]; });
+  assert.equal(px[0], 630); assert.equal(px[1], 444);
+  assert.ok(!(px[2] === 255 && px[3] === 255 && px[4] === 255), "photo is drawn on the page");
+  // tapping a month shows that month
+  await page.locator('[data-slot="1"]').click();
+  assert.equal(await page.locator("#pvt").innerText(), "February 2027");
+  await page.locator('[data-slot="5"]').click();
+  assert.match(await page.locator("#pvs").innerText(), /No photo yet/);
+  assert.equal(await page.locator("#pvchg").innerText(), "Add photo for June");
+
+  // the same photo again is left out and the person is told which month has it
+  await page.setInputFiles("#files", [photos[0]]);
+  await page.waitForSelector("#pmsg .dup");
+  assert.match(await page.locator("#pmsg").innerText(), /is the same photo as January\. Left out\./);
+  assert.equal(await page.locator("#cnt").innerText(), "2 of 12");
+  // ...unless they want it twice
+  await page.locator("#pmsg .mlink").click();
+  await page.waitForFunction(() => document.getElementById("cnt").textContent === "3 of 12");
+  assert.match(await page.locator("#pmsg").innerText(), /Added again for March/);
+
+  // a file that is not a photo is named
+  const bad = path.join(tmp, "broken.jpg"); fs.writeFileSync(bad, "not really a photo");
+  await page.setInputFiles("#files", [bad]);
+  await page.waitForSelector("#pmsg .bad");
+  assert.match(await page.locator("#pmsg").innerText(), /broken\.jpg could not be opened/);
+
+  // remove the selected month's photo
+  await page.locator('[data-slot="0"]').click();
+  await page.click("#pvdel");
+  await page.waitForFunction(() => document.getElementById("cnt").textContent === "2 of 12");
   assert.deepEqual(page.errors, []);
 });
