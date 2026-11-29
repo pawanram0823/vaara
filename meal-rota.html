@@ -134,6 +134,22 @@
   .mqx-b .t { font-size:15px; font-weight:700; line-height:1.25; }
   .mqx-b .s { font-size:13px; color:var(--soft); margin-top:1px; }
   .mqx-b .mqx-note { font-size:12px; color:var(--warn); margin-top:4px; }
+  /* Next for you: everything that needs this parent soon, in one card at the top */
+  .nfy { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; margin:12px 0; }
+  .nfy h2 { margin:0; font-size:19px; }
+  .nfy .nfy-sub { font-size:13px; color:var(--soft); margin:2px 0 6px; }
+  .nfy-row { display:flex; gap:12px; align-items:flex-start; border-top:1px solid #edeeea; padding:12px 0; cursor:pointer; }
+  .nfy .nfy-sub + .nfy-row { border-top:0; }
+  .nfy-row .mqx-ic { margin-top:2px; }
+  .nfy-k { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--soft); }
+  .nfy-k.a { color:#9a6a1a; } .nfy-k.r { color:#8f3a2f; } .nfy-k.y { color:#b8502f; }
+  .nfy-t { font-size:15.5px; font-weight:700; line-height:1.25; margin-top:1px; }
+  .nfy-w { font-size:13px; color:var(--soft); margin-top:1px; }
+  .nfy-w b { color:var(--ink); }
+  .nfy-do { font-size:13.5px; margin-top:4px; }
+  .nfy-row .cal { margin-top:8px; }
+  .nfy-none { font-size:14px; padding:8px 0 10px; }
+  .nfy-foot { font-size:12.5px; color:var(--soft); border-top:1px solid #edeeea; padding:9px 0 8px; }
   .mqx-tag { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:3px; }
   .mqx-tag.g { color:#0e6b61; } .mqx-tag.a { color:#9a6a1a; } .mqx-tag.r { color:#8f3a2f; }
   .datechange { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:14px; background:#E7F5EF; }
@@ -386,6 +402,7 @@
 
     <div class="pill" id="meBadge" style="display:none"><span id="meLabel">You are</span> <span id="meName" style="margin:0 3px"></span> <button class="btn ghost small" id="meAdd" type="button" style="margin-left:4px; padding:3px 9px">+ another child</button> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
     <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
+    <div id="nextForYou"></div>
     <div id="yourDay"></div>
     <div id="comingUp" class="soon"></div>
     <div id="standupCard"></div>
@@ -738,6 +755,7 @@
     renderSwapNotice();
     renderTopNotice();
     renderComingUp();
+    renderNext();
     renderCalAlerts();
     fillOwnerAll();
     renderPlanCard();
@@ -1151,6 +1169,7 @@
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
     cam: '<path d="M3 8.5h3l1.5-2h9L18 8.5h3v11H3z"/><circle cx="12" cy="13.5" r="3.2"/>',
     moon: '<path d="M19 15.5A7.5 7.5 0 0 1 9 6a7.5 7.5 0 1 0 10 9.5Z"/>',
+    bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0Z"/><path d="M9 7c0-1.2 1-1.6 1-2.8M13 7c0-1.2 1-1.6 1-2.8"/>',
     meet: '<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 7a3 3 0 0 1 0 6"/><path d="M20.5 19a5 5 0 0 0-3-4.6"/>'
   };
   function mqIco(kind, tone) {
@@ -1165,6 +1184,104 @@
     if (e.type === "meeting") return { ico: "meet", tone: "g", tag: "Meeting", sub: "" };
     return { ico: "spark", tone: "g", tag: "Event", sub: "" };
   }
+  // ---------- Next for you ----------
+  // One card that answers "what do I need to know, so nothing surprises me": first anything that changes pickup or
+  // drop-off (half days, no school), then this family's own turns (meal day, stand-up, observation), then whole-class
+  // events (photo day, Kriyothsava, outings, parent meetings). Anything today or tomorrow goes to the top whatever it is.
+  var NFY_PICKUP_DAYS = 21, NFY_DUTY_DAYS = 30, NFY_EVENT_DAYS = 30, NFY_MAX = 5;
+  function nfyItems() {
+    var today = todayISO(), out = [];
+    var near = function (iso, n) { var k = daysUntil(iso); return k >= 0 && k <= n; };
+    // 1 and 3: school events, consecutive days of the same thing shown once as a range
+    var list = (S.rota.events || []).filter(function (e) { return e.date >= today && e.type !== "standup"; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var runs = [];
+    list.forEach(function (e) {
+      var last = runs[runs.length - 1];
+      if (last && last.e.title === e.title && last.e.type === e.type && (parseISO(e.date) - parseISO(last.end)) / 86400000 <= 3) last.end = e.date;
+      else runs.push({ e: e, start: e.date, end: e.date });
+    });
+    runs.forEach(function (r) {
+      var e = r.e, half = e.half || e.type === "halfday", hol = e.type === "holiday", t = String(e.title || "");
+      var note = e.tentative ? "Date may change. The school will confirm." : "";
+      if (hol || half) {
+        if (!near(r.start, NFY_PICKUP_DAYS)) return;
+        out.push({ g: 1, date: r.start, ico: hol ? "moon" : "clock", tone: hol ? "r" : "a", kind: hol ? "No school" : "Half day",
+          title: hol ? holidayName(e) : t.replace(/\s*[-\u2013]\s*half day for (the )?(children|kids)\s*$/i, ""),
+          todo: hol ? (r.end !== r.start ? "No school until " + pretty(r.end) + ". Plan who looks after the children." : "No school. Plan who looks after the children.") : "Pick up at 11:30 am.",
+          note: note, cal: { title: (hol ? holidayName(e) + ": no school" : "Half day, pick up 11:30"), iso: r.start, label: hol ? "" : "11:30 AM" } });
+        return;
+      }
+      if (!near(r.start, NFY_EVENT_DAYS)) return;
+      var todo = e.note ? e.note : /photo/i.test(t) ? "Photo day for the class. Dress them for the photo." : /reopen/i.test(t) ? "Back to the usual drop-off." : e.type === "outing" ? "Class outing. Check with the school what to pack." : e.type === "meeting" ? "Parent meeting. Keep the time free." : "Whole class event. Check the school's note for the timing and what to send.";
+      out.push({ g: 3, date: r.start, ico: /photo/i.test(t) ? "cam" : e.type === "outing" ? "sprout" : e.type === "meeting" ? "meet" : "spark", tone: "g", kind: e.type === "meeting" ? "For parents" : "Whole class",
+        title: t, todo: todo, note: note, cal: { title: t, iso: r.start, label: "" } });
+    });
+    // 2: this family's own turns
+    var many = (S.mine || []).length > 1, sorted = Object.keys(S.byDate || {}).sort();
+    (S.mine || []).forEach(function (kid) {
+      var day = sorted.filter(function (k) { return String(S.byDate[k].child).toLowerCase() === kid.toLowerCase(); })[0];
+      if (!day || !near(day, NFY_DUTY_DAYS)) return;
+      var d = S.byDate[day], g = String(d.groceries || "").replace(/\s+/g, " ").trim();
+      out.push({ g: 2, date: day, ico: "bowl", tone: "y", kind: "Your turn", title: (many ? firstName(kid) + "'s" : "Your") + " meal day",
+        todo: "Your family brings the meal" + (d.meals ? " for " + d.meals + " children" : "") + "." + (g ? " Bring: " + (g.length > 110 ? g.slice(0, 107) + "..." : g) : ""),
+        note: "", cal: { title: className() + " meal day" + (many ? " (" + firstName(kid) + ")" : ""), iso: day, label: "" } });
+    });
+    if (S.standups) {
+      var meNames = (S.mine || []).map(function (n) { return firstName(n).toLowerCase(); });
+      [["standup", "stand-up"], ["observation", "parent observation"]].forEach(function (K) {
+        meNames.forEach(function (nm) {
+          var found = null;
+          S.standups.forEach(function (e) { if (e.kind !== K[0] || e.date < today) return; e.slots.forEach(function (sl) { if (!found && sl.name && String(sl.name).toLowerCase() === nm) found = { e: e, sl: sl }; }); });
+          if (!found || !near(found.e.date, NFY_DUTY_DAYS)) return;
+          var who = meNames.length > 1 ? firstName(found.sl.name) + "'s " : "Your ";
+          out.push({ g: 2, date: found.e.date, ico: "meet", tone: "y", kind: "Your turn", title: who + K[1], todo: "At " + found.sl.start + ".", note: "",
+            cal: { title: className() + " " + K[1] + (found.sl.label ? ": " + found.sl.label : ""), iso: found.e.date, label: found.sl.label } });
+        });
+      });
+    }
+    out.sort(function (a, b) {
+      var ua = daysUntil(a.date) <= 1, ub = daysUntil(b.date) <= 1;
+      if (ua !== ub) return ua ? -1 : 1;
+      if (ua && a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (a.g !== b.g) return a.g - b.g;
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+    });
+    return out;
+  }
+  function renderNext() {
+    var host = $("nextForYou"); if (!host) return; host.textContent = "";
+    if (S.swapFrom || !S.rota) return;
+    var items = nfyItems(), SDOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var box = el("div", "nfy"); box.id = "nfyCard";
+    box.appendChild(el("h2", "", "Next for you"));
+    box.appendChild(el("div", "nfy-sub", "What needs you in the next few weeks, so nothing is a surprise."));
+    if (!items.length) box.appendChild(el("div", "nfy-none", "Nothing needs you in the next three weeks."));
+    items.slice(0, NFY_MAX).forEach(function (it) {
+      var row = el("div", "nfy-row"); row.setAttribute("role", "button"); row.tabIndex = 0;
+      row.appendChild(mqIco(it.ico, it.tone === "y" ? "" : it.tone));
+      var dt = parseISO(it.date), day = el("div", "mqx-day");
+      day.appendChild(el("div", "n", String(dt.getUTCDate()))); day.appendChild(el("div", "w", SDOW[dt.getUTCDay()]));
+      row.appendChild(day);
+      var b = el("div", "mqx-b");
+      b.appendChild(el("div", "nfy-k" + (it.tone === "g" ? "" : " " + it.tone), it.kind));
+      b.appendChild(el("div", "nfy-t", it.title));
+      var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); b.appendChild(w);
+      b.appendChild(el("div", "nfy-do", it.todo));
+      if (it.note) b.appendChild(el("div", "mqx-note", it.note));
+      var cb = calBtn(it.cal.title, it.cal.iso, it.cal.label);
+      cb.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      b.appendChild(cb);
+      row.appendChild(b);
+      var open = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null); };
+      row.onclick = open; row.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } };
+      box.appendChild(row);
+    });
+    var more = items.length - NFY_MAX;
+    if (!S.me) box.appendChild(el("div", "nfy-foot", "Pick your child above to add your meal day and stand-up here."));
+    else if (more > 0) box.appendChild(el("div", "nfy-foot", more + " more coming up further down the page."));
+    host.appendChild(box);
+  }
+
   function renderComingUp() {
     var host = $("comingUp"); if (!host) return; host.textContent = "";
     if (S.swapFrom) return;
@@ -1767,6 +1884,7 @@
     a2.onclick = function () { track("standup_sheet"); };
     sa.appendChild(a); sa.appendChild(a2); box.appendChild(sa);
     host.appendChild(box);
+    renderNext(); // your stand-up slot joins Next for you once the sheet is read
     fillOwnerAll();
   }
 
