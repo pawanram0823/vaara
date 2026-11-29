@@ -14,10 +14,11 @@ jobs:
       - name: Fetch the last 7 days and file them as an issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ROTA_OWNER_KEY: ${{ secrets.ROTA_OWNER_KEY }}
         run: |
           set -e
-          week=$(curl -fsS "https://getvaara.com/.netlify/functions/meal-rota?stats=1&days=7&format=text")
-          day=$(curl -fsS "https://getvaara.com/.netlify/functions/meal-rota?stats=1&hours=48&format=text" || true)
+          week=$(curl -fsS -H "X-Owner-Key: $ROTA_OWNER_KEY" "https://getvaara.com/.netlify/functions/meal-rota?stats=1&days=7&format=text")
+          day=$(curl -fsS -H "X-Owner-Key: $ROTA_OWNER_KEY" "https://getvaara.com/.netlify/functions/meal-rota?stats=1&hours=48&format=text" || true)
           printf '%s\n\n---\nLast 48 hours, tap by tap:\n\n%s\n' "$week" "$day" > body.md
           gh label create class-stats --color "e8744f" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh issue create --repo "$GITHUB_REPOSITORY" --label class-stats \

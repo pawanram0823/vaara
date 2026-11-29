@@ -99,8 +99,11 @@
   }
   function load() {
     document.getElementById("asof").textContent = "Loading";
-    fetch(FN + "?stats=1&days=7", { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+    // Owner only: the key is the one saved by opening the class page once with ?owner=<key>, or ?key=<key> here.
+    var key = "";
+    try { var q = new URLSearchParams(location.search).get("key"); if (q && q.length >= 16) { localStorage.setItem("vaara_rota_owner_key", q); history.replaceState(null, "", location.pathname); } key = localStorage.getItem("vaara_rota_owner_key") || ""; } catch (e) {}
+    fetch(FN + "?stats=1&days=7", { cache: "no-store", headers: key ? { "X-Owner-Key": key } : {} })
+      .then(function (r) { if (r.status === 403) throw new Error("owner only: open this page once with ?key=<your owner key>"); if (!r.ok) throw new Error("status " + r.status); return r.json(); })
       .then(render)
       .catch(function (e) { document.getElementById("asof").textContent = "Could not load the numbers (" + String(e.message || e) + "). Tap Refresh."; });
   }

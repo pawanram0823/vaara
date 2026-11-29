@@ -317,6 +317,14 @@
   a.cls.b { background: #F1EFE8; border: 1px solid #B4B2A9; color: #444441; }
   a.cls.p { background: #FAEEDA; border: 1px solid #EF9F27; color: #633806; }
   a.cls:focus-visible { outline: 3px solid #2e9e6e; outline-offset: 2px; }
+  .famnote { background:#fff7e8; border:1px solid #f1d79c; border-radius:12px; padding:10px 12px; font-size:13.5px; margin:0 0 10px; }
+  .famrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px 4px; font-size:12.5px; }
+  .privbtn { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600; color:#2f7a57; background:#eef7f2; border:1px solid #cfe9da; border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .privlist { margin:12px 0 4px; padding:0; list-style:none; counter-reset:p; }
+  .privlist li { position:relative; padding:0 0 12px 34px; font-size:14px; line-height:1.45; }
+  .privlist li::before { counter-increment:p; content:counter(p); position:absolute; left:0; top:0; width:24px; height:24px; border-radius:50%; background:#eef7f2; color:#2f7a57; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .privlist b { display:block; }
+  .privlist .next { color:#7a5b00; }
 </style>
 </head>
 <body>
@@ -365,7 +373,7 @@
   <!-- VIEW / use a shared rota -->
   <div id="sched" style="display:none">
     <div class="top">
-      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p><p class="sub" style="margin-top:2px"><a id="chooseLink" href="/parentplanner?choose=1" style="display:none">Change class</a></p></div>
+      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p><p class="sub" style="margin-top:2px"><a id="chooseLink" href="/parentplanner?choose=1" style="display:none">Change class</a></p><button class="privbtn" id="privBtn" type="button" aria-haspopup="dialog">&#128274; How we keep your child's details private</button></div>
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
@@ -386,6 +394,7 @@
 
     <div class="pill" id="meBadge" style="display:none"><span id="meLabel">You are</span> <span id="meName" style="margin:0 3px"></span> <button class="btn ghost small" id="meAdd" type="button" style="margin-left:4px; padding:3px 9px">+ another child</button> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
     <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
+    <div id="famNote"></div>
     <div id="yourDay"></div>
     <div id="comingUp" class="soon"></div>
     <div id="standupCard"></div>
@@ -528,7 +537,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -537,13 +546,20 @@
   window.VaaraTrack = track; window.VaaraPing = function (n, x) { ping(n, x); };
   // The notification script below is a separate block and cannot see S, so it asks for the class here
   window.VaaraRotaId = function () { return S.id || ""; };
-  // Open the page once with ?owner=1 on your own phone or laptop and it is left out of the counts. ?owner=0 undoes it.
-  var OWNER = false;
+  // Open the page once with ?owner=<your owner key> on your own phone or laptop: it is left out of the counts, and the
+  // owner-only parts (the counts, updating from the sheet, unlinking a family) work. The key must match ROTA_OWNER_KEY
+  // in Netlify; the server checks it on every owner request. ?owner=1 only stops counting. ?owner=0 undoes both.
+  var OWNER = false, OWNER_KEY = "";
   try {
     var oq = new URLSearchParams(location.search).get("owner");
-    if (oq === "1") localStorage.setItem("vaara_rota_owner", "1"); else if (oq === "0") localStorage.removeItem("vaara_rota_owner");
+    if (oq === "1") localStorage.setItem("vaara_rota_owner", "1");
+    else if (oq === "0") { localStorage.removeItem("vaara_rota_owner"); localStorage.removeItem("vaara_rota_owner_key"); }
+    else if (oq && oq.length >= 16) { localStorage.setItem("vaara_rota_owner", "1"); localStorage.setItem("vaara_rota_owner_key", oq); }
     OWNER = oq === "1" || localStorage.getItem("vaara_rota_owner") === "1";
+    OWNER_KEY = localStorage.getItem("vaara_rota_owner_key") || "";
+    if (oq && oq !== "1" && oq !== "0") { var ou = new URL(location.href); ou.searchParams.set("owner", "1"); history.replaceState(null, "", ou.pathname + ou.search + ou.hash); } // keep the key out of the address bar
   } catch (e) {}
+  function ownerHeaders() { return OWNER_KEY ? { "X-Owner-Key": OWNER_KEY } : {}; }
   // Preview: the page exactly as a parent sees it (no owner panel), and still never counted.
   // Open with ?preview=1. It lasts for this browser tab, so a refresh keeps it. ?preview=0 ends it.
   var PREVIEW = false;
@@ -578,14 +594,18 @@
     }
   }, false);
 
-  function api(body) { return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  // Every change made for a child carries this phone's family key for that child (see Family keys below).
+  function api(body) {
+    if (body.byChild && !body.key && typeof famKeyFor === "function") body.key = famKeyFor(body.byChild);
+    return fetch(FN, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, ownerHeaders()), body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
   // A phone on a patchy connection can drop a request even when the page itself loaded. Try the schedule up to three
   // times before telling a parent it failed; a dropped request usually succeeds on the next attempt.
   function delay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
   function getRota(id) {
     var tries = 0;
     function go() {
-      return fetch(FN + "?id=" + encodeURIComponent(id)).then(function (r) {
+      return fetch(FN + "?id=" + encodeURIComponent(id), { headers: ownerHeaders() }).then(function (r) {
         return r.json().then(function (j) { return { ok: r.ok, j: j, status: r.status }; });
       }).then(function (res) {
         if (!res.ok && res.status >= 500 && tries < 2) { tries++; return delay(700 * tries).then(go); }
@@ -685,6 +705,63 @@
     return out;
   }
   function isMe(name) { return !!myChildOf(name); }
+
+  // ---------- family keys ----------
+  // The first phone to pick a child holds that child's key: a random secret kept only on this phone. Changes for the
+  // child (swaps, menus) carry it, so typing another family's name is not enough to change their day. A second phone
+  // in the family is linked with a message from the first phone; the key travels after # so it never reaches a server log.
+  S.viewOnly = {};
+  function famStoreKey() { return "vaara_rota_fam_" + S.id; }
+  function loadFam() { try { var o = JSON.parse(localStorage.getItem(famStoreKey()) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function saveFam(o) { try { localStorage.setItem(famStoreKey(), JSON.stringify(o)); } catch (e) {} }
+  function newFamKey() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function famKeyFor(child) { var o = loadFam(), k = String(child || "").toLowerCase(); if (!o[k]) { o[k] = newFamKey(); saveFam(o); } return o[k]; }
+  function claimChild(n) {
+    if (!n || !S.id) return;
+    api({ action: "claim", id: S.id, child: n, key: famKeyFor(n) }).then(function (res) {
+      var k = String(n).toLowerCase(), was = !!S.viewOnly[k];
+      if (res && res.error === "claimed") { if (!was) ping("family_locked"); S.viewOnly[k] = true; } else if (res && res.ok) delete S.viewOnly[k];
+      if (was !== !!S.viewOnly[k]) render();
+    }).catch(function () {});
+  }
+  function claimMine() { (S.mine || []).forEach(claimChild); }
+  // A link from the family's first phone: #family=Anagha:<key>,Reha:<key>. Saves the keys here and adds the children.
+  function applyFamilyLink() {
+    var m = /(?:^#|&)family=([^&]+)/.exec(location.hash || ""); if (!m) return;
+    var o = loadFam(), known = distinctChildren(), added = 0;
+    decodeURIComponent(m[1]).split(",").forEach(function (part) {
+      var i = part.lastIndexOf(":"); if (i < 1) return;
+      var name = part.slice(0, i).trim().toLowerCase(), key = part.slice(i + 1).trim();
+      var hit = known.filter(function (k) { return k.toLowerCase() === name; })[0];
+      if (!hit || !/^[a-f0-9]{32,64}$/.test(key)) return;
+      o[name] = key; if (!myChildOf(hit)) { S.mine.push(hit); added++; }
+    });
+    saveFam(o);
+    if (added) { setMine(S.mine); ping("child_added"); }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+  function familyLink() {
+    var o = loadFam(), parts = (S.mine || []).filter(function (n) { return !S.viewOnly[n.toLowerCase()]; }).map(function (n) { return n + ":" + famKeyFor(n); });
+    return parts.length ? shareUrl() + "#family=" + encodeURIComponent(parts.join(",")) : "";
+  }
+  function renderFamNote() {
+    var host = $("famNote"); if (!host) return; host.textContent = "";
+    if (!S.me || S.addingChild) return;
+    var locked = (S.mine || []).filter(function (n) { return S.viewOnly[n.toLowerCase()]; });
+    if (locked.length) {
+      var box = el("div", "famnote");
+      box.appendChild(el("div", "", namesText(locked) + (locked.length > 1 ? " were" : " was") + " set up on another phone first, so this phone can see the days but not change them. On that phone, tap Link another phone and open the message here."));
+      var a = el("a", "errlink", "Not your family's phone? Tell Pawan"); a.href = reportHref(namesText(locked) + " is set up on a phone I don't know."); a.target = "_blank"; a.rel = "noopener";
+      box.appendChild(a); host.appendChild(box);
+    }
+    var link = familyLink(); if (!link) return;
+    var b = el("a", "btn ghost small", "Link another phone"); b.id = "famLink"; b.target = "_blank"; b.rel = "noopener";
+    b.href = "https://wa.me/?text=" + encodeURIComponent("Open this on your phone to be set up as " + namesText((S.mine || []).filter(function (n) { return !S.viewOnly[n.toLowerCase()]; })) + "'s family on the class page. Keep it to yourselves, it lets a phone swap your days.\n" + link);
+    b.onclick = function () { track("family_link"); };
+    var row = el("div", "famrow"); row.appendChild(b);
+    row.appendChild(el("span", "muted", "For the other parent's phone. Only phones you link can change your days."));
+    host.appendChild(row);
+  }
   function proposalFor(date) { return (S.rota.proposals || []).filter(function (p) { return p.aDate === date || p.bDate === date; })[0] || null; }
 
   // ---------- render ----------
@@ -715,7 +792,7 @@
       distinctChildren().forEach(function (n) {
         if (isMe(n)) return;
         var b = el("button", "chip2", n); b.type = "button";
-        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); ping("child_added"); render(); window.scrollTo({ top: 0 }); };
+        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); ping("child_added"); claimChild(n); render(); window.scrollTo({ top: 0 }); };
         chips.appendChild(b);
       });
     }
@@ -731,6 +808,7 @@
     S.byDate = {}; (S.rota.days || []).forEach(function (d) { if (d.date >= today) S.byDate[d.date] = d; });
     S.evByDate = {}; (S.rota.events || []).forEach(function (e) { if (e.date >= today) { (S.evByDate[e.date] = S.evByDate[e.date] || []).push(e); } });
     renderFeedback();
+    renderFamNote();
     renderBreakCard();
     renderYourDay();
     renderStandups();
@@ -1214,6 +1292,31 @@
 
   // ---------- bottom sheet ----------
   function closeSheet() { $("sheetHost").textContent = ""; }
+  // The privacy promise, in five plain points. Every point must be true of the live page; the last one says what is coming.
+  var PRIVACY_POINTS = [
+    ["Hidden from Google.", "Search engines are told not to list, show or save this page. It can only be opened from the class link."],
+    ["Only first names and meal days.", "We never ask for surnames, photos, addresses, phone numbers or emails. A phone number pasted into a menu is removed before it is saved."],
+    ["Only your family can change your days.", "The first phone that picks your child is linked to your family. Swaps and menus for your child only work from that phone and phones you link from it."],
+    ["No sign-up, no ads, nothing sold.", "Visits are counted with a random code on each phone, never a name. Reminders keep only your child and the time you picked, never your number."],
+    ["Coming next: a class code.", "The page will ask once for a code shared in the class WhatsApp group, so a forwarded link alone cannot open it."]
+  ];
+  function openPrivacy() {
+    var host = $("sheetHost"); host.textContent = "";
+    var box = el("div", "sheet"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "How we keep your child's details private");
+    var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = closeSheet; box.appendChild(x);
+    box.appendChild(el("h3", "", "How we keep your child's details private"));
+    var ol = el("ol", "privlist");
+    PRIVACY_POINTS.forEach(function (p, i) {
+      var li = el("li", i === PRIVACY_POINTS.length - 1 ? "next" : "");
+      li.appendChild(el("b", "", p[0])); li.appendChild(document.createTextNode(p[1]));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    var a = el("a", "btn wa", "Question or worry? Message Pawan"); a.href = reportHref("A question about privacy."); a.target = "_blank"; a.rel = "noopener";
+    box.appendChild(a);
+    host.appendChild(box);
+    track("privacy_open");
+  }
   function openSheet(date, d, evs, p) {
     var host = $("sheetHost"); host.textContent = "";
     var box = el("div", "sheet");
@@ -1507,7 +1610,7 @@
   function act(body, ev, after) {
     api(body).then(function (res) {
       if (res.error) {
-        var msg = { already_pending: "One of those days is already in a swap. Refreshing.", no_such_proposal: "That swap was already handled. Refreshing.", not_your_day: "You can only offer your own day.", not_yours_to_accept: "Only the family being asked can accept.", not_agreed: "Tick the box to say you both agreed.", past_day: "That day has already passed.", too_late: "Swaps can only be undone for a day.", changed_since: "Those days have changed since, so this can no longer be undone." }[res.error] || "That did not go through. Try again.";
+        var msg = { already_pending: "One of those days is already in a swap. Refreshing.", no_such_proposal: "That swap was already handled. Refreshing.", not_your_day: "You can only offer your own day.", not_yours_to_accept: "Only the family being asked can accept.", not_agreed: "Tick the box to say you both agreed.", past_day: "That day has already passed.", too_late: "Swaps can only be undone for a day.", changed_since: "Those days have changed since, so this can no longer be undone.", not_your_family: "This phone is not linked to that family, so it cannot change their day. On the phone that set your child up, tap Link another phone.", owner_only: "Only Pawan can do that." }[res.error] || "That did not go through. Try again.";
         fail(msg); refresh(); return;
       }
       if (ev) track(ev);
@@ -1532,7 +1635,7 @@
       ev.then(function (events) {
         var body = { action: "refresh", id: S.id, days: days }; if (events) body.events = events;
         api(body).then(function (res) {
-          if (res.error) { done("Could not update. Try again."); return; }
+          if (res.error) { done(res.error === "owner_only" ? "Only the owner phone can update the schedule. Open the page once with ?owner=<your owner key>." : "Could not update. Try again."); return; }
           track("rota_refresh"); S.rota = tidyRota(res); render(); done("Updated. " + days.length + " days read from the sheet.");
         }).catch(function () { done("Could not reach the server."); });
       });
@@ -1780,7 +1883,7 @@
     var acts = el("div", "row-acts");
     function load(days, label) {
       out.textContent = "Loading...";
-      fetch(FN + "?stats=1&days=" + days + "&format=text", { cache: "no-store" }).then(function (r) { return r.text(); })
+      fetch(FN + "?stats=1&days=" + days + "&format=text", { cache: "no-store", headers: ownerHeaders() }).then(function (r) { return r.status === 403 ? "The counts are owner only. Open this page once with ?owner=<your owner key>." : r.text(); })
         .then(function (t) { out.textContent = t.trim() || "Nothing yet."; })
         .catch(function () { out.textContent = "Could not load the counter."; });
     }
@@ -1789,6 +1892,20 @@
     });
     var off = el("a", "btn ghost small", "Count me again"); off.href = "?owner=0"; acts.appendChild(off);
     box.appendChild(acts); box.appendChild(out);
+    // Unlink a family: when a child was picked on a phone that is not theirs, the next phone to pick the child claims it.
+    var un = el("div", "row-acts"); un.id = "ownerUnlink";
+    var sel = el("select"); sel.id = "ownerUnlinkSel"; sel.setAttribute("aria-label", "Child to unlink");
+    var ub = el("button", "btn ghost small", "Unlink this child's phones"); ub.type = "button";
+    var um = el("span", "muted", "");
+    ub.onclick = function () {
+      var c = sel.value; if (!c) return;
+      api({ action: "unlinkFamily", id: S.id, child: c }).then(function (res) {
+        if (res.error) { um.textContent = res.error === "owner_only" ? "Needs the owner key on this phone." : "Did not work."; return; }
+        S.rota = tidyRota(res); um.textContent = c + " unlinked. The next phone to pick them is linked."; fillUnlink();
+      }).catch(function () { um.textContent = "Could not reach the server."; });
+    };
+    un.appendChild(sel); un.appendChild(ub); un.appendChild(um);
+    box.appendChild(un);
     var allBox = el("details", "ownerall"); allBox.id = "ownerAll"; allBox.open = true;
     allBox.appendChild(el("summary", "", "Everyone, all in one place"));
     box.appendChild(allBox);
@@ -1796,8 +1913,16 @@
     load(1);
     fillOwnerAll();
   }
+  function fillUnlink() {
+    var sel = $("ownerUnlinkSel"); if (!sel || !S.rota) return;
+    var linked = S.rota.linkedFamilies || [];
+    sel.textContent = "";
+    distinctChildren().filter(function (n) { return linked.indexOf(n.toLowerCase()) >= 0; }).forEach(function (n) { var o = el("option", "", n); o.value = n; sel.appendChild(o); });
+    if (!sel.options.length) { var o = el("option", "", linked.length || !OWNER_KEY ? "No linked families" : "No linked families yet"); o.value = ""; sel.appendChild(o); }
+  }
   // The owner's complete view: every meal day with its family and list, every school event, every stand-up and observation slot, names in full.
   function fillOwnerAll() {
+    fillUnlink();
     var host = $("ownerAll"); if (!host || !OWNER || PREVIEW) return;
     while (host.children.length > 1) host.removeChild(host.lastChild);
     var today = todayISO();
@@ -1874,7 +1999,9 @@
         show("err"); showErr(r.j && r.j.error === "not_found" ? "This schedule link is not valid, or was removed." : "Could not open this schedule."); return;
       }
       S.rota = tidyRota(r.j); S.mine = loadMe(); S.me = S.mine[0] || null;
+      applyFamilyLink();
       applyChildLinks(qs);
+      claimMine(); // phones that picked their child before the family lock claim it now
       if (!qs.has("organiser") && !qs.has("setup") && !qs.has("owner") && !qs.has("preview")) rememberClass(id);
       if (CLASS_IDS.indexOf(id) >= 0) {
         // a parent with a child in each class gets one tap to the other class
@@ -1890,6 +2017,7 @@
       $("meAddCancel").onclick = function () { S.addingChild = false; render(); };
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
       $("shareBtn").onclick = function () { copy(shareUrl()); };
+      $("privBtn").onclick = openPrivacy;
     } catch (e) {
       // A bug while drawing the page is not a network problem: say so, and keep the real reason for the organiser's error log.
       ping("error", "render: " + String(e && e.message || e).slice(0, 90));

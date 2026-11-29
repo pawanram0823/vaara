@@ -17,7 +17,17 @@
 // POST { action: "proposeSwap", id, fromDate, toDate, byChild }                 -> rota
 // POST { action: "acceptSwap", id, pid, byChild }                               -> rota
 // POST { action: "declineSwap", id, pid, byChild }                              -> rota
+// POST { action: "claim", id, child, key }                                       -> { ok } or 403 claimed
+//
+// Who may change a child's days: the first phone to pick a child holds that child's family key (a random
+// secret kept on the phone; only its hash is stored here). Every change made for a child must carry that
+// key, so typing another family's name is not enough. A second phone in the same family gets the key from
+// the first phone's "Link another phone" message. Pawan's owner key (env ROTA_OWNER_KEY) can do anything,
+// unlink a family, update the schedule from the sheet, and read the counts. Without that env var set, the
+// owner-only parts are closed to everyone.
+const crypto = require("crypto");
 const { getStore } = require("@netlify/blobs");
+const { overLimit, TOO_MANY } = require("./_rate-limit.js");
 
 const SEED = require("./_meal-seed.js");
 const { readReminderCounts } = require("./_reminder-stats.js");
@@ -37,8 +47,45 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function genId(n) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // no ambiguous chars
   let s = "";
-  for (let i = 0; i < (n || 8); i++) s += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < (n || 8); i++) s += chars[crypto.randomInt(chars.length)]; // the id in a class link is its only key, so it must not be guessable
   return s;
+}
+
+// ---- owner and family keys ----
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a == null ? "" : a)), y = Buffer.from(String(b == null ? "" : b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function isOwner(event, body) {
+  const want = process.env.ROTA_OWNER_KEY || "";
+  if (want.length < 16) return false; // not set up: nobody is the owner
+  const h = (event && event.headers) || {}, q = (event && event.queryStringParameters) || {};
+  const got = h["x-owner-key"] || h["X-Owner-Key"] || (body && body.ownerKey) || q.key || "";
+  return safeEqual(got, want);
+}
+const FAMILY_KEY_RE = /^[a-f0-9]{32,64}$/;
+function famHash(k) { return crypto.createHash("sha256").update(String(k)).digest("hex"); }
+// null when this phone may act for the child, else an error code. The first key ever used for a child claims it.
+function familyCheck(rota, child, key, owner) {
+  if (owner) return null;
+  const k = clean(child, MAX_NAME).toLowerCase();
+  if (!k || !FAMILY_KEY_RE.test(String(key || ""))) return "not_your_family";
+  if (!rota.families || typeof rota.families !== "object") rota.families = {};
+  const h = famHash(key);
+  if (!rota.families[k]) { rota.families[k] = h; return null; }
+  return safeEqual(rota.families[k], h) ? null : "not_your_family";
+}
+function childrenOf(rota) {
+  const out = new Set();
+  (rota.days || []).forEach(d => [d.child, d.original, d.prev].forEach(n => { if (n) out.add(clean(n, MAX_NAME).toLowerCase()); }));
+  return out;
+}
+// What leaves the server: never the family key hashes.
+function pub(rota, owner) {
+  const out = Object.assign({}, rota);
+  delete out.families;
+  if (owner) out.linkedFamilies = Object.keys(rota.families || {}).sort();
+  return out;
 }
 function clean(s, max) { return String(s == null ? "" : s).trim().slice(0, max); }
 // What a family served, pasted from their WhatsApp post. The "[26/11, 10:26] +91 ...:" header and any
@@ -64,7 +111,7 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "other_class", "menu_saved", "reminders_on", "notify_enabled", "notify_denied_failed", "error"]);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "other_class", "menu_saved", "reminders_on", "notify_enabled", "notify_denied_failed", "privacy_open", "family_link", "family_locked", "error"]);
 const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -240,7 +287,7 @@ const STAT_LINES = [
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
   ["event_open", "opened a school event's details"], ["day_open", "opened a meal day's details"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
-  ["reminders_on", "turned on reminders"], ["tell_school", "tapped Tell the school about a swap"], ["other_class", "opened the other class from a class page"], ["menu_saved", "saved what they served"],
+  ["reminders_on", "turned on reminders"], ["tell_school", "tapped Tell the school about a swap"], ["other_class", "opened the other class from a class page"], ["menu_saved", "saved what they served"], ["privacy_open", "opened the privacy promise"], ["family_link", "sent a Link another phone message"], ["family_locked", "found their child set up on another phone"],
   ["notify_enabled", "allowed notifications and were saved"], ["notify_denied_failed", "were blocked or failed when turning on notifications"],
 ];
 function syncText(st) {
@@ -295,6 +342,7 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
+      if ((q.sync || q.stats) && !isOwner(event, null)) return { statusCode: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: "Owner only.\n" };
       if (q.sync) { // what the sheet watcher did: last run, and every change it made to who has a day
         let st = null;
         try { st = await getStore({ name: "vaara-meal-rota-sync", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN }).get("state", { type: "json" }); } catch (e) { /* none yet */ }
@@ -334,13 +382,19 @@ exports.handler = async function (event) {
         } catch (e) { /* the page still opens without the calendar */ }
       }
       if (CLASS_NAMES[id]) rota.school = CLASS_NAMES[id];
-      return reply(200, rota);
+      return reply(200, pub(rota, isOwner(event, null)));
     }
 
     if (event.httpMethod !== "POST") return reply(405, { error: "method" });
 
     let body;
     try { body = JSON.parse(event.body || "{}"); } catch (e) { return reply(400, { error: "bad_json" }); }
+    const owner = isOwner(event, body);
+    // Per-phone-connection limits: generous for a real parent, a wall for a script hammering the page.
+    if (!owner) {
+      const lim = body.action === "event" ? ["rota-ev", 300, 600000] : body.action === "create" ? ["rota-new", 5, 3600000] : ["rota-w", 60, 600000];
+      if (await overLimit(event, lim[0], lim[1], lim[2])) return TOO_MANY;
+    }
 
     if (body.action === "event") {
       try { await recordEvent(body); } catch (e) { /* counting must never break the page */ }
@@ -365,14 +419,36 @@ exports.handler = async function (event) {
     if (!rota || !Array.isArray(rota.days)) return reply(404, { error: "not_found" });
     if (!Array.isArray(rota.proposals)) rota.proposals = [];
     const dayOf = (date) => rota.days.find(d => d.date === date);
+    const fam = (child) => familyCheck(rota, child, body.key, owner);
+
+    // A phone says "this child is mine". The first phone claims the child; a phone with the same key is fine.
+    if (body.action === "claim") {
+      const child = clean(body.child, MAX_NAME);
+      if (!childrenOf(rota).has(child.toLowerCase())) return reply(404, { error: "no_such_child" });
+      const before = JSON.stringify(rota.families || {});
+      const bad = familyCheck(rota, child, body.key, false);
+      if (bad) return reply(403, { error: "claimed" });
+      if (JSON.stringify(rota.families) !== before) await s.setJSON(id, rota);
+      return reply(200, { ok: true });
+    }
+
+    // Owner only: forget a family's key, so the next phone to pick that child claims it.
+    if (body.action === "unlinkFamily") {
+      if (!owner) return reply(403, { error: "owner_only" });
+      const child = clean(body.child, MAX_NAME).toLowerCase();
+      if (rota.families) delete rota.families[child];
+      await s.setJSON(id, rota);
+      return reply(200, pub(rota, true));
+    }
 
     // Update from the school sheets: the sheet decides who has each day (see reconcileDays), so a change
     // the school makes shows up here. Swapped days and past days are left alone; events are replaced.
     if (body.action === "refresh") {
+      if (!owner) return reply(403, { error: "owner_only" }); // rewriting the whole schedule is Pawan's alone
       reconcileDays(rota, cleanDays(body.days));
       if (Array.isArray(body.events)) rota.events = id === SEED_ID ? withSeedEvents(cleanEvents(body.events)) : cleanEvents(body.events);
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // The family whose day it is can add or replace what they served; an empty menu clears it.
@@ -382,10 +458,11 @@ exports.handler = async function (event) {
       const d = dayOf(date);
       if (!d) return reply(404, { error: "no_such_day" });
       if (!sameName(d.child, byChild)) return reply(403, { error: "not_your_day" });
+      if (fam(d.child)) return reply(403, { error: "not_your_family" });
       const menu = cleanMenu(body.menu);
       if (menu) { d.menu = menu; d.menuAt = Date.now(); } else { delete d.menu; delete d.menuAt; }
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // Propose a trade: I (byChild, who must hold fromDate) offer to swap my day with another day.
@@ -398,12 +475,13 @@ exports.handler = async function (event) {
       const a = dayOf(fromDate), b = dayOf(toDate);
       if (!a || !b) return reply(404, { error: "no_such_day" });
       if (!sameName(a.child, byChild)) return reply(403, { error: "not_your_day" }); // you can only offer your own day
+      if (fam(a.child)) return reply(403, { error: "not_your_family" });
       if (sameName(a.child, b.child)) return reply(400, { error: "same_person" });
       if (inProposal(rota, fromDate) || inProposal(rota, toDate)) return reply(409, { error: "already_pending" });
       if (rota.proposals.length >= MAX_PROPOSALS) return reply(409, { error: "too_many" });
       rota.proposals.push({ pid: genId(6), aDate: fromDate, aChild: a.child, bDate: toDate, bChild: b.child, at: Date.now() });
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // Accept a trade: only the person whose day is being asked for (bChild) can accept.
@@ -412,6 +490,7 @@ exports.handler = async function (event) {
       const p = rota.proposals.find(x => x.pid === pid);
       if (!p) return reply(409, { error: "no_such_proposal" }); // cancelled or already handled
       if (!sameName(p.bChild, byChild)) return reply(403, { error: "not_yours_to_accept" });
+      if (fam(p.bChild)) return reply(403, { error: "not_your_family" });
       const a = dayOf(p.aDate), b = dayOf(p.bDate);
       if (!a || !b) { rota.proposals = rota.proposals.filter(x => x.pid !== pid); await s.setJSON(id, rota); return reply(409, { error: "no_such_day" }); }
       // trade the two names; remember who had each before and that it was swapped
@@ -420,7 +499,7 @@ exports.handler = async function (event) {
       a.swapped = true; b.swapped = true;
       rota.proposals = rota.proposals.filter(x => x.pid !== pid);
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // Record a swap the two families already agreed outside Vaara (WhatsApp, in person). One parent can do it,
@@ -437,6 +516,7 @@ exports.handler = async function (event) {
       const a = dayOf(fromDate), b = dayOf(toDate);
       if (!a || !b) return reply(404, { error: "no_such_day" });
       if (!sameName(a.child, byChild)) return reply(403, { error: "not_your_day" });
+      if (fam(a.child)) return reply(403, { error: "not_your_family" });
       if (sameName(a.child, b.child)) return reply(400, { error: "same_person" });
       if (inProposal(rota, fromDate) || inProposal(rota, toDate)) return reply(409, { error: "already_pending" });
       if (!Array.isArray(rota.swapLog)) rota.swapLog = [];
@@ -447,7 +527,7 @@ exports.handler = async function (event) {
       rota.swapLog.push(entry);
       rota.swapLog = rota.swapLog.slice(-40);
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // Undo a recorded swap within a day, by either family in it, while both days still hold the swapped names.
@@ -457,6 +537,7 @@ exports.handler = async function (event) {
       const e = log.find(x => x.sid === sid);
       if (!e) return reply(409, { error: "no_such_swap" });
       if (!sameName(e.aChild, byChild) && !sameName(e.bChild, byChild)) return reply(403, { error: "not_in_this_swap" });
+      if (fam(byChild)) return reply(403, { error: "not_your_family" });
       if (Date.now() - e.at > 24 * 3600 * 1000) return reply(409, { error: "too_late" });
       const a = dayOf(e.aDate), b = dayOf(e.bDate);
       if (!a || !b || !sameName(a.child, e.bChild) || !sameName(b.child, e.aChild)) return reply(409, { error: "changed_since" });
@@ -464,18 +545,19 @@ exports.handler = async function (event) {
       delete a.swapped; delete a.prev; delete b.swapped; delete b.prev;
       rota.swapLog = log.filter(x => x.sid !== sid);
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     // Decline or cancel: either party in the trade can clear it.
     if (body.action === "declineSwap") {
       const pid = clean(body.pid, 16), byChild = clean(body.byChild, MAX_NAME);
       const p = rota.proposals.find(x => x.pid === pid);
-      if (!p) return reply(200, rota); // already gone; nothing to do
+      if (!p) return reply(200, pub(rota, owner)); // already gone; nothing to do
       if (!sameName(p.aChild, byChild) && !sameName(p.bChild, byChild)) return reply(403, { error: "not_in_this_swap" });
+      if (fam(byChild)) return reply(403, { error: "not_your_family" });
       rota.proposals = rota.proposals.filter(x => x.pid !== pid);
       await s.setJSON(id, rota);
-      return reply(200, rota);
+      return reply(200, pub(rota, owner));
     }
 
     return reply(400, { error: "bad_action" });

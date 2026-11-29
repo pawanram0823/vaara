@@ -24,7 +24,15 @@ Module.prototype.require = function (id) {
 const rota = require("../netlify/functions/meal-rota.js");
 Module.prototype.require = originalRequire;
 
-const post = (b) => rota.handler({ httpMethod: "POST", body: JSON.stringify(b) });
+// Each family's phone holds its own key for its child (see familyCheck in meal-rota.js). The helper plays every
+// family honestly: it sends the key that belongs to byChild. Tests of the lock itself call rota.handler directly.
+const crypto = require("crypto");
+const famKey = (child) => crypto.createHash("sha256").update("test-family-" + String(child || "").toLowerCase()).digest("hex").slice(0, 32);
+let ipN = 0; const freshIp = () => ({ "x-nf-client-connection-ip": "10.0." + (++ipN >> 8 & 255) + "." + (ipN & 255) });
+const OWNER_KEY = "test-owner-key-0123456789abcdef";
+process.env.ROTA_OWNER_KEY = OWNER_KEY;
+const post = (b) => rota.handler({ httpMethod: "POST", headers: freshIp(), body: JSON.stringify(b.byChild && !b.key ? Object.assign({ key: famKey(b.byChild) }, b) : b) });
+const ownerPost = (b) => rota.handler({ httpMethod: "POST", headers: { "x-owner-key": OWNER_KEY }, body: JSON.stringify(b) });
 const get = (id) => rota.handler({ httpMethod: "GET", queryStringParameters: { id } });
 const json = r => JSON.parse(r.body);
 
@@ -202,7 +210,7 @@ test("refresh fills in lists and adds new days; a swap and a pending request sur
   await post({ action: "acceptSwap", id, pid: b.proposals[0].pid, byChild: "Anika" });
   await post({ action: "proposeSwap", id, fromDate: "2026-11-16", toDate: "2026-11-06", byChild: "Niranthara" });
   // the organiser re-reads the sheet, where the original names are still printed
-  b = json(await post({ action: "refresh", id,
+  b = json(await ownerPost({ action: "refresh", id,
     days: [
       { date: "2026-11-06", child: "Anagha", groceries: "beans - 1/4 kg" },
       { date: "2026-11-12", child: "Anika", groceries: "carrot - 2" },
@@ -219,11 +227,11 @@ test("refresh fills in lists and adds new days; a swap and a pending request sur
   assert.deepStrictEqual(b.events.map(e => e.title), ["Deepavali"], "events replaced");
   // it persists for the next reader, and an unknown id is refused
   assert.strictEqual(json(await get(id)).days.length, 4);
-  assert.strictEqual((await post({ action: "refresh", id: "nosuchid", days: [] })).statusCode, 404);
+  assert.strictEqual((await ownerPost({ action: "refresh", id: "nosuchid", days: [] })).statusCode, 404);
 });
 
 // ---- anonymous usage counts ----
-const stats = (days = 1) => rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: String(days) } });
+const stats = (days = 1) => rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", days: String(days) } });
 
 test("usage counts: different phones are counted once each, actions are counted, nothing personal is kept", async () => {
   const ev = (device, name, text) => post({ action: "event", name, device, text });
@@ -249,15 +257,15 @@ test("usage counts: different phones are counted once each, actions are counted,
 test("usage counts: the last-N-hours timeline says what each phone tapped, in order, with no device ids or personal text", async () => {
   const ev = (device, name, dtype) => post({ action: "event", name, device, dtype });
   await ev("tlphoneaaa1", "open", "mobile"); await ev("tlphoneaaa1", "picked_child", "mobile"); await ev("tlphonebbb2", "open", "desktop"); await ev("tlphonebbb2", "standup_wa", "desktop"); await ev("tlphoneaaa1", "order_instamart", "mobile");
-  const j = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12" } }));
+  const j = json(await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", hours: "12" } }));
   const mine = j.events.filter(e => /^(open|picked_child|standup_wa|order_instamart)$/.test(e.action)).slice(-5);
   assert.deepStrictEqual(mine.map(e => e.action), ["open", "picked_child", "open", "standup_wa", "order_instamart"], "in the order they happened");
   assert.ok(mine[0].phone === mine[1].phone && mine[1].phone === mine[4].phone && mine[2].phone === mine[3].phone && mine[0].phone !== mine[2].phone, "one label per phone, a different one for the other phone");
   assert.ok(!/tlphone/.test(JSON.stringify(j)), "no device id is ever shown");
-  const t = (await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "12", format: "text" } })).body;
+  const t = (await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", hours: "12", format: "text" } })).body;
   assert.match(t, /Phone \d+ {2}tapped their child's name/); assert.match(t, /Laptop \d+ {2}sent a stand-up or observation reminder to WhatsApp/, "a desktop device is labelled Laptop, not Phone"); assert.match(t, /tapped Instamart/);
   assert.ok(!/[–—]/.test(t), "no long dashes");
-  const whole = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1" } }));
+  const whole = json(await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", days: "1" } }));
   assert.ok(Array.isArray(whole.recent) && whole.recent.some(e => e.action === "order_instamart" && e.what === "tapped Instamart" && /^\d{4}-\d\d-\d\dT/.test(e.at)), "the normal stats response carries the last 24 hours of taps, with time and action");
   assert.ok(!/tlphone/.test(JSON.stringify(whole)), "and still no device ids");
   const old = whole.days[0];
@@ -314,7 +322,7 @@ test("default class schedule: the school's annual calendar is merged in once; th
   assert.ok(b.events.some(e => e.date === "2027-02-26" && /Extended family/.test(e.title)), "Care takers / Extended family Day is there");
   assert.ok(!b.events.some(e => /stand.?up|observation/i.test(e.title)), "stand-ups and observations stay with the live school sheets");
   // an Update from the school sheet replaces the sheet's events but keeps the annual calendar
-  const r = json(await post({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-11-30", title: "Something new", type: "event" }] }));
+  const r = json(await ownerPost({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-11-30", title: "Something new", type: "event" }] }));
   assert.ok(r.events.some(e => e.title === "Something new"));
   assert.ok(r.events.some(e => e.date === "2027-03-25" && e.title === "Summer Gathering"), "annual calendar survives Update");
   assert.ok(ev.events.every(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title && e.title.length <= 80));
@@ -349,7 +357,7 @@ test("usage counts: ?format=text gives plain English a parent-time-starved owner
   const ev = (device, name, dtype) => post({ action: "event", name, device, dtype });
   await ev("txtphone01", "open", "mobile"); await ev("txtphone01", "open", "mobile"); await ev("txtphone02", "open", "desktop");
   await ev("txtphone01", "picked_child", "mobile"); await ev("txtphone02", "grocery_whatsapp", "desktop");
-  const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1", format: "text" } });
+  const r = await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", days: "1", format: "text" } });
   assert.strictEqual(r.statusCode, 200);
   assert.match(r.headers["Content-Type"], /text\/plain/);
   assert.match(r.body, /^Today, \d{1,2} \w{3} \(India time\)/);
@@ -377,7 +385,7 @@ test("the school's 'Regular working day' lines are not kept as events", async ()
   assert.ok(!b.events.some(e => e.date === "2026-12-18"), "18 Dec shows nothing: it is an ordinary day");
   assert.ok(b.events.some(e => e.date === "2026-12-12"), "real events stay");
   // and an Update that reads the line again does not bring it back
-  const r = json(await post({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-12-18", title: "Normal school day", type: "event" }] }));
+  const r = json(await ownerPost({ action: "refresh", id: "kvhgc967", days: [], events: [{ date: "2026-12-18", title: "Normal school day", type: "event" }] }));
   assert.ok(!r.events.some(e => e.date === "2026-12-18"));
 });
 
@@ -399,13 +407,13 @@ test("notification stats: allowed and blocked turn-ons and the reminder counts s
   const j = JSON.parse((await stats()).body).days[0];
   assert.ok(j.peopleWhoDid.notify_enabled >= 1 && j.peopleWhoDid.notify_denied_failed >= 1 && j.peopleWhoDid.reminders_on >= 1, "all three events are recorded");
   assert.ok(j.reminders.sent >= 3 && j.reminders.failed >= 1);
-  const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", days: "1", format: "text" } });
+  const r = await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", days: "1", format: "text" } });
   const line = r.body.split("\n").find(l => /^Notifications today:/.test(l));
   assert.ok(line, "the stats text has the notifications line");
   assert.match(line, /^Notifications today: \d+ turned on, \d+ blocked or failed, \d+ reminders sent, \d+ reminders failed$/);
   assert.match(r.body, /Last reminder problem: 410 gone/);
   assert.ok(!/[–—]/.test(r.body));
-  const tl = await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", hours: "1", format: "text" } });
+  const tl = await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", hours: "1", format: "text" } });
   assert.match(tl.body, /blocked or failed when turning on notifications/);
 });
 
@@ -420,7 +428,7 @@ test("what was served: only the day's family can add it, phone numbers are strip
   assert.ok(!/\d{5}|\+91|\[26/.test(m), "no phone number or WhatsApp header is kept: " + m);
   assert.strictEqual(json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anika", menu: "x" })).error, "not_your_day");
   assert.strictEqual(json(await post({ action: "setMenu", id, date: "2026-12-25", byChild: "Anagha", menu: "x" })).error, "no_such_day");
-  await post({ action: "refresh", id, days: DAYS });
+  await ownerPost({ action: "refresh", id, days: DAYS });
   assert.match(json(await get(id)).days.find(d => d.date === "2026-11-06").menu, /Rava Idli/, "a refresh from the sheet does not wipe it");
   b = json(await post({ action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: "   " }));
   assert.strictEqual(b.days.find(d => d.date === "2026-11-06").menu, undefined);
@@ -451,7 +459,7 @@ test("refresh: a change the school makes in the sheet reaches the app from today
     b.proposals = [{ pid: "p1", aDate: "2026-12-04", aChild: "Pending A", bDate: "2026-12-07", bChild: "Pending B", at: 1 },
                    { pid: "p2", aDate: "2026-12-01", aChild: "Old One", bDate: "2026-12-03", bChild: "Stays", at: 1 }];
     fakeStores["vaara-meal-rotas"][id] = b;
-    b = json(await post({ action: "refresh", id, days: [
+    b = json(await ownerPost({ action: "refresh", id, days: [
       { date: "2026-11-20", child: "Someone New" },
       { date: "2026-12-01", child: "New One", groceries: "new list", meals: 32 },
       { date: "2026-12-02", child: "Sheet Name", groceries: "sheet list" },
@@ -545,3 +553,104 @@ test("recordSwap: one parent records an agreed swap, it needs the agreed flag, o
     assert.strictEqual(childOn(json(await get(id)), "2026-12-01"), "Farah", "still swapped");
   });
 });
+
+// ---- privacy locks (Nov 2026): owner-only parts, family keys, rate limits ----
+const raw = (b, headers) => rota.handler({ httpMethod: "POST", headers: headers || freshIp(), body: JSON.stringify(b) });
+const KEY_A = "a".repeat(32), KEY_B = "b".repeat(32);
+
+test("lock: only the owner key can rewrite the schedule from the sheet", async () => {
+  const id = await make();
+  const r = await raw({ action: "refresh", id, days: [{ date: "2026-11-06", child: "Stranger" }] });
+  assert.strictEqual(r.statusCode, 403);
+  assert.strictEqual(json(r).error, "owner_only");
+  assert.strictEqual(childOn(json(await get(id)), "2026-11-06"), "Anagha", "nothing changed");
+  const wrong = await raw({ action: "refresh", id, days: [{ date: "2026-11-06", child: "Stranger" }], ownerKey: "not-the-key-at-all-000" });
+  assert.strictEqual(wrong.statusCode, 403);
+});
+
+test("lock: the counts, the tap timeline and the sync log need the owner key", async () => {
+  for (const q of [{ stats: "1", days: "7", format: "text" }, { stats: "1", hours: "48", format: "text" }, { sync: "1" }]) {
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", queryStringParameters: q })).statusCode, 403, JSON.stringify(q));
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": "wrong-wrong-wrong-wrong" }, queryStringParameters: q })).statusCode, 403);
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: q })).statusCode, 200);
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", queryStringParameters: Object.assign({ key: OWNER_KEY }, q) })).statusCode, 200, "a key in the link works too");
+  }
+  const saved = process.env.ROTA_OWNER_KEY; delete process.env.ROTA_OWNER_KEY;
+  try {
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1" } })).statusCode, 403, "with no owner key set up, nobody gets in");
+  } finally { process.env.ROTA_OWNER_KEY = saved; }
+});
+
+test("lock: typing another family's name is not enough to change their day", async () => {
+  const id = await make();
+  assert.strictEqual((await raw({ action: "claim", id, child: "Anagha", key: KEY_A })).statusCode, 200, "Anagha's phone claims her");
+  // a stranger picks Anagha's name and tries everything
+  const tries = [
+    { action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha", key: KEY_B },
+    { action: "setMenu", id, date: "2026-11-06", byChild: "Anagha", menu: "junk", key: KEY_B },
+    { action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha" },
+  ];
+  for (const t of tries) {
+    const r = await raw(t);
+    assert.strictEqual(r.statusCode, 403, JSON.stringify(t));
+    assert.strictEqual(json(r).error, "not_your_family");
+  }
+  let b = json(await get(id));
+  assert.deepStrictEqual(b.proposals, []);
+  assert.ok(!b.days[0].menu);
+  // the real phone still can
+  const ok = await raw({ action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha", key: KEY_A });
+  assert.strictEqual(ok.statusCode, 200, ok.body);
+  // and the family being asked must hold their own key to accept
+  const pid = json(ok).proposals[0].pid;
+  await raw({ action: "claim", id, child: "Anika", key: KEY_B });
+  assert.strictEqual((await raw({ action: "acceptSwap", id, pid, byChild: "Anika", key: KEY_A })).statusCode, 403);
+  assert.strictEqual(childOn(json(await get(id)), "2026-11-06"), "Anagha");
+  assert.strictEqual((await raw({ action: "acceptSwap", id, pid, byChild: "Anika", key: KEY_B })).statusCode, 200);
+  assert.strictEqual(childOn(json(await get(id)), "2026-11-06"), "Anika");
+});
+
+test("claim: first phone claims, the same key again is fine, a second key is told the child is set up elsewhere", async () => {
+  const id = await make();
+  assert.strictEqual((await raw({ action: "claim", id, child: "anagha", key: KEY_A })).statusCode, 200);
+  assert.strictEqual((await raw({ action: "claim", id, child: "Anagha", key: KEY_A })).statusCode, 200, "a linked second phone holds the same key");
+  const r = await raw({ action: "claim", id, child: "Anagha", key: KEY_B });
+  assert.strictEqual(r.statusCode, 403);
+  assert.strictEqual(json(r).error, "claimed");
+  assert.strictEqual((await raw({ action: "claim", id, child: "Nobody", key: KEY_B })).statusCode, 404);
+  assert.strictEqual((await raw({ action: "claim", id, child: "Anika", key: "short" })).statusCode, 403, "a key must look like a real random key");
+  // only the owner can unlink, and then the next phone claims
+  assert.strictEqual((await raw({ action: "unlinkFamily", id, child: "Anagha" })).statusCode, 403);
+  assert.strictEqual((await ownerPost({ action: "unlinkFamily", id, child: "Anagha" })).statusCode, 200);
+  assert.strictEqual((await raw({ action: "claim", id, child: "Anagha", key: KEY_B })).statusCode, 200);
+});
+
+test("the family keys never leave the server; the owner sees only which families are linked", async () => {
+  const id = await make();
+  await raw({ action: "claim", id, child: "Anagha", key: KEY_A });
+  const pubBody = (await get(id)).body;
+  assert.ok(!/families|[a-f0-9]{64}/.test(pubBody), "no key hashes in what parents get");
+  const sw = await raw({ action: "proposeSwap", id, fromDate: "2026-11-06", toDate: "2026-11-12", byChild: "Anagha", key: KEY_A });
+  assert.ok(!/families|[a-f0-9]{64}/.test(sw.body), "nor in a write's reply");
+  const own = json(await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { id } }));
+  assert.deepStrictEqual(own.linkedFamilies, ["anagha"]);
+});
+
+test("rate limit: one connection hammering the page is stopped, taps have their own allowance", async () => {
+  // _rate-limit.js loads its storage when first called, so the in-memory fake is put back for this test
+  Module.prototype.require = function (mid) { return mid === "@netlify/blobs" ? { getStore: fakeGetStore } : originalRequire.apply(this, arguments); };
+  try { await rateLimitChecks(); } finally { Module.prototype.require = originalRequire; }
+});
+async function rateLimitChecks() {
+  const id = await make();
+  const ip = { "x-nf-client-connection-ip": "10.99.0.1" };
+  let last;
+  for (let i = 0; i < 61; i++) last = await raw({ action: "declineSwap", id, pid: "none", byChild: "Anagha", key: KEY_A }, ip);
+  assert.strictEqual(last.statusCode, 429);
+  const tap = await raw({ action: "event", name: "open", device: "abc" }, ip);
+  assert.strictEqual(tap.statusCode, 200, "counting taps is a separate bucket");
+  const other = await raw({ action: "declineSwap", id, pid: "none", byChild: "Anagha", key: KEY_A }, { "x-nf-client-connection-ip": "10.99.0.2" });
+  assert.strictEqual(other.statusCode, 200, "another phone is not affected");
+  for (let i = 0; i < 5; i++) await raw({ action: "create", days: DAYS }, { "x-nf-client-connection-ip": "10.99.0.3" });
+  assert.strictEqual((await raw({ action: "create", days: DAYS }, { "x-nf-client-connection-ip": "10.99.0.3" })).statusCode, 429, "no filling storage with new class pages");
+}
