@@ -76,6 +76,8 @@
   .pvinfo span.warn{color:var(--warn)}
   .pvact{display:flex;align-items:center;gap:8px}
   .pvact .btn{flex:1}
+  .pvact2{display:flex;justify-content:space-between;align-items:center}
+  .pv1 canvas.drag{touch-action:none;cursor:grab;outline:2px dashed var(--coral);outline-offset:-2px}
   .slot.sel{outline:2px solid var(--coral);outline-offset:1px}
   .pmsgs{display:flex;flex-direction:column;gap:6px}
   .pm{font-size:14px;border-left:3px solid var(--line);padding:6px 10px}
@@ -168,7 +170,8 @@
   <div class="pv1">
     <canvas id="pv1" aria-label="How the selected month looks on your calendar"></canvas>
     <div class="pvinfo"><b id="pvt">January 2027</b><span id="pvs"></span></div>
-    <div class="pvact"><button class="btn line sm" id="pvchg" type="button">Add photo</button><button class="link" id="pvdel" type="button" hidden>Remove</button></div>
+    <div class="pvact"><button class="btn line sm" id="pvchg" type="button">Add photo</button><button class="btn line sm" id="pvmove" type="button" hidden>Move photo</button></div>
+    <div class="pvact2"><button class="link" id="pvprev" type="button" aria-label="Move this photo one month earlier" hidden>&larr; Earlier</button><button class="link" id="pvnext" type="button" aria-label="Move this photo one month later" hidden>Later &rarr;</button><button class="link" id="pvdel" type="button" hidden>Remove</button></div>
   </div>
   <button class="btn dark sm" id="pick" type="button"><span>Add photos</span><span id="cnt">0 of 12</span></button>
   <input type="file" id="files" accept="image/*" multiple hidden>
@@ -400,7 +403,7 @@
       for (var q = 0; q < 256; q += 4) th.push(id[q], id[q + 1], id[q + 2]);
       return toBlob(c, 0.9).then(function (blob) {
         c.width = 0;
-        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, th: th, name: file.name || "photo",
+        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, th: th, fx: 0.5, fy: 0.5, name: file.name || "photo",
                  key: (file.name || "") + "|" + file.size + "|" + file.lastModified };
       });
     });
@@ -506,8 +509,14 @@
     $("pvs").textContent = inf.t; $("pvs").className = inf.warn ? "warn" : "";
     $("pvchg").textContent = ph ? "Change photo" : "Add photo for " + MONTHS[k];
     $("pvdel").hidden = !ph;
+    $("pvmove").hidden = !ph; $("pvprev").hidden = !ph || k === 0; $("pvnext").hidden = !ph || k === 11;
+    if (!ph) moving = false;
+    $("pvmove").textContent = moving ? "Done" : "Move photo";
+    $("pv1").classList.toggle("drag", moving);
+    if (moving) $("pvs").textContent = "Drag the photo to choose what shows on the page.";
     return fontsReady().then(function () { return ph ? createImageBitmap(ph.blob) : null; }).then(function (bm) {
       if (tok !== pv1Tok) { if (bm) bm.close(); return; }
+      if (bm) { bm.fx = ph.fx; bm.fy = ph.fy; }
       c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
       drawPage(c.getContext("2d"), S.size, k, u, bm);
       if (bm) bm.close();
@@ -538,8 +547,36 @@
   }
   $("slots").addEventListener("click", function (e) {
     var s = e.target.closest("[data-slot]");
-    if (s) { sel = +s.getAttribute("data-slot"); renderSlots(); }
+    if (s) { sel = +s.getAttribute("data-slot"); moving = false; renderSlots(); }
   });
+  var moving = false, drag = null;
+  $("pvmove").addEventListener("click", function () { moving = !moving; renderPv1(); });
+  function swapWith(j) {
+    var k = sel, t = S.photos[k]; S.photos[k] = S.photos[j]; S.photos[j] = t;
+    sel = j; showMsgs([]); renderSlots();
+  }
+  $("pvprev").addEventListener("click", function () { if (sel > 0) swapWith(sel - 1); });
+  $("pvnext").addEventListener("click", function () { if (sel < 11) swapWith(sel + 1); });
+  $("pv1").addEventListener("pointerdown", function (e) {
+    var ph = S.photos[sel];
+    if (!moving || !ph) return;
+    drag = { x: e.clientX, y: e.clientY, fx: ph.fx, fy: ph.fy };
+    try { this.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  $("pv1").addEventListener("pointermove", function (e) {
+    var ph = S.photos[sel];
+    if (!drag || !ph) return;
+    var c = this, k = c.width / c.clientWidth, pa = PHOTO_MM[S.size], pw = pa.w * 3, phh = pa.h * 3;
+    var sc = Math.max(pw / ph.w, phh / ph.h), ox = ph.w * sc - pw, oy = ph.h * sc - phh;
+    var dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k;
+    if (ox > 1) ph.fx = Math.min(1, Math.max(0, drag.fx - dx / ox));
+    if (oy > 1) ph.fy = Math.min(1, Math.max(0, drag.fy - dy / oy));
+    renderPv1();
+  });
+  function endDrag() { drag = null; }
+  $("pv1").addEventListener("pointerup", endDrag);
+  $("pv1").addEventListener("pointercancel", endDrag);
   $("pvchg").addEventListener("click", function () { $("file1").value = ""; $("file1").click(); });
   $("pvdel").addEventListener("click", function () {
     if (S.photos[sel]) URL.revokeObjectURL(S.photos[sel].url);
@@ -669,8 +706,8 @@
 
   /* ---------- drawing ---------- */
   var DIM = { a5: { w: 210, h: 148, pt: [595.28, 419.53] }, a3: { w: 297, h: 420, pt: [841.89, 1190.55] } };
-  var NAVY = "#12343B", AMBER = "#F2A900", MUTE = "#5B6F73", SUN = "#B4472F";
-  var FDISP = '"Bricolage Grotesque","Public Sans",system-ui,sans-serif';
+  var NAVY = "#26221D", AMBER = "#F2A900", MUTE = "#6F685C", SUN = "#B4472F";
+  var FDISP = '"Cormorant Garamond",Georgia,"Times New Roman",serif';
   var FBODY = '"Public Sans",system-ui,sans-serif';
 
   function titleOf(b) {
@@ -688,7 +725,8 @@
 
   function cover(ctx, x, y, w, h, bm) {
     var s = Math.max(w / bm.width, h / bm.height), sw = w / s, sh = h / s;
-    ctx.drawImage(bm, (bm.width - sw) / 2, (bm.height - sh) / 2, sw, sh, x, y, w, h);
+    var fx = typeof bm.fx === "number" ? bm.fx : 0.5, fy = typeof bm.fy === "number" ? bm.fy : 0.5;
+    ctx.drawImage(bm, (bm.width - sw) * fx, (bm.height - sh) * fy, sw, sh, x, y, w, h);
   }
   function wrap(ctx, text, maxW) {
     var words = text.split(/\s+/), lines = [], cu = "";
@@ -740,12 +778,12 @@
     if (pg === -1) {
       ctx.fillStyle = NAVY; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
       if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
-      else { ctx.fillStyle = "#1d4a54"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
+      else { ctx.fillStyle = "#4A433B"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
       var cx = ar.x + ar.w / 2;
       ctx.textAlign = "center";
       ctx.fillStyle = AMBER;
       var ys = a5 ? 32 : 60;
-      ctx.font = "700 " + ys * u + "px " + FDISP;
+      ctx.font = "600 " + ys * 1.15 * u + "px " + FDISP;
       ctx.fillText(String(YEAR), cx * u, (ar.y + (a5 ? 78 : 96)) * u);
       var nm = S.name || "";
       if (nm) {
@@ -762,10 +800,10 @@
     // photo or colour page
     if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
     else {
-      ctx.fillStyle = pg % 2 === 0 ? "#DCE8E6" : "#F6E3B0";
+      ctx.fillStyle = pg % 2 === 0 ? "#EEECE7" : "#F5EFDD";
       ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u);
       ctx.fillStyle = NAVY; ctx.textAlign = "center";
-      ctx.font = "700 " + (a5 ? 16 : 30) * u + "px " + FDISP;
+      ctx.font = "600 " + (a5 ? 18 : 34) * u + "px " + FDISP;
       ctx.fillText(MONTHS[pg], (ph.x + ph.w / 2) * u, (ph.y + ph.h / 2) * u);
     }
 
@@ -773,7 +811,7 @@
     var ix = ar.x + pad, iw = ar.w - pad * 2;
     var titleSize = a5 ? 10 : 17, y = ar.y + (a5 ? 17 : 26);
     ctx.textAlign = "left"; ctx.fillStyle = NAVY;
-    ctx.font = "700 " + titleSize * u + "px " + FDISP;
+    ctx.font = "600 " + titleSize * 1.2 * u + "px " + FDISP;
     ctx.fillText(MONTHS[pg], ix * u, y * u);
     ctx.textAlign = "right"; ctx.fillStyle = MUTE;
     ctx.font = "600 " + titleSize * 0.55 * u + "px " + FBODY;
@@ -836,8 +874,8 @@
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     return Promise.all([
-      document.fonts.load('700 40px "Bricolage Grotesque"'),
-      document.fonts.load('600 20px "Bricolage Grotesque"'),
+      document.fonts.load('600 40px "Cormorant Garamond"'),
+      document.fonts.load('500 20px "Cormorant Garamond"'),
       document.fonts.load('400 20px "Public Sans"'),
       document.fonts.load('600 20px "Public Sans"'),
       document.fonts.load('700 20px "Public Sans"')
@@ -848,7 +886,7 @@
     // the cover uses the first photo that exists
     var p = pg === -1 ? S.photos.filter(Boolean)[0] : S.photos[pg];
     if (!p) return Promise.resolve(null);
-    return createImageBitmap(p.blob);
+    return createImageBitmap(p.blob).then(function (bm) { bm.fx = p.fx; bm.fy = p.fy; return bm; });
   }
 
   /* ---------- preview ---------- */

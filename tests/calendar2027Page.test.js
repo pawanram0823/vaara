@@ -367,3 +367,32 @@ test("photo step: live preview, same photo is caught, bad files are named", asyn
   await page.waitForFunction(() => document.getElementById("cnt").textContent === "2 of 12");
   assert.deepEqual(page.errors, []);
 });
+
+test("photo step: drag a photo to choose the crop, move it to another month", async (t) => {
+  const page = await newPage(t); if (!page) return;
+  await page.click("#start");
+  const photos = await makePhotos(page, [[4000, 3000], [3000, 4000]]);
+  await page.setInputFiles("#files", photos);
+  await page.waitForFunction(() => document.getElementById("cnt").textContent === "2 of 12");
+  // Jan is a landscape photo in a portrait panel: dragging sideways changes what shows
+  assert.equal(await page.evaluate(() => window.__cal27.S.photos[0].fx), 0.5);
+  await page.click("#pvmove");
+  assert.equal(await page.locator("#pvmove").innerText(), "Done");
+  const box = await page.locator("#pv1").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5, { steps: 5 });
+  await page.mouse.up();
+  const fx = await page.evaluate(() => window.__cal27.S.photos[0].fx);
+  assert.ok(fx < 0.5, "dragging right shows more of the left side, got " + fx);
+  await page.click("#pvmove");
+  // move January's photo one month later: it swaps with February's
+  const before = await page.evaluate(() => [window.__cal27.S.photos[0].name, window.__cal27.S.photos[1].name]);
+  await page.click("#pvnext");
+  const after = await page.evaluate(() => [window.__cal27.S.photos[0].name, window.__cal27.S.photos[1].name]);
+  assert.deepEqual(after, [before[1], before[0]]);
+  assert.equal(await page.locator("#pvt").innerText(), "February 2027");
+  assert.equal(await page.locator("#pvnext").isHidden(), false);
+  assert.equal(await page.locator("#pvprev").isHidden(), false);
+  assert.deepEqual(page.errors, []);
+});
