@@ -25,9 +25,6 @@
   h1{margin:0;font-family:var(--display);font-size:36px;line-height:1.05;font-weight:500;letter-spacing:-.005em}
   .lead{margin:0;font-size:16px;color:var(--mute)}
   .stepno{font-family:var(--display);font-style:italic;font-size:18px;color:var(--mute)}
-  .bars{display:flex;gap:6px;margin-top:2px}
-  .bars i{flex:1;height:2px;background:var(--line)}
-  .bars i.on{background:var(--coral)}
   .top{display:flex;align-items:center;justify-content:space-between}
   .back{background:none;border:0;min-height:44px;padding:0 12px 0 0;font-family:var(--display);font-size:19px;text-decoration:underline;text-underline-offset:3px}
   .btn{height:56px;border:0;border-radius:2px;background:var(--coral);color:#fff;font-family:var(--display);font-size:22px;font-weight:600;letter-spacing:.01em;width:100%;padding:0 18px}
@@ -58,65 +55,65 @@
   .pg .g b{font-weight:500}
   .pg .g b.on{background:var(--amber);border-radius:50%;font-weight:700}
   .pg .g b.ring{box-shadow:inset 0 0 0 1px var(--navy);border-radius:50%}
-  /* photo slots */
-  .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  .slot{position:relative;height:60px;border-radius:2px;overflow:hidden;background:var(--teal)}
-  .slot .pick{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:2px;padding:0;background:transparent;text-align:left}
-  .slot:nth-child(even){background:var(--sand)}
-  .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .slot .m{position:absolute;left:6px;bottom:5px;pointer-events:none;font-family:var(--display);font-size:17px;font-weight:600;color:var(--navy)}
-  .slot.has .m{background:rgba(255,255,255,.9);padding:0 6px;border-radius:2px;left:4px;bottom:4px}
-  .slot .x{position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:13px;border:0;background:rgba(18,52,59,.85);color:#fff;font-size:14px;line-height:26px;padding:0;text-align:center}
-  .slot .w{pointer-events:none;position:absolute;left:4px;top:4px;background:var(--warnbg);color:var(--warn);border-radius:6px;font-size:11px;font-weight:700;padding:1px 5px}
-  .pv1{display:flex;flex-direction:column;gap:8px}
-  .pv1 canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 8px 24px rgba(38,34,29,.08)}
-  .pvinfo{display:flex;flex-direction:column;gap:2px}
-  .pvinfo b{font-family:var(--display);font-size:24px;font-weight:500}
-  .pvinfo span{font-size:14px;color:var(--mute)}
-  .pvinfo span.warn{color:var(--warn)}
-  .pvact{display:flex;align-items:center;gap:8px}
-  .pvact .btn{flex:1}
-  .pvact2{display:flex;justify-content:space-between;align-items:center}
-  .pv1 canvas.drag{touch-action:none;cursor:grab;outline:2px dashed var(--coral);outline-offset:-2px}
-  .slot.sel{outline:2px solid var(--coral);outline-offset:1px}
-  .pmsgs{display:flex;flex-direction:column;gap:6px}
-  .pm{font-size:14px;border-left:3px solid var(--line);padding:6px 10px}
-  .pm.ok{border-color:var(--navy)}
-  .pm.bad{border-color:var(--coral);color:#8f2a1d}
-  .pm.dup{border-color:var(--amber);color:#5c3a00;background:var(--warnbg)}
-  .mlink{background:none;border:0;padding:6px 4px;min-height:44px;font-family:var(--display);font-size:18px;text-decoration:underline;color:inherit}
-  .note{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:12px 14px;font-size:14px}
-  .note b{display:block;margin-bottom:2px}
-  details.tip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px;font-size:14px}
-  details.tip summary{font-family:var(--display);font-size:19px;cursor:pointer}
-  details.tip p{margin:8px 0 0}
-  .msg{font-size:14px;color:#9a2a1a;min-height:0}
-  /* rows */
-  .rows{display:flex;flex-direction:column;gap:0}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);gap:10px}
-  .row .a{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .row .a b{font-family:var(--display);font-size:21px;font-weight:500;overflow-wrap:anywhere}
-  .row .a span{font-size:14px;color:var(--mute)}
-  .row .d{font-family:var(--display);font-size:20px;white-space:nowrap}
-  .row .rm{background:none;border:0;font-size:20px;padding:6px 8px;color:var(--mute)}
-  .addbox{border:1px solid var(--line);border-radius:2px;padding:14px;display:flex;flex-direction:column;gap:12px}
-  textarea{width:100%;border:1px solid var(--navy);background:transparent;border-radius:2px;padding:10px 12px;font-family:var(--body);font-size:16px;color:var(--navy);resize:vertical;min-height:120px}
-  .pres{font-size:14px;display:flex;flex-direction:column;gap:6px}
-  .pres .ok{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 2px}
-  .pres .bad{color:#9a2a1a}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  /* festivals */
-  .mh{font-family:var(--display);font-size:22px;font-weight:600;margin:8px 0 2px}
-  .ck{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:16px;cursor:pointer;min-height:48px}
-  .ck input{position:absolute;opacity:0;width:1px;height:1px}
-  .ck .box{flex:none;width:24px;height:24px;border-radius:2px;border:1px solid var(--navy);display:flex;align-items:center;justify-content:center;background:transparent}
-  .ck input:checked + .box{background:var(--navy);border-color:var(--navy)}
-  .ck input:checked + .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
-  .ck input:focus-visible + .box{outline:3px solid var(--amber);outline-offset:2px}
-  .ck .t{flex:1;min-width:0}
-  .ck .t small{display:block;font-size:13px;color:var(--mute)}
-  .ck .dt{font-size:14px;color:var(--mute);white-space:nowrap}
-  /* ready */
+
+  /* ---- progress bar ---- */
+  .prog-bar-wrap{display:flex;flex-direction:column;gap:6px}
+  .prog-label{display:flex;justify-content:space-between;align-items:center}
+  .prog-label span{font-size:14px;color:var(--mute)}
+  .prog-label strong{font-size:14px;font-weight:600;color:var(--coral)}
+  .prog-track{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .prog-fill{height:100%;background:var(--coral);border-radius:2px;transition:width .3s}
+
+  /* ---- month strip ---- */
+  .month-strip{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 8px;margin:0 -20px;padding-left:20px;padding-right:20px}
+  .month-strip-inner{display:flex;gap:8px;min-width:max-content}
+  .month-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:none;border:none;padding:0}
+  .month-thumb-img{width:40px;height:40px;border-radius:4px;overflow:hidden;position:relative;background:var(--teal)}
+  .month-thumb-img.sand{background:var(--sand)}
+  .month-thumb-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .month-thumb-img.active{box-shadow:0 0 0 2px var(--coral)}
+  .month-thumb-img.done{box-shadow:0 0 0 2px var(--navy)}
+  .month-thumb span{font-size:10px;color:var(--mute);font-weight:500}
+  .month-thumb.active-month span{color:var(--navy);font-weight:600}
+
+  /* ---- upload zone ---- */
+  .upload-zone{border:1.5px dashed var(--line);border-radius:4px;padding:20px;text-align:center;position:relative;background:var(--soft)}
+  .upload-zone.has-photos{border-color:var(--navy)}
+  .upload-zone p{margin:0;font-size:14px;color:var(--mute)}
+  .upload-zone p.sub{font-size:12px;margin-top:4px}
+
+  /* ---- collage preview ---- */
+  .collage-preview{width:100%;aspect-ratio:3/2;border-radius:4px;overflow:hidden;background:var(--teal);position:relative;cursor:pointer}
+  .collage-preview canvas{display:block;width:100%;height:100%}
+  .collage-preview .change-btn{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.92);border:0;border-radius:2px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+
+  /* ---- layout picker ---- */
+  .layout-row{display:flex;gap:8px}
+  .layout-opt{flex:1;border:1.5px solid var(--line);border-radius:4px;padding:6px;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .layout-opt.active{border-color:var(--coral);background:#FEF5F3}
+  .layout-opt svg{display:block}
+
+  /* ---- dates section ---- */
+  .dates-label{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  .date-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:0}
+  .date-chip{display:flex;align-items:center;gap:5px;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 10px;font-size:13px;cursor:pointer}
+  .date-chip button{background:none;border:none;padding:0;width:14px;height:14px;line-height:14px;font-size:14px;color:var(--mute);cursor:pointer}
+  .date-input-row{display:flex;gap:8px;align-items:flex-start}
+  .date-input-box{flex:1;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 10px;font-size:14px;color:var(--navy);background:var(--stone);position:relative;display:flex;align-items:center}
+  .date-input-box textarea{border:none;background:none;width:100%;resize:none;outline:none;font-size:14px;color:var(--navy);font-family:var(--body);padding:0;margin:0;min-height:28px;line-height:1.4}
+  .date-input-box textarea::placeholder{color:var(--mute)}
+  .mic-btn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid var(--line);background:var(--stone);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s,border-color .15s}
+  .mic-btn.listening{background:var(--coral);border-color:var(--coral)}
+  .mic-btn.listening svg{stroke:#fff}
+  .mic-btn svg{width:20px;height:20px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .voice-hint{font-size:12px;color:var(--mute);text-align:center;min-height:16px}
+
+  /* ---- done button ---- */
+  .done-btn{height:52px;border:0;border-radius:2px;background:var(--navy);color:#fff;font-family:var(--display);font-size:20px;font-weight:600;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 18px;cursor:pointer}
+  .done-btn:disabled{opacity:.4;cursor:default}
+  .done-btn .arrow{font-size:22px}
+
+  /* ---- existing styles ---- */
   .pv{padding:0}
   .pv canvas{display:block;width:100%;height:auto;border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 8px 24px rgba(38,34,29,.08)}
   .chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;-webkit-overflow-scrolling:touch}
@@ -141,6 +138,48 @@
   .pin .btn{width:auto;flex:none;padding:0 16px}
   .prog{font-family:var(--display);font-size:19px}
   .free{font-size:13px;color:var(--mute);text-align:center}
+  .msg{font-size:14px;color:#9a2a1a;min-height:0}
+  .note{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:12px 14px;font-size:14px}
+  .note b{display:block;margin-bottom:2px}
+  /* rows / births */
+  .rows{display:flex;flex-direction:column;gap:0}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);gap:10px}
+  .row .a{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .row .a b{font-family:var(--display);font-size:21px;font-weight:500;overflow-wrap:anywhere}
+  .row .a span{font-size:14px;color:var(--mute)}
+  .row .d{font-family:var(--display);font-size:20px;white-space:nowrap}
+  .row .rm{background:none;border:0;font-size:20px;padding:6px 8px;color:var(--mute)}
+  .addbox{border:1px solid var(--line);border-radius:2px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  textarea.block{width:100%;border:1px solid var(--navy);background:transparent;border-radius:2px;padding:10px 12px;font-family:var(--body);font-size:16px;color:var(--navy);resize:vertical;min-height:120px}
+  .pres{font-size:14px;display:flex;flex-direction:column;gap:6px}
+  .pres .ok{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 2px}
+  .pres .bad{color:#9a2a1a}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mh{font-family:var(--display);font-size:22px;font-weight:600;margin:8px 0 2px}
+  .ck{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:16px;cursor:pointer;min-height:48px}
+  .ck input{position:absolute;opacity:0;width:1px;height:1px}
+  .ck .box{flex:none;width:24px;height:24px;border-radius:2px;border:1px solid var(--navy);display:flex;align-items:center;justify-content:center;background:transparent}
+  .ck input:checked + .box{background:var(--navy);border-color:var(--navy)}
+  .ck input:checked + .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .ck input:focus-visible + .box{outline:3px solid var(--amber);outline-offset:2px}
+  .ck .t{flex:1;min-width:0}
+  .ck .t small{display:block;font-size:13px;color:var(--mute)}
+  .ck .dt{font-size:14px;color:var(--mute);white-space:nowrap}
+  details.tip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px;font-size:14px}
+  details.tip summary{font-family:var(--display);font-size:19px;cursor:pointer}
+  details.tip p{margin:8px 0 0}
+  /* upload inline */
+  .upload-inline{display:flex;flex-direction:column;gap:4px}
+  .upload-inline .add-more{font-size:13px;color:var(--coral);text-decoration:underline;border:none;background:none;cursor:pointer;padding:0;text-align:left}
+  .upload-inline .photo-count{font-size:13px;color:var(--mute)}
+  /* section heading */
+  .sec-head{font-family:var(--display);font-size:22px;font-weight:500;margin:0}
+  .sec-sub{font-size:13px;color:var(--mute);margin:0}
+  /* month card */
+  .month-card{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .month-card-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .month-card-head h2{margin:0;font-family:var(--display);font-size:24px;font-weight:500}
+  .month-card-body{padding:14px;display:flex;flex-direction:column;gap:14px}
 </style>
 </head>
 <body>
@@ -151,55 +190,91 @@
   <h1 id="h0">Why hang someone else's calendar when you can make your own?</h1>
   <p>You have a million photos on your phone. You've forgotten most of them.</p>
   <p>Some are damn good. Good enough to be on a calendar.</p>
-  <p>Pick 12. Add your birthdays and special days. Done in 10 minutes.</p>
+  <p>Pick photos for each month. Add your birthdays and special days. Done in 10 minutes.</p>
   <div class="wall" aria-hidden="true" id="wall"></div>
   <div class="grow"></div>
   <button class="btn" id="start" type="button">Make my 2027 calendar</button>
   <p class="made">Made by Pawan, in Bangalore.</p>
 </section>
 
-<!-- 1. Photos -->
-<section class="screen" id="s1" hidden aria-labelledby="h1a">
-  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 1 of 3</span></div>
-  <div class="bars" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-  <h1 id="h1a">Choose 12 photos for 2027</h1>
-  <p class="lead">One for each month. Pick them from your phone.</p>
-  <label class="f">Name on the cover (optional)
-    <input type="text" id="cname" maxlength="40" placeholder="The Rao family" autocomplete="off">
-  </label>
-  <div class="pv1">
-    <canvas id="pv1" aria-label="How the selected month looks on your calendar"></canvas>
-    <div class="pvinfo"><b id="pvt">January 2027</b><span id="pvs"></span></div>
-    <div class="pvact"><button class="btn line sm" id="pvchg" type="button">Add photo</button><button class="btn line sm" id="pvmove" type="button" hidden>Move photo</button></div>
-    <div class="pvact2"><button class="link" id="pvprev" type="button" aria-label="Move this photo one month earlier" hidden>&larr; Earlier</button><button class="link" id="pvnext" type="button" aria-label="Move this photo one month later" hidden>Later &rarr;</button><button class="link" id="pvdel" type="button" hidden>Remove</button></div>
+<!-- 1. Photos + Dates (new unified month-by-month flow) -->
+<section class="screen" id="s1" hidden aria-labelledby="h1a" style="gap:12px">
+  <div class="top">
+    <button class="back" data-back type="button">Back</button>
+    <span class="stepno">Step <span id="s1-stepno">1</span> of 2</span>
   </div>
-  <button class="btn dark sm" id="pick" type="button"><span>Add photos</span><span id="cnt">0 of 12</span></button>
-  <input type="file" id="files" accept="image/*" multiple hidden>
-  <input type="file" id="file1" accept="image/*" hidden>
-  <div class="pmsgs" id="pmsg" role="status" aria-live="polite"></div>
-  <div class="slots" id="slots"></div>
-  <div class="note" id="small" hidden></div>
-  <details class="tip">
-    <summary>Photos from WhatsApp?</summary>
-    <p>WhatsApp shrinks photos, so they can print soft. Save the photo to your phone first. Better, ask the person to send it to you as a document. That keeps the full size.</p>
-  </details>
-  <div class="grow"></div>
-  <button class="btn" id="to2" type="button">Next: birthdays</button>
-  <div class="free" id="gap" hidden>Months without a photo get a plain colour page.</div>
+
+  <!-- Progress -->
+  <div class="prog-bar-wrap">
+    <div class="prog-label">
+      <span id="prog-month-label">January</span>
+      <strong id="prog-pct">0% done</strong>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- 12 month strip -->
+  <div class="month-strip" id="month-strip" aria-label="All 12 months">
+    <div class="month-strip-inner" id="month-strip-inner"></div>
+  </div>
+
+  <!-- Active month card -->
+  <div class="month-card" id="month-card">
+    <div class="month-card-head">
+      <h2 id="mc-month-name">January 2027</h2>
+      <span id="mc-counter" style="font-size:13px;color:var(--mute)"></span>
+    </div>
+    <div class="month-card-body">
+
+      <!-- Collage preview / upload zone -->
+      <div id="collage-area"></div>
+
+      <!-- Layout picker (shown when 2+ photos) -->
+      <div id="layout-picker" hidden>
+        <div class="dates-label" style="margin-bottom:8px">Layout</div>
+        <div class="layout-row" id="layout-opts"></div>
+      </div>
+
+      <!-- Dates section -->
+      <div>
+        <div class="dates-label" style="margin-bottom:8px">Dates this month</div>
+        <div class="date-chips" id="date-chips"></div>
+        <div style="height:8px"></div>
+        <div class="date-input-row">
+          <div class="date-input-box">
+            <textarea id="date-input" rows="1" placeholder="Type a date — Amma's birthday Jan 15"></textarea>
+          </div>
+          <button class="mic-btn" id="mic-btn" type="button" aria-label="Speak a date" title="Speak a date">
+            <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+          </button>
+        </div>
+        <div class="voice-hint" id="voice-hint"></div>
+        <button class="btn line sm" id="parse-dates-btn" type="button" style="margin-top:8px;height:40px;font-size:15px">Add dates</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Done / next button -->
+  <button class="done-btn" id="done-month-btn" type="button">
+    <span id="done-label">Done — go to February</span>
+    <span class="arrow">→</span>
+  </button>
+
+  <input type="file" id="month-file-input" accept="image/*" multiple hidden>
 </section>
 
-<!-- 2. Birthdays -->
+<!-- 2. Birthdays (global) -->
 <section class="screen" id="s2" hidden aria-labelledby="h2a">
-  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 3</span></div>
-  <div class="bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
-  <h1 id="h2a">Add birthdays and special dates</h1>
-  <p class="lead">They show on the right date in 2027. Festivals change by region, so they are not included. Know yours, or have a holiday list from your office? Add them here. Republic Day, Independence Day, Gandhi Jayanti and Christmas are already in.</p>
+  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 2</span></div>
+  <h1 id="h2a">Review your dates</h1>
+  <p class="lead">Festivals are not included since they change by region. Add yours here. Republic Day, Independence Day, Gandhi Jayanti and Christmas are already in.</p>
   <div class="rows" id="births"></div>
   <button class="btn line sm" id="addB" type="button" style="border-style:dashed">+ Add a date</button>
   <button class="btn line sm" id="pasteB" type="button">Paste a holiday list</button>
   <div class="addbox" id="pform" hidden>
     <label class="f">Paste your list, one holiday on each line
-      <textarea id="ptext" rows="6" placeholder="26 Jan Republic Day&#10;29 Oct Diwali&#10;25 Dec Christmas"></textarea>
+      <textarea id="ptext" class="block" rows="6" placeholder="26 Jan Republic Day&#10;29 Oct Diwali&#10;25 Dec Christmas"></textarea>
     </label>
     <button class="btn line sm" id="pcheck" type="button">Check the list</button>
     <div class="pres" id="pres" role="status"></div>
@@ -223,8 +298,7 @@
 
 <!-- 4. Ready -->
 <section class="screen" id="s4" hidden aria-labelledby="h4a">
-  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 3 of 3</span></div>
-  <div class="bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 2 — ready</span></div>
   <h1 id="h4a">Your 2027 calendar is ready</h1>
   <div class="pv">
     <canvas id="pv" aria-label="Preview of the calendar page"></canvas>
@@ -246,13 +320,13 @@
     <li id="perkCal"></li>
   </ul>
   <p class="lead" style="font-size:14px;margin-top:-8px">Printing is paid separately, at the shop you pick.</p>
-  <div class="prog" id="prog" role="status"></div>
+  <div class="prog" id="pdf-prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
     <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
     <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
-    <p>Your print PDF has 13 pages: the cover, then January to December, at the exact size you chose. Shops with fixed sizes can use it as it is. Check the size your shop asks for before you upload.</p>
+    <p>Your print PDF has 13 pages: the cover, then January to December, at the exact size you chose.</p>
     <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
     <label class="f">Prefer a shop near you? Your pincode
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
@@ -266,15 +340,12 @@
 (function () {
   "use strict";
   var YEAR = 2027;
-  // Razorpay payment link goes here once it exists. Empty means the PDF downloads free (preview).
   var PAY_URL = { digital: "", print: "" };
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var DAYN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
-  // Fixed-date national days only, from the Government of India 2027 holiday list (DoPT, July 2026).
-  // Festivals change by region and by moon, so they are left to the family to add.
   var FESTS = [
     { m:1,  d:26, n:"Republic Day" },
     { m:8,  d:15, n:"Independence Day" },
@@ -282,14 +353,21 @@
     { m:12, d:25, n:"Christmas" }
   ];
 
-  var S = { name: "", size: "a5", photos: [], births: [] };
+  // Per-month: photos array (1-4), layout index, dates array
+  var S = {
+    name: "",
+    size: "a5",
+    months: [], // [{photos:[],layout:0,dates:[{n,d,m,type}]}]
+    births: []  // global dates from step 2
+  };
   var i;
-  for (i = 0; i < 12; i++) S.photos.push(null);
+  for (i = 0; i < 12; i++) S.months.push({ photos: [], layout: 0, dates: [] });
 
-  var KEY = "vaara_cal2027_v1";
+  var KEY = "vaara_cal2027_v2";
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births }));
+      localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births,
+        months: S.months.map(function(m){ return { layout: m.layout, dates: m.dates }; }) }));
     } catch (e) {}
   }
   function load() {
@@ -299,6 +377,13 @@
       if (typeof o.name === "string") S.name = o.name.slice(0, 40);
       if (o.size === "a3" || o.size === "a5") S.size = o.size;
       if (Array.isArray(o.births)) S.births = o.births.filter(okEntry).slice(0, 60);
+      if (Array.isArray(o.months)) {
+        o.months.forEach(function(m, k) {
+          if (k >= 12) return;
+          if (typeof m.layout === "number") S.months[k].layout = m.layout;
+          if (Array.isArray(m.dates)) S.months[k].dates = m.dates.filter(okEntry).slice(0, 20);
+        });
+      }
     } catch (e) {}
   }
   function okEntry(x) {
@@ -320,14 +405,18 @@
     if (push !== false) { try { history.pushState({ s: n }, ""); } catch (e) {} }
     if (n === 4) renderReady();
     if (n === 2) renderBirths();
-    if (n === 1) renderSlots();
+    if (n === 1) renderMonthView();
   }
   window.addEventListener("popstate", function (e) {
     var n = e.state && typeof e.state.s === "number" ? e.state.s : 0;
     show(n, false);
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function (b) {
-    b.addEventListener("click", function () { show(cur === 4 ? 2 : Math.max(0, cur - 1)); });
+    b.addEventListener("click", function () {
+      if (cur === 1) { show(0); return; }
+      if (cur === 4) { show(2); return; }
+      show(Math.max(0, cur - 1));
+    });
   });
 
   /* ---------- landing ---------- */
@@ -346,248 +435,398 @@
                 pg(5, 2, 0, "linear-gradient(200deg,#F0B8A4,#D9412F)", false, "Amma, 2 June") + "</div>" +
       "<div class=\"col2\">" + pg(10, 21, 0, "linear-gradient(150deg,#A9C7DE,#F6E3B0)", true, "Mum and Dad&rsquo;s anniversary") + "</div>";
   })();
-  $("start").addEventListener("click", function () { track("cal27_start"); show(1); });
+  $("start").addEventListener("click", function () { track("cal27_start"); activeMo = 0; show(1); });
 
-  /* ---------- photos ---------- */
-  var PHOTO_MM = { a5: { w: 105, h: 148 }, a3: { w: 297, h: 230 } };
-  var MIN_DPI = { a5: 150, a3: 120 };
+  /* ===================================================
+     MONTH-BY-MONTH FLOW
+     =================================================== */
 
-  function dpiOf(p, size) {
-    var pa = PHOTO_MM[size];
-    var s = Math.max(pa.w / p.w, pa.h / p.h); // mm per source pixel
-    return 25.4 / s;
-  }
-  function smallMonths(size) {
-    var out = [];
-    S.photos.forEach(function (p, k) { if (p && dpiOf(p, size) < MIN_DPI[size]) out.push(k); });
-    return out;
-  }
-  function smallText(list) {
-    var names = list.map(function (k) { return MON[k]; }).join(", ");
-    return "<b>" + (list.length === 1 ? "1 photo is small" : list.length + " photos are small") + " (" + esc(names) + ")</b>" +
-      "They may print soft. Pick a bigger one if you have it. Photos from WhatsApp are shrunk: save them to your phone first, or ask the sender to send them as a document.";
-  }
+  var activeMo = 0; // which month we're editing (0-11)
 
-  function loadBitmap(file) {
-    return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () {
-      return new Promise(function (res, rej) {
-        var u = URL.createObjectURL(file), img = new Image();
-        img.onload = function () { img._u = u; res(img); };
-        img.onerror = function () { URL.revokeObjectURL(u); rej(new Error("unreadable")); };
-        img.src = u;
-      });
-    });
-  }
-  function toBlob(canvas, q) {
-    return new Promise(function (res, rej) {
-      canvas.toBlob(function (b) { b ? res(b) : rej(new Error("encode")); }, "image/jpeg", q);
-    });
-  }
-  function processFile(file) {
-    return loadBitmap(file).then(function (bm) {
-      var ow = bm.width, oh = bm.height, MAXE = 3000;
-      var k = Math.min(1, MAXE / Math.max(ow, oh));
-      var w = Math.max(1, Math.round(ow * k)), h = Math.max(1, Math.round(oh * k));
-      var c = document.createElement("canvas");
-      c.width = w; c.height = h;
-      c.getContext("2d").drawImage(bm, 0, 0, w, h);
-      if (bm.close) bm.close();
-      if (bm._u) URL.revokeObjectURL(bm._u);
-      // a tiny 8 x 8 colour sketch of the photo, used to spot the same photo added twice
-      var t1 = document.createElement("canvas"); t1.width = 64; t1.height = 64;
-      t1.getContext("2d").drawImage(c, 0, 0, 64, 64);
-      var t2 = document.createElement("canvas"); t2.width = 8; t2.height = 8;
-      var tx = t2.getContext("2d"); tx.drawImage(t1, 0, 0, 8, 8);
-      var id = tx.getImageData(0, 0, 8, 8).data, th = [];
-      for (var q = 0; q < 256; q += 4) th.push(id[q], id[q + 1], id[q + 2]);
-      return toBlob(c, 0.9).then(function (blob) {
-        c.width = 0;
-        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, th: th, fx: 0.5, fy: 0.5, name: file.name || "photo",
-                 key: (file.name || "") + "|" + file.size + "|" + file.lastModified };
-      });
-    });
-  }
+  // Collage layout definitions per photo count
+  // Each layout: { id, label, draw: fn(ctx, bitmaps, W, H) }
+  var LAYOUTS = {
+    1: [
+      { id:"1-full", label:"Full",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H); } }
+    ],
+    2: [
+      { id:"2-side", label:"Side by side",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W/2,H); coverBm(ctx, bms[1], W/2+1,0,W/2-1,H); } },
+      { id:"2-stack", label:"Top / bottom",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H/2); coverBm(ctx, bms[1], 0,H/2+1,W,H/2-1); } }
+    ],
+    3: [
+      { id:"3-left", label:"Left + 2 right",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W*0.6,H); coverBm(ctx, bms[1], W*0.6+1,0,W*0.4-1,H/2); coverBm(ctx, bms[2], W*0.6+1,H/2+1,W*0.4-1,H/2-1); } },
+      { id:"3-strips", label:"Three strips",
+        draw: function(ctx, bms, W, H){ var sw=W/3; coverBm(ctx, bms[0], 0,0,sw,H); coverBm(ctx, bms[1], sw+1,0,sw-1,H); coverBm(ctx, bms[2], sw*2+1,0,sw-1,H); } }
+    ],
+    4: [
+      { id:"4-grid", label:"2x2 grid",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W/2,H/2); coverBm(ctx, bms[1], W/2+1,0,W/2-1,H/2); coverBm(ctx, bms[2], 0,H/2+1,W/2,H/2-1); coverBm(ctx, bms[3], W/2+1,H/2+1,W/2-1,H/2-1); } },
+      { id:"4-top", label:"Big top",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H*0.6); var sw3=W/3; coverBm(ctx, bms[1], 0,H*0.6+1,sw3,H*0.4-1); coverBm(ctx, bms[2], sw3+1,H*0.6+1,sw3-1,H*0.4-1); coverBm(ctx, bms[3], sw3*2+1,H*0.6+1,sw3-1,H*0.4-1); } }
+    ]
+  };
 
-  var msgActs = [];
-  function showMsgs(items) {
-    msgActs = [];
-    var h = "";
-    items.forEach(function (it) {
-      var b = "";
-      if (it.act) { msgActs.push(it.act); b = ' <button type="button" class="mlink" data-act="' + (msgActs.length - 1) + '">' + esc(it.label) + "</button>"; }
-      h += '<div class="pm ' + (it.kind || "") + '">' + esc(it.t) + b + "</div>";
-    });
-    $("pmsg").innerHTML = h;
-  }
-  function setMsg(t) { showMsgs(t ? [{ t: t, kind: "bad" }] : []); }
-  $("pmsg").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-act]");
-    if (!b) return;
-    var f = msgActs[+b.getAttribute("data-act")];
-    if (f) f();
-  });
-
-  // is this the same photo as one already on the calendar? returns that slot, or -1
-  function dupOf(ph, except) {
-    for (var k = 0; k < 12; k++) {
-      var q = S.photos[k];
-      if (!q || k === except) continue;
-      if (q.key && q.key === ph.key) return k;
-      var sum = 0;
-      for (var i = 0; i < 192; i++) sum += Math.abs(q.th[i] - ph.th[i]);
-      if (sum / 192 <= 6) return k;
+  function coverBm(ctx, bm, x, y, w, h) {
+    if (!bm) {
+      ctx.fillStyle = "#DAD6CE"; ctx.fillRect(x, y, w, h); return;
     }
-    return -1;
-  }
-  function place(slot, ph) {
-    if (S.photos[slot]) URL.revokeObjectURL(S.photos[slot].url);
-    S.photos[slot] = ph;
-  }
-  function togo() { return S.photos.filter(function (x) { return !x; }).length; }
-  function doneMsg(n) {
-    var left = togo();
-    return { t: "Added " + n + (n === 1 ? " photo. " : " photos. ") + (left ? left + (left === 1 ? " month to go." : " months to go.") : "All 12 months have a photo."), kind: "ok" };
+    var s = Math.max(w / bm.width, h / bm.height);
+    var sw = w / s, sh = h / s;
+    var fx = typeof bm.fx === "number" ? bm.fx : 0.5;
+    var fy = typeof bm.fy === "number" ? bm.fy : 0.5;
+    ctx.drawImage(bm, (bm.width - sw) * fx, (bm.height - sh) * fy, sw, sh, x, y, w, h);
   }
 
-  var sel = 0;
-  function addFiles(files, onlySlot) {
-    files = Array.prototype.filter.call(files, function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); });
-    if (!files.length) { showMsgs([{ t: "That file is not a photo.", kind: "bad" }]); return Promise.resolve(); }
-    var replacing = typeof onlySlot === "number";
-    var placed = [], dups = [], failed = [], extra = 0, p = Promise.resolve();
-    if (replacing && files.length > 1) { extra = files.length - 1; files = files.slice(0, 1); }
-    function nextEmpty() { for (var k = 0; k < 12; k++) if (!S.photos[k]) return k; return -1; }
-    files.forEach(function (f, n) {
-      p = p.then(function () {
-        showMsgs([{ t: "Reading photo " + (n + 1) + " of " + files.length + "..." }]);
-        return processFile(f).then(function (ph) {
-          var slot = replacing ? onlySlot : nextEmpty();
-          if (slot < 0) { extra++; URL.revokeObjectURL(ph.url); return; }
-          var d = dupOf(ph, replacing ? onlySlot : -1);
-          if (d >= 0) { dups.push({ ph: ph, of: d, name: f.name }); return; }
-          place(slot, ph); placed.push(slot);
-          if (placed.length === 1) sel = slot;
-          renderSlots();
-        }, function () { failed.push(f.name || "A file"); });
+  // Render collage into a canvas (W x H pixels). bitmaps = array of ImageBitmap/Image.
+  function drawCollage(canvas, bitmaps, layoutIdx) {
+    var W = canvas.width, H = canvas.height;
+    var n = Math.max(1, Math.min(4, bitmaps.length));
+    var opts = LAYOUTS[n] || LAYOUTS[1];
+    var layout = opts[layoutIdx] || opts[0];
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#F4F3F0"; ctx.fillRect(0,0,W,H);
+    layout.draw(ctx, bitmaps, W, H);
+  }
+
+  // Build bitmaps from a month's photos, resolve promise with array
+  function buildBitmaps(mo) {
+    var ph = S.months[mo].photos;
+    if (!ph.length) return Promise.resolve([]);
+    return Promise.all(ph.map(function(p) {
+      return createImageBitmap(p.blob).then(function(bm){ bm.fx=p.fx; bm.fy=p.fy; return bm; });
+    }));
+  }
+
+  /* ---- Month strip ---- */
+  function renderMonthStrip() {
+    var inner = $("month-strip-inner");
+    var h = "";
+    for (var k = 0; k < 12; k++) {
+      var mo = S.months[k];
+      var hasPh = mo.photos.length > 0;
+      var isActive = k === activeMo;
+      var thumbClass = "month-thumb-img" + (k % 2 === 0 ? "" : " sand") + (isActive ? " active" : "") + (hasPh && !isActive ? " done" : "");
+      h += '<button type="button" class="month-thumb' + (isActive ? " active-month" : "") + '" data-mo="' + k + '" aria-label="' + MONTHS[k] + (hasPh ? " — photo added" : "") + '">' +
+        '<div class="' + thumbClass + '" id="strip-thumb-' + k + '">' +
+        (hasPh ? '<img alt="" id="strip-img-' + k + '" src="' + mo.photos[0].url + '">' : '') +
+        '</div>' +
+        '<span>' + MON[k] + '</span>' +
+        '</button>';
+    }
+    inner.innerHTML = h;
+    // Scroll active month into view
+    setTimeout(function() {
+      var btn = inner.querySelector('[data-mo="' + activeMo + '"]');
+      if (btn) btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }, 50);
+  }
+
+  $("month-strip").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-mo]");
+    if (btn) { activeMo = +btn.getAttribute("data-mo"); renderMonthView(); }
+  });
+
+  /* ---- Progress ---- */
+  function updateProgress() {
+    var done = S.months.filter(function(m){ return m.photos.length > 0; }).length;
+    var pct = Math.round((done / 12) * 100);
+    $("prog-month-label").textContent = MONTHS[activeMo] + " \u00B7 " + (activeMo + 1) + " of 12";
+    $("prog-pct").textContent = pct + "% done";
+    $("prog-fill").style.width = pct + "%";
+  }
+
+  /* ---- Collage area ---- */
+  var collageBitmaps = [];
+  function renderCollageArea() {
+    var area = $("collage-area");
+    var mo = S.months[activeMo];
+    if (!mo.photos.length) {
+      area.innerHTML = '<div class="upload-zone" id="upload-zone">' +
+        '<p>Add up to 4 photos for ' + MONTHS[activeMo] + '</p>' +
+        '<p class="sub">Pick one photo or multiple — they\'ll arrange into a collage</p>' +
+        '<div style="height:12px"></div>' +
+        '<button type="button" class="btn line sm" id="add-photos-btn" style="width:auto;padding:0 20px">Add photos</button>' +
+        '</div>';
+      $("add-photos-btn").addEventListener("click", function(){ openFilePicker(); });
+    } else {
+      var cnt = mo.photos.length;
+      area.innerHTML = '<div class="collage-preview" id="collage-canvas-wrap">' +
+        '<canvas id="collage-canvas" width="600" height="400"></canvas>' +
+        '<button type="button" class="change-btn" id="change-photos-btn">Change photos</button>' +
+        '</div>' +
+        '<div class="upload-inline"><span class="photo-count">' + cnt + (cnt===1?" photo":" photos") + ' added' +
+        (cnt < 4 ? ' &nbsp;&middot;&nbsp; <button type="button" class="add-more" id="add-more-btn">Add more</button>' : '') +
+        '</span></div>';
+      buildBitmaps(activeMo).then(function(bms) {
+        collageBitmaps = bms;
+        var canvas = $("collage-canvas");
+        if (canvas) drawCollage(canvas, bms, mo.layout);
+      });
+      var changBtn = $("change-photos-btn");
+      if (changBtn) changBtn.addEventListener("click", function(){ openFilePicker(true); });
+      var moreBtn = $("add-more-btn");
+      if (moreBtn) moreBtn.addEventListener("click", function(){ openFilePicker(false, true); });
+    }
+  }
+
+  /* ---- Layout picker ---- */
+  function renderLayoutPicker() {
+    var mo = S.months[activeMo];
+    var n = mo.photos.length;
+    var picker = $("layout-picker");
+    if (n < 2) { picker.hidden = true; return; }
+    picker.hidden = false;
+    var opts = LAYOUTS[Math.min(n, 4)] || LAYOUTS[1];
+    var h = "";
+    opts.forEach(function(opt, k) {
+      var active = k === mo.layout;
+      h += '<button type="button" class="layout-opt' + (active ? " active" : "") + '" data-layout="' + k + '" aria-pressed="' + active + '">' +
+        layoutSVG(n, k) +
+        '<span style="font-size:11px;color:var(--mute)">' + opt.label + '</span>' +
+        '</button>';
+    });
+    $("layout-opts").innerHTML = h;
+  }
+
+  function layoutSVG(n, idx) {
+    // Simple SVG thumbnails for each layout
+    var w = 44, h = 30, g = 2;
+    var rects = [];
+    if (n === 2 && idx === 0) rects = [[0,0,w/2-g,h],[w/2+g,0,w/2-g,h]];
+    else if (n === 2 && idx === 1) rects = [[0,0,w,h/2-g],[0,h/2+g,w,h/2-g]];
+    else if (n === 3 && idx === 0) rects = [[0,0,w*0.6-g,h],[w*0.6+g,0,w*0.4-g,h/2-g],[w*0.6+g,h/2+g,w*0.4-g,h/2-g]];
+    else if (n === 3 && idx === 1) rects = [[0,0,w/3-g,h],[w/3+g,0,w/3-g,h],[w/3*2+g,0,w/3-g,h]];
+    else if (n === 4 && idx === 0) rects = [[0,0,w/2-g,h/2-g],[w/2+g,0,w/2-g,h/2-g],[0,h/2+g,w/2-g,h/2-g],[w/2+g,h/2+g,w/2-g,h/2-g]];
+    else if (n === 4 && idx === 1) rects = [[0,0,w,h*0.6-g],[0,h*0.6+g,w/3-g,h*0.4-g],[w/3+g,h*0.6+g,w/3-g,h*0.4-g],[w/3*2+g,h*0.6+g,w/3-g,h*0.4-g]];
+    else rects = [[0,0,w,h]];
+    var svg = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">';
+    rects.forEach(function(r) {
+      svg += '<rect x="' + r[0].toFixed(1) + '" y="' + r[1].toFixed(1) + '" width="' + r[2].toFixed(1) + '" height="' + r[3].toFixed(1) + '" fill="#DAD6CE" rx="1"/>';
+    });
+    return svg + '</svg>';
+  }
+
+  $("layout-opts").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-layout]");
+    if (!btn) return;
+    var idx = +btn.getAttribute("data-layout");
+    S.months[activeMo].layout = idx;
+    save();
+    renderLayoutPicker();
+    var canvas = $("collage-canvas");
+    if (canvas) drawCollage(canvas, collageBitmaps, idx);
+  });
+
+  /* ---- File picking ---- */
+  function openFilePicker(replace, addMore) {
+    $("month-file-input").value = "";
+    $("month-file-input")._replace = !!replace;
+    $("month-file-input")._addMore = !!addMore;
+    $("month-file-input").click();
+  }
+
+  $("month-file-input").addEventListener("change", function() {
+    var files = Array.prototype.slice.call(this.files);
+    if (!files.length) return;
+    var replace = this._replace;
+    var mo = S.months[activeMo];
+    var existing = replace ? [] : mo.photos.slice();
+    var total = existing.length + files.length;
+    if (total > 4) files = files.slice(0, 4 - existing.length);
+    var p = Promise.resolve();
+    files.forEach(function(f) {
+      p = p.then(function() { return processFile(f); }).then(function(ph) {
+        existing.push(ph);
       });
     });
-    return p.then(function () {
-      var m = [];
-      if (placed.length) m.push(doneMsg(placed.length));
-      dups.forEach(function (d) {
-        m.push({ t: (d.name || "This photo") + " is the same photo as " + MONTHS[d.of] + ". Left out.", kind: "dup", label: "Use it anyway", act: function () {
-          var s2 = replacing ? onlySlot : nextEmpty();
-          if (s2 < 0) { showMsgs([{ t: "All 12 months have a photo. Remove one first.", kind: "bad" }]); return; }
-          place(s2, d.ph); sel = s2; renderSlots();
-          showMsgs([{ t: "Added again for " + MONTHS[s2] + ".", kind: "ok" }]);
-        } });
-      });
-      if (failed.length) m.push({ t: failed.join(", ") + (failed.length === 1 ? " could not be opened. " : " could not be opened. ") + "Pick it again from your Photos library. If it is a HEIC photo, the library converts it for you.", kind: "bad" });
-      if (extra) m.push({ t: "Only 12 fit. " + extra + " extra " + (extra === 1 ? "photo was" : "photos were") + " left out.", kind: "bad" });
-      showMsgs(m);
-      renderSlots();
-      track("cal27_photos");
+    p.then(function() {
+      mo.photos = existing;
+      if (!mo.layout || mo.layout >= (LAYOUTS[Math.min(mo.photos.length, 4)]||[]).length) mo.layout = 0;
+      save();
+      renderMonthView();
+      track("cal27_photos_mo" + activeMo);
     });
+  });
+
+  /* ---- Date chips ---- */
+  function renderDateChips() {
+    var mo = S.months[activeMo];
+    var chips = $("date-chips");
+    if (!mo.dates.length) { chips.innerHTML = ""; return; }
+    var h = "";
+    mo.dates.forEach(function(d, k) {
+      h += '<div class="date-chip" data-chip="' + k + '">' +
+        '<span>' + esc(d.n) + ' &middot; ' + d.d + ' ' + MON[d.m - 1] + '</span>' +
+        '<button type="button" aria-label="Remove ' + esc(d.n) + '">&#x2715;</button>' +
+        '</div>';
+    });
+    chips.innerHTML = h;
   }
 
-  var pv1Tok = 0;
-  function pvInfo(k) {
-    var ph = S.photos[k], t = "", warn = false;
-    if (!ph) return { t: "No photo yet. This month gets a plain colour page.", warn: false };
-    var pa = PHOTO_MM[S.size], ar = ph.w / ph.h, ba = pa.w / pa.h;
-    var lost = Math.round((1 - Math.min(ar, ba) / Math.max(ar, ba)) * 100);
-    if (dpiOf(ph, S.size) < MIN_DPI[S.size]) { t = "Small photo. It may print soft. Pick a bigger one if you have it."; warn = true; }
-    else t = "Sharp enough to print.";
-    if (lost >= 35) { t += " About " + lost + "% of it is cropped. " + (S.size === "a5" ? "Portrait photos fit best." : "Landscape photos fit best."); }
-    return { t: t, warn: warn };
-  }
-  function renderPv1() {
-    var k = sel, ph = S.photos[k], tok = ++pv1Tok, c = $("pv1"), d = DIM[S.size], u = 3;
-    var inf = pvInfo(k);
-    $("pvt").textContent = MONTHS[k] + " 2027";
-    $("pvs").textContent = inf.t; $("pvs").className = inf.warn ? "warn" : "";
-    $("pvchg").textContent = ph ? "Change photo" : "Add photo for " + MONTHS[k];
-    $("pvdel").hidden = !ph;
-    $("pvmove").hidden = !ph; $("pvprev").hidden = !ph || k === 0; $("pvnext").hidden = !ph || k === 11;
-    if (!ph) moving = false;
-    $("pvmove").textContent = moving ? "Done" : "Move photo";
-    $("pv1").classList.toggle("drag", moving);
-    if (moving) $("pvs").textContent = "Drag the photo to choose what shows on the page.";
-    return fontsReady().then(function () { return ph ? createImageBitmap(ph.blob) : null; }).then(function (bm) {
-      if (tok !== pv1Tok) { if (bm) bm.close(); return; }
-      if (bm) { bm.fx = ph.fx; bm.fy = ph.fy; }
-      c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
-      drawPage(c.getContext("2d"), S.size, k, u, bm);
-      if (bm) bm.close();
-    });
+  $("date-chips").addEventListener("click", function(e) {
+    var chip = e.target.closest("[data-chip]");
+    if (!chip) return;
+    var idx = +chip.getAttribute("data-chip");
+    S.months[activeMo].dates.splice(idx, 1);
+    save(); renderDateChips();
+  });
+
+  /* ---- Parse dates from text ---- */
+  var MRE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+  var SEP = "[\\s,:;|\\-\\u2013\\u2014]*", SEPR = "[\\s,:;|\\-\\u2013\\u2014]+";
+  var YR = "(\\d{4}|\\d{2})", ORD = "(?:st|nd|rd|th)?";
+  var WD = "(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*";
+  var PATS = [
+    { re: new RegExp("^(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + "(?!\\d))?" + SEP + "(.+)$", "i"), d: 1, m: 2, y: 3, n: 4, mn: true },
+    { re: new RegExp("^" + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?" + SEP + "(.+)$", "i"), m: 1, d: 2, y: 3, n: 4, mn: true },
+    { re: new RegExp("^(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?" + SEPR + "(.+)$"), d: 1, m: 2, y: 3, n: 4 },
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + ")?\\s*$", "i"), n: 1, d: 2, m: 3, y: 4, mn: true },
+    { re: new RegExp("^(.+?)" + SEPR + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?\\s*$", "i"), n: 1, m: 2, d: 3, y: 4, mn: true },
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?\\s*$"), n: 1, d: 2, m: 3, y: 4 }
+  ];
+  function monthNo(w) { return ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(String(w).slice(0,3).toLowerCase()) + 1; }
+  var WD_PAREN = new RegExp("\\(" + WD + "\\)", "ig");
+  var WD_START = new RegExp("^" + WD + "\\.?[\\s,\\-]+(?=\\d|" + MRE + ")", "i");
+
+  function parseOneDateLine(raw) {
+    var line = raw.replace(/\t+/g," ").replace(/^[\s\u2022*\-]+/,"").replace(/\s+/g," ").trim();
+    if (!line) return null;
+    line = line.replace(WD_PAREN," ").replace(WD_START,"").replace(/\s+/g," ").trim();
+    for (var k=0; k<PATS.length; k++) {
+      var mt = PATS[k].re.exec(line);
+      if (!mt) continue;
+      var p = PATS[k];
+      var g = function(key) { return mt[p[key]]; };
+      var d = +g("d"), mo2 = p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
+      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").trim().slice(0,30);
+      if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) return null; }
+      if (!nm || !(mo2 >= 1 && mo2 <= 12) || !(d >= 1 && d <= dim(mo2))) return null;
+      return { n: nm, d: d, m: mo2, type: "Other" };
+    }
+    return null;
   }
 
-  function renderSlots() {
-    var h = "", n = 0;
-    S.photos.forEach(function (p, k) {
-      if (p) n++;
-      h += '<div class="slot' + (p ? " has" : "") + (k === sel ? " sel" : "") + '">' + (p ? '<img alt="" src="' + p.url + '">' : "") +
-        '<button type="button" class="pick" data-slot="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' + MONTHS[k] +
-        (p ? ": photo chosen. Tap to see it on the page." : ": no photo. Tap to see the page.") + '"></button>' +
-        '<span class="m">' + MON[k] + "</span>" +
-        "</div>";
+  function parseDatesFromText(text) {
+    var results = [];
+    text.split(/\r?\n|;/).forEach(function(line) {
+      var r = parseOneDateLine(line.trim());
+      if (r) results.push(r);
     });
-    $("slots").innerHTML = h;
-    $("cnt").textContent = n + " of 12";
-    var sm = smallMonths(S.size), box = $("small");
-    if (sm.length) { box.innerHTML = smallText(sm); box.hidden = false; } else box.hidden = true;
-    sm.forEach(function (k) {
-      var el = $("slots").children[k];
-      var w = document.createElement("span"); w.className = "w"; w.textContent = "Small";
-      el.appendChild(w);
-    });
-    $("gap").hidden = (n === 12);
-    renderPv1();
+    return results;
   }
-  $("slots").addEventListener("click", function (e) {
-    var s = e.target.closest("[data-slot]");
-    if (s) { sel = +s.getAttribute("data-slot"); moving = false; renderSlots(); }
-  });
-  var moving = false, drag = null;
-  $("pvmove").addEventListener("click", function () { moving = !moving; renderPv1(); });
-  function swapWith(j) {
-    var k = sel, t = S.photos[k]; S.photos[k] = S.photos[j]; S.photos[j] = t;
-    sel = j; showMsgs([]); renderSlots();
-  }
-  $("pvprev").addEventListener("click", function () { if (sel > 0) swapWith(sel - 1); });
-  $("pvnext").addEventListener("click", function () { if (sel < 11) swapWith(sel + 1); });
-  $("pv1").addEventListener("pointerdown", function (e) {
-    var ph = S.photos[sel];
-    if (!moving || !ph) return;
-    drag = { x: e.clientX, y: e.clientY, fx: ph.fx, fy: ph.fy };
-    try { this.setPointerCapture(e.pointerId); } catch (x) {}
-    e.preventDefault();
-  });
-  $("pv1").addEventListener("pointermove", function (e) {
-    var ph = S.photos[sel];
-    if (!drag || !ph) return;
-    var c = this, k = c.width / c.clientWidth, pa = PHOTO_MM[S.size], pw = pa.w * 3, phh = pa.h * 3;
-    var sc = Math.max(pw / ph.w, phh / ph.h), ox = ph.w * sc - pw, oy = ph.h * sc - phh;
-    var dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k;
-    if (ox > 1) ph.fx = Math.min(1, Math.max(0, drag.fx - dx / ox));
-    if (oy > 1) ph.fy = Math.min(1, Math.max(0, drag.fy - dy / oy));
-    renderPv1();
-  });
-  function endDrag() { drag = null; }
-  $("pv1").addEventListener("pointerup", endDrag);
-  $("pv1").addEventListener("pointercancel", endDrag);
-  $("pvchg").addEventListener("click", function () { $("file1").value = ""; $("file1").click(); });
-  $("pvdel").addEventListener("click", function () {
-    if (S.photos[sel]) URL.revokeObjectURL(S.photos[sel].url);
-    S.photos[sel] = null; showMsgs([]); renderSlots();
-  });
-  $("pick").addEventListener("click", function () { $("files").value = ""; $("files").click(); });
-  $("files").addEventListener("change", function () { addFiles(this.files); });
-  $("file1").addEventListener("change", function () { addFiles(this.files, sel); });
-  $("cname").addEventListener("input", function () { S.name = this.value.trim().slice(0, 40); save(); });
-  $("to2").addEventListener("click", function () { S.name = $("cname").value.trim().slice(0, 40); save(); show(2); });
 
-  /* ---------- date pickers ---------- */
+  $("parse-dates-btn").addEventListener("click", function() {
+    var text = $("date-input").value.trim();
+    if (!text) return;
+    var entries = parseDatesFromText(text);
+    if (!entries.length) {
+      // Try treating the whole text as one entry — might be just a name and date inline
+      var single = parseOneDateLine(text);
+      if (single) entries = [single];
+    }
+    entries.forEach(function(e) {
+      S.months[activeMo].dates.push(e);
+    });
+    if (entries.length) {
+      $("date-input").value = "";
+      save(); renderDateChips();
+    }
+  });
+
+  /* ---- Voice input ---- */
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null, isListening = false;
+
+  if (SpeechRecognition) {
+    recog = new SpeechRecognition();
+    recog.continuous = false;
+    recog.interimResults = true;
+    recog.lang = "en-IN";
+
+    recog.onresult = function(e) {
+      var interim = "", final = "";
+      for (var i2 = e.resultIndex; i2 < e.results.length; i2++) {
+        var t = e.results[i2][0].transcript;
+        if (e.results[i2].isFinal) final += t;
+        else interim += t;
+      }
+      var box = $("date-input");
+      if (final) {
+        box.value = (box.value ? box.value + "\n" : "") + final.trim();
+        $("voice-hint").textContent = "Heard it. Edit if needed, then tap Add dates.";
+      } else if (interim) {
+        $("voice-hint").textContent = interim;
+      }
+    };
+    recog.onerror = function(e) {
+      $("voice-hint").textContent = e.error === "not-allowed" ? "Microphone access denied." : "Couldn't hear that. Try again.";
+      stopListening();
+    };
+    recog.onend = function() { stopListening(); };
+  }
+
+  function stopListening() {
+    isListening = false;
+    var btn = $("mic-btn");
+    btn.classList.remove("listening");
+    btn.setAttribute("aria-label", "Speak a date");
+  }
+
+  $("mic-btn").addEventListener("click", function() {
+    if (!recog) {
+      $("voice-hint").textContent = "Voice input not supported in this browser. Type instead.";
+      return;
+    }
+    if (isListening) {
+      recog.stop(); stopListening(); return;
+    }
+    isListening = true;
+    this.classList.add("listening");
+    this.setAttribute("aria-label", "Stop listening");
+    $("voice-hint").textContent = "Listening... say something like \u201CAamma\u2019s birthday Jan 15\u201D";
+    try { recog.start(); } catch(e) { stopListening(); }
+  });
+
+  /* ---- Done button ---- */
+  function updateDoneBtn() {
+    var isLast = activeMo === 11;
+    var label = isLast ? "Done — see my calendar" : "Done — go to " + MONTHS[activeMo + 1];
+    $("done-label").textContent = label;
+  }
+
+  $("done-month-btn").addEventListener("click", function() {
+    var isLast = activeMo === 11;
+    if (isLast) {
+      show(2);
+    } else {
+      activeMo++;
+      renderMonthView();
+      window.scrollTo(0, 0);
+    }
+    track("cal27_done_mo" + (activeMo - (isLast ? 0 : 1)));
+  });
+
+  /* ---- Main month render ---- */
+  function renderMonthView() {
+    var mo = S.months[activeMo];
+    $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
+    $("mc-counter").textContent = (activeMo + 1) + " of 12";
+    $("s1-stepno").textContent = "1";
+    updateProgress();
+    renderMonthStrip();
+    renderCollageArea();
+    renderLayoutPicker();
+    renderDateChips();
+    updateDoneBtn();
+    $("voice-hint").textContent = "";
+    $("date-input").value = "";
+  }
+
+  /* ---------- date pickers (global) ---------- */
   function fillDateSelects(dayId, monId) {
     var d = $(dayId), m = $(monId), h = "";
     for (var k = 1; k <= 31; k++) h += '<option value="' + k + '">' + k + "</option>";
@@ -597,7 +836,6 @@
     m.innerHTML = h;
   }
   fillDateSelects("bd", "bm");
-
   function dateError(d, m) {
     if (d > dim(m)) return MONTHS[m - 1] + " " + YEAR + " has " + dim(m) + " days. Pick another day.";
     return "";
@@ -605,17 +843,42 @@
 
   /* ---------- birthdays ---------- */
   function renderBirths() {
-    var h = "";
-    S.births.forEach(function (b, k) {
-      h += '<div class="row"><div class="a"><b>' + esc(b.n) + "</b><span>" + (b.type === "Festival" ? "Festival or holiday" : esc(b.type)) + "</span></div>" +
-        '<div class="d">' + b.d + " " + MON[b.m - 1] + '</div>' +
-        '<button class="rm" type="button" data-rm="' + k + '" aria-label="Remove ' + esc(b.n) + '">✕</button></div>';
+    // Collect all dates: month-level dates + global births
+    var all = [];
+    S.months.forEach(function(mo, k) {
+      mo.dates.forEach(function(d) { all.push({ src:"month", mo:k, entry:d }); });
     });
+    S.births.forEach(function(b, k) { all.push({ src:"birth", idx:k, entry:b }); });
+    all.sort(function(a,b){ return a.entry.m - b.entry.m || a.entry.d - b.entry.d; });
+
+    var h = "";
+    all.forEach(function(item, k) {
+      var b = item.entry;
+      h += '<div class="row"><div class="a"><b>' + esc(b.n) + "</b><span>" +
+        (b.type === "Festival" ? "Festival or holiday" : esc(b.type || "Date")) + " &middot; " + MONTHS[b.m-1] +
+        "</span></div>" +
+        '<div class="d">' + b.d + " " + MON[b.m - 1] + '</div>' +
+        '<button class="rm" type="button" data-allrm="' + k + '" aria-label="Remove ' + esc(b.n) + '">✕</button></div>';
+    });
+    if (!all.length) h = '<p style="font-size:14px;color:var(--mute);margin:0">No dates added yet. Add them when uploading photos for each month.</p>';
     $("births").innerHTML = h;
+    $("births")._allData = all;
   }
-  $("births").addEventListener("click", function (e) {
-    var r = e.target.closest("[data-rm]");
-    if (r) { S.births.splice(+r.getAttribute("data-rm"), 1); save(); renderBirths(); }
+  $("births").addEventListener("click", function(e) {
+    var r = e.target.closest("[data-allrm]");
+    if (!r) return;
+    var idx = +r.getAttribute("data-allrm");
+    var all = this._allData;
+    if (!all || !all[idx]) return;
+    var item = all[idx];
+    if (item.src === "birth") {
+      S.births.splice(item.idx, 1);
+    } else {
+      var mo = S.months[item.mo];
+      var di = mo.dates.indexOf(item.entry);
+      if (di >= 0) mo.dates.splice(di, 1);
+    }
+    save(); renderBirths();
   });
   $("addB").addEventListener("click", function () { $("bform").hidden = false; $("addB").hidden = true; $("bn").focus(); });
   $("bsave").addEventListener("click", function () {
@@ -623,7 +886,7 @@
     if (!n) { $("bmsg").textContent = "Type a name."; return; }
     var er = dateError(d, m);
     if (er) { $("bmsg").textContent = er; return; }
-    if (S.births.length >= 60) { $("bmsg").textContent = "That is plenty. 60 dates is the limit."; return; }
+    if (S.births.length >= 60) { $("bmsg").textContent = "60 dates is the limit."; return; }
     S.births.push({ n: n, type: t, d: d, m: m });
     S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
     save();
@@ -633,65 +896,28 @@
   });
 
   /* ---------- paste a holiday list ---------- */
-  var MRE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
-  var SEP = "[\\s,:;|\\-\\u2013\\u2014]*", SEPR = "[\\s,:;|\\-\\u2013\\u2014]+";
-  var YR = "(\\d{4}|\\d{2})", ORD = "(?:st|nd|rd|th)?";
-  var WD = "(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*";
-  var PATS = [
-    // 26 Jan 2027 Republic Day
-    { re: new RegExp("^(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + "(?!\\d))?" + SEP + "(.+)$", "i"), d: 1, m: 2, y: 3, n: 4, mn: true },
-    // Jan 26, 2027 Republic Day
-    { re: new RegExp("^" + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?" + SEP + "(.+)$", "i"), m: 1, d: 2, y: 3, n: 4, mn: true },
-    // 26/01/2027 Republic Day (day first, as in India)
-    { re: new RegExp("^(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?" + SEPR + "(.+)$"), d: 1, m: 2, y: 3, n: 4 },
-    // Republic Day, 26 Jan 2027
-    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + ")?\\s*$", "i"), n: 1, d: 2, m: 3, y: 4, mn: true },
-    // Republic Day, Jan 26 2027
-    { re: new RegExp("^(.+?)" + SEPR + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?\\s*$", "i"), n: 1, m: 2, d: 3, y: 4, mn: true },
-    // Republic Day 26/01/2027
-    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?\\s*$"), n: 1, d: 2, m: 3, y: 4 }
-  ];
-  function monthNo(w) { return ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(String(w).slice(0, 3).toLowerCase()) + 1; }
-  var WD_PAREN = new RegExp("\\(" + WD + "\\)", "ig");
-  var WD_START = new RegExp("^" + WD + "\\.?[\\s,\\-]+(?=\\d|" + MRE + ")", "i");
-  function parseHolidays(text) {
-    var ok = [], bad = [];
-    String(text).split(/\r?\n/).forEach(function (raw) {
-      var line = raw.replace(/\t+/g, " ").replace(/^[\s•*\-]+/, "").replace(/\s+/g, " ").trim();
-      if (!line) return;
-      line = line.replace(WD_PAREN, " ").replace(WD_START, "").replace(/\s+/g, " ").trim();
-      var hit = null;
-      for (var k = 0; k < PATS.length && !hit; k++) {
-        var m = PATS[k].re.exec(line);
-        if (m) hit = { p: PATS[k], m: m };
-      }
-      if (!hit) { bad.push({ line: raw.trim(), why: "no date and name found" }); return; }
-      var g = function (key) { return hit.m[hit.p[key]]; };
-      var d = +g("d"), mo = hit.p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
-      var nm = String(g("n")).replace(/^[\s,:;|\-–—"']+|[\s,:;|\-–—"']+$/g, "").trim().slice(0, 30);
-      if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) { bad.push({ line: raw.trim(), why: "not " + YEAR }); return; } }
-      if (!nm) { bad.push({ line: raw.trim(), why: "no name" }); return; }
-      if (!(mo >= 1 && mo <= 12) || !(d >= 1 && d <= dim(mo))) { bad.push({ line: raw.trim(), why: "no such date in " + YEAR }); return; }
-      ok.push({ n: nm, d: d, m: mo });
-    });
-    return { ok: ok, bad: bad };
-  }
   var pasted = [];
   $("pasteB").addEventListener("click", function () { $("pform").hidden = false; $("pasteB").hidden = true; $("ptext").focus(); });
   $("pcheck").addEventListener("click", function () {
-    var r = parseHolidays($("ptext").value), h = "";
-    pasted = r.ok;
-    r.ok.forEach(function (x) { h += '<div class="ok"><b>' + esc(x.n) + "</b><span>" + x.d + " " + MON[x.m - 1] + "</span></div>"; });
-    r.bad.forEach(function (x) { h += '<div class="bad">Could not read: ' + esc(x.line) + " (" + esc(x.why) + ")</div>"; });
-    if (!r.ok.length && !r.bad.length) h = '<div class="bad">Paste your list first.</div>';
+    var text = $("ptext").value;
+    var ok = [], bad = [];
+    text.split(/\r?\n/).forEach(function(line) {
+      var r = parseOneDateLine(line.trim());
+      if (r) ok.push(r); else if (line.trim()) bad.push(line.trim());
+    });
+    pasted = ok;
+    var h = "";
+    ok.forEach(function(x){ h += '<div class="ok"><b>' + esc(x.n) + "</b><span>" + x.d + " " + MON[x.m - 1] + "</span></div>"; });
+    bad.forEach(function(x){ h += '<div class="bad">Could not read: ' + esc(x) + "</div>"; });
+    if (!ok.length && !bad.length) h = '<div class="bad">Paste your list first.</div>';
     $("pres").innerHTML = h;
-    $("padd").hidden = !r.ok.length;
-    $("padd").textContent = "Add " + r.ok.length + (r.ok.length === 1 ? " date" : " dates");
+    $("padd").hidden = !ok.length;
+    $("padd").textContent = "Add " + ok.length + (ok.length === 1 ? " date" : " dates");
   });
   $("padd").addEventListener("click", function () {
     var added = 0;
     pasted.forEach(function (x) {
-      var dup = S.births.some(function (b) { return b.type === "Festival" && b.n === x.n && b.d === x.d && b.m === x.m; });
+      var dup = S.births.some(function(b){ return b.type==="Festival" && b.n===x.n && b.d===x.d && b.m===x.m; });
       if (dup || S.births.length >= 60) return;
       S.births.push({ n: x.n, type: "Festival", d: x.d, m: x.m }); added++;
     });
@@ -710,19 +936,20 @@
   var FBODY = '"Public Sans",system-ui,sans-serif';
 
   function titleOf(b) {
-    return b.type === "Other" || b.type === "Festival" ? b.n : b.n + "'s " + b.type.toLowerCase();
+    return b.type === "Other" || b.type === "Festival" || !b.type ? b.n : b.n + "\u2019s " + b.type.toLowerCase();
   }
-  function entriesFor(m) {
+  function allDatesForMonth(m) {
     var out = [];
-    FESTS.forEach(function (f) { if (f.m === m) out.push({ d: f.d, n: f.n, t: "f" }); });
-    S.births.forEach(function (b) {
-      if (b.m === m) out.push({ d: b.d, n: titleOf(b), t: b.type === "Festival" ? "f" : "b" });
-    });
-    out.sort(function (a, b) { return a.d - b.d; });
+    FESTS.forEach(function(f){ if (f.m === m) out.push({ d:f.d, n:f.n, t:"f" }); });
+    // month-level dates
+    S.months[m-1].dates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
+    // global births
+    S.births.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:b.type==="Festival"?"f":"b" }); });
+    out.sort(function(a,b){ return a.d - b.d; });
     return out;
   }
 
-  function cover(ctx, x, y, w, h, bm) {
+  function coverImg(ctx, x, y, w, h, bm) {
     var s = Math.max(w / bm.width, h / bm.height), sw = w / s, sh = h / s;
     var fx = typeof bm.fx === "number" ? bm.fx : 0.5, fy = typeof bm.fy === "number" ? bm.fy : 0.5;
     ctx.drawImage(bm, (bm.width - sw) * fx, (bm.height - sh) * fy, sw, sh, x, y, w, h);
@@ -737,8 +964,6 @@
     return lines;
   }
 
-  // pg: -1 for the cover, 0..11 for the months. bm: the photo for this page, or null.
-  // bleed: mm of picture past the trim edge. With bleed the canvas carries an 8 mm margin (3 mm bleed plus 5 mm for crop marks).
   function drawPage(ctx, size, pg, u, bm, bleed) {
     var bl = bleed || 0, sl = bl ? 8 : 0, d = DIM[size];
     ctx.save();
@@ -759,14 +984,27 @@
     });
   }
 
+  function getMonthBitmapForPdf(moIdx) {
+    var photos = S.months[moIdx].photos;
+    if (!photos.length) return Promise.resolve(null);
+    // Build a composite bitmap using the collage layout
+    return buildBitmaps(moIdx).then(function(bms) {
+      var layout = S.months[moIdx].layout;
+      var tempCanvas = document.createElement("canvas");
+      // For PDF, use a reasonable size for compositing
+      tempCanvas.width = 900; tempCanvas.height = 600;
+      drawCollage(tempCanvas, bms, layout);
+      bms.forEach(function(bm){ if(bm.close) bm.close(); });
+      return createImageBitmap(tempCanvas);
+    });
+  }
+
   function drawPageInner(ctx, size, pg, u, bm, bl) {
     var d = DIM[size], W = d.w * u, H = d.h * u, a5 = size === "a5";
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
     ctx.textBaseline = "alphabetic";
-    // photo panel and calendar area, in mm
     var ph = a5 ? { x: 0, y: 0, w: 105, h: 148 } : { x: 0, y: 0, w: 297, h: 230 };
     var ar = a5 ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
-    // panels that touch the page edge run on into the bleed
     function ex(r) {
       var x0 = r.x <= 0 ? r.x - bl : r.x, y0 = r.y <= 0 ? r.y - bl : r.y;
       var x1 = r.x + r.w >= d.w ? r.x + r.w + bl : r.x + r.w, y1 = r.y + r.h >= d.h ? r.y + r.h + bl : r.y + r.h;
@@ -776,7 +1014,7 @@
 
     if (pg === -1) {
       ctx.fillStyle = NAVY; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
-      if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
+      if (bm) coverImg(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
       else { ctx.fillStyle = "#4A433B"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
       var cx = ar.x + ar.w / 2;
       ctx.textAlign = "center";
@@ -796,8 +1034,7 @@
       return;
     }
 
-    // photo or colour page
-    if (bm) cover(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
+    if (bm) coverImg(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
     else {
       ctx.fillStyle = pg % 2 === 0 ? "#EEECE7" : "#F5EFDD";
       ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u);
@@ -824,7 +1061,7 @@
 
     var first = dow(m, 1), days = dim(m), rows = Math.ceil((first + days) / 7);
     var gy = hy + (a5 ? 2.5 : 4);
-    var ent = entriesFor(m), mark = {};
+    var ent = allDatesForMonth(m), mark = {};
     ent.forEach(function (e) { mark[e.d] = (mark[e.d] || "") + e.t; });
     var rad = Math.min(cw, ch) * 0.42;
     ctx.font = "600 " + ch * 0.4 * u + "px " + FBODY;
@@ -841,7 +1078,6 @@
       ctx.fillText(String(dd), cx2 * u, (cy + ch * 0.14) * u);
     }
 
-    // list under the grid
     var ly = gy + ch * rows + (a5 ? 6 : 10), lh = a5 ? 4.9 : 7.4, fz = a5 ? 3.3 : 5.2;
     var bottom = ar.y + ar.h - (a5 ? 6 : 12);
     var cols = a5 ? 1 : 2, colw = iw / cols;
@@ -850,18 +1086,18 @@
     ctx.textAlign = "left";
     shown.forEach(function (e, k) {
       var col = Math.floor(k / perCol), row = k % perCol;
-      var ex = ix + col * colw, ey = ly + row * lh;
-      ctx.beginPath(); ctx.arc((ex + 1.3) * u, (ey - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
+      var ex2 = ix + col * colw, ey = ly + row * lh;
+      ctx.beginPath(); ctx.arc((ex2 + 1.3) * u, (ey - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
       ctx.fillStyle = e.t === "b" ? AMBER : NAVY; ctx.fill();
       ctx.fillStyle = NAVY;
       ctx.font = "700 " + fz * u + "px " + FBODY;
       var lx = 4 + fz * 2.4;
-      ctx.fillText(String(e.d), (ex + 4) * u, ey * u);
+      ctx.fillText(String(e.d), (ex2 + 4) * u, ey * u);
       ctx.font = "400 " + fz * u + "px " + FBODY;
       var label = e.n, maxw = (colw - lx - 3) * u;
       while (label.length > 3 && ctx.measureText(label).width > maxw) label = label.slice(0, -2);
       if (label !== e.n) label = label.replace(/\s+$/, "") + "...";
-      ctx.fillText(label, (ex + lx) * u, ey * u);
+      ctx.fillText(label, (ex2 + lx) * u, ey * u);
     });
     if (ent.length > cap) {
       var k2 = shown.length, col2 = Math.floor(k2 / perCol), row2 = k2 % perCol;
@@ -881,15 +1117,8 @@
     ]).catch(function () {});
   }
 
-  function bitmapFor(pg) {
-    // the cover uses the first photo that exists
-    var p = pg === -1 ? S.photos.filter(Boolean)[0] : S.photos[pg];
-    if (!p) return Promise.resolve(null);
-    return createImageBitmap(p.blob).then(function (bm) { bm.fx = p.fx; bm.fy = p.fy; return bm; });
-  }
-
-  /* ---------- preview ---------- */
-  var pvPage = 2; // March, as in the design
+  /* ---------- preview (step 4) ---------- */
+  var pvPage = 0;
   function renderChips() {
     var h = '<button type="button" class="chip' + (pvPage === -1 ? " on" : "") + '" data-pg="-1">Cover</button>';
     MON.forEach(function (m, k) { h += '<button type="button" class="chip' + (pvPage === k ? " on" : "") + '" data-pg="' + k + '">' + m + "</button>"; });
@@ -898,11 +1127,12 @@
   var pvToken = 0;
   function renderPreview() {
     var tok = ++pvToken, c = $("pv"), d = DIM[S.size], u = 4;
-    return fontsReady().then(function () { return bitmapFor(pvPage); }).then(function (bm) {
-      if (tok !== pvToken) { if (bm) bm.close(); return; }
+    var moIdx = pvPage === -1 ? 0 : pvPage;
+    return fontsReady().then(function() { return getMonthBitmapForPdf(moIdx); }).then(function(bm) {
+      if (tok !== pvToken) { if (bm && bm.close) bm.close(); return; }
       c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
       drawPage(c.getContext("2d"), S.size, pvPage, u, bm);
-      if (bm) bm.close();
+      if (bm && bm.close) bm.close();
     });
   }
   $("chips").addEventListener("click", function (e) {
@@ -917,18 +1147,16 @@
     $("freenote").hidden = !!(PAY_URL.print && PAY_URL.digital);
     $("sz-a5").classList.toggle("on", s === "a5"); $("sz-a5").setAttribute("aria-pressed", s === "a5");
     $("sz-a3").classList.toggle("on", s === "a3"); $("sz-a3").setAttribute("aria-pressed", s === "a3");
-    var sm = smallMonths(s), box = $("small4");
-    if (sm.length) { box.innerHTML = smallText(sm); box.hidden = false; } else box.hidden = true;
     renderPreview();
   }
   $("sz-a5").addEventListener("click", function () { setSize("a5"); });
   $("sz-a3").addEventListener("click", function () { setSize("a3"); });
 
   function renderReady() {
-    var n = S.births.length;
+    var n = S.births.length + S.months.reduce(function(acc,m){ return acc + m.dates.length; }, 0);
     $("perkCal").textContent = n
       ? "Your " + n + (n === 1 ? " date" : " dates") + " as a file for Google or Apple Calendar, with a reminder the evening before"
-      : "A calendar file for Google or Apple Calendar (add dates in step 2 to fill it)";
+      : "A calendar file for Google or Apple Calendar (add dates while uploading photos to fill it)";
     renderChips();
     setSize(S.size);
   }
@@ -945,7 +1173,7 @@
       push("\nendobj\n");
     }
     var n = imgs.length, total = 2 + 3 * n, kids = [], k;
-    push("%PDF-1.4\n%âãÏÓ\n");
+    push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
     for (k = 0; k < n; k++) kids.push((3 + k * 3) + " 0 R");
     obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
     obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>");
@@ -963,42 +1191,47 @@
     return new Blob(chunks, { type: "application/pdf" });
   }
 
+  function toBlob(canvas, q) {
+    return new Promise(function (res, rej) {
+      canvas.toBlob(function (b) { b ? res(b) : rej(new Error("encode")); }, "image/jpeg", q);
+    });
+  }
+
   var busy = false;
   function makePdf(kind) {
     if (busy) return;
     var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
     busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
-    var bl = 0, extra = 0;
     var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
-    var wmm = d.w + extra, hmm = d.h + extra;
-    var W = Math.round(wmm * pxmm), H = Math.round(hmm * pxmm), u = pxmm;
+    var W = Math.round(d.w * pxmm), H = Math.round(d.h * pxmm), u = pxmm;
     var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d"), pages = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
     var p = fontsReady();
     pages.forEach(function (pg, n) {
       p = p.then(function () {
-        $("prog").textContent = "Making page " + (n + 1) + " of 13...";
-        return bitmapFor(pg);
+        $("pdf-prog").textContent = "Making page " + (n + 1) + " of 13...";
+        var moIdx = pg === -1 ? 0 : pg;
+        return getMonthBitmapForPdf(moIdx);
       }).then(function (bm) {
-        drawPage(ctx, size, pg, u, bm, bl);
-        if (bm) bm.close();
+        drawPage(ctx, size, pg, u, bm, 0);
+        if (bm && bm.close) bm.close();
         return toBlob(canvas, 0.9);
       }).then(function (b) { return b.arrayBuffer(); })
         .then(function (ab) { imgs.push({ w: W, h: H, bytes: new Uint8Array(ab) }); });
     });
     return p.then(function () {
-      var blob = buildPdf(imgs, wmm * 72 / 25.4, hmm * 72 / 25.4);
+      var blob = buildPdf(imgs, d.w * 72 / 25.4, d.h * 72 / 25.4);
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = print ? "Vaara-calendar-2027-" + size.toUpperCase() + "-print.pdf" : "Vaara-calendar-2027-digital.pdf";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-      $("prog").textContent = "Done. Check your downloads.";
+      $("pdf-prog").textContent = "Done. Check your downloads.";
       if (print) { $("printbox").hidden = false; $("alsoCal").hidden = !S.births.length; }
       track("cal27_pdf_" + (print ? "print_" + size : "digital"));
     }).catch(function () {
-      $("prog").textContent = "";
-      $("dmsg").textContent = "The PDF did not finish. This can happen on an older phone. Try the A5 size, or fewer photos.";
+      $("pdf-prog").textContent = "";
+      $("dmsg").textContent = "The PDF did not finish. Try the A5 size, or fewer photos.";
     }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; $("alsoD").disabled = false; });
   }
   $("dl").addEventListener("click", function () {
@@ -1008,33 +1241,35 @@
   $("alsoD").addEventListener("click", function () { makePdf("digital"); });
 
   /* ---------- phone calendar file ---------- */
-  function icsText(v) { return String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function icsText(v) { return String(v).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function buildIcs(entries) {
-    var now = new Date(), stamp = now.getUTCFullYear() + pad2(now.getUTCMonth() + 1) + pad2(now.getUTCDate()) + "T" +
+    var now = new Date(), stamp = now.getUTCFullYear() + pad2(now.getUTCMonth()+1) + pad2(now.getUTCDate()) + "T" +
       pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
-    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Family calendar 2027//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Vaara//Family calendar 2027//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
     entries.forEach(function (b, k) {
-      var day = new Date(Date.UTC(YEAR, b.m - 1, b.d)), next = new Date(day.getTime() + 86400000);
-      function ymd(x) { return x.getUTCFullYear() + pad2(x.getUTCMonth() + 1) + pad2(x.getUTCDate()); }
+      var day = new Date(Date.UTC(YEAR,b.m-1,b.d)), next = new Date(day.getTime()+86400000);
+      function ymd(x){ return x.getUTCFullYear()+pad2(x.getUTCMonth()+1)+pad2(x.getUTCDate()); }
       var title = titleOf(b);
-      // birthdays and anniversaries repeat on the same date every year; festivals and one-off dates do not
       var yearly = b.type === "Birthday" || b.type === "Anniversary";
-      L.push("BEGIN:VEVENT", "UID:cal27-" + k + "-" + b.m + pad2(b.d) + "@getvaara.com", "DTSTAMP:" + stamp,
-        "DTSTART;VALUE=DATE:" + ymd(day), "DTEND;VALUE=DATE:" + ymd(next));
+      L.push("BEGIN:VEVENT","UID:cal27-"+k+"-"+b.m+pad2(b.d)+"@getvaara.com","DTSTAMP:"+stamp,
+        "DTSTART;VALUE=DATE:"+ymd(day),"DTEND;VALUE=DATE:"+ymd(next));
       if (yearly) L.push("RRULE:FREQ=YEARLY");
-      L.push("SUMMARY:" + icsText(title), "TRANSP:TRANSPARENT",
-        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(title + " is tomorrow"), "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT");
+      L.push("SUMMARY:"+icsText(title),"TRANSP:TRANSPARENT",
+        "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsText(title+" is tomorrow"),"TRIGGER:-PT15H","END:VALARM","END:VEVENT");
     });
     L.push("END:VCALENDAR");
-    return L.join("\r\n") + "\r\n";
+    return L.join("\r\n")+"\r\n";
   }
   $("alsoCal").addEventListener("click", function () {
-    var blob = new Blob([buildIcs(S.births)], { type: "text/calendar" });
+    var allDates = [];
+    S.months.forEach(function(m){ m.dates.forEach(function(d){ allDates.push(d); }); });
+    S.births.forEach(function(b){ allDates.push(b); });
+    var blob = new Blob([buildIcs(allDates)], { type: "text/calendar" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "Vaara-dates-2027.ics";
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
     track("cal27_ics");
   });
   $("dlD").addEventListener("click", function () {
@@ -1050,12 +1285,38 @@
     window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("print shop near " + v), "_blank", "noopener");
   });
 
+  /* ---------- photo processing ---------- */
+  function processFile(file) {
+    return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () {
+      return new Promise(function (res, rej) {
+        var u = URL.createObjectURL(file), img = new Image();
+        img.onload = function () { img._u = u; res(img); };
+        img.onerror = function () { URL.revokeObjectURL(u); rej(new Error("unreadable")); };
+        img.src = u;
+      });
+    }).then(function (bm) {
+      var ow = bm.width, oh = bm.height, MAXE = 3000;
+      var k = Math.min(1, MAXE / Math.max(ow, oh));
+      var w = Math.max(1, Math.round(ow * k)), h = Math.max(1, Math.round(oh * k));
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(bm, 0, 0, w, h);
+      if (bm.close) bm.close();
+      if (bm._u) URL.revokeObjectURL(bm._u);
+      return toBlob(c, 0.9).then(function (blob) {
+        c.width = 0;
+        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, fx: 0.5, fy: 0.5,
+                 name: file.name || "photo", key: (file.name||"")+"|"+file.size+"|"+file.lastModified };
+      });
+    });
+  }
+
   /* ---------- start ---------- */
   load();
-  $("cname").value = S.name;
   try { history.replaceState({ s: 0 }, ""); } catch (e) {}
   show(0, false);
-  window.__cal27 = { parseHolidays: parseHolidays, buildIcs: buildIcs, S: S, FESTS: FESTS, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
+
+  window.__cal27 = { S: S, buildIcs: buildIcs, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
 })();
 </script>
 </body>
