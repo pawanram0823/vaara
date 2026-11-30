@@ -722,7 +722,9 @@ test("stand-ups and parent observation are read live from the school's sheet, wi
   assert.ok(openRemind >= 3, "a Remind me on each open slot");
   assert.strictEqual(await page.locator("#standupCard a", { hasText: "Send to someone at home" }).count(), openRemind);
   assert.strictEqual(await page.locator("#standupCard a", { hasText: "Add to calendar" }).count(), openRemind, "and a calendar alert beside each");
-  assert.ok(!/Avyan|Samvid|Vaanya/.test(card), "names are tucked away until you ask for them");
+  // Changed 30 Nov 2026 at Pawan's request: who signed up is in plain view (first names only), no tap needed
+  assert.match(card, /Stand-up: signed up[\s\S]*Mon 16 Nov\s+Avyan 2:45 PM; Samvid 3:00 PM; Farah 3:15 PM/);
+  assert.match(card, /Parent observation: signed up/);
   assert.strictEqual(await page.locator("#standupCard .mine").count(), 0, "no personal line before picking a child");
   const everyone = await page.locator("#standupCard .suall").textContent();
   assert.match(everyone, /Taarush/, "Taarush is on the observation sheet for 17 Nov"); assert.match(everyone, /Tue 17 Nov/);
@@ -856,7 +858,9 @@ test("what WhatsApp shows when the link is pasted: neutral class-page title and 
   assert.match(html, /name="robots" content="noindex/, "still kept off search engines");
 });
 
-test("when the school has closed observation sign-ups, the page says so instead of listing open slots", async (t) => {
+// Changed 30 Nov 2026 at Pawan's request: the school adds dates after its "closes on" note, so free slots still show
+// with a way to sign up. The note only shows once no free slot is left (see the next test).
+test("a free observation slot shows even after the sheet's closing note, with who signed up and a sign-up button", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
     method: "POST", headers: { "content-type": "application/json" },
@@ -869,9 +873,30 @@ test("when the school has closed observation sign-ups, the page says so instead 
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#standupCard .su");
   const card = await page.locator("#standupCard").innerText();
-  assert.match(card, /Parent observation: sign-ups closed on/);
-  assert.ok(!/Parent observation: open slots/.test(card) && !/Full or half day/.test(card), "no open observation slots are offered once sign-ups closed");
+  assert.match(card, /Parent observation: open slots/);
+  assert.match(card, /Tue 24 Nov\s+Full or half day/, "the free 24 Nov slot is offered");
+  assert.match(card, /Parent observation: signed up[\s\S]*Tue 17 Nov\s+Liya, full day/, "who signed up is in plain view");
+  assert.ok(await page.locator("#standupCard a", { hasText: "Sign up in the school's sheet" }).count() >= 1);
+  assert.match(await page.locator("#standupCard a", { hasText: "Sign up in the school's sheet" }).last().getAttribute("href"), /1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk/);
   assert.match(card, /Stand-up: open slots/, "stand-ups are unaffected");
+  await page.context().close();
+});
+
+test("when every observation slot is taken and the sheet has closed, the page says sign-ups closed", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = (await (await fetch(`${BASE()}/.netlify/functions/meal-rota`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "create", days: [{ date: "2026-11-06", child: "Anagha", meals: 29 }] }),
+  })).json()).id;
+  const STAND = { "Nov 2026": { rows: [["Date", "Time Slot", "Name"], ["Nov 23 rd", "2:45 PM to 2:55 PM", "Vaanya"]] } };
+  const OBS = { Sheet1: { rows: [["", "Nov 2026"], ["", "17th", "Liya", "Full Day( 9.00 am to 2.30 pm)"], ["The signup sheet closes on Oct 30th, 2026"]] } };
+  const page = await openPage();
+  await stubSheets(page, STAND, OBS);
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#standupCard .su");
+  const card = await page.locator("#standupCard").innerText();
+  assert.match(card, /Parent observation: sign-ups closed on/);
+  assert.match(card, /Liya, full day/, "who signed up still shows");
   await page.context().close();
 });
 

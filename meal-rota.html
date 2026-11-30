@@ -333,6 +333,8 @@
   a.cls.b { background: #F1EFE8; border: 1px solid #B4B2A9; color: #444441; }
   a.cls.p { background: #FAEEDA; border: 1px solid #EF9F27; color: #633806; }
   a.cls:focus-visible { outline: 3px solid #2e9e6e; outline-offset: 2px; }
+  .suwho { margin:4px 0 10px; }
+  .su a.btn.go { text-decoration:none; }
   .famnote { background:#fff7e8; border:1px solid #f1d79c; border-radius:12px; padding:10px 12px; font-size:13.5px; margin:0 0 10px; }
   .famrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px 4px; font-size:12.5px; }
   .privbtn { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600; color:#2f7a57; background:#eef7f2; border:1px solid #cfe9da; border-radius:999px; padding:6px 12px; cursor:pointer; }
@@ -1929,6 +1931,17 @@
       var kind = K[0], list = up.filter(function (e) { return e.kind === kind; });
       if (!list.length) return;
       shown++;
+      var sheetUrl = kind === "observation" ? OBSERVE_SHEET : STANDUP_SHEET;
+      // Who has signed up, in plain view, so a parent can see it without opening the sheet. First names only.
+      var taken = list.filter(function (e) { return e.slots.some(function (sl) { return sl.name; }); });
+      if (taken.length) {
+        var who = el("div", "suwho"); who.appendChild(el("div", "sud", K[1] + ": signed up"));
+        taken.slice(0, 6).forEach(function (e) {
+          var names = e.slots.filter(function (sl) { return sl.name; }).map(function (sl) { return (isMine(sl.name) ? sl.name + " (you)" : sl.name) + (kind === "observation" ? ", " + sl.start.toLowerCase() : " " + sl.start); });
+          var r = el("div", "slot"); r.appendChild(el("span", "t", pretty(e.date))); r.appendChild(el("span", "n", names.join("; "))); who.appendChild(r);
+        });
+        box.appendChild(who);
+      }
       // one signed-up slot per child of mine (the first one found for each)
       var mineList = [];
       meNames.forEach(function (nm) {
@@ -1944,8 +1957,11 @@
           box.appendChild(remindRow(standupWhat(kind, mine.e, mine.sl), "standup_wa", { title: className() + " " + K[2] + (mine.sl.label ? ": " + mine.sl.label : ""), iso: mine.e.date, label: mine.sl.label }));
         });
       } else {
-        // not signed up: only the slots that are still free (none if the school has closed sign-ups)
-        var closed = list[0].closed && list[0].closed < today ? list[0].closed : "";
+        // not signed up: the slots that are still free, each with a way into the school's sheet to sign up.
+        // A free slot shows even after the sheet's "closes on" note (Pawan, 30 Nov 2026): the school keeps adding
+        // dates after that note, and a parent should be able to take one. Only with no free slot left does the note show.
+        var freeDays = list.filter(function (e) { return e.slots.some(function (sl) { return !sl.name; }); });
+        var closed = !freeDays.length && list[0].closed && list[0].closed < today ? list[0].closed : "";
         box.appendChild(el("div", "sud", closed ? K[1] + ": sign-ups closed on " + pretty(closed) : K[1] + ": open slots"));
         var any = false;
         list.slice(0, 4).forEach(function (e) {
@@ -1961,6 +1977,9 @@
           var times = free.map(function (sl) { return sl.start; }).join(", ");
           var ra = remindRow(K[2] + " sign-up on " + pretty(e.date) + ", open at " + times, "standup_wa", { title: className() + " " + K[2] + " (sign up first)", iso: e.date, label: free[0].label });
           ra.style.marginTop = "2px"; ra.style.marginBottom = "8px";
+          var su = el("a", "btn small go", "Sign up in the school's sheet"); su.href = sheetUrl; su.target = "_blank"; su.rel = "noopener";
+          su.onclick = function () { track("standup_sheet"); };
+          ra.insertBefore(su, ra.firstChild);
           box.appendChild(ra);
         });
         if (!any && !closed) box.appendChild(el("div", "muted", "All slots are taken for now."));
