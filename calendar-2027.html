@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make your own 2027 family calendar</title>
+<meta name="description" content="Pick 12 photos from your phone, add birthdays and festivals, and get a print-ready 2027 calendar PDF in about 10 minutes.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
+<style>
+  :root{--navy:#26221D;--amber:#F2A900;--coral:#D9412F;--mute:#6F685C;--line:#DAD6CE;--soft:#F4F3F0;--teal:#EEECE7;--sand:#F5EFDD;--warn:#8A5200;--warnbg:#FBF1D6;--stone:#FFFFFF;
+    --display:'Cormorant Garamond',Georgia,serif;--body:'Public Sans',system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--stone);color:var(--navy);font-family:var(--body);line-height:1.45}
+  [hidden]{display:none!important}
+  button,input,select{font-family:var(--body);font-size:16px;color:var(--navy)}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+  .screen{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:24px 20px 28px;display:flex;flex-direction:column;gap:16px}
+  h1{margin:0;font-family:var(--display);font-size:36px;line-height:1.05;font-weight:500;letter-spacing:-.005em}
+  .lead{margin:0;font-size:16px;color:var(--mute)}
+  .stepno{font-family:var(--display);font-style:italic;font-size:18px;color:var(--mute)}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .back{background:none;border:0;min-height:44px;padding:0 12px 0 0;font-family:var(--display);font-size:19px;text-decoration:underline;text-underline-offset:3px}
+  .btn{height:56px;border:0;border-radius:2px;background:var(--coral);color:#fff;font-family:var(--display);font-size:22px;font-weight:600;letter-spacing:.01em;width:100%;padding:0 18px}
+  .btn.dark{background:var(--navy);color:var(--stone);font-size:20px;font-weight:500;display:flex;align-items:center;justify-content:space-between}
+  .btn.line{background:transparent;border:1px solid var(--navy);color:var(--navy);font-size:19px;font-weight:500}
+  .btn.sm{height:48px;font-size:19px;border-radius:2px}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .grow{flex:1}
+  .link{background:none;border:0;padding:8px;font-family:var(--display);font-size:18px;text-decoration:underline;align-self:center}
+  label.f{display:flex;flex-direction:column;gap:6px;font-family:var(--display);font-size:19px;font-weight:500}
+  input[type=text],input[type=search],select{height:48px;border:0;border-bottom:1px solid var(--navy);border-radius:0;padding:0 2px;background:transparent;width:100%}
+  /* landing */
+  .hero h1{font-size:46px;line-height:1}
+  .hero p{margin:0;font-size:19px;line-height:1.4}
+  .brand{font-family:var(--display);font-size:20px;letter-spacing:.06em;color:var(--coral);text-transform:uppercase}
+  .made{font-family:var(--display);font-style:italic;font-size:19px;color:var(--mute);text-align:center}
+  .wall{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;align-items:start;margin:6px 0}
+  .wall figure{margin:0}
+  .wall .col2{margin-top:34px}
+  .wall figcaption{font-family:var(--display);font-size:18px;text-align:center;margin-top:8px}
+  .pg{background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(38,34,29,.07);padding:8px 8px 10px}
+  .pg .ph{height:70px;margin-bottom:6px}
+  .pg .tall{height:112px}
+  .pg .mo{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:15px;font-weight:600}
+  .pg .mo small{font-size:12px;font-weight:400;color:var(--mute)}
+  .pg .g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:8.5px;text-align:center;line-height:15px;color:var(--navy)}
+  .pg .g i{font-style:normal;color:var(--mute)}
+  .pg .g b{font-weight:500}
+  .pg .g b.on{background:var(--amber);border-radius:50%;font-weight:700}
+  .pg .g b.ring{box-shadow:inset 0 0 0 1px var(--navy);border-radius:50%}
+
+  /* ---- progress bar ---- */
+  .prog-bar-wrap{display:flex;flex-direction:column;gap:6px}
+  .prog-label{display:flex;justify-content:space-between;align-items:center}
+  .prog-label span{font-size:14px;color:var(--mute)}
+  .prog-label strong{font-size:14px;font-weight:600;color:var(--coral)}
+  .prog-track{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .prog-fill{height:100%;background:var(--coral);border-radius:2px;transition:width .3s}
+
+  /* ---- month strip ---- */
+  .month-strip{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 8px;margin:0 -20px;padding-left:20px;padding-right:20px}
+  .month-strip-inner{display:flex;gap:8px;min-width:max-content}
+  .month-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:none;border:none;padding:0}
+  .month-thumb-img{width:40px;height:40px;border-radius:4px;overflow:hidden;position:relative;background:var(--teal)}
+  .month-thumb-img.sand{background:var(--sand)}
+  .month-thumb-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .month-thumb-img.active{box-shadow:0 0 0 2px var(--coral)}
+  .month-thumb-img.done{box-shadow:0 0 0 2px var(--navy)}
+  .month-thumb span{font-size:10px;color:var(--mute);font-weight:500}
+  .month-thumb.active-month span{color:var(--navy);font-weight:600}
+
+  /* ---- upload zone ---- */
+  .upload-zone{border:1.5px dashed var(--line);border-radius:4px;padding:20px;text-align:center;position:relative;background:var(--soft)}
+  .upload-zone.has-photos{border-color:var(--navy)}
+  .upload-zone p{margin:0;font-size:14px;color:var(--mute)}
+  .upload-zone p.sub{font-size:12px;margin-top:4px}
+
+  /* ---- collage preview ---- */
+  .collage-preview{width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;background:var(--teal);position:relative;}
+  .collage-preview canvas{display:block;width:100%;height:100%}
+  .collage-preview .change-btn{position:absolute;bottom:10px;right:10px;background:rgba(255,255,255,.95);border:0;border-radius:4px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  /* ---- photo strip ---- */
+  .photo-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
+  .photo-strip-thumb{width:56px;height:56px;flex-shrink:0;border-radius:4px;overflow:hidden;position:relative;border:2px solid transparent}
+  .photo-strip-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-strip-thumb .rm-ph{position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;font-size:11px;line-height:18px;text-align:center;cursor:pointer;padding:0}
+
+  /* ---- layout picker ---- */
+  .layout-row{display:flex;gap:8px}
+  .layout-opt{flex:1;border:1.5px solid var(--line);border-radius:4px;padding:6px;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .layout-opt.active{border-color:var(--coral);background:#FEF5F3}
+  .layout-opt svg{display:block}
+
+  /* ---- dates section ---- */
+  .dates-label{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  .date-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:0}
+  .date-chip{display:flex;align-items:center;gap:5px;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 10px;font-size:13px;cursor:pointer}
+  .date-chip button{background:none;border:none;padding:0;width:14px;height:14px;line-height:14px;font-size:14px;color:var(--mute);cursor:pointer}
+  .date-input-row{display:flex;gap:8px;align-items:flex-start}
+  .date-input-box{flex:1;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 10px;font-size:14px;color:var(--navy);background:var(--stone);position:relative;display:flex;align-items:center}
+  .date-input-box textarea{border:none;background:none;width:100%;resize:none;outline:none;font-size:14px;color:var(--navy);font-family:var(--body);padding:0;margin:0;min-height:28px;line-height:1.4}
+  .date-input-box textarea::placeholder{color:var(--mute)}
+  .mic-btn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid var(--line);background:var(--stone);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s,border-color .15s}
+  .mic-btn.listening{background:var(--coral);border-color:var(--coral)}
+  .mic-btn.listening svg{stroke:#fff}
+  .mic-btn svg{width:20px;height:20px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .voice-hint{font-size:12px;color:var(--mute);text-align:center;min-height:16px}
+
+  /* ---- done button ---- */
+  .done-btn{height:52px;border:0;border-radius:2px;background:var(--navy);color:#fff;font-family:var(--display);font-size:20px;font-weight:600;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 18px;cursor:pointer}
+  .done-btn:disabled{opacity:.4;cursor:default}
+  .done-btn .arrow{font-size:22px}
+
+  /* ---- existing styles ---- */
+  .pv{padding:0}
+  .pv canvas{display:block;width:100%;height:auto;border-radius:0;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 8px 24px rgba(38,34,29,.08)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;-webkit-overflow-scrolling:touch}
+  .chip{flex:none;height:44px;padding:0 14px;border-radius:2px;border:1px solid var(--line);background:transparent;font-family:var(--display);font-size:18px;font-weight:500}
+  .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .size{border:1px solid var(--line);border-radius:2px;background:transparent;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+  .size b{font-family:var(--display);font-size:21px;font-weight:600}
+  .size .pr{font-style:normal;color:var(--mute);font-weight:600}
+  .size span{font-size:13px;color:var(--mute)}
+  .size.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:var(--soft)}
+  .perks{margin:-4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:15px}
+  .perks li{padding-left:24px;position:relative}
+  .perks li:before{content:"\2713";position:absolute;left:0;color:var(--coral);font-weight:700}
+  .printbox{border-top:1px solid var(--navy);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+  .h2{margin:4px 0 -4px;font-family:var(--display);font-size:26px;font-weight:500}
+  .printbox h2{margin:0;font-family:var(--display);font-size:28px;font-weight:500}
+  .printbox p{margin:0;font-size:15px;color:var(--mute)}
+  a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+  .pin{display:flex;gap:8px}
+  .pin input{flex:1}
+  .pin .btn{width:auto;flex:none;padding:0 16px}
+  .prog{font-family:var(--display);font-size:19px}
+  .free{font-size:13px;color:var(--mute);text-align:center}
+  .msg{font-size:14px;color:#9a2a1a;min-height:0}
+  .note{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:12px 14px;font-size:14px}
+  .note b{display:block;margin-bottom:2px}
+  /* rows / births */
+  .rows{display:flex;flex-direction:column;gap:0}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);gap:10px}
+  .row .a{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .row .a b{font-family:var(--display);font-size:21px;font-weight:500;overflow-wrap:anywhere}
+  .row .a span{font-size:14px;color:var(--mute)}
+  .row .d{font-family:var(--display);font-size:20px;white-space:nowrap}
+  .row .rm{background:none;border:0;font-size:20px;padding:6px 8px;color:var(--mute)}
+  .addbox{border:1px solid var(--line);border-radius:2px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  textarea.block{width:100%;border:1px solid var(--navy);background:transparent;border-radius:2px;padding:10px 12px;font-family:var(--body);font-size:16px;color:var(--navy);resize:vertical;min-height:120px}
+  .pres{font-size:14px;display:flex;flex-direction:column;gap:6px}
+  .pres .ok{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 2px}
+  .pres .bad{color:#9a2a1a}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mh{font-family:var(--display);font-size:22px;font-weight:600;margin:8px 0 2px}
+  .ck{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:16px;cursor:pointer;min-height:48px}
+  .ck input{position:absolute;opacity:0;width:1px;height:1px}
+  .ck .box{flex:none;width:24px;height:24px;border-radius:2px;border:1px solid var(--navy);display:flex;align-items:center;justify-content:center;background:transparent}
+  .ck input:checked + .box{background:var(--navy);border-color:var(--navy)}
+  .ck input:checked + .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .ck input:focus-visible + .box{outline:3px solid var(--amber);outline-offset:2px}
+  .ck .t{flex:1;min-width:0}
+  .ck .t small{display:block;font-size:13px;color:var(--mute)}
+  .ck .dt{font-size:14px;color:var(--mute);white-space:nowrap}
+  details.tip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px;font-size:14px}
+  details.tip summary{font-family:var(--display);font-size:19px;cursor:pointer}
+  details.tip p{margin:8px 0 0}
+  /* upload inline */
+  .upload-inline{display:flex;flex-direction:column;gap:4px}
+  .upload-inline .add-more{font-size:13px;color:var(--coral);text-decoration:underline;border:none;background:none;cursor:pointer;padding:0;text-align:left}
+  .upload-inline .photo-count{font-size:13px;color:var(--mute)}
+  /* section heading */
+  .sec-head{font-family:var(--display);font-size:22px;font-weight:500;margin:0}
+  .sec-sub{font-size:13px;color:var(--mute);margin:0}
+  /* month card */
+  .month-card{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .month-card-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .month-card-head h2{margin:0;font-family:var(--display);font-size:24px;font-weight:500}
+  .month-card-body{padding:14px;display:flex;flex-direction:column;gap:14px}
+</style>
+</head>
+<body>
+
+<!-- 0. Landing -->
+<section class="screen hero" id="s0" aria-labelledby="h0">
+  <div class="brand">Vaara calendar</div>
+  <h1 id="h0">Why hang someone else's calendar when you can make your own?</h1>
+  <p>You have a million photos on your phone. You've forgotten most of them.</p>
+  <p>Some are damn good. Good enough to be on a calendar.</p>
+  <p>Pick photos for each month. Add your birthdays and special days. Done in 10 minutes.</p>
+  <div class="wall" aria-hidden="true" id="wall"></div>
+  <div class="grow"></div>
+  <button class="btn" id="start" type="button">Make my 2027 calendar</button>
+  <p class="made">Made by Pawan, in Bangalore.</p>
+</section>
+
+<!-- 1. Photos + Dates (new unified month-by-month flow) -->
+<section class="screen" id="s1" hidden aria-labelledby="h1a" style="gap:12px">
+  <div class="top">
+    <button class="back" data-back type="button">Back</button>
+    <span class="stepno">Step <span id="s1-stepno">1</span> of 2</span>
+  </div>
+
+  <!-- Progress -->
+  <div class="prog-bar-wrap">
+    <div class="prog-label">
+      <span id="prog-month-label">January</span>
+      <strong id="prog-pct">0% done</strong>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- 12 month strip -->
+  <div class="month-strip" id="month-strip" aria-label="All 12 months">
+    <div class="month-strip-inner" id="month-strip-inner"></div>
+  </div>
+
+  <!-- Active month card -->
+  <div class="month-card" id="month-card">
+    <div class="month-card-head">
+      <h2 id="mc-month-name">January 2027</h2>
+      <span id="mc-counter" style="font-size:13px;color:var(--mute)"></span>
+    </div>
+    <div class="month-card-body">
+
+      <!-- Collage preview / upload zone -->
+      <div id="collage-area"></div>
+
+      <!-- Layout picker (shown when 2+ photos) -->
+      <div id="layout-picker" hidden>
+        <div class="dates-label" style="margin-bottom:8px">Layout</div>
+        <div class="layout-row" id="layout-opts"></div>
+      </div>
+
+      <!-- Dates section -->
+      <div>
+        <div class="dates-label" style="margin-bottom:8px">Dates this month</div>
+        <div class="date-chips" id="date-chips"></div>
+        <div style="height:8px"></div>
+        <div class="date-input-row">
+          <div class="date-input-box">
+            <textarea id="date-input" rows="1" placeholder="Type a date — Amma's birthday Jan 15"></textarea>
+          </div>
+          <button class="mic-btn" id="mic-btn" type="button" aria-label="Speak a date" title="Speak a date">
+            <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+          </button>
+        </div>
+        <div class="voice-hint" id="voice-hint"></div>
+        <button class="btn line sm" id="parse-dates-btn" type="button" style="margin-top:8px;height:40px;font-size:15px">Add dates</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Done / next button -->
+  <button class="done-btn" id="done-month-btn" type="button">
+    <span id="done-label">Done — go to February</span>
+    <span class="arrow">→</span>
+  </button>
+
+  <input type="file" id="month-file-input" accept="image/*" multiple hidden>
+</section>
+
+<!-- 2. Birthdays (global) -->
+<section class="screen" id="s2" hidden aria-labelledby="h2a">
+  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 2</span></div>
+  <h1 id="h2a">Review your dates</h1>
+  <p class="lead">Festivals are not included since they change by region. Add yours here. Republic Day, Independence Day, Gandhi Jayanti and Christmas are already in.</p>
+  <div class="rows" id="births"></div>
+  <button class="btn line sm" id="addB" type="button" style="border-style:dashed">+ Add a date</button>
+  <button class="btn line sm" id="pasteB" type="button">Paste a holiday list</button>
+  <div class="addbox" id="pform" hidden>
+    <label class="f">Paste your list, one holiday on each line
+      <textarea id="ptext" class="block" rows="6" placeholder="26 Jan Republic Day&#10;29 Oct Diwali&#10;25 Dec Christmas"></textarea>
+    </label>
+    <button class="btn line sm" id="pcheck" type="button">Check the list</button>
+    <div class="pres" id="pres" role="status"></div>
+    <button class="btn sm" id="padd" type="button" hidden>Add these dates</button>
+  </div>
+  <div class="addbox" id="bform" hidden>
+    <label class="f">Name <input type="text" id="bn" maxlength="30" placeholder="Aarnav" autocomplete="off"></label>
+    <label class="f">What is it?
+      <select id="bt"><option value="Birthday">Birthday</option><option value="Anniversary">Anniversary</option><option value="Festival">Festival or holiday</option><option value="Other">Other</option></select>
+    </label>
+    <div class="two">
+      <label class="f">Day <select id="bd"></select></label>
+      <label class="f">Month <select id="bm"></select></label>
+    </div>
+    <div class="msg" id="bmsg" role="alert"></div>
+    <button class="btn sm" id="bsave" type="button">Add</button>
+  </div>
+  <div class="grow"></div>
+  <button class="btn" id="to3" type="button">See my calendar</button>
+</section>
+
+<!-- 4. Ready -->
+<section class="screen" id="s4" hidden aria-labelledby="h4a">
+  <div class="top"><button class="back" data-back type="button">Back</button><span class="stepno">Step 2 of 2 — ready</span></div>
+  <h1 id="h4a">Your 2027 calendar is ready</h1>
+  <div class="pv">
+    <canvas id="pv" aria-label="Preview of the calendar page"></canvas>
+    <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
+  </div>
+  <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add yours in step 2.</p>
+  <button class="btn dark" id="dlD" type="button"><span>Digital version, for your phone</span><span>₹49</span></button>
+  <p class="lead" style="font-size:14px;margin-top:-8px">A5 size, made for screens. Share it on WhatsApp or keep it on your phone.</p>
+  <h2 class="h2">Want it on paper?</h2>
+  <div class="sizes" role="group" aria-label="Print size">
+    <button class="size on" id="sz-a5" type="button" aria-pressed="true"><b>A5 desk</b><span>21 x 14.8 cm. Stands on a desk.</span></button>
+    <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
+  </div>
+  <div class="note" id="small4" hidden></div>
+  <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹99</span></button>
+  <ul class="perks" aria-label="What the print version includes">
+    <li>Print PDF at the exact size: A5 or A3, 300 dpi for A5</li>
+    <li>The digital PDF for your phone</li>
+    <li id="perkCal"></li>
+  </ul>
+  <p class="lead" style="font-size:14px;margin-top:-8px">Printing is paid separately, at the shop you pick.</p>
+  <div class="prog" id="pdf-prog" role="status"></div>
+  <div class="msg" id="dmsg" role="alert"></div>
+  <div class="printbox" id="printbox" hidden>
+    <h2>Now print it</h2>
+    <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
+    <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
+    <p>Your print PDF has 13 pages: the cover, then January to December, at the exact size you chose.</p>
+    <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
+    <label class="f">Prefer a shop near you? Your pincode
+      <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
+    </label>
+    <div class="msg" id="pinmsg" role="alert"></div>
+  </div>
+  <div class="free" id="freenote" hidden>Free while payment is being set up.</div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var YEAR = 2027;
+  var PAY_URL = { digital: "", print: "" };
+
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var DAYN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  var FESTS = [
+    { m:1,  d:26, n:"Republic Day" },
+    { m:8,  d:15, n:"Independence Day" },
+    { m:10, d:2,  n:"Gandhi Jayanti" },
+    { m:12, d:25, n:"Christmas" }
+  ];
+
+  // Per-month: photos array (1-4), layout index, dates array
+  var S = {
+    name: "",
+    size: "a5",
+    months: [], // [{photos:[],layout:0,dates:[{n,d,m,type}]}]
+    births: []  // global dates from step 2
+  };
+  var i;
+  for (i = 0; i < 12; i++) S.months.push({ photos: [], layout: 0, dates: [] });
+
+  var KEY = "vaara_cal2027_v2";
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births,
+        months: S.months.map(function(m){ return { layout: m.layout, dates: m.dates }; }) }));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!o) return;
+      if (typeof o.name === "string") S.name = o.name.slice(0, 40);
+      if (o.size === "a3" || o.size === "a5") S.size = o.size;
+      if (Array.isArray(o.births)) S.births = o.births.filter(okEntry).slice(0, 60);
+      if (Array.isArray(o.months)) {
+        o.months.forEach(function(m, k) {
+          if (k >= 12) return;
+          if (typeof m.layout === "number") S.months[k].layout = m.layout;
+          if (Array.isArray(m.dates)) S.months[k].dates = m.dates.filter(okEntry).slice(0, 20);
+        });
+      }
+    } catch (e) {}
+  }
+  function okEntry(x) {
+    return x && typeof x.n === "string" && x.m >= 1 && x.m <= 12 && x.d >= 1 && x.d <= dim(x.m);
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function dim(m) { return new Date(YEAR, m, 0).getDate(); }
+  function dow(m, d) { return new Date(YEAR, m - 1, d).getDay(); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+
+  /* ---------- screens ---------- */
+  var cur = 0;
+  function show(n, push) {
+    [0, 1, 2, 4].forEach(function (k) { $("s" + k).hidden = (k !== n); });
+    cur = n;
+    window.scrollTo(0, 0);
+    if (push !== false) { try { history.pushState({ s: n }, ""); } catch (e) {} }
+    if (n === 4) renderReady();
+    if (n === 2) renderBirths();
+    if (n === 1) renderMonthView();
+  }
+  window.addEventListener("popstate", function (e) {
+    var n = e.state && typeof e.state.s === "number" ? e.state.s : 0;
+    show(n, false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function (b) {
+    b.addEventListener("click", function () {
+      if (cur === 1) { show(0); return; }
+      if (cur === 4) { show(2); return; }
+      show(Math.max(0, cur - 1));
+    });
+  });
+
+  /* ---------- landing ---------- */
+  (function () {
+    function pg(mi, mark, ring, wash, tall, cap) {
+      var first = new Date(YEAR, mi, 1).getDay(), days = new Date(YEAR, mi + 1, 0).getDate();
+      var g = "SMTWTFS".split("").map(function (c) { return "<i>" + c + "</i>"; }).join("");
+      for (var k = 0; k < first; k++) g += "<span></span>";
+      for (var d = 1; d <= days; d++) g += "<b" + (d === mark ? ' class="on"' : (d === ring ? ' class="ring"' : "")) + ">" + d + "</b>";
+      return "<figure><div class=\"pg\"><div class=\"ph" + (tall ? " tall" : "") + "\" style=\"background:" + wash + "\"></div>" +
+        "<div class=\"mo\"><span>" + MON[mi] + "</span><small>" + YEAR + "</small></div><div class=\"g\">" + g + "</div></div>" +
+        "<figcaption>" + cap + "</figcaption></figure>";
+    }
+    $("wall").innerHTML =
+      "<div>" + pg(2, 14, 0, "linear-gradient(160deg,#7FB6B2,#E9C46A)", true, "Aarnav&rsquo;s birthday") +
+                pg(5, 2, 0, "linear-gradient(200deg,#F0B8A4,#D9412F)", false, "Amma, 2 June") + "</div>" +
+      "<div class=\"col2\">" + pg(10, 21, 0, "linear-gradient(150deg,#A9C7DE,#F6E3B0)", true, "Mum and Dad&rsquo;s anniversary") + "</div>";
+  })();
+  $("start").addEventListener("click", function () { track("cal27_start"); activeMo = 0; show(1); });
+
+  /* ===================================================
+     MONTH-BY-MONTH FLOW
+     =================================================== */
+
+  var activeMo = 0; // which month we're editing (0-11)
+
+  // Collage layout definitions per photo count
+  // Each layout: { id, label, draw: fn(ctx, bitmaps, W, H) }
+  var LAYOUTS = {
+    1: [
+      { id:"1-full", label:"Full",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H); } }
+    ],
+    2: [
+      { id:"2-side", label:"Side by side",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W/2,H); coverBm(ctx, bms[1], W/2+1,0,W/2-1,H); } },
+      { id:"2-stack", label:"Top / bottom",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H/2); coverBm(ctx, bms[1], 0,H/2+1,W,H/2-1); } }
+    ],
+    3: [
+      { id:"3-left", label:"Left + 2 right",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W*0.6,H); coverBm(ctx, bms[1], W*0.6+1,0,W*0.4-1,H/2); coverBm(ctx, bms[2], W*0.6+1,H/2+1,W*0.4-1,H/2-1); } },
+      { id:"3-strips", label:"Three strips",
+        draw: function(ctx, bms, W, H){ var sw=W/3; coverBm(ctx, bms[0], 0,0,sw,H); coverBm(ctx, bms[1], sw+1,0,sw-1,H); coverBm(ctx, bms[2], sw*2+1,0,sw-1,H); } }
+    ],
+    4: [
+      { id:"4-grid", label:"2x2 grid",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W/2,H/2); coverBm(ctx, bms[1], W/2+1,0,W/2-1,H/2); coverBm(ctx, bms[2], 0,H/2+1,W/2,H/2-1); coverBm(ctx, bms[3], W/2+1,H/2+1,W/2-1,H/2-1); } },
+      { id:"4-top", label:"Big top",
+        draw: function(ctx, bms, W, H){ coverBm(ctx, bms[0], 0,0,W,H*0.6); var sw3=W/3; coverBm(ctx, bms[1], 0,H*0.6+1,sw3,H*0.4-1); coverBm(ctx, bms[2], sw3+1,H*0.6+1,sw3-1,H*0.4-1); coverBm(ctx, bms[3], sw3*2+1,H*0.6+1,sw3-1,H*0.4-1); } }
+    ]
+  };
+
+  function coverBm(ctx, bm, x, y, w, h) {
+    if (!bm) {
+      ctx.fillStyle = "#DAD6CE"; ctx.fillRect(x, y, w, h); return;
+    }
+    var s = Math.max(w / bm.width, h / bm.height);
+    var sw = w / s, sh = h / s;
+    var fx = typeof bm.fx === "number" ? bm.fx : 0.5;
+    var fy = typeof bm.fy === "number" ? bm.fy : 0.5;
+    ctx.drawImage(bm, (bm.width - sw) * fx, (bm.height - sh) * fy, sw, sh, x, y, w, h);
+  }
+
+  // Render collage into a canvas (W x H pixels). bitmaps = array of ImageBitmap/Image.
+  function drawCollage(canvas, bitmaps, layoutIdx) {
+    var W = canvas.width, H = canvas.height;
+    var n = Math.max(1, Math.min(4, bitmaps.length));
+    var opts = LAYOUTS[n] || LAYOUTS[1];
+    var layout = opts[layoutIdx] || opts[0];
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#F4F3F0"; ctx.fillRect(0,0,W,H);
+    layout.draw(ctx, bitmaps, W, H);
+  }
+
+  function buildBitmaps(mo) {
+    var ph = S.months[mo].photos;
+    return Promise.resolve(ph.map(function(p){ p.canvas.fx = p.fx; p.canvas.fy = p.fy; return p.canvas; }));
+  }
+
+  /* ---- Month strip ---- */
+  function renderMonthStrip() {
+    var inner = $("month-strip-inner");
+    var h = "";
+    for (var k = 0; k < 12; k++) {
+      var mo = S.months[k];
+      var hasPh = mo.photos.length > 0;
+      var isActive = k === activeMo;
+      var thumbClass = "month-thumb-img" + (k % 2 === 0 ? "" : " sand") + (isActive ? " active" : "") + (hasPh && !isActive ? " done" : "");
+      h += '<button type="button" class="month-thumb' + (isActive ? " active-month" : "") + '" data-mo="' + k + '" aria-label="' + MONTHS[k] + (hasPh ? " — photo added" : "") + '">' +
+        '<div class="' + thumbClass + '" id="strip-thumb-' + k + '">' +
+        '</div>' +
+        '<span>' + MON[k] + '</span>' +
+        '</button>';
+    }
+    inner.innerHTML = h;
+    for (var q = 0; q < 12; q++) {
+      if (S.months[q].photos.length) { var tb = $("strip-thumb-" + q); if (tb) tb.appendChild(thumbEl(S.months[q].photos[0], 80)); }
+    }
+    // Scroll active month into view
+    setTimeout(function() {
+      var btn = inner.querySelector('[data-mo="' + activeMo + '"]');
+      if (btn) btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }, 50);
+  }
+
+  $("month-strip").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-mo]");
+    if (btn) { activeMo = +btn.getAttribute("data-mo"); renderMonthView(); }
+  });
+
+  /* ---- Progress ---- */
+  function updateProgress() {
+    var done = S.months.filter(function(m){ return m.photos.length > 0; }).length;
+    var pct = Math.round((done / 12) * 100);
+    $("prog-month-label").textContent = MONTHS[activeMo] + " \u00B7 " + (activeMo + 1) + " of 12";
+    $("prog-pct").textContent = done + " of 12 months done";
+    $("prog-fill").style.width = pct + "%";
+  }
+
+  /* ---- Collage area ---- */
+  var collageBitmaps = [];
+  function renderCollageArea() {
+    var area = $("collage-area");
+    var mo = S.months[activeMo];
+    if (!mo.photos.length) {
+      area.innerHTML = '<div class="upload-zone" id="upload-zone">' +
+        '<p>Add up to 4 photos for ' + MONTHS[activeMo] + '</p>' +
+        '<p class="sub">Pick one photo or multiple — they\'ll arrange into a collage</p>' +
+        '<div style="height:12px"></div>' +
+        '<button type="button" class="btn line sm" id="add-photos-btn" style="width:auto;padding:0 20px">Add photos</button>' +
+        '</div>';
+      $("add-photos-btn").addEventListener("click", function(){ openFilePicker(); });
+    } else {
+      var cnt = mo.photos.length;
+      // Build photo strip thumbnails
+      var stripH = '<div class="photo-strip" id="photo-strip">';
+      mo.photos.forEach(function(ph, k) {
+        stripH += '<div class="photo-strip-thumb">' +
+          '<span class="tcv" data-tcv="' + k + '" style="display:block;width:100%;height:100%"></span>' +
+          '<button type="button" class="rm-ph" data-rmph="' + k + '" aria-label="Remove photo">&#x2715;</button>' +
+          '</div>';
+      });
+      stripH += (cnt < 4 ? '<button type="button" class="photo-strip-thumb" id="add-more-btn" style="border:1.5px dashed var(--line);background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mute);cursor:pointer">+</button>' : '') + '</div>';
+
+      area.innerHTML =
+        '<div class="collage-preview" id="collage-canvas-wrap">' +
+          '<canvas id="collage-canvas" width="800" height="800"></canvas>' +
+          '<button type="button" class="change-btn" id="change-photos-btn">Replace all</button>' +
+        '</div>' +
+        stripH;
+
+      mo.photos.forEach(function(ph, k) {
+        var slot = area.querySelector('[data-tcv="' + k + '"]');
+        if (slot) slot.appendChild(thumbEl(ph, 112));
+      });
+      buildBitmaps(activeMo).then(function(bms) {
+        collageBitmaps = bms;
+        var canvas = $("collage-canvas");
+        if (canvas) drawCollage(canvas, bms, mo.layout);
+      });
+
+      var changBtn = $("change-photos-btn");
+      if (changBtn) changBtn.addEventListener("click", function(){ openFilePicker(true); });
+      var moreBtn = $("add-more-btn");
+      if (moreBtn) moreBtn.addEventListener("click", function(){ openFilePicker(false, true); });
+
+      // Remove individual photo
+      var strip = $("photo-strip");
+      if (strip) strip.addEventListener("click", function(e) {
+        var btn = e.target.closest("[data-rmph]");
+        if (!btn) return;
+        var idx = +btn.getAttribute("data-rmph");
+        S.months[activeMo].photos.splice(idx, 1);
+        if (S.months[activeMo].layout >= (LAYOUTS[Math.max(1,Math.min(S.months[activeMo].photos.length,4))]||[]).length) {
+          S.months[activeMo].layout = 0;
+        }
+        save(); renderMonthView();
+      });
+    }
+  }
+
+  /* ---- Layout picker ---- */
+  function renderLayoutPicker() {
+    var mo = S.months[activeMo];
+    var n = mo.photos.length;
+    var picker = $("layout-picker");
+    if (n < 2) { picker.hidden = true; return; }
+    picker.hidden = false;
+    var opts = LAYOUTS[Math.min(n, 4)] || LAYOUTS[1];
+    var h = "";
+    opts.forEach(function(opt, k) {
+      var active = k === mo.layout;
+      h += '<button type="button" class="layout-opt' + (active ? " active" : "") + '" data-layout="' + k + '" aria-pressed="' + active + '">' +
+        layoutSVG(n, k) +
+        '<span style="font-size:11px;color:var(--mute)">' + opt.label + '</span>' +
+        '</button>';
+    });
+    $("layout-opts").innerHTML = h;
+  }
+
+  function layoutSVG(n, idx) {
+    // Simple SVG thumbnails for each layout
+    var w = 44, h = 30, g = 2;
+    var rects = [];
+    if (n === 2 && idx === 0) rects = [[0,0,w/2-g,h],[w/2+g,0,w/2-g,h]];
+    else if (n === 2 && idx === 1) rects = [[0,0,w,h/2-g],[0,h/2+g,w,h/2-g]];
+    else if (n === 3 && idx === 0) rects = [[0,0,w*0.6-g,h],[w*0.6+g,0,w*0.4-g,h/2-g],[w*0.6+g,h/2+g,w*0.4-g,h/2-g]];
+    else if (n === 3 && idx === 1) rects = [[0,0,w/3-g,h],[w/3+g,0,w/3-g,h],[w/3*2+g,0,w/3-g,h]];
+    else if (n === 4 && idx === 0) rects = [[0,0,w/2-g,h/2-g],[w/2+g,0,w/2-g,h/2-g],[0,h/2+g,w/2-g,h/2-g],[w/2+g,h/2+g,w/2-g,h/2-g]];
+    else if (n === 4 && idx === 1) rects = [[0,0,w,h*0.6-g],[0,h*0.6+g,w/3-g,h*0.4-g],[w/3+g,h*0.6+g,w/3-g,h*0.4-g],[w/3*2+g,h*0.6+g,w/3-g,h*0.4-g]];
+    else rects = [[0,0,w,h]];
+    var svg = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">';
+    rects.forEach(function(r) {
+      svg += '<rect x="' + r[0].toFixed(1) + '" y="' + r[1].toFixed(1) + '" width="' + r[2].toFixed(1) + '" height="' + r[3].toFixed(1) + '" fill="#DAD6CE" rx="1"/>';
+    });
+    return svg + '</svg>';
+  }
+
+  $("layout-opts").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-layout]");
+    if (!btn) return;
+    var idx = +btn.getAttribute("data-layout");
+    S.months[activeMo].layout = idx;
+    save();
+    renderLayoutPicker();
+    var canvas = $("collage-canvas");
+    if (canvas) drawCollage(canvas, collageBitmaps, idx);
+  });
+
+  /* ---- File picking ---- */
+  function dbg(m){ var d=document.getElementById('dbg'); if(d) d.textContent='v5 · '+m; }
+  window.addEventListener('error',function(e){dbg('JS ERROR '+e.message);});
+  window.addEventListener('unhandledrejection',function(e){dbg('REJECT '+(e.reason&&e.reason.message||e.reason));});
+  function openFilePicker(replace, addMore) {
+    $("month-file-input").value = "";
+    $("month-file-input")._replace = !!replace;
+    $("month-file-input")._addMore = !!addMore;
+    dbg("opening file picker");
+    $("month-file-input").click();
+  }
+
+  $("month-file-input").addEventListener("change", function() {
+    var files = Array.prototype.slice.call(this.files);
+    dbg("picked " + files.length + " file(s)");
+    if (!files.length) return;
+    var replace = this._replace;
+    var mo = S.months[activeMo];
+    var existing = replace ? [] : mo.photos.slice();
+    var total = existing.length + files.length;
+    if (total > 4) files = files.slice(0, 4 - existing.length);
+    var p = Promise.resolve();
+    files.forEach(function(f) {
+      p = p.then(function() { return processFile(f); }).then(function(ph) {
+        existing.push(ph); dbg("decoded " + existing.length + " photo(s), " + ph.w + "x" + ph.h);
+      });
+    });
+    p.then(function() {
+      mo.photos = existing;
+      if (!mo.layout || mo.layout >= (LAYOUTS[Math.min(mo.photos.length, 4)]||[]).length) mo.layout = 0;
+      save();
+      renderMonthView();
+      track("cal27_photos_mo" + activeMo);
+    }).catch(function(err) {
+      dbg("DECODE FAILED: " + (err && err.message));
+      mo.photos = existing;
+      save(); renderMonthView();
+      var area = $("collage-area");
+      if (area) area.insertAdjacentHTML("beforeend",
+        '<p style="color:var(--coral);padding:8px 0;font-size:14px">Could not load that photo (' + (err && err.message || "unknown") + '). Try a JPG or PNG.</p>');
+    });
+  });
+
+  /* ---- Date chips ---- */
+  function renderDateChips() {
+    var mo = S.months[activeMo];
+    var chips = $("date-chips");
+    if (!mo.dates.length) { chips.innerHTML = ""; return; }
+    var h = "";
+    mo.dates.forEach(function(d, k) {
+      h += '<div class="date-chip" data-chip="' + k + '">' +
+        '<span>' + esc(d.n) + ' &middot; ' + d.d + ' ' + MON[d.m - 1] + '</span>' +
+        '<button type="button" aria-label="Remove ' + esc(d.n) + '">&#x2715;</button>' +
+        '</div>';
+    });
+    chips.innerHTML = h;
+  }
+
+  $("date-chips").addEventListener("click", function(e) {
+    var chip = e.target.closest("[data-chip]");
+    if (!chip) return;
+    var idx = +chip.getAttribute("data-chip");
+    S.months[activeMo].dates.splice(idx, 1);
+    save(); renderDateChips();
+  });
+
+  /* ---- Parse dates from text ---- */
+  var MRE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+  var SEP = "[\\s,:;|\\-\\u2013\\u2014]*", SEPR = "[\\s,:;|\\-\\u2013\\u2014]+";
+  var YR = "(\\d{4}|\\d{2})", ORD = "(?:st|nd|rd|th)?";
+  var WD = "(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*";
+  var PATS = [
+    { re: new RegExp("^(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + "(?!\\d))?" + SEP + "(.+)$", "i"), d: 1, m: 2, y: 3, n: 4, mn: true },
+    { re: new RegExp("^" + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?" + SEP + "(.+)$", "i"), m: 1, d: 2, y: 3, n: 4, mn: true },
+    { re: new RegExp("^(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?" + SEPR + "(.+)$"), d: 1, m: 2, y: 3, n: 4 },
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})" + ORD + "[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.]*" + YR + ")?\\s*$", "i"), n: 1, d: 2, m: 3, y: 4, mn: true },
+    { re: new RegExp("^(.+?)" + SEPR + MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})" + ORD + "(?:[\\s,\\-\\/.]+(\\d{4}))?\\s*$", "i"), n: 1, m: 2, d: 3, y: 4, mn: true },
+    { re: new RegExp("^(.+?)" + SEPR + "(\\d{1,2})[\\/\\-.](\\d{1,2})(?:[\\/\\-.]" + YR + ")?\\s*$"), n: 1, d: 2, m: 3, y: 4 }
+  ];
+  function monthNo(w) { return ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(String(w).slice(0,3).toLowerCase()) + 1; }
+  var WD_PAREN = new RegExp("\\(" + WD + "\\)", "ig");
+  var WD_START = new RegExp("^" + WD + "\\.?[\\s,\\-]+(?=\\d|" + MRE + ")", "i");
+
+  function parseOneDateLine(raw) {
+    var line = raw.replace(/\t+/g," ").replace(/^[\s\u2022*\-]+/,"").replace(/\s+/g," ").trim();
+    if (!line) return null;
+    line = line.replace(WD_PAREN," ").replace(WD_START,"").replace(/\s+/g," ").trim();
+    for (var k=0; k<PATS.length; k++) {
+      var mt = PATS[k].re.exec(line);
+      if (!mt) continue;
+      var p = PATS[k];
+      var g = function(key) { return mt[p[key]]; };
+      var d = +g("d"), mo2 = p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
+      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").trim().slice(0,30);
+      if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) return null; }
+      if (!nm || !(mo2 >= 1 && mo2 <= 12) || !(d >= 1 && d <= dim(mo2))) return null;
+      return { n: nm, d: d, m: mo2, type: "Other" };
+    }
+    return null;
+  }
+
+  function parseDatesFromText(text) {
+    var results = [];
+    text.split(/\r?\n|;/).forEach(function(line) {
+      var r = parseOneDateLine(line.trim());
+      if (r) results.push(r);
+    });
+    return results;
+  }
+
+  $("parse-dates-btn").addEventListener("click", function() {
+    var text = $("date-input").value.trim();
+    if (!text) return;
+    var entries = parseDatesFromText(text);
+    if (!entries.length) {
+      // Try treating the whole text as one entry — might be just a name and date inline
+      var single = parseOneDateLine(text);
+      if (single) entries = [single];
+    }
+    entries.forEach(function(e) {
+      S.months[activeMo].dates.push(e);
+    });
+    if (entries.length) {
+      $("date-input").value = "";
+      save(); renderDateChips();
+    }
+  });
+
+  /* ---- Voice input ---- */
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null, isListening = false;
+
+  if (SpeechRecognition) {
+    recog = new SpeechRecognition();
+    recog.continuous = false;
+    recog.interimResults = true;
+    recog.lang = "en-IN";
+
+    recog.onresult = function(e) {
+      var interim = "", final = "";
+      for (var i2 = e.resultIndex; i2 < e.results.length; i2++) {
+        var t = e.results[i2][0].transcript;
+        if (e.results[i2].isFinal) final += t;
+        else interim += t;
+      }
+      var box = $("date-input");
+      if (final) {
+        box.value = (box.value ? box.value + "\n" : "") + final.trim();
+        $("voice-hint").textContent = "Heard it. Edit if needed, then tap Add dates.";
+      } else if (interim) {
+        $("voice-hint").textContent = interim;
+      }
+    };
+    recog.onerror = function(e) {
+      $("voice-hint").textContent = e.error === "not-allowed" ? "Microphone access denied." : "Couldn't hear that. Try again.";
+      stopListening();
+    };
+    recog.onend = function() { stopListening(); };
+  }
+
+  function stopListening() {
+    isListening = false;
+    var btn = $("mic-btn");
+    btn.classList.remove("listening");
+    btn.setAttribute("aria-label", "Speak a date");
+  }
+
+  $("mic-btn").addEventListener("click", function() {
+    if (!recog) {
+      $("voice-hint").textContent = "Voice input not supported in this browser. Type instead.";
+      return;
+    }
+    if (isListening) {
+      recog.stop(); stopListening(); return;
+    }
+    isListening = true;
+    this.classList.add("listening");
+    this.setAttribute("aria-label", "Stop listening");
+    $("voice-hint").textContent = "Listening... say something like \u201CAamma\u2019s birthday Jan 15\u201D";
+    try { recog.start(); } catch(e) { stopListening(); }
+  });
+
+  /* ---- Done button ---- */
+  function updateDoneBtn() {
+    var isLast = activeMo === 11;
+    var label = isLast ? "Done — see my calendar" : "Done — go to " + MONTHS[activeMo + 1];
+    $("done-label").textContent = label;
+  }
+
+  $("done-month-btn").addEventListener("click", function() {
+    var isLast = activeMo === 11;
+    if (isLast) {
+      show(2);
+    } else {
+      activeMo++;
+      renderMonthView();
+      window.scrollTo(0, 0);
+    }
+    track("cal27_done_mo" + (activeMo - (isLast ? 0 : 1)));
+  });
+
+  /* ---- Main month render ---- */
+  function renderMonthView() {
+    var mo = S.months[activeMo];
+    $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
+    $("mc-counter").textContent = (activeMo + 1) + " of 12";
+    $("s1-stepno").textContent = "1";
+    updateProgress();
+    renderMonthStrip();
+    renderCollageArea();
+    renderLayoutPicker();
+    renderDateChips();
+    updateDoneBtn();
+    $("voice-hint").textContent = "";
+    $("date-input").value = "";
+  }
+
+  /* ---------- date pickers (global) ---------- */
+  function fillDateSelects(dayId, monId) {
+    var d = $(dayId), m = $(monId), h = "";
+    for (var k = 1; k <= 31; k++) h += '<option value="' + k + '">' + k + "</option>";
+    d.innerHTML = h;
+    h = "";
+    MONTHS.forEach(function (x, k) { h += '<option value="' + (k + 1) + '">' + x + "</option>"; });
+    m.innerHTML = h;
+  }
+  fillDateSelects("bd", "bm");
+  function dateError(d, m) {
+    if (d > dim(m)) return MONTHS[m - 1] + " " + YEAR + " has " + dim(m) + " days. Pick another day.";
+    return "";
+  }
+
+  /* ---------- birthdays ---------- */
+  function renderBirths() {
+    // Collect all dates: month-level dates + global births
+    var all = [];
+    S.months.forEach(function(mo, k) {
+      mo.dates.forEach(function(d) { all.push({ src:"month", mo:k, entry:d }); });
+    });
+    S.births.forEach(function(b, k) { all.push({ src:"birth", idx:k, entry:b }); });
+    all.sort(function(a,b){ return a.entry.m - b.entry.m || a.entry.d - b.entry.d; });
+
+    var h = "";
+    all.forEach(function(item, k) {
+      var b = item.entry;
+      h += '<div class="row"><div class="a"><b>' + esc(b.n) + "</b><span>" +
+        (b.type === "Festival" ? "Festival or holiday" : esc(b.type || "Date")) + " &middot; " + MONTHS[b.m-1] +
+        "</span></div>" +
+        '<div class="d">' + b.d + " " + MON[b.m - 1] + '</div>' +
+        '<button class="rm" type="button" data-allrm="' + k + '" aria-label="Remove ' + esc(b.n) + '">✕</button></div>';
+    });
+    if (!all.length) h = '<p style="font-size:14px;color:var(--mute);margin:0">No dates added yet. Add them when uploading photos for each month.</p>';
+    $("births").innerHTML = h;
+    $("births")._allData = all;
+  }
+  $("births").addEventListener("click", function(e) {
+    var r = e.target.closest("[data-allrm]");
+    if (!r) return;
+    var idx = +r.getAttribute("data-allrm");
+    var all = this._allData;
+    if (!all || !all[idx]) return;
+    var item = all[idx];
+    if (item.src === "birth") {
+      S.births.splice(item.idx, 1);
+    } else {
+      var mo = S.months[item.mo];
+      var di = mo.dates.indexOf(item.entry);
+      if (di >= 0) mo.dates.splice(di, 1);
+    }
+    save(); renderBirths();
+  });
+  $("addB").addEventListener("click", function () { $("bform").hidden = false; $("addB").hidden = true; $("bn").focus(); });
+  $("bsave").addEventListener("click", function () {
+    var n = $("bn").value.trim(), d = +$("bd").value, m = +$("bm").value, t = $("bt").value;
+    if (!n) { $("bmsg").textContent = "Type a name."; return; }
+    var er = dateError(d, m);
+    if (er) { $("bmsg").textContent = er; return; }
+    if (S.births.length >= 60) { $("bmsg").textContent = "60 dates is the limit."; return; }
+    S.births.push({ n: n, type: t, d: d, m: m });
+    S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
+    save();
+    $("bn").value = ""; $("bt").value = "Birthday"; $("bmsg").textContent = "";
+    $("bform").hidden = true; $("addB").hidden = false;
+    renderBirths();
+  });
+
+  /* ---------- paste a holiday list ---------- */
+  var pasted = [];
+  $("pasteB").addEventListener("click", function () { $("pform").hidden = false; $("pasteB").hidden = true; $("ptext").focus(); });
+  $("pcheck").addEventListener("click", function () {
+    var text = $("ptext").value;
+    var ok = [], bad = [];
+    text.split(/\r?\n/).forEach(function(line) {
+      var r = parseOneDateLine(line.trim());
+      if (r) ok.push(r); else if (line.trim()) bad.push(line.trim());
+    });
+    pasted = ok;
+    var h = "";
+    ok.forEach(function(x){ h += '<div class="ok"><b>' + esc(x.n) + "</b><span>" + x.d + " " + MON[x.m - 1] + "</span></div>"; });
+    bad.forEach(function(x){ h += '<div class="bad">Could not read: ' + esc(x) + "</div>"; });
+    if (!ok.length && !bad.length) h = '<div class="bad">Paste your list first.</div>';
+    $("pres").innerHTML = h;
+    $("padd").hidden = !ok.length;
+    $("padd").textContent = "Add " + ok.length + (ok.length === 1 ? " date" : " dates");
+  });
+  $("padd").addEventListener("click", function () {
+    var added = 0;
+    pasted.forEach(function (x) {
+      var dup = S.births.some(function(b){ return b.type==="Festival" && b.n===x.n && b.d===x.d && b.m===x.m; });
+      if (dup || S.births.length >= 60) return;
+      S.births.push({ n: x.n, type: "Festival", d: x.d, m: x.m }); added++;
+    });
+    S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
+    save(); renderBirths();
+    pasted = []; $("ptext").value = ""; $("padd").hidden = true;
+    $("pres").innerHTML = '<div class="ok"><b>Added ' + added + (added === 1 ? " date" : " dates") + "</b></div>";
+    $("pform").hidden = true; $("pasteB").hidden = false;
+  });
+  $("to3").addEventListener("click", function () { show(4); });
+
+  /* ---------- drawing ---------- */
+  var DIM = { a5: { w: 210, h: 148, pt: [595.28, 419.53] }, a3: { w: 297, h: 420, pt: [841.89, 1190.55] } };
+  var NAVY = "#26221D", AMBER = "#F2A900", MUTE = "#6F685C", SUN = "#B4472F";
+  var FDISP = '"Cormorant Garamond",Georgia,"Times New Roman",serif';
+  var FBODY = '"Public Sans",system-ui,sans-serif';
+
+  function titleOf(b) {
+    return b.type === "Other" || b.type === "Festival" || !b.type ? b.n : b.n + "\u2019s " + b.type.toLowerCase();
+  }
+  function allDatesForMonth(m) {
+    var out = [];
+    FESTS.forEach(function(f){ if (f.m === m) out.push({ d:f.d, n:f.n, t:"f" }); });
+    // month-level dates
+    S.months[m-1].dates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
+    // global births
+    S.births.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:b.type==="Festival"?"f":"b" }); });
+    out.sort(function(a,b){ return a.d - b.d; });
+    return out;
+  }
+
+  function coverImg(ctx, x, y, w, h, bm) {
+    var s = Math.max(w / bm.width, h / bm.height), sw = w / s, sh = h / s;
+    var fx = typeof bm.fx === "number" ? bm.fx : 0.5, fy = typeof bm.fy === "number" ? bm.fy : 0.5;
+    ctx.drawImage(bm, (bm.width - sw) * fx, (bm.height - sh) * fy, sw, sh, x, y, w, h);
+  }
+  function wrap(ctx, text, maxW) {
+    var words = text.split(/\s+/), lines = [], cu = "";
+    words.forEach(function (w) {
+      var t = cu ? cu + " " + w : w;
+      if (ctx.measureText(t).width > maxW && cu) { lines.push(cu); cu = w; } else cu = t;
+    });
+    if (cu) lines.push(cu);
+    return lines;
+  }
+
+  function drawPage(ctx, size, pg, u, bm, bleed) {
+    var bl = bleed || 0, sl = bl ? 8 : 0, d = DIM[size];
+    ctx.save();
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.translate(sl * u, sl * u);
+    drawPageInner(ctx, size, pg, u, bm, bl);
+    ctx.restore();
+    if (!bl) return;
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 0.25 * u; ctx.lineCap = "butt";
+    [0, d.w].forEach(function (cx) {
+      [0, d.h].forEach(function (cy) {
+        var tx = sl + cx, ty = sl + cy, sx = cx === 0 ? -1 : 1, sy = cy === 0 ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo((tx + sx * bl) * u, ty * u); ctx.lineTo((tx + sx * (bl + 4)) * u, ty * u);
+        ctx.moveTo(tx * u, (ty + sy * bl) * u); ctx.lineTo(tx * u, (ty + sy * (bl + 4)) * u);
+        ctx.stroke();
+      });
+    });
+  }
+
+  function getMonthBitmapForPdf(moIdx) {
+    var photos = S.months[moIdx].photos;
+    if (!photos.length) return Promise.resolve(null);
+    // Build a composite bitmap using the collage layout
+    return buildBitmaps(moIdx).then(function(bms) {
+      var layout = S.months[moIdx].layout;
+      var tempCanvas = document.createElement("canvas");
+      // For PDF, use a reasonable size for compositing
+      tempCanvas.width = 900; tempCanvas.height = 600;
+      drawCollage(tempCanvas, bms, layout);
+      bms.forEach(function(bm){ if(bm.close) bm.close(); });
+      // Return canvas directly — drawImage accepts canvas, no createImageBitmap needed
+      return tempCanvas;
+    });
+  }
+
+  function drawPageInner(ctx, size, pg, u, bm, bl) {
+    var d = DIM[size], W = d.w * u, H = d.h * u, a5 = size === "a5";
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+    var ph = a5 ? { x: 0, y: 0, w: 105, h: 148 } : { x: 0, y: 0, w: 297, h: 230 };
+    var ar = a5 ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
+    function ex(r) {
+      var x0 = r.x <= 0 ? r.x - bl : r.x, y0 = r.y <= 0 ? r.y - bl : r.y;
+      var x1 = r.x + r.w >= d.w ? r.x + r.w + bl : r.x + r.w, y1 = r.y + r.h >= d.h ? r.y + r.h + bl : r.y + r.h;
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    var pe = ex(ph), ae = ex(ar);
+
+    if (pg === -1) {
+      ctx.fillStyle = NAVY; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
+      if (bm) coverImg(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
+      else { ctx.fillStyle = "#4A433B"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
+      var cx = ar.x + ar.w / 2;
+      ctx.textAlign = "center";
+      ctx.fillStyle = AMBER;
+      var ys = a5 ? 32 : 60;
+      ctx.font = "600 " + ys * 1.15 * u + "px " + FDISP;
+      ctx.fillText(String(YEAR), cx * u, (ar.y + (a5 ? 78 : 96)) * u);
+      var nm = S.name || "";
+      if (nm) {
+        ctx.fillStyle = "#fff";
+        var fs = a5 ? 9 : 15;
+        ctx.font = "600 " + fs * u + "px " + FDISP;
+        while (fs > 4 && wrap(ctx, nm, (ar.w - 20) * u).length > 3) { fs -= 0.5; ctx.font = "600 " + fs * u + "px " + FDISP; }
+        var ls = wrap(ctx, nm, (ar.w - 20) * u);
+        ls.forEach(function (ln, k) { ctx.fillText(ln, cx * u, (ar.y + (a5 ? 94 : 124) + k * fs * 1.2) * u); });
+      }
+      return;
+    }
+
+    if (bm) coverImg(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
+    else {
+      ctx.fillStyle = pg % 2 === 0 ? "#EEECE7" : "#F5EFDD";
+      ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u);
+      ctx.fillStyle = NAVY; ctx.textAlign = "center";
+      ctx.font = "600 " + (a5 ? 18 : 34) * u + "px " + FDISP;
+      ctx.fillText(MONTHS[pg], (ph.x + ph.w / 2) * u, (ph.y + ph.h / 2) * u);
+    }
+
+    var m = pg + 1, pad = a5 ? 9 : 18;
+    var ix = ar.x + pad, iw = ar.w - pad * 2;
+    var titleSize = a5 ? 10 : 17, y = ar.y + (a5 ? 17 : 26);
+    ctx.textAlign = "left"; ctx.fillStyle = NAVY;
+    ctx.font = "600 " + titleSize * 1.2 * u + "px " + FDISP;
+    ctx.fillText(MONTHS[pg], ix * u, y * u);
+    ctx.textAlign = "right"; ctx.fillStyle = MUTE;
+    ctx.font = "600 " + titleSize * 0.55 * u + "px " + FBODY;
+    ctx.fillText(String(YEAR), (ix + iw) * u, y * u);
+
+    var cw = iw / 7, ch = a5 ? 9.2 : 14.2;
+    var hy = y + (a5 ? 9 : 14);
+    ctx.textAlign = "center"; ctx.fillStyle = MUTE;
+    ctx.font = "600 " + (a5 ? 3.2 : 4.6) * u + "px " + FBODY;
+    ["S","M","T","W","T","F","S"].forEach(function (c, k) { ctx.fillText(c, (ix + cw * (k + 0.5)) * u, hy * u); });
+
+    var first = dow(m, 1), days = dim(m), rows = Math.ceil((first + days) / 7);
+    var gy = hy + (a5 ? 2.5 : 4);
+    var ent = allDatesForMonth(m), mark = {};
+    ent.forEach(function (e) { mark[e.d] = (mark[e.d] || "") + e.t; });
+    var rad = Math.min(cw, ch) * 0.42;
+    ctx.font = "600 " + ch * 0.4 * u + "px " + FBODY;
+    for (var dd = 1; dd <= days; dd++) {
+      var pos = first + dd - 1, r = Math.floor(pos / 7), c = pos % 7;
+      var cx2 = ix + cw * (c + 0.5), cy = gy + ch * (r + 0.5);
+      var mk = mark[dd] || "";
+      if (mk) {
+        ctx.beginPath(); ctx.arc(cx2 * u, cy * u, rad * u, 0, Math.PI * 2);
+        ctx.fillStyle = mk.indexOf("b") >= 0 ? AMBER : NAVY; ctx.fill();
+        if (mk.indexOf("b") >= 0 && mk.indexOf("f") >= 0) { ctx.lineWidth = 0.7 * u; ctx.strokeStyle = NAVY; ctx.stroke(); }
+        ctx.fillStyle = mk.indexOf("b") >= 0 ? NAVY : "#fff";
+      } else ctx.fillStyle = c === 0 ? SUN : NAVY;
+      ctx.fillText(String(dd), cx2 * u, (cy + ch * 0.14) * u);
+    }
+
+    var ly = gy + ch * rows + (a5 ? 6 : 10), lh = a5 ? 4.9 : 7.4, fz = a5 ? 3.3 : 5.2;
+    var bottom = ar.y + ar.h - (a5 ? 6 : 12);
+    var cols = a5 ? 1 : 2, colw = iw / cols;
+    var perCol = Math.max(1, Math.floor((bottom - ly) / lh)), cap = perCol * cols;
+    var shown = ent.length > cap ? ent.slice(0, cap - 1) : ent;
+    ctx.textAlign = "left";
+    shown.forEach(function (e, k) {
+      var col = Math.floor(k / perCol), row = k % perCol;
+      var ex2 = ix + col * colw, ey = ly + row * lh;
+      ctx.beginPath(); ctx.arc((ex2 + 1.3) * u, (ey - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
+      ctx.fillStyle = e.t === "b" ? AMBER : NAVY; ctx.fill();
+      ctx.fillStyle = NAVY;
+      ctx.font = "700 " + fz * u + "px " + FBODY;
+      var lx = 4 + fz * 2.4;
+      ctx.fillText(String(e.d), (ex2 + 4) * u, ey * u);
+      ctx.font = "400 " + fz * u + "px " + FBODY;
+      var label = e.n, maxw = (colw - lx - 3) * u;
+      while (label.length > 3 && ctx.measureText(label).width > maxw) label = label.slice(0, -2);
+      if (label !== e.n) label = label.replace(/\s+$/, "") + "...";
+      ctx.fillText(label, (ex2 + lx) * u, ey * u);
+    });
+    if (ent.length > cap) {
+      var k2 = shown.length, col2 = Math.floor(k2 / perCol), row2 = k2 % perCol;
+      ctx.fillStyle = MUTE; ctx.font = "400 " + fz * u + "px " + FBODY;
+      ctx.fillText("+ " + (ent.length - shown.length) + " more", (ix + col2 * colw + 4) * u, (ly + row2 * lh) * u);
+    }
+  }
+
+  function fontsReady() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load('600 40px "Cormorant Garamond"'),
+      document.fonts.load('500 20px "Cormorant Garamond"'),
+      document.fonts.load('400 20px "Public Sans"'),
+      document.fonts.load('600 20px "Public Sans"'),
+      document.fonts.load('700 20px "Public Sans"')
+    ]).catch(function () {});
+  }
+
+  /* ---------- preview (step 4) ---------- */
+  var pvPage = 0;
+  function renderChips() {
+    var h = '<button type="button" class="chip' + (pvPage === -1 ? " on" : "") + '" data-pg="-1">Cover</button>';
+    MON.forEach(function (m, k) { h += '<button type="button" class="chip' + (pvPage === k ? " on" : "") + '" data-pg="' + k + '">' + m + "</button>"; });
+    $("chips").innerHTML = h;
+  }
+  var pvToken = 0;
+  function renderPreview() {
+    var tok = ++pvToken, c = $("pv"), d = DIM[S.size], u = 4;
+    var moIdx = pvPage === -1 ? 0 : pvPage;
+    return fontsReady().then(function() { return getMonthBitmapForPdf(moIdx); }).then(function(bm) {
+      if (tok !== pvToken) { if (bm && bm.close) bm.close(); return; }
+      c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
+      drawPage(c.getContext("2d"), S.size, pvPage, u, bm);
+      if (bm && bm.close) bm.close();
+    });
+  }
+  $("chips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pg]");
+    if (!b) return;
+    pvPage = +b.getAttribute("data-pg");
+    renderChips(); renderPreview();
+  });
+
+  function setSize(s) {
+    S.size = s; save();
+    $("freenote").hidden = !!(PAY_URL.print && PAY_URL.digital);
+    $("sz-a5").classList.toggle("on", s === "a5"); $("sz-a5").setAttribute("aria-pressed", s === "a5");
+    $("sz-a3").classList.toggle("on", s === "a3"); $("sz-a3").setAttribute("aria-pressed", s === "a3");
+    renderPreview();
+  }
+  $("sz-a5").addEventListener("click", function () { setSize("a5"); });
+  $("sz-a3").addEventListener("click", function () { setSize("a3"); });
+
+  function renderReady() {
+    var n = S.births.length + S.months.reduce(function(acc,m){ return acc + m.dates.length; }, 0);
+    $("perkCal").textContent = n
+      ? "Your " + n + (n === 1 ? " date" : " dates") + " as a file for Google or Apple Calendar, with a reminder the evening before"
+      : "A calendar file for Google or Apple Calendar (add dates while uploading photos to fill it)";
+    renderChips();
+    setSize(S.size);
+  }
+
+  /* ---------- PDF ---------- */
+  var enc = new TextEncoder();
+  function buildPdf(imgs, wPt, hPt) {
+    var chunks = [], len = 0, offs = [];
+    function push(x) { if (typeof x === "string") x = enc.encode(x); chunks.push(x); len += x.length; }
+    function obj(n, head, stream) {
+      offs[n] = len;
+      push(n + " 0 obj\n" + head);
+      if (stream) { push("\nstream\n"); push(stream); push("\nendstream"); }
+      push("\nendobj\n");
+    }
+    var n = imgs.length, total = 2 + 3 * n, kids = [], k;
+    push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
+    for (k = 0; k < n; k++) kids.push((3 + k * 3) + " 0 R");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>");
+    var W = wPt.toFixed(2), H = hPt.toFixed(2);
+    for (k = 0; k < n; k++) {
+      var pn = 3 + k * 3, cn = pn + 1, im = pn + 2, cs = "q " + W + " 0 0 " + H + " 0 0 cm /Im0 Do Q";
+      obj(pn, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + cn + " 0 R >>");
+      obj(cn, "<< /Length " + cs.length + " >>", cs);
+      obj(im, "<< /Type /XObject /Subtype /Image /Width " + imgs[k].w + " /Height " + imgs[k].h +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + imgs[k].bytes.length + " >>", imgs[k].bytes);
+    }
+    var xr = len, x = "xref\n0 " + (total + 1) + "\n0000000000 65535 f \n";
+    for (k = 1; k <= total; k++) x += String(offs[k]).padStart(10, "0") + " 00000 n \n";
+    push(x + "trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+
+  function toBlob(canvas, q) {
+    return new Promise(function (res, rej) {
+      canvas.toBlob(function (b) { b ? res(b) : rej(new Error("encode")); }, "image/jpeg", q);
+    });
+  }
+
+  var busy = false;
+  function makePdf(kind) {
+    if (busy) return;
+    var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
+    busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
+    var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
+    var W = Math.round(d.w * pxmm), H = Math.round(d.h * pxmm), u = pxmm;
+    var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d"), pages = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
+    var p = fontsReady();
+    pages.forEach(function (pg, n) {
+      p = p.then(function () {
+        $("pdf-prog").textContent = "Making page " + (n + 1) + " of 13...";
+        var moIdx = pg === -1 ? 0 : pg;
+        return getMonthBitmapForPdf(moIdx);
+      }).then(function (bm) {
+        drawPage(ctx, size, pg, u, bm, 0);
+        if (bm && bm.close) bm.close();
+        return toBlob(canvas, 0.9);
+      }).then(function (b) { return b.arrayBuffer(); })
+        .then(function (ab) { imgs.push({ w: W, h: H, bytes: new Uint8Array(ab) }); });
+    });
+    return p.then(function () {
+      var blob = buildPdf(imgs, d.w * 72 / 25.4, d.h * 72 / 25.4);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = print ? "Vaara-calendar-2027-" + size.toUpperCase() + "-print.pdf" : "Vaara-calendar-2027-digital.pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      $("pdf-prog").textContent = "Done. Check your downloads.";
+      if (print) { $("printbox").hidden = false; $("alsoCal").hidden = !S.births.length; }
+      track("cal27_pdf_" + (print ? "print_" + size : "digital"));
+    }).catch(function () {
+      $("pdf-prog").textContent = "";
+      $("dmsg").textContent = "The PDF did not finish. Try the A5 size, or fewer photos.";
+    }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; $("alsoD").disabled = false; });
+  }
+  $("dl").addEventListener("click", function () {
+    if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
+    makePdf("print");
+  });
+  $("alsoD").addEventListener("click", function () { makePdf("digital"); });
+
+  /* ---------- phone calendar file ---------- */
+  function icsText(v) { return String(v).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function buildIcs(entries) {
+    var now = new Date(), stamp = now.getUTCFullYear() + pad2(now.getUTCMonth()+1) + pad2(now.getUTCDate()) + "T" +
+      pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
+    var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Vaara//Family calendar 2027//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+    entries.forEach(function (b, k) {
+      var day = new Date(Date.UTC(YEAR,b.m-1,b.d)), next = new Date(day.getTime()+86400000);
+      function ymd(x){ return x.getUTCFullYear()+pad2(x.getUTCMonth()+1)+pad2(x.getUTCDate()); }
+      var title = titleOf(b);
+      var yearly = b.type === "Birthday" || b.type === "Anniversary";
+      L.push("BEGIN:VEVENT","UID:cal27-"+k+"-"+b.m+pad2(b.d)+"@getvaara.com","DTSTAMP:"+stamp,
+        "DTSTART;VALUE=DATE:"+ymd(day),"DTEND;VALUE=DATE:"+ymd(next));
+      if (yearly) L.push("RRULE:FREQ=YEARLY");
+      L.push("SUMMARY:"+icsText(title),"TRANSP:TRANSPARENT",
+        "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsText(title+" is tomorrow"),"TRIGGER:-PT15H","END:VALARM","END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    return L.join("\r\n")+"\r\n";
+  }
+  $("alsoCal").addEventListener("click", function () {
+    var allDates = [];
+    S.months.forEach(function(m){ m.dates.forEach(function(d){ allDates.push(d); }); });
+    S.births.forEach(function(b){ allDates.push(b); });
+    var blob = new Blob([buildIcs(allDates)], { type: "text/calendar" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "Vaara-dates-2027.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+    track("cal27_ics");
+  });
+  $("dlD").addEventListener("click", function () {
+    if (PAY_URL.digital) { window.location.href = PAY_URL.digital; return; }
+    makePdf("digital");
+  });
+
+  /* ---------- print ---------- */
+  $("shop").addEventListener("click", function () {
+    var v = $("pincode").value.trim();
+    if (!/^\d{6}$/.test(v)) { $("pinmsg").textContent = "Type a 6 digit pincode."; return; }
+    $("pinmsg").textContent = "";
+    window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("print shop near " + v), "_blank", "noopener");
+  });
+
+  /* ---------- photo processing ---------- */
+  function decodeFile(file) {
+    function viaBitmap() { return createImageBitmap(file, { imageOrientation: "from-image" }); }
+    function viaUrl(mk) {
+      return new Promise(function (res, rej) {
+        var src = mk(), img = new Image();
+        img.onload = function () { res(img); };
+        img.onerror = function () { rej(new Error("decode")); };
+        img.src = src;
+      });
+    }
+    function viaReader() {
+      return new Promise(function (res, rej) {
+        var r = new FileReader();
+        r.onload = function () { res(r.result); };
+        r.onerror = function () { rej(new Error("read")); };
+        r.readAsDataURL(file);
+      }).then(function (d) { return viaUrl(function () { return d; }); });
+    }
+    return viaBitmap().catch(function () {
+      return viaUrl(function () { return URL.createObjectURL(file); });
+    }).catch(viaReader);
+  }
+  function processFile(file) {
+    return decodeFile(file).then(function (src) {
+      var ow = src.width, oh = src.height, MAXE = 1800;
+      var k = Math.min(1, MAXE / Math.max(ow, oh));
+      var w = Math.max(1, Math.round(ow * k)), h = Math.max(1, Math.round(oh * k));
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(src, 0, 0, w, h);
+      if (src.close) src.close();
+      return { canvas: c, w: w, h: h, fx: 0.5, fy: 0.5,
+               name: file.name || "photo", key: (file.name||"")+"|"+file.size+"|"+file.lastModified };
+    });
+  }
+  function thumbEl(ph, size) {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    var x = c.getContext("2d"), s = Math.max(size / ph.w, size / ph.h);
+    var sw = size / s, sh = size / s;
+    x.drawImage(ph.canvas, (ph.w - sw) / 2, (ph.h - sh) / 2, sw, sh, 0, 0, size, size);
+    c.style.cssText = "width:100%;height:100%;display:block";
+    return c;
+  }
+
+  /* ---------- start ---------- */
+  load();
+  try { history.replaceState({ s: 0 }, ""); } catch (e) {}
+  show(0, false);
+
+  window.__cal27 = { S: S, buildIcs: buildIcs, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
+})();
+</script>
+
+</body>
+</html>
