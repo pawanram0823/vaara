@@ -83,9 +83,14 @@
   .upload-zone p.sub{font-size:12px;margin-top:4px}
 
   /* ---- collage preview ---- */
-  .collage-preview{width:100%;aspect-ratio:3/2;border-radius:4px;overflow:hidden;background:var(--teal);position:relative;cursor:pointer}
+  .collage-preview{width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;background:var(--teal);position:relative;}
   .collage-preview canvas{display:block;width:100%;height:100%}
-  .collage-preview .change-btn{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.92);border:0;border-radius:2px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+  .collage-preview .change-btn{position:absolute;bottom:10px;right:10px;background:rgba(255,255,255,.95);border:0;border-radius:4px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  /* ---- photo strip ---- */
+  .photo-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
+  .photo-strip-thumb{width:56px;height:56px;flex-shrink:0;border-radius:4px;overflow:hidden;position:relative;border:2px solid transparent}
+  .photo-strip-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-strip-thumb .rm-ph{position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;font-size:11px;line-height:18px;text-align:center;cursor:pointer;padding:0}
 
   /* ---- layout picker ---- */
   .layout-row{display:flex;gap:8px}
@@ -492,13 +497,9 @@
     layout.draw(ctx, bitmaps, W, H);
   }
 
-  // Build bitmaps from a month's photos, resolve promise with array
   function buildBitmaps(mo) {
     var ph = S.months[mo].photos;
-    if (!ph.length) return Promise.resolve([]);
-    return Promise.all(ph.map(function(p) {
-      return createImageBitmap(p.blob).then(function(bm){ bm.fx=p.fx; bm.fy=p.fy; return bm; });
-    }));
+    return Promise.resolve(ph.map(function(p){ p.canvas.fx = p.fx; p.canvas.fy = p.fy; return p.canvas; }));
   }
 
   /* ---- Month strip ---- */
@@ -512,12 +513,14 @@
       var thumbClass = "month-thumb-img" + (k % 2 === 0 ? "" : " sand") + (isActive ? " active" : "") + (hasPh && !isActive ? " done" : "");
       h += '<button type="button" class="month-thumb' + (isActive ? " active-month" : "") + '" data-mo="' + k + '" aria-label="' + MONTHS[k] + (hasPh ? " — photo added" : "") + '">' +
         '<div class="' + thumbClass + '" id="strip-thumb-' + k + '">' +
-        (hasPh ? '<img alt="" id="strip-img-' + k + '" src="' + mo.photos[0].url + '">' : '') +
         '</div>' +
         '<span>' + MON[k] + '</span>' +
         '</button>';
     }
     inner.innerHTML = h;
+    for (var q = 0; q < 12; q++) {
+      if (S.months[q].photos.length) { var tb = $("strip-thumb-" + q); if (tb) tb.appendChild(thumbEl(S.months[q].photos[0], 80)); }
+    }
     // Scroll active month into view
     setTimeout(function() {
       var btn = inner.querySelector('[data-mo="' + activeMo + '"]');
@@ -535,7 +538,7 @@
     var done = S.months.filter(function(m){ return m.photos.length > 0; }).length;
     var pct = Math.round((done / 12) * 100);
     $("prog-month-label").textContent = MONTHS[activeMo] + " \u00B7 " + (activeMo + 1) + " of 12";
-    $("prog-pct").textContent = pct + "% done";
+    $("prog-pct").textContent = done + " of 12 months done";
     $("prog-fill").style.width = pct + "%";
   }
 
@@ -554,22 +557,50 @@
       $("add-photos-btn").addEventListener("click", function(){ openFilePicker(); });
     } else {
       var cnt = mo.photos.length;
-      area.innerHTML = '<div class="collage-preview" id="collage-canvas-wrap">' +
-        '<canvas id="collage-canvas" width="600" height="400"></canvas>' +
-        '<button type="button" class="change-btn" id="change-photos-btn">Change photos</button>' +
+      // Build photo strip thumbnails
+      var stripH = '<div class="photo-strip" id="photo-strip">';
+      mo.photos.forEach(function(ph, k) {
+        stripH += '<div class="photo-strip-thumb">' +
+          '<span class="tcv" data-tcv="' + k + '" style="display:block;width:100%;height:100%"></span>' +
+          '<button type="button" class="rm-ph" data-rmph="' + k + '" aria-label="Remove photo">&#x2715;</button>' +
+          '</div>';
+      });
+      stripH += (cnt < 4 ? '<button type="button" class="photo-strip-thumb" id="add-more-btn" style="border:1.5px dashed var(--line);background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mute);cursor:pointer">+</button>' : '') + '</div>';
+
+      area.innerHTML =
+        '<div class="collage-preview" id="collage-canvas-wrap">' +
+          '<canvas id="collage-canvas" width="800" height="800"></canvas>' +
+          '<button type="button" class="change-btn" id="change-photos-btn">Replace all</button>' +
         '</div>' +
-        '<div class="upload-inline"><span class="photo-count">' + cnt + (cnt===1?" photo":" photos") + ' added' +
-        (cnt < 4 ? ' &nbsp;&middot;&nbsp; <button type="button" class="add-more" id="add-more-btn">Add more</button>' : '') +
-        '</span></div>';
+        stripH;
+
+      mo.photos.forEach(function(ph, k) {
+        var slot = area.querySelector('[data-tcv="' + k + '"]');
+        if (slot) slot.appendChild(thumbEl(ph, 112));
+      });
       buildBitmaps(activeMo).then(function(bms) {
         collageBitmaps = bms;
         var canvas = $("collage-canvas");
         if (canvas) drawCollage(canvas, bms, mo.layout);
       });
+
       var changBtn = $("change-photos-btn");
       if (changBtn) changBtn.addEventListener("click", function(){ openFilePicker(true); });
       var moreBtn = $("add-more-btn");
       if (moreBtn) moreBtn.addEventListener("click", function(){ openFilePicker(false, true); });
+
+      // Remove individual photo
+      var strip = $("photo-strip");
+      if (strip) strip.addEventListener("click", function(e) {
+        var btn = e.target.closest("[data-rmph]");
+        if (!btn) return;
+        var idx = +btn.getAttribute("data-rmph");
+        S.months[activeMo].photos.splice(idx, 1);
+        if (S.months[activeMo].layout >= (LAYOUTS[Math.max(1,Math.min(S.months[activeMo].photos.length,4))]||[]).length) {
+          S.months[activeMo].layout = 0;
+        }
+        save(); renderMonthView();
+      });
     }
   }
 
@@ -622,15 +653,20 @@
   });
 
   /* ---- File picking ---- */
+  function dbg(m){ var d=document.getElementById('dbg'); if(d) d.textContent='v5 · '+m; }
+  window.addEventListener('error',function(e){dbg('JS ERROR '+e.message);});
+  window.addEventListener('unhandledrejection',function(e){dbg('REJECT '+(e.reason&&e.reason.message||e.reason));});
   function openFilePicker(replace, addMore) {
     $("month-file-input").value = "";
     $("month-file-input")._replace = !!replace;
     $("month-file-input")._addMore = !!addMore;
+    dbg("opening file picker");
     $("month-file-input").click();
   }
 
   $("month-file-input").addEventListener("change", function() {
     var files = Array.prototype.slice.call(this.files);
+    dbg("picked " + files.length + " file(s)");
     if (!files.length) return;
     var replace = this._replace;
     var mo = S.months[activeMo];
@@ -640,7 +676,7 @@
     var p = Promise.resolve();
     files.forEach(function(f) {
       p = p.then(function() { return processFile(f); }).then(function(ph) {
-        existing.push(ph);
+        existing.push(ph); dbg("decoded " + existing.length + " photo(s), " + ph.w + "x" + ph.h);
       });
     });
     p.then(function() {
@@ -649,6 +685,13 @@
       save();
       renderMonthView();
       track("cal27_photos_mo" + activeMo);
+    }).catch(function(err) {
+      dbg("DECODE FAILED: " + (err && err.message));
+      mo.photos = existing;
+      save(); renderMonthView();
+      var area = $("collage-area");
+      if (area) area.insertAdjacentHTML("beforeend",
+        '<p style="color:var(--coral);padding:8px 0;font-size:14px">Could not load that photo (' + (err && err.message || "unknown") + '). Try a JPG or PNG.</p>');
     });
   });
 
@@ -995,7 +1038,8 @@
       tempCanvas.width = 900; tempCanvas.height = 600;
       drawCollage(tempCanvas, bms, layout);
       bms.forEach(function(bm){ if(bm.close) bm.close(); });
-      return createImageBitmap(tempCanvas);
+      // Return canvas directly — drawImage accepts canvas, no createImageBitmap needed
+      return tempCanvas;
     });
   }
 
@@ -1286,29 +1330,49 @@
   });
 
   /* ---------- photo processing ---------- */
-  function processFile(file) {
-    return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () {
+  function decodeFile(file) {
+    function viaBitmap() { return createImageBitmap(file, { imageOrientation: "from-image" }); }
+    function viaUrl(mk) {
       return new Promise(function (res, rej) {
-        var u = URL.createObjectURL(file), img = new Image();
-        img.onload = function () { img._u = u; res(img); };
-        img.onerror = function () { URL.revokeObjectURL(u); rej(new Error("unreadable")); };
-        img.src = u;
+        var src = mk(), img = new Image();
+        img.onload = function () { res(img); };
+        img.onerror = function () { rej(new Error("decode")); };
+        img.src = src;
       });
-    }).then(function (bm) {
-      var ow = bm.width, oh = bm.height, MAXE = 3000;
+    }
+    function viaReader() {
+      return new Promise(function (res, rej) {
+        var r = new FileReader();
+        r.onload = function () { res(r.result); };
+        r.onerror = function () { rej(new Error("read")); };
+        r.readAsDataURL(file);
+      }).then(function (d) { return viaUrl(function () { return d; }); });
+    }
+    return viaBitmap().catch(function () {
+      return viaUrl(function () { return URL.createObjectURL(file); });
+    }).catch(viaReader);
+  }
+  function processFile(file) {
+    return decodeFile(file).then(function (src) {
+      var ow = src.width, oh = src.height, MAXE = 1800;
       var k = Math.min(1, MAXE / Math.max(ow, oh));
       var w = Math.max(1, Math.round(ow * k)), h = Math.max(1, Math.round(oh * k));
       var c = document.createElement("canvas");
       c.width = w; c.height = h;
-      c.getContext("2d").drawImage(bm, 0, 0, w, h);
-      if (bm.close) bm.close();
-      if (bm._u) URL.revokeObjectURL(bm._u);
-      return toBlob(c, 0.9).then(function (blob) {
-        c.width = 0;
-        return { blob: blob, url: URL.createObjectURL(blob), w: w, h: h, fx: 0.5, fy: 0.5,
-                 name: file.name || "photo", key: (file.name||"")+"|"+file.size+"|"+file.lastModified };
-      });
+      c.getContext("2d").drawImage(src, 0, 0, w, h);
+      if (src.close) src.close();
+      return { canvas: c, w: w, h: h, fx: 0.5, fy: 0.5,
+               name: file.name || "photo", key: (file.name||"")+"|"+file.size+"|"+file.lastModified };
     });
+  }
+  function thumbEl(ph, size) {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    var x = c.getContext("2d"), s = Math.max(size / ph.w, size / ph.h);
+    var sw = size / s, sh = size / s;
+    x.drawImage(ph.canvas, (ph.w - sw) / 2, (ph.h - sh) / 2, sw, sh, 0, 0, size, size);
+    c.style.cssText = "width:100%;height:100%;display:block";
+    return c;
   }
 
   /* ---------- start ---------- */
@@ -1319,5 +1383,6 @@
   window.__cal27 = { S: S, buildIcs: buildIcs, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
 })();
 </script>
+
 </body>
 </html>
