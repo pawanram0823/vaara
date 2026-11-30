@@ -22,6 +22,9 @@ function fakeGetStore({ name }) {
 }
 const origReq = Module.prototype.require;
 Module.prototype.require = function (id) { return id === "@netlify/blobs" ? { getStore: fakeGetStore } : origReq.apply(this, arguments); };
+// Pawan's owner key: the organiser box, the counts and the stats page only work with it (see isOwner in meal-rota.js).
+const OWNER_KEY = "page-test-owner-key-0123456789";
+process.env.ROTA_OWNER_KEY = OWNER_KEY;
 const rotaFn = require("../netlify/functions/meal-rota.js");
 const mealFn = require("../netlify/functions/communal-meal.js");
 Module.prototype.require = origReq;
@@ -457,7 +460,7 @@ test("organiser update fills in grocery lists on an existing schedule without mo
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#meChips");
   assert.strictEqual(await page.locator("#orgBox").isVisible(), false, "parents do not see the organiser box");
-  await page.goto(`${BASE()}/meal-rota.html?id=${id}&organiser=1`);
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}&organiser=1&owner=${OWNER_KEY}`);
   await page.waitForSelector("#orgBox");
   await page.click("#meChips button:has-text(\'Anagha\')");
   await page.fill("#orgSurl", "https://docs.google.com/spreadsheets/d/abc/edit");
@@ -600,7 +603,7 @@ test("every other tap is recorded too, without child names, and never doubled wi
   assert.ok(!taps.some(b => /picked|Anagha/i.test(b.text)), "the counted tap is not doubled as a generic tap");
   assert.ok(!/Anagha/.test(JSON.stringify(sent)), "no child name is sent");
   // the server turns them into readable lines
-  const ev = await (await fetch(`${BASE()}/.netlify/functions/meal-rota?stats=1&hours=1`)).json();
+  const ev = await (await fetch(`${BASE()}/.netlify/functions/meal-rota?stats=1&hours=1`, { headers: { "x-owner-key": OWNER_KEY } })).json();
   assert.ok(ev.events.some(e => /tapped ".*shareBtn/.test(e.what)), "the timeline says what was tapped");
   await page.context().close();
 });
@@ -1047,7 +1050,7 @@ test("planner-stats page: shows today's devices split into phones and laptops, a
   await post({ action: "event", name: "open", device: "statspagelaptop2", dtype: "desktop" });
   await post({ action: "event", name: "calendar_add", device: "statspagephone1", dtype: "mobile" });
   const page = await openPage();
-  await page.goto(`${BASE()}/planner-stats.html`);
+  await page.goto(`${BASE()}/planner-stats.html?key=${OWNER_KEY}`);
   await page.waitForFunction(() => /Checked/.test(document.getElementById("asof").textContent));
   const body = await page.locator("body").innerText();
   assert.match(body, /Today, devices that opened it/);

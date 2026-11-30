@@ -158,7 +158,7 @@ test("a request for the second child's day can be accepted, and it names the rig
   const id = await seed();
   // Liya's parent asks for Anika's day
   await fetch(`${BASE()}/.netlify/functions/meal-rota`, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: "proposeSwap", id, fromDate: "2026-11-13", toDate: "2026-11-12", byChild: "Liya" }) });
+    body: JSON.stringify({ action: "proposeSwap", id, fromDate: "2026-11-13", toDate: "2026-11-12", byChild: "Liya", key: "1".repeat(32) }) }); // Liya's own phone, with its family key
   const page = await openPage();
   await pickBoth(page, id);
   const ask = await page.locator("#yourDay .card.ask").innerText();

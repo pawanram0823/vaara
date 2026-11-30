@@ -111,10 +111,11 @@ test("a sheet that cannot be read, or reads as empty, changes nothing", async ()
 });
 
 test("the log is readable at /parentplanner-sync and the kill switch stops the watcher", async () => {
+  process.env.ROTA_OWNER_KEY = "sync-test-owner-key-0123456789"; // the log is owner only
   await withClock("2026-11-27T06:00:00Z", async () => {
     reset([day("2026-12-16", "Farah")]);
     await sync._run();
-    const r = await rota.handler({ httpMethod: "GET", queryStringParameters: { sync: "1" } });
+    const r = await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": "sync-test-owner-key-0123456789" }, queryStringParameters: { sync: "1" } });
     assert.strictEqual(r.statusCode, 200);
     assert.match(r.body, /2026-12-16  Farah -> Anagha/);
     assert.match(r.body, /MEAL_ROTA_SYNC_KILL_SWITCH=1/);

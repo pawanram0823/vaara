@@ -160,7 +160,7 @@ test("after a swap is recorded, the Your day card itself has the school email bu
     { date: "2026-12-16", child: "Anagha", weekday: "Wed", meals: 32 },
     { date: "2026-12-22", child: "Anika", weekday: "Tue", meals: 32 } ] }) });
   const id = JSON.parse(created.body).id;
-  await rotaFn.handler({ httpMethod: "POST", body: JSON.stringify({ action: "recordSwap", id, fromDate: "2026-12-16", toDate: "2026-12-22", byChild: "Anagha", agreed: true }) });
+  await rotaFn.handler({ httpMethod: "POST", body: JSON.stringify({ action: "recordSwap", id, fromDate: "2026-12-16", toDate: "2026-12-22", byChild: "Anagha", agreed: true, key: "a".repeat(32) }) }); // recorded from Anagha's family phone
   const p = await openAs(id, "Anagha");
   const card = p.locator("#yourDay");
   assert.match(await card.innerText(), /Tue 22 Dec[\s\S]*Swapped, was Anika's family/);
