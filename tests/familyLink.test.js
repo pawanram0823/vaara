@@ -144,7 +144,7 @@ test("the privacy button opens five plain points, true of the page, no dashes", 
   await p.waitForSelector(".sheet .privlist");
   assert.strictEqual(await p.locator(".sheet .privlist li").count(), 5);
   const txt = await p.locator(".sheet").innerText();
-  for (const w of [/Hidden from Google/, /Only first names and meal days/, /Only your family can change your days/, /No sign-up, no ads, nothing sold/, /Coming next: a class code/]) assert.match(txt, w);
+  for (const w of [/Hidden from Google/, /Only first names and meal days/, /Only your family can change your days/, /No sign-up, no ads, nothing sold/, /Coming soon: a class code/]) assert.match(txt, w);
   assert.ok(!/[–—]/.test(txt));
   await p.screenshot({ path: require("path").join(require("os").tmpdir(), "privacy.png") });
   assert.deepStrictEqual(p.__errors, []);
