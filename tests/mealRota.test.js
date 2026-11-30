@@ -654,3 +654,21 @@ async function rateLimitChecks() {
   for (let i = 0; i < 5; i++) await raw({ action: "create", days: DAYS }, { "x-nf-client-connection-ip": "10.99.0.3" });
   assert.strictEqual((await raw({ action: "create", days: DAYS }, { "x-nf-client-connection-ip": "10.99.0.3" })).statusCode, 429, "no filling storage with new class pages");
 }
+
+test("the read-only stats key can read the counts and the sync log, and nothing else", async () => {
+  const k = rota._statsKey();
+  assert.match(k, /^st-[a-f0-9]{32}$/);
+  assert.notStrictEqual(k, OWNER_KEY);
+  for (const q of [{ stats: "1", days: "7", format: "text" }, { stats: "1", hours: "24", format: "text" }, { sync: "1" }]) {
+    assert.strictEqual((await rota.handler({ httpMethod: "GET", queryStringParameters: Object.assign({ key: k }, q) })).statusCode, 200, JSON.stringify(q));
+  }
+  const id = await make();
+  const r = await raw({ action: "refresh", id, days: [{ date: "2026-11-06", child: "Stranger" }], ownerKey: k });
+  assert.strictEqual(r.statusCode, 403, "it cannot rewrite the schedule");
+  assert.strictEqual((await raw({ action: "unlinkFamily", id, child: "Anagha", ownerKey: k })).statusCode, 403, "nor unlink a family");
+  const own = json(await rota.handler({ httpMethod: "GET", queryStringParameters: { id, key: k } }));
+  assert.ok(!own.linkedFamilies, "nor see which families are linked");
+  const saved = process.env.ROTA_OWNER_KEY; delete process.env.ROTA_OWNER_KEY;
+  try { assert.strictEqual((await rota.handler({ httpMethod: "GET", queryStringParameters: { stats: "1", key: k } })).statusCode, 403, "no owner key set up, no stats key"); }
+  finally { process.env.ROTA_OWNER_KEY = saved; }
+});

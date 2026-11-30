@@ -63,6 +63,18 @@ function isOwner(event, body) {
   const got = h["x-owner-key"] || h["X-Owner-Key"] || (body && body.ownerKey) || q.key || "";
   return safeEqual(got, want);
 }
+// A read-only key for the counts, the tap timeline and the sync log (for Instinct and other stats tools). It is made
+// from the owner key, so there is nothing else to set up, and it can never change anything. Owner phones are never counted.
+function statsKey() {
+  const want = process.env.ROTA_OWNER_KEY || "";
+  return want.length < 16 ? "" : "st-" + crypto.createHmac("sha256", want).update("class-page-stats-read-only").digest("hex").slice(0, 32);
+}
+function canReadStats(event) {
+  if (isOwner(event, null)) return true;
+  const k = statsKey(); if (!k) return false;
+  const h = (event && event.headers) || {}, q = (event && event.queryStringParameters) || {};
+  return safeEqual(h["x-stats-key"] || q.key || "", k);
+}
 const FAMILY_KEY_RE = /^[a-f0-9]{32,64}$/;
 function famHash(k) { return crypto.createHash("sha256").update(String(k)).digest("hex"); }
 // null when this phone may act for the child, else an error code. The first key ever used for a child claims it.
@@ -342,7 +354,7 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
-      if ((q.sync || q.stats) && !isOwner(event, null)) return { statusCode: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: "Owner only.\n" };
+      if ((q.sync || q.stats) && !canReadStats(event)) return { statusCode: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: "Owner only.\n" };
       if (q.sync) { // what the sheet watcher did: last run, and every change it made to who has a day
         let st = null;
         try { st = await getStore({ name: "vaara-meal-rota-sync", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN }).get("state", { type: "json" }); } catch (e) { /* none yet */ }
@@ -572,4 +584,5 @@ exports._reconcileDays = reconcileDays;
 exports._istToday = istToday;
 exports._cleanEvents = cleanEvents;
 exports._validDate = validDate;
+exports._statsKey = statsKey;
 exports._istDay = istDay;
