@@ -324,6 +324,15 @@
   a.cls.b { background: #F1EFE8; border: 1px solid #B4B2A9; color: #444441; }
   a.cls.p { background: #FAEEDA; border: 1px solid #EF9F27; color: #633806; }
   a.cls:focus-visible { outline: 3px solid #2e9e6e; outline-offset: 2px; }
+  .swapnote .nudge { margin:6px 0 0; font-size:14px; color:#085041; }
+  details.howswap { margin:10px 0 4px; border:1px solid #d9d4c7; border-radius:14px; background:#fff; padding:0 14px; }
+  details.howswap summary { cursor:pointer; padding:12px 0; font-size:15px; font-weight:700; }
+  details.howswap ol { list-style:none; margin:0 0 12px; padding:0; }
+  details.howswap li { display:flex; gap:12px; align-items:flex-start; padding:8px 0; }
+  details.howswap li i { flex:none; width:28px; height:28px; border-radius:50%; background:#E6F1FB; color:#0C447C; font-style:normal; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  details.howswap li b { display:block; font-size:15px; }
+  details.howswap li span { display:block; font-size:14px; color:#5b574c; line-height:1.4; }
+  details.howswap .foot { margin:0 0 12px; font-size:13.5px; color:#5b574c; }
   .suwho { margin:4px 0 10px; }
   .su a.btn.go { text-decoration:none; }
   .famnote { background:#fff7e8; border:1px solid #f1d79c; border-radius:12px; padding:10px 12px; font-size:13.5px; margin:0 0 10px; }
@@ -428,24 +437,6 @@
     </details>
 
 
-    <details class="help" id="swapHow">
-      <summary>How to swap your meal day</summary>
-      <ol>
-        <li>Tap your own day (the one marked <b>You</b>), then <b>Swap this day</b>.</li>
-        <li>Pick the family. Already agreed on WhatsApp? Choose <b>Already agreed elsewhere</b>. Not agreed yet? Choose <b>Ask on Vaara</b>, and nothing changes until they tap <b>Accept</b>.</li>
-        <li>Open your new day and tap <b>Tell the school</b>. The email is already written. You just press send.</li>
-      </ol>
-      <p class="muted" style="margin:0 0 12px">The coloured chips are school events: holidays, stand-ups, meetings, half-days and outings.</p>
-      <div style="margin:4px 0 14px; text-align:center">
-        <p class="muted" style="margin:0 0 6px; font-size:12px">See it in action</p>
-        <iframe
-          src="https://www.youtube.com/embed/Qbue528-zpw"
-          style="width:100%; max-width:315px; aspect-ratio:9/16; border:0; border-radius:8px; display:block; margin:0 auto"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen>
-        </iframe>
-      </div>
-    </details>
 
     <div id="swapHelp" class="banner" style="display:none">
       <span id="swapHelpText">Pick the day you want to swap into.</span>
@@ -1183,9 +1174,31 @@
         txt.appendChild(el("span", "", firstName(pr.a.child) + " now brings " + pretty(pr.a.date) + ". " + firstName(pr.b.child) + " now brings " + pretty(pr.b.date) + "."));
         row.appendChild(txt); box.appendChild(row);
       });
+      box.appendChild(el("p", "nudge", "Want to swap too? Tap your date and choose Swap this day."));
       host.appendChild(box);
     }
-    // The how-to lives once, lower on the page (#swapHow). It used to repeat here at the top (Pawan, 30 Nov 2026).
+    // The one how-to on the page, right under the Swap made box (Pawan, 30 Nov 2026). The lower copy was removed.
+    var det = el("details", "howswap"); det.id = "swapHow";
+    det.appendChild(el("summary", "", "How to swap your meal day"));
+    var ol = el("ol");
+    [["Tap your date", "Find your name in the plan and tap it, then tap Swap this day."],
+     ["Pick the family", "Already agreed on WhatsApp? Choose Already agreed elsewhere. Not agreed yet? Choose Ask on Vaara, and nothing changes until they tap Accept."],
+     ["Send the email to the school", "Open your new day and tap Tell the school. The note is already written. You just press send."]].forEach(function (st, i) {
+      var li = el("li"); li.appendChild(el("i", "", String(i + 1)));
+      var t = el("div"); t.appendChild(el("b", "", st[0])); t.appendChild(el("span", "", st[1])); li.appendChild(t); ol.appendChild(li);
+    });
+    det.appendChild(ol);
+    det.appendChild(el("p", "foot", "The school office gets your email, and everyone sees the swap at the top of this page."));
+    if (!S.swapVideo) {
+      S.swapVideo = el("div"); S.swapVideo.style.cssText = "margin:4px 0 14px; text-align:center";
+      var vp = el("p", "muted", "See it in action"); vp.style.cssText = "margin:0 0 6px; font-size:12px"; S.swapVideo.appendChild(vp);
+      var fr = document.createElement("iframe"); fr.src = "https://www.youtube.com/embed/Qbue528-zpw"; fr.setAttribute("allowfullscreen", "");
+      fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+      fr.style.cssText = "width:100%; max-width:315px; aspect-ratio:9/16; border:0; border-radius:8px; display:block; margin:0 auto";
+      S.swapVideo.appendChild(fr);
+    }
+    det.appendChild(S.swapVideo); // built once, so a redraw does not reload the video
+    host.appendChild(det);
   }
   function renderDateChange() {
     var host = $("dateChangeNotice"); if (!host) return; host.textContent = "";

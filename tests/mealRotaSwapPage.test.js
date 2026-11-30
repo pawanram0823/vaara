@@ -86,7 +86,7 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   assert.strictEqual(await farah.locator("#swapNotice .swapnote").count(), 0, "no banner before any swap");
   // One how-to on the page, not several (Pawan, 30 Nov 2026)
   assert.strictEqual(await farah.locator("summary", { hasText: /How (to swap|swapping)/ }).count(), 1, "the how-to is on the page once");
-  const how = farah.locator("#swapHow");
+  const how = farah.locator("#swapNotice details.howswap");
   assert.match(await how.innerText(), /How to swap your meal day/);
   await how.locator("summary").click();
   assert.match(await how.innerText(), /Swap this day[\s\S]*Already agreed elsewhere[\s\S]*Ask on Vaara[\s\S]*Tell the school/);
@@ -118,7 +118,7 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   assert.match(note, /Swap made: Anika and Farah|Swap made: Farah and Anika/);
   assert.match(note, /Farah now brings Tue 22 Dec/);
   assert.match(note, /Anika now brings Mon 21 Dec/);
-  assert.ok(!/Want to swap too/.test(note), "no extra how-to line in the banner; the one guide is lower on the page");
+  assert.match(note, /Want to swap too\?/);
   assert.ok(!/[–—]/.test(note), "no dashes");
   await lian.screenshot({ path: "/tmp/swap-4-banner-top.png" });
   assert.deepStrictEqual(lian.__errors, []);
