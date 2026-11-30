@@ -147,7 +147,8 @@
   .nfy-w { font-size:13px; color:var(--soft); margin-top:1px; }
   .nfy-w b { color:var(--ink); }
   .nfy-do { font-size:13.5px; margin-top:4px; }
-  .nfy-row .cal { margin-top:8px; }
+  .nfy-row .row-acts { margin-top:8px; gap:6px; }
+  .nfy-row .row-acts .btn { padding:6px 10px; font-size:12.5px; min-height:0; }
   .nfy-none { font-size:14px; padding:8px 0 10px; }
   .nfy-foot { font-size:12.5px; color:var(--soft); border-top:1px solid #edeeea; padding:9px 0 8px; }
   .mqx-tag { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:3px; }
@@ -1294,7 +1295,7 @@
       var day = sorted.filter(function (k) { return String(S.byDate[k].child).toLowerCase() === kid.toLowerCase(); })[0];
       if (!day || !near(day, NFY_DUTY_DAYS)) return;
       var d = S.byDate[day], g = String(d.groceries || "").replace(/\s+/g, " ").trim();
-      out.push({ g: 2, date: day, ico: "bowl", tone: "y", kind: "Your turn", title: (many ? firstName(kid) + "'s" : "Your") + " meal day",
+      out.push({ g: 2, date: day, ico: "bowl", tone: "y", kind: "Your turn", title: (many ? firstName(kid) + "'s" : "Your") + " meal day", wa: firstName(kid) + "'s meal day",
         todo: "Your family brings the meal" + (d.meals ? " for " + d.meals + " children" : "") + "." + (g ? " Bring: " + (g.length > 110 ? g.slice(0, 107) + "..." : g) : ""),
         note: "", cal: { title: className() + " meal day" + (many ? " (" + firstName(kid) + ")" : ""), iso: day, label: "" } });
     });
@@ -1306,7 +1307,7 @@
           S.standups.forEach(function (e) { if (e.kind !== K[0] || e.date < today) return; e.slots.forEach(function (sl) { if (!found && sl.name && String(sl.name).toLowerCase() === nm) found = { e: e, sl: sl }; }); });
           if (!found || !near(found.e.date, NFY_DUTY_DAYS)) return;
           var who = meNames.length > 1 ? firstName(found.sl.name) + "'s " : "Your ";
-          out.push({ g: 2, date: found.e.date, ico: "meet", tone: "y", kind: "Your turn", title: who + K[1], todo: "At " + found.sl.start + ".", note: "",
+          out.push({ g: 2, date: found.e.date, ico: "meet", tone: "y", kind: "Your turn", title: who + K[1], wa: firstName(found.sl.name) + "'s " + K[1], todo: "At " + found.sl.start + ".", note: "",
             cal: { title: className() + " " + K[1] + (found.sl.label ? ": " + found.sl.label : ""), iso: found.e.date, label: found.sl.label } });
         });
       });
@@ -1340,9 +1341,14 @@
       var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); b.appendChild(w);
       b.appendChild(el("div", "nfy-do", it.todo));
       if (it.note) b.appendChild(el("div", "mqx-note", it.note));
-      var cb = calBtn(it.cal.title, it.cal.iso, it.cal.label);
-      cb.addEventListener("click", function (ev) { ev.stopPropagation(); });
-      b.appendChild(cb);
+      // WhatsApp to yourself or to someone at home, and the calendar, on every item
+      var what = (it.wa || (it.g === 1 ? it.kind + ": " + it.title : it.title)) + " on " + pretty(it.date) + ". " + String(it.todo || "").replace(/\.\s*$/, "") + (it.note ? ". " + it.note.replace(/\.\s*$/, "") : "");
+      var acts = remindRow(what, "event_reminder", it.cal);
+      acts.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      // short names, so the three buttons sit side by side in this narrow column
+      if (acts.children[1]) acts.children[1].textContent = "Send to family";
+      if (acts.children[2]) acts.children[2].textContent = "Calendar";
+      b.appendChild(acts);
       row.appendChild(b);
       var open = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null); };
       row.onclick = open; row.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } };

@@ -107,14 +107,21 @@ test("Next for you: pickup changes first, then your own turn, then whole-class e
   assert.match(r[1], /Your turn.*Your meal day.*in 4 days.*Thu 3 Dec.*brings the meal for 29 children\. Bring: Rice, dal/i);
   assert.match(r[2], /Kriyothsava/);
   assert.ok(!r.join(" ").includes("Anika"), "only this family's turn");
-  assert.strictEqual(await page.locator("#nfyCard .cal").count(), 4, "every item can go in the calendar");
+  assert.strictEqual(await page.locator("#nfyCard .cal", { hasText: "Calendar" }).count(), 4, "every item can go in the calendar");
+  assert.strictEqual(await page.locator("#nfyCard a", { hasText: /^Remind me$/ }).count(), 4, "every item can be sent to yourself on WhatsApp");
+  assert.strictEqual(await page.locator("#nfyCard a", { hasText: "Send to family" }).count(), 4, "and to someone at home");
+  const meal = decodeURIComponent((await page.locator("#nfyCard .nfy-row", { hasText: "Your meal day" }).locator("a", { hasText: "Send to family" }).getAttribute("href")).split("?text=")[1]);
+  assert.match(meal, /^Please note: Anagha's meal day on Thu 3 Dec\. Your family brings the meal for 29 children\. Bring: Rice, dal\. /);
+  const half = decodeURIComponent((await page.locator("#nfyCard .nfy-row", { hasText: "Community Service Day" }).locator("a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
+  assert.match(half, /^Reminder: Half day: Community Service Day on Fri 11 Dec\. Pick up at 11:30 am\. /);
+  assert.ok(!/[\u2013\u2014]/.test(meal + half), "no dashes");
   const all = await page.locator("#nfyCard").innerText();
   assert.ok(!/[–—]/.test(all), "no dashes");
   assert.ok(await page.evaluate(() => { const n = document.getElementById("nextForYou"), y = document.getElementById("yourDay"); return !!(n.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING); }), "the card sits above Your day");
   await page.screenshot({ path: path.join(require("os").tmpdir(), "nfy.png"), fullPage: false });
 
   // tapping a row opens that day's details
-  await page.locator("#nfyCard .nfy-row", { hasText: "Kriyothsava" }).click();
+  await page.locator("#nfyCard .nfy-row .nfy-t", { hasText: "Kriyothsava" }).click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet").innerText(), /Kriyothsava/);
   await page.context().close();
