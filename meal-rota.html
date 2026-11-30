@@ -160,15 +160,6 @@
   .swapnote .sw + .sw { border-top:1px solid #9FE1CB; }
   .swapnote .sw b { display:block; font-size:15px; color:#04342C; line-height:1.3; }
   .swapnote .sw span { display:block; font-size:14px; color:#04342C; line-height:1.4; }
-  .swapnote .nudge { margin:6px 0 0; font-size:14px; color:#085041; }
-  details.howswap { margin:10px 0 4px; border:1px solid #d9d4c7; border-radius:14px; background:#fff; padding:0 14px; }
-  details.howswap summary { cursor:pointer; padding:12px 0; font-size:15px; font-weight:700; }
-  details.howswap ol { list-style:none; margin:0 0 12px; padding:0; }
-  details.howswap li { display:flex; gap:12px; align-items:flex-start; padding:8px 0; }
-  details.howswap li i { flex:none; width:28px; height:28px; border-radius:50%; background:#E6F1FB; color:#0C447C; font-style:normal; font-weight:700; display:flex; align-items:center; justify-content:center; }
-  details.howswap li b { display:block; font-size:15px; }
-  details.howswap li span { display:block; font-size:14px; color:#5b574c; line-height:1.4; }
-  details.howswap .foot { margin:0 0 12px; font-size:13.5px; color:#5b574c; }
   .topnotice { margin:14px 0 4px; border:2px solid #854F0B; border-radius:16px; padding:14px; background:#FAEEDA; }
   .topnotice .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#854F0B; }
   .topnotice .t2 { font-size:20px; font-weight:700; color:#412402; margin:4px 0 4px; line-height:1.25; }
@@ -437,12 +428,12 @@
     </details>
 
 
-    <details class="help">
-      <summary>How swapping works</summary>
+    <details class="help" id="swapHow">
+      <summary>How to swap your meal day</summary>
       <ol>
         <li>Tap your own day (the one marked <b>You</b>), then <b>Swap this day</b>.</li>
-        <li>A list of the other families' days opens. Tap the family you want to swap with, and the page writes a WhatsApp message for you to send them.</li>
-        <li>Nothing changes until they tap <b>Accept</b>. If they say no, your day stays yours.</li>
+        <li>Pick the family. Already agreed on WhatsApp? Choose <b>Already agreed elsewhere</b>. Not agreed yet? Choose <b>Ask on Vaara</b>, and nothing changes until they tap <b>Accept</b>.</li>
+        <li>Open your new day and tap <b>Tell the school</b>. The email is already written. You just press send.</li>
       </ol>
       <p class="muted" style="margin:0 0 12px">The coloured chips are school events: holidays, stand-ups, meetings, half-days and outings.</p>
       <div style="margin:4px 0 14px; text-align:center">
@@ -1192,21 +1183,9 @@
         txt.appendChild(el("span", "", firstName(pr.a.child) + " now brings " + pretty(pr.a.date) + ". " + firstName(pr.b.child) + " now brings " + pretty(pr.b.date) + "."));
         row.appendChild(txt); box.appendChild(row);
       });
-      box.appendChild(el("p", "nudge", "Want to swap too? Tap your date and choose Swap this day."));
       host.appendChild(box);
     }
-    var det = el("details", "howswap");
-    det.appendChild(el("summary", "", "How to swap your meal day"));
-    var ol = el("ol");
-    [["Tap your date", "Find your name in the plan and tap it, then tap Swap this day."],
-     ["Pick the family you agreed with", "Already agreed on WhatsApp? Tick the box and tap Record swap. Not agreed yet? Ask on Vaara and they tap Accept."],
-     ["Send the email to the school", "Open your new day and tap Tell the school. The note is already written. You just press send."]].forEach(function (st, i) {
-      var li = el("li"); li.appendChild(el("i", "", String(i + 1)));
-      var t = el("div"); t.appendChild(el("b", "", st[0])); t.appendChild(el("span", "", st[1])); li.appendChild(t); ol.appendChild(li);
-    });
-    det.appendChild(ol);
-    det.appendChild(el("p", "foot", "The school office gets your email, and everyone sees the swap at the top of this page."));
-    host.appendChild(det);
+    // The how-to lives once, lower on the page (#swapHow). It used to repeat here at the top (Pawan, 30 Nov 2026).
   }
   function renderDateChange() {
     var host = $("dateChangeNotice"); if (!host) return; host.textContent = "";
