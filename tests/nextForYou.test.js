@@ -93,7 +93,8 @@ test("Next for you: pickup changes first, then your own turn, then whole-class e
   assert.strictEqual(r.length, 3, r.join("\n"));
   assert.match(r[0], /Half day.*Community Service Day.*in 12 days.*Pick up at 11:30 am/i);
   assert.match(r[1], /Whole class.*Kriyothsava 2026.*in 13 days/i);
-  assert.match(r[2], /Whole class.*Family Photo.*Dress them for the photo/i);
+  assert.match(r[2], /Whole class.*Family Photo.*Photo day for the class\./i);
+  assert.ok(!/Dress them/i.test(r.join(" ")), "no dress line");
   assert.ok(!r.join(" ").includes("Christmas"), "no school over Christmas is 25 days away, not yet");
   assert.ok(!r.join(" ").includes("PTM"));
   assert.match(await page.locator("#nfyCard").innerText(), /Pick your child above to add your meal day/);

@@ -1290,7 +1290,7 @@
         return;
       }
       if (!near(r.start, NFY_EVENT_DAYS)) return;
-      var todo = e.note ? e.note : /photo/i.test(t) ? "Photo day for the class. Dress them for the photo." : /reopen/i.test(t) ? "Back to the usual drop-off." : e.type === "outing" ? "Class outing. Check with the school what to pack." : e.type === "meeting" ? "Parent meeting. Keep the time free." : "Whole class event. Check the school's note for the timing and what to send.";
+      var todo = e.note ? e.note : /photo/i.test(t) ? "Photo day for the class." : /reopen/i.test(t) ? "Back to the usual drop-off." : e.type === "outing" ? "Class outing. Check with the school what to pack." : e.type === "meeting" ? "Parent meeting. Keep the time free." : "Whole class event. Check the school's note for the timing and what to send.";
       out.push({ g: 3, date: r.start, ico: /photo/i.test(t) ? "cam" : e.type === "outing" ? "sprout" : e.type === "meeting" ? "meet" : "spark", tone: "g", kind: e.type === "meeting" ? "For parents" : "Whole class",
         title: t, todo: todo, note: note, cal: { title: t, iso: r.start, label: "" } });
     });
@@ -1429,7 +1429,7 @@
       ol.appendChild(li);
     });
     box.appendChild(ol);
-    var a = el("a", "btn wa", "Question or worry? Message Pawan"); a.href = reportHref("A question about privacy."); a.target = "_blank"; a.rel = "noopener";
+    var a = el("a", "btn wa", "Questions? Message Pawan"); a.href = reportHref("A question about privacy."); a.target = "_blank"; a.rel = "noopener";
     box.appendChild(a);
     host.appendChild(box);
     track("privacy_open");
