@@ -57,6 +57,9 @@ exports.handler = async (event) => {
     ? body.children.map((c) => clean(c, 60)).filter(Boolean).slice(0, 10)
     : [];
   const rotaId = clean(body.rotaId, 32) || "kvhgc967";
+  // What to be reminded about: "all" (every school date that matters to this child) or "essentials" (meal day and
+  // no-school days). Swap requests always come. A phone that never chose keeps "all".
+  const scope = body.scope === "essentials" ? "essentials" : "all";
 
   // Keep any already-sent bookkeeping so a settings change doesn't re-fire
   // reminders the parent has already received today.
@@ -79,6 +82,7 @@ exports.handler = async (event) => {
     children,
     time,
     leadDays,
+    scope,
     rotaId,
     classes,
     sent: existing.sent || {},

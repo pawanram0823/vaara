@@ -84,3 +84,92 @@ test("an older record with one class and no classes list still gets its reminder
   assert.strictEqual(r.sent, 1);
   assert.match(pushes[0].body, /Meera's communal meal day/);
 });
+
+// ---- 30 Nov 2026: what to be reminded about, the missed half days, stand-ups, swaps within 15 minutes ----
+const at = (iso) => new Date(iso); // a moment, as UTC
+function hhmmOf(now) { const { minutes } = cron.istParts(now); return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"); }
+const ROTA = (target) => ({ school: "Brahmakamala", proposals: [], days: [{ date: target, child: "Anagha", original: "Anagha", weekday: "Fri", meals: 32, groceries: "Rice" }],
+  events: [
+    { date: target, type: "event", half: true, title: "Community Service Day" },
+    { date: target, type: "event", title: "Kriyothsava 2026" },
+    { date: target, type: "meeting", title: "PTM", tentative: true },
+    { date: target, type: "event", title: "Regular working day" },
+  ] });
+
+test("all school dates: meal day, the half day listed as an event, PTM, class events and the stand-up; ordinary days never", () => {
+  const now = at("2026-12-09T13:30:00Z"); // 7 pm India time on 9 Dec
+  const target = cron.addDaysISO(cron.istParts(now).date, 1);
+  const standups = [{ kind: "standup", date: target, slots: [{ name: "Anagha", start: "2:45 PM" }, { name: "Liya", start: "3:00 PM" }] }];
+  const { lines } = cron.buildReminders({ children: ["Anagha"], leadDays: 1, time: "19:00" }, ROTA(target), now, "", { standups });
+  const all = lines.join("\n");
+  assert.match(all, /Anagha's communal meal day tomorrow \(Thu 10 Dec\)\. Bring: Rice/);
+  assert.match(all, /Half day tomorrow \(Thu 10 Dec\): Community Service Day\. Pick up at 11:30\./, "a half day listed as an event is no longer missed");
+  assert.match(all, /Kriyothsava 2026 tomorrow/);
+  assert.match(all, /PTM tomorrow \(Thu 10 Dec\) Date may change\./);
+  assert.match(all, /Anagha's stand-up tomorrow \(Thu 10 Dec\), 2:45 PM\./);
+  assert.ok(!/Liya/.test(all), "another child's slot is not this family's business");
+  assert.ok(!/Regular working day/.test(all));
+  assert.ok(!/[–—]/.test(all), "no dashes");
+});
+
+test("only the essentials: meal day and no-school days, nothing else", () => {
+  const now = at("2026-12-09T13:30:00Z");
+  const target = cron.addDaysISO(cron.istParts(now).date, 1);
+  const standups = [{ kind: "standup", date: target, slots: [{ name: "Anagha", start: "2:45 PM" }] }];
+  const { lines } = cron.buildReminders({ children: ["Anagha"], leadDays: 1, scope: "essentials" }, ROTA(target), now, "", { standups });
+  const all = lines.join("\n");
+  assert.match(all, /communal meal day/);
+  assert.match(all, /Half day tomorrow/);
+  assert.ok(!/Kriyothsava|PTM|stand-up/.test(all), all);
+});
+
+test("the choice is saved with the phone's reminders, and a phone that never chose gets all school dates", async () => {
+  stores["vaara-parent-reminders"] = {};
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: "19:00", leadDays: 1 });
+  assert.strictEqual(Object.values(recs())[0].scope, "all");
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: "19:00", leadDays: 1, scope: "essentials" });
+  assert.strictEqual(Object.values(recs())[0].scope, "essentials");
+});
+
+test("the job reads stand-ups from the school's sheets and puts this family's slot in the evening message", async () => {
+  const now = at("2026-12-06T13:30:00Z"); // Sun 6 Dec, 7 pm India time; Mon 7 Dec is the target
+  stores["vaara-meal-rotas"] = { kvhgc967: { school: "Brahmakamala", proposals: [], events: [], days: [] } };
+  stores["vaara-meal-rota-sync"] = {};
+  stores["vaara-parent-reminders"] = {};
+  stores["vaara-push-subscriptions"] = {};
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: hhmmOf(now), leadDays: 1 });
+  const key = Object.keys(recs())[0];
+  stores["vaara-push-subscriptions"][key] = { subscription: sub };
+  const reads = [];
+  cron._setSheetReaderForTest(async (id, gid) => {
+    reads.push(gid);
+    if (gid === "852403132") return [["Date", "Time Slot", "Name"], ["Dec 7th", "2:45 PM to 2:55 PM", "anagha ram"], ["Dec 7th", "3:00 PM to 3:10 PM", ""]];
+    return null;
+  });
+  pushes.length = 0;
+  await cron._runAt(now);
+  assert.strictEqual(pushes.length, 1);
+  assert.match(pushes[0].body, /Anagha's stand-up tomorrow \(Mon 7 Dec\), 2:45 PM\./);
+  assert.ok(!/Ram/.test(pushes[0].body), "first names only");
+  const n = reads.length;
+  await cron._runAt(new Date(now.getTime() + 15 * 60000));
+  assert.strictEqual(reads.length, n, "the sheets are read at most once an hour");
+  cron._setSheetReaderForTest(null);
+});
+
+test("a swap request goes out within 15 minutes whatever the reminder time, but never at night, and only once", async () => {
+  stores["vaara-meal-rotas"] = { kvhgc967: { school: "Brahmakamala", events: [], days: [],
+    proposals: [{ pid: "p1", aDate: "2026-12-21", aChild: "Farah", bDate: "2026-12-16", bChild: "Anagha", at: 1 }] } };
+  stores["vaara-parent-reminders"] = {};
+  stores["vaara-push-subscriptions"] = {};
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: "19:00", leadDays: 1 });
+  stores["vaara-push-subscriptions"][Object.keys(recs())[0]] = { subscription: sub };
+  pushes.length = 0;
+  await cron._runAt(at("2026-12-09T18:00:00Z")); // 11:30 pm India time
+  assert.strictEqual(pushes.length, 0, "not at night");
+  await cron._runAt(at("2026-12-10T05:30:00Z")); // 11 am India time, far from 7 pm
+  assert.strictEqual(pushes.length, 1);
+  assert.match(pushes[0].body, /Farah's family asked to swap meal days/);
+  await cron._runAt(at("2026-12-10T05:45:00Z"));
+  assert.strictEqual(pushes.length, 1, "sent once");
+});

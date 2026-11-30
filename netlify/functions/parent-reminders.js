@@ -14,6 +14,7 @@
 const { getStore } = require("@netlify/blobs");
 const webpush = require("web-push");
 const { addReminderCounts } = require("./_reminder-stats.js");
+const SU = require("../../js/standups.js");
 
 const WINDOW_MIN = 30; // a reminder is due from its time until this many minutes later
 const DEFAULT_TIME = "19:00";
@@ -53,8 +54,13 @@ function inWindow(record, now) {
 // Build the due reminder lines for this parent. Calendar items look at the
 // target date (today + leadDays); a pending swap awaiting them is included
 // regardless of date, because it is a thing to act on now.
-function buildReminders(record, rota, now, suffix) {
+// What the "all school dates" choice adds on top of the essentials. Ordinary days the school lists are never news.
+const NOT_NEWS = /^\s*(regular|normal)\s+(working|school)\s+day\s*$/i;
+function firstName(n) { return String(n || "").trim().split(/\s+/)[0]; }
+function buildReminders(record, rota, now, suffix, extras) {
   suffix = suffix || "";
+  extras = extras || {};
+  const everything = record.scope !== "essentials";
   const { date: today } = istParts(now);
   const lead = Number.isFinite(record.leadDays) ? record.leadDays : DEFAULT_LEAD;
   const target = addDaysISO(today, lead);
@@ -74,15 +80,40 @@ function buildReminders(record, rota, now, suffix) {
     }
   }
 
-  // Class-wide: half days and holidays on the target date.
+  // Class-wide: half days and holidays on the target date. A half day the school lists as an event (Community
+  // Service Day) counts too. With "all school dates": parent meetings and whole-class events as well.
+  const maybe = (e) => (e.tentative ? " Date may change." : "");
   for (const e of rota.events || []) {
-    if (e.date !== target) continue;
+    if (e.date !== target || NOT_NEWS.test(e.title || "")) continue;
     if (e.type === "halfday") {
-      lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + ")");
+      lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      keys.push(target + "|halfday" + suffix);
+    } else if (e.half) {
+      lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + "): " + (e.title || "school event") + ". Pick up at 11:30." + maybe(e));
       keys.push(target + "|halfday" + suffix);
     } else if (e.type === "holiday") {
-      lines.push((e.title || "Holiday") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")");
+      lines.push((e.title || "Holiday") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|holiday" + suffix);
+    } else if (everything && e.type === "meeting") {
+      lines.push((e.title || "Parent meeting") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      keys.push(target + "|meeting|" + lower(e.title) + suffix);
+    } else if (everything && (e.type === "event" || e.type === "outing")) {
+      lines.push((e.title || "Class event") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      keys.push(target + "|event|" + lower(e.title) + suffix);
+    }
+  }
+
+  // With "all school dates": this family's stand-up or parent observation slot, from the school's sign-up sheets.
+  if (everything && kids.length && Array.isArray(extras.standups)) {
+    const firsts = kids.map(firstName);
+    for (const ev of extras.standups) {
+      if (ev.date !== target) continue;
+      for (const sl of ev.slots || []) {
+        if (!sl.name || firsts.indexOf(lower(sl.name)) === -1) continue;
+        const what = ev.kind === "observation" ? "parent observation" : "stand-up";
+        lines.push(sl.name + "'s " + what + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + (sl.start ? ", " + sl.start : "") + ".");
+        keys.push(target + "|" + ev.kind + "|" + lower(sl.name) + suffix);
+      }
     }
   }
 
@@ -115,7 +146,36 @@ function pruneSent(sent, rota, today) {
   return live;
 }
 
-exports.handler = async function () {
+// The swap-request ping only goes out between 7 am and 9 pm, India time.
+function awakeHours(now) { const { minutes } = istParts(now); return minutes >= 7 * 60 && minutes < 21 * 60; }
+
+// The school's stand-up and parent observation sign-up sheets (Brahmakamala). Each month's stand-up tab has its own
+// id (gid): add the new month here when the school adds its tab, the same way as in meal-rota-sync.js.
+const STANDUP_CLASS = "kvhgc967";
+const STANDUP_SHEET = "1fieZAnbftj16fnSbub442OnMwjvPCyWV5NaRzIAPYIU";
+const STANDUP_TABS = [{ name: "Nov 2026", gid: "1254892431" }, { name: "Dec 2026", gid: "852403132" }];
+const OBSERVE_SHEET = "1BTW2SziIYJYfOeG9ffi_nnEVjAPLOzYfjv1jiGZPEfk";
+const OBSERVE_GID = "0";
+let sheetReader = null; // test seam
+async function loadStandups(today) {
+  const cache = getStore({ name: "vaara-meal-rota-sync", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+  let c = null;
+  try { c = await cache.get("standups", { type: "json" }); } catch (e) { /* none yet */ }
+  if (c && Array.isArray(c.sheets) && Date.now() - (c.t || 0) < 60 * 60 * 1000) return SU.parse(c.sheets, today);
+  const read = sheetReader || (async (id, gid) => {
+    const got = await require("./_sheet-fetch.js").fetchCsvTab(id, gid);
+    return got.error ? null : require("./meal-rota-sync.js")._csv(got.text);
+  });
+  const sheets = [];
+  for (const t of STANDUP_TABS) { const rows = await read(STANDUP_SHEET, t.gid); if (rows) sheets.push({ name: t.name, rows }); }
+  const obs = await read(OBSERVE_SHEET, OBSERVE_GID);
+  if (obs) sheets.push({ name: "Parent observation", kind: "observation", rows: obs });
+  if (!sheets.length) return c && Array.isArray(c.sheets) ? SU.parse(c.sheets, today) : []; // keep the last good read
+  try { await cache.setJSON("standups", { t: Date.now(), sheets }); } catch (e) { /* the read still counts */ }
+  return SU.parse(sheets, today);
+}
+
+async function run(now) {
   if (process.env.PARENT_REMINDERS_KILL_SWITCH === "1") {
     console.log("Parent reminders kill switch is on -- skipping.");
     return { statusCode: 200, body: "kill switch on" };
@@ -124,7 +184,6 @@ exports.handler = async function () {
     console.error("Parent reminders: VAPID keys not configured, nothing sent.");
     return { statusCode: 500, body: "VAPID keys missing" };
   }
-  const now = new Date();
   const opts = { siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN };
   const prefs = getStore({ name: "vaara-parent-reminders", ...opts });
   const subs = getStore({ name: "vaara-push-subscriptions", ...opts });
@@ -147,9 +206,16 @@ exports.handler = async function () {
   const { blobs } = await prefs.list();
   const { date: today } = istParts(now);
 
+  // Stand-up and parent-observation slots, read from the school's sheets at most once an hour (only when needed).
+  let standupsP = null;
+  const getStandups = () => (standupsP = standupsP || loadStandups(today).catch(() => []));
+
   for (const b of blobs) {
     const record = await prefs.get(b.key, { type: "json" });
-    if (!record || !inWindow(record, now)) continue;
+    if (!record) continue;
+    // A swap request is sent within 15 minutes, whatever the parent's reminder time, but never at night.
+    const swapsOnly = !inWindow(record, now);
+    if (swapsOnly && !awakeHours(now)) continue;
     results.checked++;
 
     // Every class this phone follows (older records only have the one rotaId).
@@ -168,8 +234,11 @@ exports.handler = async function () {
       anyRota = true;
       for (const p of rota.proposals || []) allProposals.push(p);
       const suffix = Object.keys(classes).length > 1 ? "|" + rid : "";
-      const { lines, keys } = buildReminders(Object.assign({}, record, { children: classes[rid] }), rota, now, suffix);
+      if (swapsOnly && !(rota.proposals || []).length) continue;
+      const extras = !swapsOnly && rid === STANDUP_CLASS && record.scope !== "essentials" ? { standups: await getStandups() } : {};
+      const { lines, keys } = buildReminders(Object.assign({}, record, { children: classes[rid] }), rota, now, suffix, extras);
       for (let i = 0; i < lines.length; i++) {
+        if (swapsOnly && keys[i].indexOf("swap|") !== 0) continue;
         // Only the items we haven't already sent; a class-wide line shared by two classes goes once.
         if (sent[keys[i]]) { seenLines.add(lines[i]); continue; }
         if (!seenLines.has(lines[i])) { seenLines.add(lines[i]); fresh.push(lines[i]); }
@@ -177,7 +246,7 @@ exports.handler = async function () {
       }
     }
     if (!anyRota) continue;
-    if (!fresh.length) { results.skippedNoItems++; continue; }
+    if (!fresh.length) { if (!swapsOnly) results.skippedNoItems++; continue; }
     results.due++;
 
     const sub = await subs.get(b.key, { type: "json" });
@@ -214,7 +283,9 @@ exports.handler = async function () {
   try { await addReminderCounts(results, lastError); } catch (e) { /* counting must never break the reminders */ }
   console.log("Parent reminder results:", JSON.stringify(results));
   return { statusCode: 200, body: JSON.stringify(results) };
-};
+}
+exports.handler = async function () { return run(new Date()); };
+exports._runAt = run; // test seam: run the job as if it were this moment
 
 // test seams
 exports.istParts = istParts;
@@ -223,3 +294,5 @@ exports.inWindow = inWindow;
 exports.buildReminders = buildReminders;
 exports.pruneSent = pruneSent;
 exports.WINDOW_MIN = WINDOW_MIN;
+exports.awakeHours = awakeHours;
+exports._setSheetReaderForTest = (fn) => { sheetReader = fn; };

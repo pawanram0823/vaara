@@ -114,6 +114,17 @@
   .nc.nc-on { background:var(--coralsoft); border-color:#bfe3cd; }
   .nc.nc-on .nc-title { color:#1d5c3b; }
   .nc.nc-ios { background:var(--picksoft); border-color:#9dc1f0; }
+  .nc .nc-new { font-size:13px; font-weight:700; color:#1d5c3b; background:#fff; border:1px solid #bfe3cd; border-radius:10px; padding:8px 10px; margin:0 0 10px; }
+  .nc details.nc-set > summary { cursor:pointer; font-size:13.5px; font-weight:700; color:#1d5c3b; text-decoration:underline; list-style:none; }
+  .nc details.nc-set > summary::-webkit-details-marker { display:none; }
+  .nc details.nc-set[open] > summary { margin-bottom:10px; }
+  .nc .nc-k { font-size:13px; font-weight:700; margin:0 0 6px; }
+  .nc .nc-opt { display:flex; gap:10px; align-items:flex-start; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 8px; cursor:pointer; }
+  .nc .nc-opt:has(input:checked) { border-color:var(--go, #2e9e6e); }
+  .nc .nc-opt input { margin:3px 0 0; accent-color:#2e9e6e; }
+  .nc .nc-opt b { display:block; font-size:14px; }
+  .nc .nc-opt small { display:block; font-size:12.5px; color:var(--soft); }
+  .nc .nc-saved { font-size:12px; color:var(--soft); margin:2px 0 0; }
   .nc .nc-off { background:none; border:0; padding:0; font:inherit; font-size:12.5px; color:var(--soft); text-decoration:underline; cursor:pointer; margin-top:8px; display:block; }
   .nc .nc-err { font-size:13px; color:#b23b2e; margin-top:8px; }
   .soonhead { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:48px; text-align:left; font:inherit; background:none; border:0; padding:4px 0; color:var(--ink); cursor:pointer; }
@@ -2269,6 +2280,15 @@
     } catch (e) { return []; }
   }
   function savedTime() { try { return localStorage.getItem("vaara-notify-time") || "19:00"; } catch (e) { return "19:00"; } }
+  function savedScope() { try { return localStorage.getItem("vaara-notify-scope") === "essentials" ? "essentials" : "all"; } catch (e) { return "all"; } }
+  // "New: reminders now include ..." shows for a week, only on phones that had reminders on before this change.
+  function showNewNote() {
+    try {
+      var seen = localStorage.getItem("vaara-notify-new-seen");
+      if (!seen) { seen = String(Date.now()); localStorage.setItem("vaara-notify-new-seen", seen); }
+      return seen !== "new" && Date.now() - (+seen || 0) < 7 * 86400000;
+    } catch (e) { return false; }
+  }
   function savedLead() { try { var v = parseInt(localStorage.getItem("vaara-notify-lead"), 10); return (v >= 0 && v <= 7) ? v : 2; } catch (e) { return 2; } }
   function fmtTime(hhmm) { var p = String(hhmm || "19:00").split(":"); var h = parseInt(p[0], 10) || 0; var m = p[1] || "00"; var ap = h < 12 ? "AM" : "PM"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + m + " " + ap; }
   function leadLabel(n) { return n === 1 ? "the day before" : (n + " days before"); }
@@ -2300,6 +2320,7 @@
         children: myChildren(),
         time: savedTime(),
         leadDays: savedLead(),
+        scope: savedScope(),
         rotaId: rotaId(),
       }),
     });
@@ -2318,26 +2339,37 @@
 
     if (state === "on") {
       el.classList.add("nc-on");
-      var t = savedTime(), ld = savedLead();
+      var t = savedTime(), ld = savedLead(), sc = savedScope(), kids = myChildren();
+      var forWho = kids.length ? kids.map(function (k) { return String(k).split(/\s+/)[0]; }).join(" and ") : "your child";
       el.innerHTML =
-        '<div class="nc-head"><span class="nc-icon">&#10003;</span><span class="nc-title">Notifications are on</span></div>' +
-        '<p class="nc-sub">We\'ll remind you about your child\'s meal day (and what to bring), half days, holidays and swaps.</p>' +
-        '<label style="display:block;font-size:12.5px;color:var(--soft);margin:0 0 6px">Remind me at</label>' +
-        '<div style="display:flex;gap:8px;margin:0 0 10px">' +
-          '<select id="notifyTime" style="' + fieldStyle + '">' + timeOptionsHtml(t) + '</select>' +
-          '<select id="notifyLead" style="' + fieldStyle + '">' +
-            '<option value="1"' + (ld === 1 ? " selected" : "") + '>the day before</option>' +
-            '<option value="2"' + (ld === 2 ? " selected" : "") + '>2 days before</option>' +
-            '<option value="3"' + (ld === 3 ? " selected" : "") + '>3 days before</option>' +
-          '</select>' +
-        '</div>' +
-        '<p style="font-size:12px;color:var(--soft);margin:-2px 0 10px">You\'ll get it around this time, not to the exact minute.</p>' +
-        '<button class="btn go block" id="notifySave" type="button">Save reminder time</button>' +
-        '<p id="notifySaved" style="display:none;font-size:12.5px;margin:8px 0 0"></p>' +
-        '<p class="nc-priv">' + lockSvg + 'Nothing stored that identifies you. No phone number, no email, no account.</p>' +
-        '<button class="nc-off" id="notifyOff" type="button">Turn off notifications</button>';
+        '<div class="nc-head"><span class="nc-icon">&#10003;</span><span class="nc-title">Reminders are on</span></div>' +
+        '<p class="nc-sub" id="notifySummary"></p>' +
+        (showNewNote() ? '<p class="nc-new" id="notifyNew">New: reminders now include stand-ups, PTMs and class events.</p>' : '') +
+        '<details class="nc-set" id="notifySettings"><summary>Settings</summary>' +
+          '<div class="nc-k">Remind me about</div>' +
+          '<label class="nc-opt"><input type="radio" name="notifyScope" value="all"' + (sc === "all" ? " checked" : "") + '><span><b>All school dates</b><small>Meal day, half days, holidays, stand-up, observation, PTMs, class events</small></span></label>' +
+          '<label class="nc-opt"><input type="radio" name="notifyScope" value="essentials"' + (sc === "essentials" ? " checked" : "") + '><span><b>Only the essentials</b><small>Our meal day and no-school days</small></span></label>' +
+          '<div class="nc-k" style="margin-top:12px">Send it at</div>' +
+          '<div style="display:flex;gap:8px;margin:0 0 6px">' +
+            '<select id="notifyTime" style="' + fieldStyle + '">' + timeOptionsHtml(t) + '</select>' +
+            '<select id="notifyLead" style="' + fieldStyle + '">' +
+              '<option value="1"' + (ld === 1 ? " selected" : "") + '>the day before</option>' +
+              '<option value="2"' + (ld === 2 ? " selected" : "") + '>2 days before</option>' +
+              '<option value="3"' + (ld === 3 ? " selected" : "") + '>3 days before</option>' +
+            '</select>' +
+          '</div>' +
+          '<p id="notifySaved" class="nc-saved">Saved as soon as you tap. Swap requests come straight away.</p>' +
+          '<p class="nc-priv">' + lockSvg + 'Nothing stored that identifies you. No phone number, no email, no account.</p>' +
+          '<button class="nc-off" id="notifyOff" type="button">Turn off reminders</button>' +
+        '</details>';
       card.appendChild(el);
-      document.getElementById("notifySave").addEventListener("click", savePrefs);
+      var paint = function () {
+        var sum = document.getElementById("notifySummary"); if (!sum) return;
+        sum.textContent = "You'll get one message at " + fmtTime(savedTime()) + ", " + leadLabel(savedLead()) + ", when something is coming up for " + forWho + ". Nothing on quiet days." + (savedScope() === "essentials" ? " Only the essentials." : "");
+      };
+      paint();
+      ["notifyTime", "notifyLead"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { savePrefs().then(paint); }); });
+      Array.prototype.forEach.call(el.querySelectorAll('input[name="notifyScope"]'), function (r) { r.addEventListener("change", function () { savePrefs().then(paint); }); });
       document.getElementById("notifyOff").addEventListener("click", doUnsubscribe);
       return;
     }
@@ -2345,13 +2377,13 @@
     if (state === "ios-hint") {
       el.classList.add("nc-ios");
       el.innerHTML =
-        '<div class="nc-head"><span class="nc-icon">&#128276;</span><span class="nc-title">Get notified for school dates</span></div>' +
+        '<div class="nc-head"><span class="nc-icon">&#128276;</span><span class="nc-title">Never miss a school date</span></div>' +
         '<p class="nc-sub">On iPhone, add this page to your Home Screen first, then open it from there to turn on notifications.</p>' +
         '<ol style="font-size:13px;color:var(--soft);margin:0 0 8px;padding-left:18px;line-height:1.6">' +
         '<li>Tap the Share button <strong>&#8679;</strong> at the bottom of Safari</li>' +
         '<li>Tap <strong>Add to Home Screen</strong></li>' +
         '<li>Open the page from the icon on your home screen</li>' +
-        '<li>Come back here and tap Turn on notifications</li>' +
+        '<li>Come back here and tap Turn on reminders</li>' +
         '</ol>' +
         '<p class="nc-priv">' + lockSvg + 'No phone number, no email, no account. Nothing stored that identifies you.</p>';
       card.appendChild(el);
@@ -2361,9 +2393,9 @@
     // Default: idle / error
     var errHtml = errMsg ? '<p class="nc-err">' + errMsg + '</p>' : "";
     el.innerHTML =
-      '<div class="nc-head"><span class="nc-icon">&#128276;</span><span class="nc-title">Get notified for school dates</span></div>' +
-      '<p class="nc-sub">Half days, meal days, holidays, PTMs — we\'ll send a nudge when one is coming up.</p>' +
-      '<button class="btn go block" id="notifyBtn" type="button">Turn on notifications</button>' +
+      '<div class="nc-head"><span class="nc-icon">&#128276;</span><span class="nc-title">Never miss a school date</span></div>' +
+      '<p class="nc-sub">Your meal day, half days, holidays, your stand-up or observation, PTMs and class events. One message the evening before, only when something is coming.</p>' +
+      '<button class="btn go block" id="notifyBtn" type="button">Turn on reminders</button>' +
       errHtml +
       '<p class="nc-priv">' + lockSvg + 'No phone number, no email, no account. Nothing leaves your device except an anonymous notification token that can\'t be traced back to you.</p>';
     card.appendChild(el);
@@ -2409,6 +2441,12 @@
       if (!resp.ok) throw new Error("Server error " + resp.status);
       currentSub = subscription;
       setState("on");
+      // A new sign-up starts at 7 pm, the day before. A phone that set a time before keeps it.
+      try {
+        if (!localStorage.getItem("vaara-notify-time")) localStorage.setItem("vaara-notify-time", "19:00");
+        if (!localStorage.getItem("vaara-notify-lead")) localStorage.setItem("vaara-notify-lead", "1");
+        localStorage.setItem("vaara-notify-new-seen", "new");
+      } catch (e) {}
       try { if (window.VaaraPing) window.VaaraPing("notify_enabled"); } catch (e) {}
       // Start reminders out of the box with sensible defaults; the parent can
       // change the time and lead on the card and Save.
@@ -2457,21 +2495,20 @@
   async function savePrefs() {
     var timeEl = document.getElementById("notifyTime");
     var leadEl = document.getElementById("notifyLead");
-    var saveBtn = document.getElementById("notifySave");
-    var time = (timeEl && timeEl.value) || "19:00";
-    var lead = parseInt((leadEl && leadEl.value) || "2", 10);
+    var scopeEl = document.querySelector('input[name="notifyScope"]:checked');
+    var time = (timeEl && timeEl.value) || savedTime();
+    var lead = parseInt((leadEl && leadEl.value) || String(savedLead()), 10);
     if (!(lead >= 0 && lead <= 7)) lead = 2;
-    try { localStorage.setItem("vaara-notify-time", time); localStorage.setItem("vaara-notify-lead", String(lead)); } catch (e) {}
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
+    var scope = scopeEl && scopeEl.value === "essentials" ? "essentials" : "all";
+    try { localStorage.setItem("vaara-notify-time", time); localStorage.setItem("vaara-notify-lead", String(lead)); localStorage.setItem("vaara-notify-scope", scope); } catch (e) {}
     var ok = false;
     try { ok = await postPrefs(); } catch (e) { ok = false; }
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save reminder time"; }
     var note = document.getElementById("notifySaved");
     if (note) {
-      if (ok) { note.textContent = "Saved. You'll hear from us at " + fmtTime(time) + ", " + leadLabel(lead) + "."; note.style.color = "var(--go)"; }
+      if (ok) { note.textContent = "Saved."; note.style.color = "var(--go)"; }
       else { note.textContent = "Couldn't save that. Try again?"; note.style.color = "#b23b2e"; }
-      note.style.display = "block";
     }
+    return ok;
   }
 
   // When the parent changes which child is theirs, keep the server's reminder
