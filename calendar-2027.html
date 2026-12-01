@@ -397,9 +397,10 @@
     <h2>Now print it</h2>
     <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
     <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
-    <p>Your print PDF has 13 pages: the cover, then January to December, at the exact size you chose.</p>
+    <p id="print-spec"></p>
     <div class="note"><b>Want to change more by hand?</b>Open canva.com, tap Upload, and pick this print PDF. Canva opens every page so you can move photos and change text. Download it from Canva again to print.</div>
-    <a class="btn dark" id="printo" href="https://www.printo.in/" target="_blank" rel="noopener"><span>See calendars on Printo</span><span aria-hidden="true">&#8599;</span></a>
+    <a class="btn dark" id="printo" href="https://printo.in/categories/desk-calendars/customizable-products/a5-standard-desk-calendar" target="_blank" rel="noopener"><span id="printo-label">Order the A5 desk calendar on Printo</span><span aria-hidden="true">&#8599;</span></a>
+    <div class="note" id="shop-note"></div>
     <label class="f">Prefer a shop near you? Your pincode
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
     </label>
@@ -1271,6 +1272,14 @@
     return lines;
   }
 
+  // The page a printer gets: the trim size plus bleed on every side. Photos and colour run into the bleed; nothing else changes.
+  function drawPrintPage(ctx, size, pg, u, bm, bl) {
+    ctx.save();
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.translate(bl * u, bl * u);
+    drawPageInner(ctx, size, pg, u, bm, bl);
+    ctx.restore();
+  }
   function drawPage(ctx, size, pg, u, bm, bleed) {
     var bl = bleed || 0, sl = bl ? 8 : 0, d = DIM[size];
     ctx.save();
@@ -1342,7 +1351,7 @@
 
     var m = pg + 1, pad = a5 ? 9 : 18;
     var ix = ar.x + pad, iw = ar.w - pad * 2;
-    var titleSize = a5 ? 10 : 17, y = ar.y + (a5 ? 17 : 26);
+    var titleSize = a5 ? 10 : 17, y = ar.y + (a5 ? 22 : 26); // A5: clear of the wiro holes along the top edge
     ctx.textAlign = "left"; ctx.fillStyle = NAVY;
     ctx.font = "600 " + titleSize * 1.2 * u + "px " + FDISP;
     ctx.fillText(MONTHS[pg], ix * u, y * u);
@@ -1473,7 +1482,7 @@
 
   /* ---------- PDF ---------- */
   var enc = new TextEncoder();
-  function buildPdf(imgs, wPt, hPt) {
+  function buildPdf(imgs, wPt, hPt, bleedPt) {
     var chunks = [], len = 0, offs = [];
     function push(x) { if (typeof x === "string") x = enc.encode(x); chunks.push(x); len += x.length; }
     function obj(n, head, stream) {
@@ -1490,7 +1499,8 @@
     var W = wPt.toFixed(2), H = hPt.toFixed(2);
     for (k = 0; k < n; k++) {
       var pn = 3 + k * 3, cn = pn + 1, im = pn + 2, cs = "q " + W + " 0 0 " + H + " 0 0 cm /Im0 Do Q";
-      obj(pn, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + cn + " 0 R >>");
+      var bp = bleedPt || 0, boxes = bp ? " /BleedBox [0 0 " + W + " " + H + "] /TrimBox [" + bp.toFixed(2) + " " + bp.toFixed(2) + " " + (wPt - bp).toFixed(2) + " " + (hPt - bp).toFixed(2) + "]" : "";
+      obj(pn, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "]" + boxes + " /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + cn + " 0 R >>");
       obj(cn, "<< /Length " + cs.length + " >>", cs);
       obj(im, "<< /Type /XObject /Subtype /Image /Width " + imgs[k].w + " /Height " + imgs[k].h +
         " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + imgs[k].bytes.length + " >>", imgs[k].bytes);
@@ -1512,8 +1522,9 @@
     if (busy) return;
     var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
     busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
-    var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4;
-    var W = Math.round(d.w * pxmm), H = Math.round(d.h * pxmm), u = pxmm;
+    // Print: 300 dpi for A5 (Printo asks for 300 dpi), 200 dpi for A3 so the file stays under Printo's 30 MB upload limit
+    var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4, BL = print ? 3 : 0;
+    var W = Math.round((d.w + 2 * BL) * pxmm), H = Math.round((d.h + 2 * BL) * pxmm), u = pxmm;
     var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d"), pages = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], imgs = [];
     var p = fontsReady();
@@ -1523,26 +1534,37 @@
         var moIdx = pg === -1 ? 0 : pg;
         return getMonthBitmapForPdf(moIdx, size, u);
       }).then(function (bm) {
-        drawPage(ctx, size, pg, u, bm, 0);
+        if (BL) drawPrintPage(ctx, size, pg, u, bm, BL); else drawPage(ctx, size, pg, u, bm, 0);
         if (bm && bm.close) bm.close();
-        return toBlob(canvas, 0.9);
+        return toBlob(canvas, size === "a3" && print ? 0.86 : 0.9);
       }).then(function (b) { return b.arrayBuffer(); })
         .then(function (ab) { imgs.push({ w: W, h: H, bytes: new Uint8Array(ab) }); });
     });
     return p.then(function () {
-      var blob = buildPdf(imgs, d.w * 72 / 25.4, d.h * 72 / 25.4);
+      var blob = buildPdf(imgs, (d.w + 2 * BL) * 72 / 25.4, (d.h + 2 * BL) * 72 / 25.4, BL * 72 / 25.4);
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = print ? "Vaara-calendar-2027-" + size.toUpperCase() + "-print.pdf" : "Vaara-calendar-2027-digital.pdf";
+      a.download = print ? (size === "a5" ? "Vaara-2027-A5-desk-calendar-print-216x154mm.pdf" : "Vaara-2027-A3-wall-calendar-print-303x426mm.pdf") : "Vaara-calendar-2027-digital.pdf";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       $("pdf-prog").textContent = "Done. Check your downloads.";
-      if (print) { $("printbox").hidden = false; $("alsoCal").hidden = !S.births.length; }
+      if (print) { $("printbox").hidden = false; paintPrintbox(size, blob.size); $("alsoCal").hidden = !(S.births.length || S.months.some(function (m) { return m.dates.length; })); }
       track("cal27_pdf_" + (print ? "print_" + size : "digital"));
     }).catch(function () {
       $("pdf-prog").textContent = "";
       $("dmsg").textContent = "The PDF did not finish. Try the A5 size, or fewer photos.";
     }).then(function () { busy = false; $("dl").disabled = false; $("dlD").disabled = false; $("alsoD").disabled = false; });
+  }
+  function paintPrintbox(size, bytes) {
+    var a5 = size === "a5", mb = (bytes / 1048576).toFixed(1);
+    $("print-spec").textContent = a5
+      ? "Print ready for Printo's A5 Standard Desk Calendar: one PDF, 13 pages (cover, then January to December), 216 x 154 mm with 3 mm bleed on every side (A5 landscape, 210 x 148 mm after trimming), 300 dpi, " + mb + " MB. Upload it as it is."
+      : "Print ready for Printo's A3 Personalised Wall Calendar: one PDF, 13 pages (cover, then January to December), 303 x 426 mm with 3 mm bleed on every side (A3 portrait, 297 x 420 mm after trimming), " + mb + " MB. Upload it as it is.";
+    $("printo").href = a5 ? "https://printo.in/categories/desk-calendars/customizable-products/a5-standard-desk-calendar" : "https://printo.in/categories/wall-calendars/customizable-products/a3-wall-calendars";
+    $("printo-label").textContent = a5 ? "Order the A5 desk calendar on Printo" : "Order the A3 wall calendar on Printo";
+    $("shop-note").innerHTML = "<b>Printing at a shop near you instead?</b>" + (a5
+      ? "Tell them: A5 landscape desk calendar, wiro binding on the top edge, on a desk stand. Cover plus 12 months: the cover on its own sheet, then the months back to back on 6 sheets. 3 mm bleed is already in the file."
+      : "Tell them: A3 portrait wall calendar, wiro binding on the top edge. Cover plus 12 months: the cover on its own sheet, then the months back to back on 6 sheets. 3 mm bleed is already in the file.");
   }
   $("dl").addEventListener("click", function () {
     if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
