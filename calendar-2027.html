@@ -189,6 +189,7 @@
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
   .viewt{display:flex;gap:6px}
+  .page-wrap.dates #page-canvas{width:auto;max-width:100%;max-height:40vh;margin:0 auto}
   .viewt button{flex:1;border:1px solid var(--line);background:transparent;border-radius:2px;min-height:40px;font-size:14px}
   .viewt button.on{border-color:var(--navy);background:var(--navy);color:#fff}
   .pickmsg{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:10px 12px;font-size:14px;line-height:1.4}
@@ -251,16 +252,7 @@
     <div class="month-card-body">
       <div class="viewt" role="group" aria-label="What to show"><button type="button" data-view="page" class="on" aria-pressed="true">Whole page</button><button type="button" data-view="dates" aria-pressed="false">Dates up close</button></div>
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
-      <p class="page-hint" id="page-hint"></p>
-      <div class="pickmsg" id="pick-msg" role="status" hidden></div>
-      <div id="photo-row"></div>
-
-      <div id="layout-picker" hidden>
-        <div class="dates-label" style="margin-bottom:8px">Layout</div>
-        <div class="layout-row" id="layout-opts"></div>
-      </div>
-
-      <div>
+      <div id="dates-box">
         <div class="dates-label" style="margin-bottom:8px">Important dates this month</div>
         <div class="date-chips" id="date-chips"></div>
         <div style="height:8px"></div>
@@ -275,6 +267,15 @@
         <div class="voice-hint" id="voice-hint"></div>
         <button class="btn line sm" id="parse-dates-btn" type="button" style="margin-top:8px;height:44px;font-size:17px">Add date</button>
       </div>
+      <p class="page-hint" id="page-hint"></p>
+      <div class="pickmsg" id="pick-msg" role="status" hidden></div>
+      <div id="photo-row"></div>
+
+      <div id="layout-picker" hidden>
+        <div class="dates-label" style="margin-bottom:8px">Layout</div>
+        <div class="layout-row" id="layout-opts"></div>
+      </div>
+
     </div>
   </div>
 
@@ -555,6 +556,7 @@
     pageView = v;
     Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) { var on = b.getAttribute("data-view") === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     $("page-canvas").style.cursor = v === "dates" ? "default" : "grab";
+    $("page-canvas").parentNode.classList.toggle("dates", v === "dates");
     if (v === "dates") setHint("This is the dates side, as large as your screen allows. It prints at the real size."); else defaultHint();
     queueDraw();
   }
@@ -799,7 +801,34 @@
     n = n.replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").slice(0, 30);
     return n ? { n: n, d: d, m: m, type: "Other" } : null;
   }
+  var draftDates = [];
+  function readDraft() {
+    var text = $("date-input").value, ok = [], bad = 0;
+    text.split(/\r?\n|;/).forEach(function (line) { if (!line.trim()) return; var r = parseForMonth(line); if (r) ok.push(r); else bad++; });
+    return { ok: ok, bad: bad, empty: !text.trim() };
+  }
+  var draftTimer = null;
+  $("date-input").addEventListener("input", function () {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      var dr = readDraft();
+      draftDates = dr.ok;
+      if (dr.empty) { $("voice-hint").textContent = ""; queueDraw(); return; }
+      if (pageView !== "dates") setView("dates");
+      var here = dr.ok.filter(function (e) { return e.m - 1 === activeMo; });
+      $("voice-hint").textContent = here.length ? "This is how it will print. Tap Add date to keep it." :
+        dr.ok.length ? "That date is in " + MONTHS[dr.ok[0].m - 1] + ". Tap Add date and it goes there." :
+        "Add the day, like \u201CAmma\u2019s birthday 15\u201D.";
+      queueDraw();
+    }, 150);
+  });
+  $("date-input").addEventListener("focus", function () {
+    if (pageView !== "dates") setView("dates");
+    setTimeout(function () { var w = document.querySelector(".viewt"); if (w) window.scrollTo({ top: w.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" }); }, 350);
+  });
+  $("date-input").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("parse-dates-btn").click(); } });
   $("parse-dates-btn").addEventListener("click", function () {
+    draftDates = [];
     var text = $("date-input").value.trim(); if (!text) return;
     var ok = [], bad = [];
     text.split(/\r?\n|;/).forEach(function (line) { if (!line.trim()) return; var r = parseForMonth(line); if (r) ok.push(r); else bad.push(line.trim()); });
@@ -813,7 +842,6 @@
       $("date-input").value = ""; save(); renderDateChips();
       if (ok.some(function (e) { return e.m - 1 === activeMo; })) {
         flashDay = true; setView("dates");
-        $("page-canvas").scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
       } else queueDraw();
     }
@@ -828,7 +856,7 @@
       var interim = "", fin = "";
       for (var i2 = e.resultIndex; i2 < e.results.length; i2++) { var t = e.results[i2][0].transcript; if (e.results[i2].isFinal) fin += t; else interim += t; }
       var box = $("date-input");
-      if (fin) { box.value = (box.value ? box.value + "\n" : "") + fin.trim(); $("voice-hint").textContent = "Heard it. Edit if needed, then tap Add."; }
+      if (fin) { box.value = (box.value ? box.value + "\n" : "") + fin.trim(); box.dispatchEvent(new Event("input")); }
       else if (interim) $("voice-hint").textContent = interim;
     };
     recog.onerror = function (e) { $("voice-hint").textContent = e.error === "not-allowed" ? "Microphone access was blocked." : "Could not hear that. Try again."; stopListening(); };
@@ -869,7 +897,7 @@
     $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
     $("s1-stepno").textContent = "Month " + (activeMo + 1) + " of 12";
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
-    $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); setView("page");
+    draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); setView("page");
     queueDraw();
   }
   (function () {
@@ -1091,6 +1119,8 @@
     S.months[m-1].dates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
     // global births
     S.births.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:b.type==="Festival"?"f":"b" }); });
+    // what is being typed right now, so the parent sees it on the page before tapping Add
+    if (typeof draftDates !== "undefined") draftDates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
     out.sort(function(a,b){ return a.d - b.d; });
     return out;
   }
