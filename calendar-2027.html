@@ -817,7 +817,7 @@
       var p = PATS[k];
       var g = function(key) { return mt[p[key]]; };
       var d = +g("d"), mo2 = p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
-      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").trim().slice(0,30);
+      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").replace(/\s+(on|is)$/i,"").trim().slice(0,48);
       if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) return null; }
       if (!nm || !(mo2 >= 1 && mo2 <= 12) || !(d >= 1 && d <= dim(mo2))) return null;
       return { n: nm, d: d, m: mo2, type: "Other" };
@@ -841,7 +841,7 @@
       var d1 = +mt[P.d1], d2 = +mt[P.d2];
       if (!(d1 >= 1 && d1 <= dim(m1) && d2 >= 1 && d2 <= dim(m2))) continue;
       if (m2 < m1 || (m2 === m1 && d2 <= d1)) continue;
-      var n = String(mt[P.n]).replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(from|on)$/i, "").slice(0, 30);
+      var n = String(mt[P.n]).replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(from|on)$/i, "").slice(0, 48);
       if (!n) continue;
       return { n: n, d: d1, m: m1, ed: d2, em: m2, type: "Range" };
     }
@@ -850,13 +850,13 @@
   // In a month, a bare "Amma's birthday 15" or "15 Amma's birthday" means this month
   function parseForMonth(line) {
     var rg = parseRange(line); if (rg) return rg;
+    var r = parseOneDateLine(line); if (r) return r;
     // looks like a stretch ("20 to 18") but does not make sense: do not guess a single day
     if (/\d\s*(?:st|nd|rd|th)?\s*(?:[a-z]{3,9}\.?\s*)?(?:to|till|until|-|\u2013)\s*(?:[a-z]{3,9}\.?\s*)?\d/i.test(line)) return null;
-    var r = parseOneDateLine(line); if (r) return r;
     var m = activeMo + 1, t = line.trim(), mt = /^(\d{1,2})(?:st|nd|rd|th)?[\s,:\-]+(.+)$/.exec(t) || null, d, n;
     if (mt) { d = +mt[1]; n = mt[2]; } else { mt = /^(.+?)[\s,:\-]+(\d{1,2})(?:st|nd|rd|th)?$/.exec(t); if (mt) { n = mt[1]; d = +mt[2]; } }
     if (!mt || !(d >= 1 && d <= dim(m))) return null;
-    n = n.replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").slice(0, 30);
+    n = n.replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(on|is)$/i, "").slice(0, 48);
     return n ? { n: n, d: d, m: m, type: "Other" } : null;
   }
   var draftDates = [];
@@ -893,7 +893,7 @@
       if (dr.empty) { $("voice-hint").textContent = ""; queueDraw(); return; }
       if (pageView !== "dates") setView("dates");
       var other = dr.ok.filter(function (e) { return e.m - 1 !== activeMo; });
-      $("voice-hint").textContent = dr.bad.length ? "Could not read \u201C" + dr.bad[0] + "\u201D. Add the day, like \u201CAmma\u2019s birthday 15\u201D." :
+      $("voice-hint").textContent = dr.bad.length ? (/\b\d{1,2}(?!\d|st|nd|rd|th)\b/.test(dr.bad[0].replace(/\d+(st|nd|rd|th)\b/gi, "")) ? "Could not read \u201C" + dr.bad[0] + "\u201D. Try \u201C" + dr.bad[0].replace(/\s*\d.*$/, "") + " 12 Mar\u201D." : "Which day is \u201C" + dr.bad[0] + "\u201D? Add the date at the end, like \u201C" + dr.bad[0] + " 12 Mar\u201D.") :
         other.length ? other.map(function (e) { return e.n + " goes to " + MONTHS[e.m - 1]; }).join(", ") + "." :
         dr.ok.length ? "This is how it will print. Tap the button below to keep it." : "";
       queueDraw();
