@@ -248,6 +248,8 @@
     <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
   </div>
 
+  <button class="btn line sm" id="bulk-btn" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">Add a bunch of photos for the whole year</button>
+  <div class="pickmsg" id="bulk-msg" role="status" hidden></div>
   <div class="month-strip" id="month-strip" aria-label="All 12 months">
     <div class="month-strip-inner" id="month-strip-inner"></div>
   </div>
@@ -299,6 +301,7 @@
   </button>
 
   <input type="file" id="month-file-input" accept="image/*" multiple hidden>
+  <input type="file" id="bulk-file-input" accept="image/*" multiple hidden>
 </section>
 
 <!-- 3. All 12 months -->
@@ -752,6 +755,111 @@
   });
 
   /* ---- File picking ---- */
+  /* ---- A bunch of photos at once: each goes to the month it was taken in ---- */
+  // The date a phone camera writes inside a JPEG (EXIF "date taken"). WhatsApp copies usually lose it.
+  function takenMonth(file) {
+    var fallback = function () {
+      var d = new Date(file.lastModified || 0);
+      return d.getFullYear() >= 2005 ? { m: d.getMonth(), t: d.getTime(), how: "file" } : null;
+    };
+    if (!file.slice || !/jpe?g/i.test(file.type || file.name || "")) return Promise.resolve(fallback());
+    return file.slice(0, 196608).arrayBuffer().then(function (buf) {
+      var v = new DataView(buf), n = v.byteLength, off = 2;
+      if (n < 4 || v.getUint16(0) !== 0xFFD8) return fallback();
+      while (off + 4 < n) {
+        var mk = v.getUint16(off), len = v.getUint16(off + 2);
+        if (mk === 0xFFE1 && v.getUint32(off + 4) === 0x45786966) { // "Exif"
+          var t = off + 10, le = v.getUint16(t) === 0x4949;
+          var rd16 = function (o) { return v.getUint16(o, le); }, rd32 = function (o) { return v.getUint32(o, le); };
+          var findTag = function (ifd, tag) {
+            if (ifd + 2 > n) return null;
+            var cnt = rd16(ifd);
+            for (var i = 0; i < cnt; i++) { var e = ifd + 2 + i * 12; if (e + 12 > n) return null; if (rd16(e) === tag) return e; }
+            return null;
+          };
+          var readDate = function (e) {
+            if (!e) return null; var at = t + rd32(e + 8), s2 = "";
+            for (var k = 0; k < 19 && at + k < n; k++) s2 += String.fromCharCode(v.getUint8(at + k));
+            var mt = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(s2);
+            return mt && +mt[1] > 1990 ? { m: +mt[2] - 1, t: new Date(+mt[1], +mt[2] - 1, +mt[3], +mt[4], +mt[5]).getTime(), how: "photo" } : null;
+          };
+          var ifd0 = t + rd32(t + 4), exPtr = findTag(ifd0, 0x8769), r = null;
+          if (exPtr) { var exIfd = t + rd32(exPtr + 8); r = readDate(findTag(exIfd, 0x9003)) || readDate(findTag(exIfd, 0x9004)); }
+          return r || readDate(findTag(ifd0, 0x0132)) || fallback();
+        }
+        if (mk === 0xFFDA || (mk & 0xFF00) !== 0xFF00) break;
+        off += 2 + len;
+      }
+      return fallback();
+    }).catch(fallback);
+  }
+  function bulkMsg(t, ok) { var m = $("bulk-msg"); m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }
+  $("bulk-btn").addEventListener("click", function () { var i = $("bulk-file-input"); i.value = ""; i.click(); });
+  var lastBulk = null;
+  function handleBulk() {
+    if (!this.files || !this.files.length || this.files === lastBulk) return;
+    lastBulk = this.files;
+    var files = Array.prototype.slice.call(this.files);
+    track("cal27_bulk_" + files.length);
+    bulkMsg("Got " + files.length + " photos. Reading when each was taken...", true);
+    Promise.all(files.map(function (f) { return takenMonth(f).then(function (d) { return { f: f, d: d }; }); })).then(function (items) {
+      // 1. by the month each photo was taken, up to the free spots in that month, spread across the month
+      var plan = [], spare = [], undated = [];
+      var byMo = []; for (var m = 0; m < 12; m++) byMo.push([]);
+      items.forEach(function (it) { if (it.d) byMo[it.d.m].push(it); else undated.push(it); });
+      byMo.forEach(function (list, m) {
+        list.sort(function (a, b) { return a.d.t - b.d.t; });
+        var room = 4 - S.months[m].photos.length - plan.filter(function (x) { return x.m === m; }).length;
+        if (room <= 0) { spare = spare.concat(list); return; }
+        if (list.length <= room) { list.forEach(function (it) { plan.push({ m: m, it: it }); }); return; }
+        var pick = [];
+        for (var k = 0; k < room; k++) pick.push(Math.round(k * (list.length - 1) / Math.max(1, room - 1)));
+        list.forEach(function (it, i) { if (pick.indexOf(i) >= 0) plan.push({ m: m, it: it }); else spare.push(it); });
+      });
+      // 2. photos with no date, then the extras, go to months that still have no photo (2 each)
+      var rest = undated.concat(spare), toEmpty = 0;
+      for (var em = 0; em < 12 && rest.length; em++) {
+        if (S.months[em].photos.length || plan.some(function (x) { return x.m === em; })) continue;
+        rest.splice(0, 2).forEach(function (it) { plan.push({ m: em, it: it, filled: true }); toEmpty++; });
+      }
+      var unused = rest.length;
+      // 3. open the chosen photos one by one (keeps the phone's memory low) and place them
+      var done = 0, failed = 0, repeats = [], q = Promise.resolve();
+      plan.forEach(function (x) {
+        q = q.then(function () {
+          bulkMsg("Placing photo " + (++done) + " of " + plan.length + "...", true);
+          return processFile(x.it.f).then(function (ph) {
+            var where = usedIn(ph, -1); if (where) repeats.push(where);
+            S.months[x.m].photos.push(ph);
+          }, function () { failed++; });
+        });
+      });
+      return q.then(function () {
+        var months = [];
+        for (var m2 = 0; m2 < 12; m2++) {
+          if (!plan.some(function (x) { return x.m === m2; })) continue;
+          months.push(m2);
+          var mo = S.months[m2]; if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
+          savePhotos(m2);
+        }
+        save();
+        if (months.length) activeMo = months[0];
+        selCell = -1; renderMonthView();
+        var placed = plan.length - failed, dated = plan.filter(function (x) { return !x.filled; }).length;
+        var msg = "Placed " + placed + " photos in " + months.length + (months.length === 1 ? " month" : " months") + ". " +
+          (dated ? dated + " went to the month they were taken in. " : "") +
+          (toEmpty ? toEmpty + " had no date or were extra, so they went to empty months. " : "") +
+          (unused ? unused + " were not used, because each month holds 4. " : "") +
+          (failed ? failed + " could not be opened. " : "") +
+          (repeats.length ? "Heads up: " + repeats.length + " were already in the calendar. " : "") +
+          "Check each month and swap anything you like.";
+        bulkMsg(msg, true);
+      });
+    });
+  }
+  $("bulk-file-input").addEventListener("change", handleBulk);
+  $("bulk-file-input").addEventListener("input", handleBulk);
+
   function openFilePicker() { var inp = $("month-file-input"); inp.value = ""; pickOpen = true; pickDone = false; inp.click(); }
   // "You've already used this photo in March." with a way to use it anyway
   var pickTimer = null;
