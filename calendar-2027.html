@@ -667,10 +667,31 @@
   });
 
   /* ---- File picking ---- */
-  function openFilePicker() { $("month-file-input").value = ""; $("month-file-input").click(); }
+  function openFilePicker() { var inp = $("month-file-input"); inp.value = ""; pickOpen = true; pickDone = false; inp.click(); }
   function pickMsg(t, ok) { var m = $("pick-msg"); m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }
   function kindOf(f) { var n = String(f.name || ""), e = n.indexOf(".") >= 0 ? n.split(".").pop().toLowerCase() : ""; return (f.type || e || "unknown type"); }
-  $("month-file-input").addEventListener("change", function () {
+  // Some in-app viewers bring the photos back without firing "change", so also look when the page gets focus again.
+  var pickOpen = false, pickDone = false;
+  function onPickBack() {
+    if (!pickOpen) return;
+    setTimeout(function () {
+      if (!pickOpen || pickDone) return;
+      var inp = $("month-file-input");
+      if (inp.files && inp.files.length) handlePicked.call(inp);
+      else setTimeout(function () {
+        if (pickOpen && !pickDone && !(inp.files && inp.files.length)) { pickOpen = false; pickMsg("No photos came back from the photo picker. If you are inside the Claude app, open this page in Chrome and try again."); }
+      }, 1500);
+    }, 700);
+  }
+  window.addEventListener("focus", onPickBack);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) onPickBack(); });
+  var lastFiles = null;
+  $("month-file-input").addEventListener("input", function () { handlePicked.call(this); });
+  $("month-file-input").addEventListener("change", function () { handlePicked.call(this); });
+  function handlePicked() {
+    if (this.files && this.files === lastFiles) return; // input and change both fire for one pick
+    lastFiles = this.files;
+    pickDone = true; pickOpen = false;
     var files = Array.prototype.slice.call(this.files || []);
     if (!files.length) { pickMsg("No photos came back from your phone. Try again, or open this page in Chrome."); return; }
     pickMsg("Got " + files.length + (files.length === 1 ? " photo" : " photos") + ". Opening...", true);
@@ -691,7 +712,7 @@
       setTimeout(function () { if (!failed) pickMsg(""); }, 4000);
       track("cal27_photos_mo" + activeMo);
     });
-  });
+  }
 
   /* ---- Date chips ---- */
   function renderDateChips() {
