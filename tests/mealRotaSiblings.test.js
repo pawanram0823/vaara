@@ -135,7 +135,7 @@ test("swap for the second child: it is Anika's day that goes, and your other chi
   await pickBoth(page, id);
   await page.locator("#yourDay button", { hasText: "Swap Anika's day" }).click();
   await page.waitForSelector(".sheet .swaplist");
-  assert.match(await page.locator(".sheet h3").innerText(), /Swap your Thu 12 Nov with/, "it is Anika's day being swapped");
+  assert.match(await page.locator(".sheet h3").innerText(), /Can.t make Thu 12 Nov\?/, "it is Anika's day being swapped");
   // my own other child's day is not offered; another family's is
   assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0);
   assert.strictEqual(await page.locator(".sheet .swapopt", { hasText: "Farah" }).count(), 1);

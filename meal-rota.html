@@ -214,11 +214,7 @@
   .yours .extras .btn { flex:1 1 auto; padding:8px 7px; font-size:12.5px; min-height:40px; font-weight:700; text-decoration:none; text-align:center; white-space:nowrap; }
   .yours .shopnote { font-size:11.5px; color:var(--soft); margin-top:4px; }
   .yours .swapbtn { background:#fff; color:#1d5c3b; border:1.5px solid #2f9e6f; font-weight:800; margin-top:12px; }
-  .yours .swaprow { display:flex; gap:8px; }
-  .yours .swaprow .btn { flex:1 1 0; margin-top:12px; padding:11px 8px; line-height:1.2; }
-  .asksheet .chips2 { margin:8px 0 10px; }
-  .asksheet .chip2.on { border-color:#2f9e6f; background:#e8f6ee; color:#1d5c3b; }
-  .asksheet .askmsg { background:#f6f8f7; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.45; white-space:pre-wrap; }
+  .sheet .swapstep { font-size:15px; font-weight:800; margin:16px 0 0; }
   .ccnote { background:#fdf3e3; border:1px solid #f0dcb5; border-radius:10px; padding:8px 10px; font-size:13px; font-weight:700; color:#7a5212; margin:10px 0 0; }
   .sorted { background:#fff; border:1px solid #cfe9da; border-radius:12px; padding:10px 12px; margin-top:12px; font-size:13.5px; }
   .sorted b { color:#1d5c3b; }
@@ -587,7 +583,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help: "ask_help", ask_help_post: "ask_help_post", sorted_post: "sorted_post" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -1096,12 +1092,9 @@
         var wt = el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."); wt.style.marginTop = "12px";
         c.appendChild(wt);
       } else {
-        var two = el("div", "swaprow");
-        var ask = el("button", "btn swapbtn askbtn", "Ask the class for help"); ask.type = "button";
-        ask.onclick = function () { openAskHelp(mine, kid); };
-        var sw = el("button", "btn swapbtn", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
+        var sw = el("button", "btn block swapbtn", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
         sw.onclick = function () { openSwapPicker(mine); };
-        two.appendChild(ask); two.appendChild(sw); c.appendChild(two);
+        c.appendChild(sw);
       }
       host.appendChild(c);
     });
@@ -1719,41 +1712,8 @@
   }
   // The class already asks for swaps in its WhatsApp group (Pawan, 1 Dec 2026). Vaara only writes the message:
   // the days you could take (optional, dates only) and the page link, so "how do I do this?" is answered before anyone asks.
-  function askHelpText(date, picked) {
-    var days = picked.slice().sort().map(pretty);
-    var could = days.length ? " I could take " + (days.length === 1 ? days[0] : days.slice(0, -1).join(", ") + " or " + days[days.length - 1]) + "." : "";
-    return "Hi, would anyone from " + className() + " be willing to swap their lunch duty with me? Mine is " + pretty(date) + "." + could +
-      " Once we agree, we can record it and email the school here: " + shareUrl();
-  }
-  function openAskHelp(date, kid) {
-    track("ask_help");
-    var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet asksheet"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Ask the class for help");
-    var x = el("button", "x", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = closeSheet; box.appendChild(x);
-    box.appendChild(el("h3", "", "Ask the class for help"));
-    var picked = [], targets = swapTargets(date).map(function (d) { return d.date; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 8);
-    var msg = el("div", "askmsg"); msg.id = "askMsg";
-    var post = el("a", "btn wa block", "Post in the class group"); post.id = "askPost"; post.target = "_blank"; post.rel = "noopener";
-    post.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:10px";
-    post.onclick = function () { track("ask_help_post"); };
-    function paint() { var t = askHelpText(date, picked); msg.textContent = t; post.href = "https://wa.me/?text=" + encodeURIComponent(t); }
-    if (targets.length) {
-      box.appendChild(el("div", "muted", "Days you could cook instead? Tap any to add them to the message. You can skip this."));
-      var chips = el("div", "chips2");
-      targets.forEach(function (t) {
-        var c = el("button", "chip2", pretty(t)); c.type = "button"; c.setAttribute("aria-pressed", "false");
-        c.onclick = function () {
-          var i = picked.indexOf(t); if (i >= 0) picked.splice(i, 1); else picked.push(t);
-          c.classList.toggle("on", i < 0); c.setAttribute("aria-pressed", i < 0 ? "true" : "false"); paint();
-        };
-        chips.appendChild(c);
-      });
-      box.appendChild(chips);
-    }
-    paint();
-    box.appendChild(msg); box.appendChild(post);
-    box.appendChild(el("div", "muted", "Opens WhatsApp. You pick the class group and press send. Once a family says yes, come back and tap Swap this day."));
-    host.appendChild(box);
+  function askHelpText(date) {
+    return "Hi, would anyone from " + className() + " be willing to swap their lunch duty with me? Mine is " + pretty(date) + ". Once we agree, we can record it and email the school here: " + shareUrl();
   }
   // We never hold parents' emails, so the parent adds the other family in cc themselves (what the class already does).
   function ccNote() { return el("div", "ccnote", "Add the other family in cc before you send."); }
@@ -1772,8 +1732,17 @@
     var host = $("sheetHost"); host.textContent = "";
     var box = el("div", "sheet");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
-    box.appendChild(el("h3", "", "Swap your " + pretty(fromDate) + " with…"));
-    box.appendChild(el("div", "muted", "Tap the family whose day you want to take. Nothing changes until they say yes."));
+    box.appendChild(el("h3", "", "Can't make " + pretty(fromDate) + "?"));
+    // Step 1: ask in the class group, the way the class already does it. The message is written; the parent posts it.
+    box.appendChild(el("div", "swapstep", "1. Ask the class group"));
+    var ask = el("a", "btn wa block", "Open WhatsApp"); ask.id = "askPost"; ask.target = "_blank"; ask.rel = "noopener";
+    ask.href = "https://wa.me/?text=" + encodeURIComponent(askHelpText(fromDate));
+    ask.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:6px";
+    ask.onclick = function () { track("ask_help_post"); };
+    box.appendChild(ask);
+    box.appendChild(el("div", "muted", "The message is written for you. Pick the group and send."));
+    // Step 2: once someone says yes, tap their day here
+    box.appendChild(el("div", "swapstep", "2. Someone said yes? Tap their day"));
     var list = swapTargets(fromDate);
     if (!list.length) box.appendChild(el("div", "banner", "There are no other upcoming days to swap with right now."));
     var ul = el("div", "swaplist");

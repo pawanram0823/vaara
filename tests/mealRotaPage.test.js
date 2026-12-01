@@ -123,7 +123,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   await p1.locator("#yourDay button", { hasText: "Swap this day" }).click();
   // a list of the other families' days opens right there, no hunting on the calendar
   await p1.waitForSelector(".sheet .swaplist");
-  assert.match(await p1.locator(".sheet h3").innerText(), /Swap your Fri 6 Nov with/);
+  assert.match(await p1.locator(".sheet h3").innerText(), /Can.t make Fri 6 Nov\?/);
   assert.strictEqual(await p1.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0, "my own child is not offered");
   await p1.locator(".sheet .swapopt", { hasText: "Anika" }).first().click();   // the target day
   await p1.waitForSelector(".sheet h3:has-text('Swap with')", { timeout: 5000 });

@@ -1,4 +1,4 @@
-// Ask the class for help: Vaara writes the swap ask; the parent posts it in the class WhatsApp group themselves.
+// Swap this day: Vaara writes the ask for the class WhatsApp group; the parent posts it themselves, then records the swap.
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("http");
@@ -83,24 +83,21 @@ async function makeClass() {
 }
 const rows = async (page) => (await page.locator("#nfyCard .nfy-row").allInnerTexts()).map(t => t.replace(/\s+/g, " "));
 
-test("Ask the class for help: days are optional, the message carries the link, nothing is sent by Vaara", async (t) => {
+test("Swap this day: one sheet, ask the class group first, then tap the family who said yes", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = await makeClass();
   const page = await openAt("2026-11-29T10:00:00+05:30");
   const errors = []; page.on("pageerror", e => errors.push(String(e)));
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.locator("#meChips .chip2", { hasText: "Anagha" }).click();
-  await page.locator("#yourDay button", { hasText: "Ask the class for help" }).click();
-  await page.waitForSelector(".asksheet");
-  const msgOf = async () => decodeURIComponent((await page.locator("#askPost").getAttribute("href")).split("?text=")[1]);
-  let msg = await msgOf();
+  assert.strictEqual(await page.locator("#yourDay button", { hasText: /Ask the class/ }).count(), 0, "one Swap button, no second button to puzzle over");
+  await page.locator("#yourDay button", { hasText: "Swap this day" }).click();
+  await page.waitForSelector(".sheet #askPost");
+  const sheet = await page.locator(".sheet").innerText();
+  assert.match(sheet, /Can.t make Thu 3 Dec\?[\s\S]*1\. Ask the class group[\s\S]*2\. Someone said yes\? Tap their day[\s\S]*Anika/);
+  const msg = decodeURIComponent((await page.locator("#askPost").getAttribute("href")).split("?text=")[1]);
   assert.match(msg, /^Hi, would anyone from Paarijatha be willing to swap their lunch duty with me\? Mine is Thu 3 Dec\. Once we agree, we can record it and email the school here: http/);
-  assert.ok(!/I could take/.test(msg), "no days picked, no days line");
-  assert.ok(!/Anika/.test(await page.locator(".asksheet").innerText()), "only dates, no other family's name");
-  await page.locator(".asksheet .chip2", { hasText: "Tue 1 Dec" }).click();
-  msg = await msgOf();
-  assert.match(msg, /Mine is Thu 3 Dec\. I could take Tue 1 Dec\. Once we agree/);
-  assert.ok(!/[–—]/.test(msg), "no dashes");
+  assert.ok(!/[\u2013\u2014]/.test(msg), "no dashes");
   assert.deepStrictEqual(errors, []);
   await page.context().close();
 });
