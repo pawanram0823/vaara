@@ -260,6 +260,11 @@
     <div class="month-card-body">
       <div class="viewt" role="group" aria-label="What to show"><button type="button" data-view="page" class="on" aria-pressed="true">Whole page</button><button type="button" data-view="dates" aria-pressed="false">Dates up close</button></div>
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
+      <div id="cover-box" hidden>
+        <label class="dates-label" for="cover-name" style="display:block;margin-bottom:8px">Name on the cover</label>
+        <input type="text" id="cover-name" maxlength="40" placeholder="The Rams family" autocomplete="off" style="border:1px solid var(--line);border-radius:4px;padding:0 10px;height:48px">
+        <p class="dates-tip">It goes under 2027. Leave it empty for just the year.</p>
+      </div>
       <div id="dates-box">
         <div class="dates-label" style="margin-bottom:8px">Important dates this month</div>
         <div class="date-input-row">
@@ -298,7 +303,7 @@
 
 <!-- 3. All 12 months -->
 <section class="screen" id="s3" hidden aria-labelledby="h3a">
-  <div class="top"><button class="back" id="s3-back" type="button">Back to December</button></div>
+  <div class="top"><button class="back" id="s3-back" type="button">Back to the cover</button></div>
   <h1 id="h3a">Your 2027 calendar</h1>
   <div class="szrow"><span>Size</span><div class="szt" role="group" aria-label="Calendar size"><button type="button" data-size="a5">Desk A5</button><button type="button" data-size="a3">Wall A3</button></div></div>
   <p class="lead" id="all12-note"></p>
@@ -434,7 +439,10 @@
     births: []  // global dates from step 2
   };
   var i;
-  for (i = 0; i < 12; i++) S.months.push({ photos: [], layout: 0, dates: [] });
+  for (i = 0; i < 13; i++) S.months.push({ photos: [], layout: 0, dates: [] }); // 0-11 the months, 12 the cover (its own photos)
+  var COVER = 12;
+  function moName(mo) { return mo === COVER ? "Cover" : MONTHS[mo]; }
+  function pgOf(mo) { return mo === COVER ? -1 : mo; }
 
   var KEY = "vaara_cal2027_v2";
   function save() {
@@ -452,7 +460,7 @@
       if (Array.isArray(o.births)) S.births = o.births.filter(okEntry).slice(0, 60);
       if (Array.isArray(o.months)) {
         o.months.forEach(function(m, k) {
-          if (k >= 12) return;
+          if (k >= 13) return;
           if (typeof m.layout === "number") S.months[k].layout = m.layout;
           if (Array.isArray(m.dates)) S.months[k].dates = m.dates.filter(okEntry).slice(0, 20);
         });
@@ -494,7 +502,7 @@
     if (activeMo > 0) { activeMo--; selCell = -1; renderMonthView(); window.scrollTo(0, 0); }
   });
   $("s2-back").addEventListener("click", function () { show(3); });
-  $("s3-back").addEventListener("click", function () { activeMo = 11; fromOverview = false; show(1); });
+  $("s3-back").addEventListener("click", function () { activeMo = COVER; fromOverview = false; show(1); });
   $("s4-back").addEventListener("click", function () { show(3); });
   $("s5-back").addEventListener("click", function () { show(3); });
   $("s6-back").addEventListener("click", function () { show(3); });
@@ -535,7 +543,7 @@
     return { x: x + l, y: y + t, w: w - l - r, h: h - t - b };
   }
   function coverPh(ctx, p, x, y, w, h) {
-    var s = Math.max(w / p.w, h / p.h), sw = w / s, sh = h / s;
+    var s = Math.max(w / p.w, h / p.h) * (p.z || 1), sw = w / s, sh = h / s;
     ctx.drawImage(p.canvas, (p.w - sw) * p.fx, (p.h - sh) * p.fy, sw, sh, x, y, w, h);
   }
   // The month's collage at the exact shape of the page's photo area
@@ -553,14 +561,14 @@
   /* ---- Month strip ---- */
   function renderMonthStrip() {
     var inner = $("month-strip-inner"), h = "";
-    for (var k = 0; k < 12; k++) {
+    for (var k = 0; k < 13; k++) {
       var hasPh = S.months[k].photos.length > 0, isActive = k === activeMo;
       var cls = "month-thumb-img" + (k % 2 ? " sand" : "") + (isActive ? " active" : "") + (hasPh && !isActive ? " done" : "");
-      h += '<button type="button" class="month-thumb' + (isActive ? " active-month" : "") + '" data-mo="' + k + '" aria-label="' + MONTHS[k] + (hasPh ? ", photos added" : "") + '">' +
-        '<div class="' + cls + '" id="strip-thumb-' + k + '"></div><span>' + MON[k] + '</span></button>';
+      h += '<button type="button" class="month-thumb' + (isActive ? " active-month" : "") + '" data-mo="' + k + '" aria-label="' + moName(k) + (hasPh ? ", photos added" : "") + '">' +
+        '<div class="' + cls + '" id="strip-thumb-' + k + '"></div><span>' + (k === COVER ? "Cover" : MON[k]) + '</span></button>';
     }
     inner.innerHTML = h;
-    for (var q = 0; q < 12; q++) if (S.months[q].photos.length) { var tb = $("strip-thumb-" + q); if (tb) tb.appendChild(thumbEl(S.months[q].photos[0], 80)); }
+    for (var q = 0; q < 13; q++) if (S.months[q].photos.length) { var tb = $("strip-thumb-" + q); if (tb) tb.appendChild(thumbEl(S.months[q].photos[0], 80)); }
     setTimeout(function () { var b = inner.querySelector('[data-mo="' + activeMo + '"]'); if (b) b.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); }, 50);
   }
   $("month-strip").addEventListener("click", function (e) {
@@ -569,8 +577,8 @@
   });
 
   function updateProgress() {
-    var done = S.months.filter(function (m) { return m.photos.length > 0; }).length;
-    $("prog-month-label").textContent = MONTHS[activeMo] + " · " + (activeMo + 1) + " of 12";
+    var done = S.months.slice(0, 12).filter(function (m) { return m.photos.length > 0; }).length;
+    $("prog-month-label").textContent = activeMo === COVER ? "Cover" : MONTHS[activeMo] + " \u00B7 " + (activeMo + 1) + " of 12";
     $("prog-pct").textContent = done + " of 12 months have photos";
     $("prog-fill").style.width = Math.round(done / 12 * 100) + "%";
   }
@@ -600,7 +608,7 @@
       // the calendar side only, as large as the screen allows, so the dates are easy to read
       var ar = S.size === "a5" ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
       var full = document.createElement("canvas"); full.width = W; full.height = H;
-      drawPage(full.getContext("2d"), S.size, activeMo, EU, bm, 0);
+      drawPage(full.getContext("2d"), S.size, pgOf(activeMo), EU, bm, 0);
       var cw = Math.round(ar.w * EU), chh = Math.round(ar.h * EU);
       if (c.width !== cw) c.width = cw; if (c.height !== chh) c.height = chh;
       c.getContext("2d").drawImage(full, ar.x * EU, ar.y * EU, cw, chh, 0, 0, cw, chh);
@@ -611,7 +619,7 @@
       return;
     }
     var ctx = c.getContext("2d");
-    drawPage(ctx, S.size, activeMo, EU, bm, 0);
+    drawPage(ctx, S.size, pgOf(activeMo), EU, bm, 0);
     if (selCell >= 0 && S.months[activeMo].photos[selCell]) {
       var r = cellPx(layoutOf(activeMo).r[selCell], ph.w * EU, ph.h * EU);
       ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = "#D9412F"; ctx.setLineDash([16, 10]);
@@ -630,14 +638,23 @@
     for (var k = 0; k < rs.length; k++) { var r = rs[k]; if (fx >= r[0] && fx <= r[0] + r[2] && fy >= r[1] && fy <= r[1] + r[3]) return { inPhoto: true, cell: k }; }
     return { inPhoto: true, cell: -1 };
   }
-  var drag = null;
+  var drag = null, touches = {}, pinch = null;
   function setHint(t) { $("page-hint").textContent = t; }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
-    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to choose what shows." : "Drag a photo to move it in its frame. Tap a photo, then tap another, to swap them.");
+    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in or out." : "Drag a photo to move it, pinch to zoom. Tap a photo, then tap another, to swap them.");
   }
+  function tdist() { var k = Object.keys(touches); if (k.length < 2) return 0; var a = touches[k[0]], b = touches[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+  function zoomPhoto(p, z) { p.z = Math.max(1, Math.min(4, z)); queueDraw(); }
   function onDown(e) {
     if (pageView === "dates") return;
+    touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(touches).length === 2 && drag) {
+      // second finger: pinch the photo the first finger is on
+      var pp = S.months[activeMo].photos[drag.cell];
+      if (pp) { pinch = { cell: drag.cell, d0: tdist() || 1, z0: pp.z || 1 }; drag.moved = true; try { $("page-canvas").setPointerCapture(e.pointerId); } catch (er) {} }
+      e.preventDefault(); return;
+    }
     var h = hitCell(e); if (!h.inPhoto) return;
     var m = S.months[activeMo];
     if (!m.photos.length) { openFilePicker(); return; }
@@ -648,19 +665,31 @@
     drag = { id: e.pointerId, cell: h.cell, x0: e.clientX, y0: e.clientY, fx0: p.fx, fy0: p.fy, moved: false };
   }
   function onMove(e) {
+    if (touches[e.pointerId]) touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (pinch) { var pp = S.months[activeMo].photos[pinch.cell]; if (pp) zoomPhoto(pp, pinch.z0 * tdist() / pinch.d0); return; }
     if (!drag || e.pointerId !== drag.id) return;
     var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
     drag.moved = true;
     var c = $("page-canvas"), rc = c.getBoundingClientRect(), d = DIM[S.size], ph = photoArea(S.size);
     var p = S.months[activeMo].photos[drag.cell], r = cellPx(layoutOf(activeMo).r[drag.cell], ph.w, ph.h); // mm
-    var s = Math.max(r.w / p.w, r.h / p.h), ovx = p.w - r.w / s, ovy = p.h - r.h / s;
+    var s = Math.max(r.w / p.w, r.h / p.h) * (p.z || 1), ovx = p.w - r.w / s, ovy = p.h - r.h / s;
     var dmx = dx / rc.width * d.w, dmy = dy / rc.height * d.h;
     if (ovx > 1) p.fx = Math.max(0, Math.min(1, drag.fx0 - (dmx / s) / ovx));
     if (ovy > 1) p.fy = Math.max(0, Math.min(1, drag.fy0 - (dmy / s) / ovy));
     queueDraw();
   }
   function onUp(e) {
+    delete touches[e.pointerId];
+    if (pinch) {
+      if (Object.keys(touches).length < 2) {
+        pinch = null; savePhotos(activeMo);
+        var left = Object.keys(touches);
+        if (!left.length || !drag) drag = null;
+        else { var t0 = touches[left[0]], p0 = S.months[activeMo].photos[drag.cell]; drag.id = +left[0]; drag.x0 = t0.x; drag.y0 = t0.y; drag.fx0 = p0.fx; drag.fy0 = p0.fy; }
+      }
+      return;
+    }
     if (!drag || e.pointerId !== drag.id) return;
     var dd = drag; drag = null;
     var m = S.months[activeMo];
@@ -678,7 +707,7 @@
   /* ---- photos under the page: remove one, add more ---- */
   function renderPhotoStrip() {
     var area = $("photo-row"), mo = S.months[activeMo], cnt = mo.photos.length;
-    if (!cnt) { area.innerHTML = '<button type="button" class="btn line sm" id="add-photos-btn">Add photos for ' + MONTHS[activeMo] + '</button>'; return; }
+    if (!cnt) { area.innerHTML = '<button type="button" class="btn line sm" id="add-photos-btn">Add photos for ' + (activeMo === COVER ? "the cover" : MONTHS[activeMo]) + '</button>'; return; }
     var h = '<div class="photo-strip" id="photo-strip">';
     mo.photos.forEach(function (ph, k) {
       h += '<div class="photo-strip-thumb"><span class="tcv" data-tcv="' + k + '" style="display:block;width:100%;height:100%"></span>' +
@@ -954,11 +983,11 @@
 
   /* ---- Done / next ---- */
   function updateDoneBtn() {
-    $("done-label").textContent = fromOverview ? "Back to all 12 months" : activeMo === 11 ? "Done, see all 12 months" : "Done, go to " + MONTHS[activeMo + 1];
+    $("done-label").textContent = fromOverview ? "Back to all 12 months" : activeMo === COVER ? "Done, see all 12 months" : activeMo === 11 ? "Done, make the cover" : "Done, go to " + MONTHS[activeMo + 1];
   }
   $("done-month-btn").addEventListener("click", function () {
     track("cal27_done_mo" + activeMo);
-    if (fromOverview || activeMo === 11) { fromOverview = false; show(3); return; }
+    if (fromOverview || activeMo === COVER) { fromOverview = false; show(3); return; }
     activeMo++; selCell = -1; renderMonthView(); window.scrollTo(0, 0);
   });
 
@@ -974,9 +1003,13 @@
     if (cur === 1) { renderLayoutPicker(); queueDraw(); } else if (cur === 3) renderOverview(); else if (cur === 5) renderTable();
   });
 
+  $("cover-name").addEventListener("input", function () { S.name = this.value.slice(0, 40); save(); queueDraw(); });
   function renderMonthView() {
-    $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
-    $("s1-stepno").textContent = "Month " + (activeMo + 1) + " of 12";
+    var isCover = activeMo === COVER;
+    $("mc-month-name").textContent = isCover ? "Cover" : MONTHS[activeMo] + " 2027";
+    $("s1-stepno").textContent = isCover ? "The cover" : "Month " + (activeMo + 1) + " of 12";
+    $("dates-box").hidden = isCover; document.querySelector(".viewt").hidden = isCover; $("cover-box").hidden = !isCover;
+    if (isCover) $("cover-name").value = S.name || "";
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
     draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); dateOk(""); paintAddBtn(null); setView("page");
     queueDraw();
@@ -984,14 +1017,20 @@
   (function () {
     var c = $("page-canvas");
     c.addEventListener("pointerdown", onDown); c.addEventListener("pointermove", onMove);
-    c.addEventListener("pointerup", onUp); c.addEventListener("pointercancel", function () { drag = null; });
+    c.addEventListener("pointerup", onUp); c.addEventListener("pointercancel", function (e) { delete touches[e.pointerId]; pinch = null; drag = null; });
+    c.addEventListener("wheel", function (e) {
+      if (pageView === "dates") return;
+      var h = hitCell(e), p = h.inPhoto && h.cell >= 0 ? S.months[activeMo].photos[h.cell] : null; if (!p) return;
+      e.preventDefault(); zoomPhoto(p, (p.z || 1) * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+      clearTimeout(c._wz); c._wz = setTimeout(function () { savePhotos(activeMo); }, 400);
+    }, { passive: false });
   })();
 
   /* ---- All 12 months ---- */
   function pageThumb(pg, cssW) {
     var d = DIM[S.size], u = cssW * 2 / d.w, ph = photoArea(S.size);
     var c = document.createElement("canvas"); c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
-    drawPage(c.getContext("2d"), S.size, pg, u, composeCollage(pg === -1 ? 0 : pg, ph.w * u, ph.h * u), 0);
+    drawPage(c.getContext("2d"), S.size, pg, u, composeCollage(pg === -1 ? COVER : pg, ph.w * u, ph.h * u), 0);
     return c;
   }
   function renderOverview() {
@@ -1002,17 +1041,17 @@
       for (var k = -1; k < 12; k++) {
         var b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.setAttribute("data-open", k);
         b.appendChild(pageThumb(k, w));
-        var s = document.createElement("span"); s.textContent = k === -1 ? "Cover (uses January)" : MONTHS[k] + (S.months[k].photos.length ? "" : ", no photo yet");
+        var s = document.createElement("span"); s.textContent = k === -1 ? "Cover" + (S.months[COVER].photos.length ? "" : ", no photo yet") : MONTHS[k] + (S.months[k].photos.length ? "" : ", no photo yet");
         b.appendChild(s); g.appendChild(b);
       }
     });
-    var empty = S.months.filter(function (m) { return !m.photos.length; }).length;
+    var empty = S.months.slice(0, 12).filter(function (m) { return !m.photos.length; }).length;
     $("all12-note").textContent = empty ? empty + (empty === 1 ? " month has" : " months have") + " no photo yet. Tap a month to fill it." : "Tap any month to change its photos or dates.";
     renderSizeToggles();
   }
   $("all12").addEventListener("click", function (e) {
     var b = e.target.closest("[data-open]"); if (!b) return;
-    var k = +b.getAttribute("data-open"); activeMo = k < 0 ? 0 : k; fromOverview = true; selCell = -1; show(1);
+    var k = +b.getAttribute("data-open"); activeMo = k < 0 ? COVER : k; fromOverview = true; selCell = -1; show(1);
   });
 
   /* ---- On the table (desk) or the wall ---- */
@@ -1074,7 +1113,7 @@
   $("wchips").addEventListener("click", function (e) { var b = e.target.closest("[data-wmo]"); if (!b) return; wallMo = +b.getAttribute("data-wmo"); renderWallpaper(); });
   $("wall-save").addEventListener("click", function () { track("cal27_wallpaper_save"); });
   $("to-wall").addEventListener("click", function () {
-    var k = S.months.findIndex(function (m) { return m.photos.length; }); wallMo = k < 0 ? 0 : k;
+    var k = S.months.slice(0, 12).findIndex(function (m) { return m.photos.length; }); wallMo = k < 0 ? 0 : k;
     track("cal27_wallpaper"); show(6);
   });
 
@@ -1102,7 +1141,7 @@
       Promise.all(ps.map(photoBlob)).then(function (blobs) {
         return idb().then(function (db) {
           var tx = db.transaction("months", "readwrite");
-          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy }; }), mo);
+          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy, z: p.z || 1 }; }), mo);
         });
       }).catch(function () {});
     }, 300);
@@ -1115,7 +1154,7 @@
           rq.onsuccess = function () { res(rq.result || []); }; rq.onerror = function () { res([]); };
         }).then(function (items) {
           return Promise.all(items.map(function (it) {
-            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.blob = it.blob; return p; }, function () { return null; });
+            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.z = it.z || 1; p.blob = it.blob; return p; }, function () { return null; });
           })).then(function (ps) { if (!m.photos.length) m.photos = ps.filter(Boolean).slice(0, 4); });
         });
       }));
@@ -1446,7 +1485,7 @@
   var pvToken = 0;
   function renderPreview() {
     var tok = ++pvToken, c = $("pv"), d = DIM[S.size], u = 4;
-    var moIdx = pvPage === -1 ? 0 : pvPage;
+    var moIdx = pvPage === -1 ? COVER : pvPage;
     return fontsReady().then(function() { return getMonthBitmapForPdf(moIdx, S.size, u); }).then(function(bm) {
       if (tok !== pvToken) { if (bm && bm.close) bm.close(); return; }
       c.width = Math.round(d.w * u); c.height = Math.round(d.h * u);
@@ -1531,7 +1570,7 @@
     pages.forEach(function (pg, n) {
       p = p.then(function () {
         $("pdf-prog").textContent = "Making page " + (n + 1) + " of 13...";
-        var moIdx = pg === -1 ? 0 : pg;
+        var moIdx = pg === -1 ? COVER : pg;
         return getMonthBitmapForPdf(moIdx, size, u);
       }).then(function (bm) {
         if (BL) drawPrintPage(ctx, size, pg, u, bm, BL); else drawPage(ctx, size, pg, u, bm, 0);
