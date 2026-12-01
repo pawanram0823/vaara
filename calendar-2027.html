@@ -262,7 +262,7 @@
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
       <div id="cover-box" hidden>
         <label class="dates-label" for="cover-name" style="display:block;margin-bottom:8px">Name on the cover</label>
-        <input type="text" id="cover-name" maxlength="40" placeholder="The Rams family" autocomplete="off" style="border:1px solid var(--line);border-radius:4px;padding:0 10px;height:48px">
+        <input type="text" id="cover-name" placeholder="The Rams family" autocomplete="off" style="border:1px solid var(--line);border-radius:4px;padding:0 10px;height:48px">
         <p class="dates-tip">It goes under 2027. Leave it empty for just the year.</p>
       </div>
       <div id="dates-box">
@@ -357,7 +357,7 @@
     <button class="btn sm" id="padd" type="button" hidden>Add these dates</button>
   </div>
   <div class="addbox" id="bform" hidden>
-    <label class="f">Name <input type="text" id="bn" maxlength="30" placeholder="Aarnav" autocomplete="off"></label>
+    <label class="f">Name <input type="text" id="bn" placeholder="Aarnav" autocomplete="off"></label>
     <label class="f">What is it?
       <select id="bt"><option value="Birthday">Birthday</option><option value="Anniversary">Anniversary</option><option value="Festival">Festival or holiday</option><option value="Other">Other</option></select>
     </label>
@@ -455,7 +455,7 @@
     try {
       var o = JSON.parse(localStorage.getItem(KEY) || "null");
       if (!o) return;
-      if (typeof o.name === "string") S.name = o.name.slice(0, 40);
+      if (typeof o.name === "string") S.name = o.name.slice(0, 200);
       if (o.size === "a3" || o.size === "a5") S.size = o.size;
       if (Array.isArray(o.births)) S.births = o.births.filter(okEntry).slice(0, 60);
       if (Array.isArray(o.months)) {
@@ -754,27 +754,24 @@
   /* ---- File picking ---- */
   function openFilePicker() { var inp = $("month-file-input"); inp.value = ""; pickOpen = true; pickDone = false; inp.click(); }
   // "You've already used this photo in March." with a way to use it anyway
-  var heldBack = [], pickTimer = null;
-  function showRepeats(reps, added) {
-    heldBack = reps.map(function (r) { return r.ph; });
+  var pickTimer = null;
+  function showRepeats(reps) {
     var m = $("pick-msg"); m.className = "pickmsg"; m.hidden = false; m.innerHTML = "";
     var t = document.createElement("div");
-    t.textContent = (added > 0 ? "Added " + added + ". " : "") + (reps.length === 1
-      ? "You\u2019ve already used this photo in " + reps[0].where + ", so it was not added again."
-      : "You\u2019ve already used " + reps.length + " of these photos (in " + reps.map(function (r) { return r.where; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", ") + "), so they were not added again.");
+    t.textContent = reps.length === 1
+      ? "Heads up: you\u2019ve already used this photo in " + reps[0].where + "."
+      : "Heads up: you\u2019ve already used " + reps.length + " of these photos (in " + reps.map(function (r) { return r.where; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", ") + ").";
     m.appendChild(t);
-    var room = 4 - S.months[activeMo].photos.length;
-    if (room > 0) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.id = "use-anyway";
-      b.style.cssText = "margin-top:8px;height:40px;font-size:15px;width:auto;padding:0 14px";
-      b.textContent = reps.length === 1 ? "Use it anyway" : "Use them anyway";
-      b.onclick = function () {
-        var mo = S.months[activeMo]; mo.photos = mo.photos.concat(heldBack.slice(0, 4 - mo.photos.length)); heldBack = [];
-        if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
-        save(); savePhotos(activeMo); renderMonthView(); pickMsg("Added.", true); pickTimer = setTimeout(function () { pickMsg(""); }, 2500);
-      };
-      m.appendChild(b);
-    }
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn line sm"; b.id = "remove-repeat";
+    b.style.cssText = "margin-top:8px;height:40px;font-size:15px;width:auto;padding:0 14px";
+    b.textContent = reps.length === 1 ? "Remove it from this month" : "Remove them from this month";
+    b.onclick = function () {
+      var mo = S.months[activeMo], gone = reps.map(function (r) { return r.ph; });
+      mo.photos = mo.photos.filter(function (q) { return gone.indexOf(q) < 0; });
+      if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
+      save(); savePhotos(activeMo); renderMonthView(); pickMsg("Removed.", true); pickTimer = setTimeout(function () { pickMsg(""); }, 2500);
+    };
+    m.appendChild(b);
   }
   function pickMsg(t, ok) { clearTimeout(pickTimer); var m = $("pick-msg"); m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }
   function kindOf(f) { var n = String(f.name || ""), e = n.indexOf(".") >= 0 ? n.split(".").pop().toLowerCase() : ""; return (f.type || e || "unknown type"); }
@@ -811,14 +808,14 @@
     var badKinds = [], repeats = [];
     files.forEach(function (f) { p = p.then(function () { return processFile(f).then(function (ph) {
       var here = existing.some(function (q) { return samePhoto(q.fp, ph.fp); }) ? (activeMo === COVER ? "the cover" : MONTHS[activeMo]) : usedIn(ph, activeMo);
-      if (here) repeats.push({ ph: ph, where: here }); else existing.push(ph);
+      existing.push(ph); if (here) repeats.push({ ph: ph, where: here });
     }, function () { failed++; badKinds.push(kindOf(f)); }); }); });
     p.then(function () {
       mo.photos = existing;
       if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
       selCell = -1; save(); savePhotos(activeMo); pageView = "page"; renderMonthView();
-      var added = files.length - failed - repeats.length;
-      if (repeats.length) { showRepeats(repeats, added); track("cal27_repeat_photo"); return; }
+      var added = files.length - failed;
+      if (repeats.length) { showRepeats(repeats); track("cal27_repeat_photo"); return; }
       if (failed) pickMsg((added ? "Added " + added + ". " : "") + failed + (failed === 1 ? " photo" : " photos") + " could not be opened (" + badKinds.join(", ") + "). Send Pawan a screenshot of this.");
       else pickMsg("Added " + added + (added === 1 ? " photo" : " photos") + (skipped ? ". A month holds 4, so " + skipped + " left out." : "."), true);
       clearTimeout(pickTimer); pickTimer = setTimeout(function () { if (!failed) pickMsg(""); }, 4000);
@@ -873,7 +870,7 @@
       var p = PATS[k];
       var g = function(key) { return mt[p[key]]; };
       var d = +g("d"), mo2 = p.mn ? monthNo(g("m")) : +g("m"), yr = g("y");
-      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").replace(/\s+(on|is)$/i,"").trim().slice(0,48);
+      var nm = String(g("n")).replace(/^[\s,:;|\-\u2013\u2014"']+|[\s,:;|\-\u2013\u2014"']+$/g,"").replace(/\s+(on|is)$/i,"").trim();
       if (yr) { yr = +yr; if (yr < 100) yr += 2000; if (yr !== YEAR) return null; }
       if (!nm || !(mo2 >= 1 && mo2 <= 12) || !(d >= 1 && d <= dim(mo2))) return null;
       return { n: nm, d: d, m: mo2, type: "Other" };
@@ -897,7 +894,7 @@
       var d1 = +mt[P.d1], d2 = +mt[P.d2];
       if (!(d1 >= 1 && d1 <= dim(m1) && d2 >= 1 && d2 <= dim(m2))) continue;
       if (m2 < m1 || (m2 === m1 && d2 <= d1)) continue;
-      var n = String(mt[P.n]).replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(from|on)$/i, "").slice(0, 48);
+      var n = String(mt[P.n]).replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(from|on)$/i, "");
       if (!n) continue;
       return { n: n, d: d1, m: m1, ed: d2, em: m2, type: "Range" };
     }
@@ -912,7 +909,7 @@
     var m = activeMo + 1, t = line.trim(), mt = /^(\d{1,2})(?:st|nd|rd|th)?[\s,:\-]+(.+)$/.exec(t) || null, d, n;
     if (mt) { d = +mt[1]; n = mt[2]; } else { mt = /^(.+?)[\s,:\-]+(\d{1,2})(?:st|nd|rd|th)?$/.exec(t); if (mt) { n = mt[1]; d = +mt[2]; } }
     if (!mt || !(d >= 1 && d <= dim(m))) return null;
-    n = n.replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(on|is)$/i, "").slice(0, 48);
+    n = n.replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(on|is)$/i, "");
     return n ? { n: n, d: d, m: m, type: "Other" } : null;
   }
   var draftDates = [];
@@ -1030,7 +1027,7 @@
     if (cur === 1) { renderLayoutPicker(); queueDraw(); } else if (cur === 3) renderOverview(); else if (cur === 5) renderTable();
   });
 
-  $("cover-name").addEventListener("input", function () { S.name = this.value.slice(0, 40); save(); queueDraw(); });
+  $("cover-name").addEventListener("input", function () { S.name = this.value; save(); queueDraw(); });
   function renderMonthView() {
     var isCover = activeMo === COVER;
     $("mc-month-name").textContent = isCover ? "Cover" : MONTHS[activeMo] + " 2027";
@@ -1466,28 +1463,27 @@
     var ly = gy + ch * rows + (a5 ? 6 : 10), lh = a5 ? 4.9 : 7.4, fz = a5 ? 3.3 : 5.2;
     var bottom = ar.y + ar.h - (a5 ? 6 : 12);
     var cols = a5 ? 1 : 2, colw = iw / cols;
-    var perCol = Math.max(1, Math.floor((bottom - ly) / lh)), cap = perCol * cols;
-    var shown = ent.length > cap ? ent.slice(0, cap - 1) : ent;
+    // Lay the dates out line by line; a long name wraps under itself instead of being cut short
     ctx.textAlign = "left";
-    shown.forEach(function (e, k) {
-      var col = Math.floor(k / perCol), row = k % perCol;
-      var ex2 = ix + col * colw, ey = ly + row * lh;
-      ctx.beginPath(); ctx.arc((ex2 + 1.3) * u, (ey - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
+    var lx = 4 + fz * 2.4, maxw = (colw - lx - 3) * u, slots = [];
+    ctx.font = "400 " + fz * u + "px " + FBODY;
+    ent.forEach(function (e) { slots.push({ e: e, lines: wrap(ctx, e.n, maxw) }); });
+    var lh2 = lh * 0.82, col = 0, yy = ly, placed = 0;
+    for (var si = 0; si < slots.length; si++) {
+      var need = lh * 1 + lh2 * (slots[si].lines.length - 1);
+      if (yy + need - lh > bottom) { col++; yy = ly; if (col >= cols) break; }
+      var e = slots[si].e, ex2 = ix + col * colw;
+      ctx.beginPath(); ctx.arc((ex2 + 1.3) * u, (yy - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
       ctx.fillStyle = e.t === "b" ? AMBER : e.t === "r" ? "#E9C46A" : NAVY; ctx.fill();
-      ctx.fillStyle = NAVY;
-      ctx.font = "700 " + fz * u + "px " + FBODY;
-      var lx = 4 + fz * 2.4;
-      ctx.fillText(String(e.d), (ex2 + 4) * u, ey * u);
+      ctx.fillStyle = NAVY; ctx.font = "700 " + fz * u + "px " + FBODY;
+      ctx.fillText(String(e.d), (ex2 + 4) * u, yy * u);
       ctx.font = "400 " + fz * u + "px " + FBODY;
-      var label = e.n, maxw = (colw - lx - 3) * u;
-      while (label.length > 3 && ctx.measureText(label).width > maxw) label = label.slice(0, -2);
-      if (label !== e.n) label = label.replace(/\s+$/, "") + "...";
-      ctx.fillText(label, (ex2 + lx) * u, ey * u);
-    });
-    if (ent.length > cap) {
-      var k2 = shown.length, col2 = Math.floor(k2 / perCol), row2 = k2 % perCol;
+      slots[si].lines.forEach(function (ln, li) { ctx.fillText(ln, (ex2 + lx) * u, (yy + li * lh2) * u); });
+      yy += need; placed++;
+    }
+    if (placed < slots.length) {
       ctx.fillStyle = MUTE; ctx.font = "400 " + fz * u + "px " + FBODY;
-      ctx.fillText("+ " + (ent.length - shown.length) + " more", (ix + col2 * colw + 4) * u, (ly + row2 * lh) * u);
+      ctx.fillText("+ " + (slots.length - placed) + " more", (ix + Math.min(col, cols - 1) * colw + 4) * u, Math.min(yy, bottom) * u);
     }
   }
 
