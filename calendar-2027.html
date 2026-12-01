@@ -188,6 +188,9 @@
   /* ---- v2: the month page you edit, all 12 months, on a table ---- */
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
+  .viewt{display:flex;gap:6px}
+  .viewt button{flex:1;border:1px solid var(--line);background:transparent;border-radius:2px;min-height:40px;font-size:14px}
+  .viewt button.on{border-color:var(--navy);background:var(--navy);color:#fff}
   .pickmsg{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:10px 12px;font-size:14px;line-height:1.4}
   .pickmsg.ok{background:#E9F3EC;color:#1d4d32;border-left-color:#2f7a57}
   .page-hint{margin:-6px 0 0;font-size:13px;color:var(--mute);text-align:center;min-height:18px}
@@ -246,6 +249,7 @@
       <div class="szt" role="group" aria-label="Calendar size"><button type="button" data-size="a5">Desk</button><button type="button" data-size="a3">Wall</button></div>
     </div>
     <div class="month-card-body">
+      <div class="viewt" role="group" aria-label="What to show"><button type="button" data-view="page" class="on" aria-pressed="true">Whole page</button><button type="button" data-view="dates" aria-pressed="false">Dates up close</button></div>
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
       <p class="page-hint" id="page-hint"></p>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
@@ -546,6 +550,15 @@
 
   /* ---- The month page: what will be printed, and where you edit the photos ---- */
   var EU = 0; // canvas pixels per mm
+  var pageView = "page", flashDay = false;
+  function setView(v) {
+    pageView = v;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) { var on = b.getAttribute("data-view") === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    $("page-canvas").style.cursor = v === "dates" ? "default" : "grab";
+    if (v === "dates") setHint("This is the dates side, as large as your screen allows. It prints at the real size."); else defaultHint();
+    queueDraw();
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-view]"); if (b) setView(b.getAttribute("data-view")); });
   var drawQueued = false;
   function drawMonthPage() {
     drawQueued = false;
@@ -555,6 +568,20 @@
     var W = Math.round(d.w * EU), H = Math.round(d.h * EU);
     if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
     var bm = composeCollage(activeMo, ph.w * EU, ph.h * EU);
+    if (pageView === "dates") {
+      // the calendar side only, as large as the screen allows, so the dates are easy to read
+      var ar = S.size === "a5" ? { x: 105, y: 0, w: 105, h: 148 } : { x: 0, y: 230, w: 297, h: 190 };
+      var full = document.createElement("canvas"); full.width = W; full.height = H;
+      drawPage(full.getContext("2d"), S.size, activeMo, EU, bm, 0);
+      var cw = Math.round(ar.w * EU), chh = Math.round(ar.h * EU);
+      if (c.width !== cw) c.width = cw; if (c.height !== chh) c.height = chh;
+      c.getContext("2d").drawImage(full, ar.x * EU, ar.y * EU, cw, chh, 0, 0, cw, chh);
+      if (flashDay) {
+        var cx = c.getContext("2d"); cx.save(); cx.strokeStyle = "#D9412F"; cx.lineWidth = 8;
+        cx.strokeRect(4, 4, cw - 8, chh - 8); cx.restore();
+      }
+      return;
+    }
     var ctx = c.getContext("2d");
     drawPage(ctx, S.size, activeMo, EU, bm, 0);
     if (selCell >= 0 && S.months[activeMo].photos[selCell]) {
@@ -582,6 +609,7 @@
     setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to choose what shows." : "Drag a photo to move it in its frame. Tap a photo, then tap another, to swap them.");
   }
   function onDown(e) {
+    if (pageView === "dates") return;
     var h = hitCell(e); if (!h.inPhoto) return;
     var m = S.months[activeMo];
     if (!m.photos.length) { openFilePicker(); return; }
@@ -705,7 +733,7 @@
     p.then(function () {
       mo.photos = existing;
       if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
-      selCell = -1; save(); savePhotos(activeMo); renderMonthView();
+      selCell = -1; save(); savePhotos(activeMo); pageView = "page"; renderMonthView();
       var added = files.length - failed;
       if (failed) pickMsg((added ? "Added " + added + ". " : "") + failed + (failed === 1 ? " photo" : " photos") + " could not be opened (" + badKinds.join(", ") + "). Send Pawan a screenshot of this.");
       else pickMsg("Added " + added + (added === 1 ? " photo" : " photos") + (skipped ? ". A month holds 4, so " + skipped + " left out." : "."), true);
@@ -781,7 +809,14 @@
     var other = ok.filter(function (e) { return e.m - 1 !== activeMo; });
     $("voice-hint").textContent = bad.length ? "Could not read: " + bad.join(", ") + ". Try \"Amma's birthday 15\"." :
       other.length ? "Added. " + other.map(function (e) { return e.n + " went to " + MONTHS[e.m - 1]; }).join(", ") + "." : "";
-    if (ok.length) { $("date-input").value = ""; save(); renderDateChips(); queueDraw(); }
+    if (ok.length) {
+      $("date-input").value = ""; save(); renderDateChips();
+      if (ok.some(function (e) { return e.m - 1 === activeMo; })) {
+        flashDay = true; setView("dates");
+        $("page-canvas").scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
+      } else queueDraw();
+    }
   });
 
   /* ---- Voice input ---- */
@@ -834,7 +869,7 @@
     $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
     $("s1-stepno").textContent = "Month " + (activeMo + 1) + " of 12";
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
-    defaultHint(); $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg("");
+    $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); setView("page");
     queueDraw();
   }
   (function () {
