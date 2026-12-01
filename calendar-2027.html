@@ -188,6 +188,8 @@
   /* ---- v2: the month page you edit, all 12 months, on a table ---- */
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
+  .pickmsg{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:10px 12px;font-size:14px;line-height:1.4}
+  .pickmsg.ok{background:#E9F3EC;color:#1d4d32;border-left-color:#2f7a57}
   .page-hint{margin:-6px 0 0;font-size:13px;color:var(--mute);text-align:center;min-height:18px}
   .photo-count{font-size:12px;color:var(--mute);margin-top:4px}
   .add-thumb{border:1.5px dashed var(--line)!important;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mute);cursor:pointer}
@@ -246,6 +248,7 @@
     <div class="month-card-body">
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
       <p class="page-hint" id="page-hint"></p>
+      <div class="pickmsg" id="pick-msg" role="status" hidden></div>
       <div id="photo-row"></div>
 
       <div id="layout-picker" hidden>
@@ -665,20 +668,27 @@
 
   /* ---- File picking ---- */
   function openFilePicker() { $("month-file-input").value = ""; $("month-file-input").click(); }
+  function pickMsg(t, ok) { var m = $("pick-msg"); m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }
+  function kindOf(f) { var n = String(f.name || ""), e = n.indexOf(".") >= 0 ? n.split(".").pop().toLowerCase() : ""; return (f.type || e || "unknown type"); }
   $("month-file-input").addEventListener("change", function () {
-    var files = Array.prototype.slice.call(this.files); if (!files.length) return;
+    var files = Array.prototype.slice.call(this.files || []);
+    if (!files.length) { pickMsg("No photos came back from your phone. Try again, or open this page in Chrome."); return; }
+    pickMsg("Got " + files.length + (files.length === 1 ? " photo" : " photos") + ". Opening...", true);
     var mo = S.months[activeMo], existing = mo.photos.slice(), room = 4 - existing.length;
     var skipped = files.length > room ? files.length - room : 0;
     files = files.slice(0, Math.max(0, room));
     setHint("Adding " + files.length + (files.length === 1 ? " photo..." : " photos..."));
     var p = Promise.resolve(), failed = 0;
-    files.forEach(function (f) { p = p.then(function () { return processFile(f).then(function (ph) { existing.push(ph); }, function () { failed++; }); }); });
+    var badKinds = [];
+    files.forEach(function (f) { p = p.then(function () { return processFile(f).then(function (ph) { existing.push(ph); }, function () { failed++; badKinds.push(kindOf(f)); }); }); });
     p.then(function () {
       mo.photos = existing;
       if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
       selCell = -1; save(); savePhotos(activeMo); renderMonthView();
-      if (skipped) setHint("A month holds 4 photos, so " + skipped + (skipped === 1 ? " photo was" : " photos were") + " left out.");
-      else if (failed) setHint(failed + (failed === 1 ? " photo" : " photos") + " could not be opened. Try a JPG or PNG.");
+      var added = files.length - failed;
+      if (failed) pickMsg((added ? "Added " + added + ". " : "") + failed + (failed === 1 ? " photo" : " photos") + " could not be opened (" + badKinds.join(", ") + "). Send Pawan a screenshot of this.");
+      else pickMsg("Added " + added + (added === 1 ? " photo" : " photos") + (skipped ? ". A month holds 4, so " + skipped + " left out." : "."), true);
+      setTimeout(function () { if (!failed) pickMsg(""); }, 4000);
       track("cal27_photos_mo" + activeMo);
     });
   });
@@ -803,7 +813,7 @@
     $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
     $("s1-stepno").textContent = "Month " + (activeMo + 1) + " of 12";
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
-    defaultHint(); $("voice-hint").textContent = ""; $("date-input").value = "";
+    defaultHint(); $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg("");
     queueDraw();
   }
   (function () {
@@ -867,6 +877,7 @@
   function idb() {
     return new Promise(function (res, rej) {
       try {
+        setTimeout(function () { rej(new Error("slow")); }, 4000);
         var rq = indexedDB.open(DBN, 1);
         rq.onupgradeneeded = function () { rq.result.createObjectStore("months"); };
         rq.onsuccess = function () { res(rq.result); }; rq.onerror = function () { rej(rq.error); };
@@ -899,7 +910,7 @@
         }).then(function (items) {
           return Promise.all(items.map(function (it) {
             return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.blob = it.blob; return p; }, function () { return null; });
-          })).then(function (ps) { m.photos = ps.filter(Boolean).slice(0, 4); });
+          })).then(function (ps) { if (!m.photos.length) m.photos = ps.filter(Boolean).slice(0, 4); });
         });
       }));
     }).catch(function () {});
