@@ -189,6 +189,9 @@
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
   .viewt{display:flex;gap:6px}
+  .dateok{margin-top:8px;background:#E9F3EC;color:#1d4d32;border-left:3px solid #2f7a57;padding:9px 12px;font-size:14px;line-height:1.4}
+  .dates-tip{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+  #parse-dates-btn:not([disabled]){background:var(--navy);color:#fff;border-color:var(--navy)}
   .page-wrap.dates #page-canvas{width:auto;max-width:100%;max-height:40vh;margin:0 auto}
   .viewt button{flex:1;border:1px solid var(--line);background:transparent;border-radius:2px;min-height:40px;font-size:14px}
   .viewt button.on{border-color:var(--navy);background:var(--navy);color:#fff}
@@ -254,18 +257,19 @@
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
       <div id="dates-box">
         <div class="dates-label" style="margin-bottom:8px">Important dates this month</div>
-        <div class="date-chips" id="date-chips"></div>
-        <div style="height:8px"></div>
         <div class="date-input-row">
           <div class="date-input-box">
-            <textarea id="date-input" rows="1" placeholder="Amma's birthday 15"></textarea>
+            <textarea id="date-input" rows="2" placeholder="Amma's birthday 15, school trip 22"></textarea>
           </div>
           <button class="mic-btn" id="mic-btn" type="button" aria-label="Speak a date" title="Speak a date">
             <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
           </button>
         </div>
         <div class="voice-hint" id="voice-hint"></div>
-        <button class="btn line sm" id="parse-dates-btn" type="button" style="margin-top:8px;height:44px;font-size:17px">Add date</button>
+        <div class="dateok" id="date-ok" role="status" hidden></div>
+        <button class="btn line sm" id="parse-dates-btn" type="button" disabled style="margin-top:8px;min-height:48px;height:auto;padding:8px 14px;font-size:17px;line-height:1.25">Add date</button>
+        <p class="dates-tip">Add several at once with commas: Amma's birthday 15, school trip 22</p>
+        <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
       </div>
       <p class="page-hint" id="page-hint"></p>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
@@ -802,23 +806,39 @@
     return n ? { n: n, d: d, m: m, type: "Other" } : null;
   }
   var draftDates = [];
-  function readDraft() {
-    var text = $("date-input").value, ok = [], bad = 0;
-    text.split(/\r?\n|;/).forEach(function (line) { if (!line.trim()) return; var r = parseForMonth(line); if (r) ok.push(r); else bad++; });
+  // Several dates in one go: "Amma's birthday 15, Thatha birthday 9, school trip 22".
+  // A piece that does not read alone is tried together with the next one ("Amma, 15 Jan").
+  function parseList(text) {
+    var parts = text.split(/\r?\n|;|,/).map(function (x) { return x.trim(); }).filter(Boolean), ok = [], bad = [];
+    for (var i = 0; i < parts.length; i++) {
+      var r = parseForMonth(parts[i]);
+      if (r) { ok.push(r); continue; }
+      if (i + 1 < parts.length) { var r2 = parseForMonth(parts[i] + ", " + parts[i + 1]); if (r2) { ok.push(r2); i++; continue; } }
+      bad.push(parts[i]);
+    }
     return { ok: ok, bad: bad, empty: !text.trim() };
   }
+  function whenOf(e) { return DAYN[dow(e.m, e.d)] + " " + e.d + " " + MON[e.m - 1]; }
+  function readDraft() { return parseList($("date-input").value); }
+  function paintAddBtn(dr) {
+    var b = $("parse-dates-btn");
+    if (!dr || !dr.ok.length) { b.disabled = true; b.textContent = "Add date"; return; }
+    b.disabled = false;
+    b.textContent = dr.ok.length === 1 ? "Add " + dr.ok[0].n + ", " + whenOf(dr.ok[0]) : "Add these " + dr.ok.length + " dates";
+  }
+  function dateOk(t) { var m = $("date-ok"); m.textContent = t; m.hidden = !t; }
   var draftTimer = null;
   $("date-input").addEventListener("input", function () {
-    clearTimeout(draftTimer);
+    clearTimeout(draftTimer); dateOk("");
     draftTimer = setTimeout(function () {
       var dr = readDraft();
-      draftDates = dr.ok;
+      draftDates = dr.ok; paintAddBtn(dr);
       if (dr.empty) { $("voice-hint").textContent = ""; queueDraw(); return; }
       if (pageView !== "dates") setView("dates");
-      var here = dr.ok.filter(function (e) { return e.m - 1 === activeMo; });
-      $("voice-hint").textContent = here.length ? "This is how it will print. Tap Add date to keep it." :
-        dr.ok.length ? "That date is in " + MONTHS[dr.ok[0].m - 1] + ". Tap Add date and it goes there." :
-        "Add the day, like \u201CAmma\u2019s birthday 15\u201D.";
+      var other = dr.ok.filter(function (e) { return e.m - 1 !== activeMo; });
+      $("voice-hint").textContent = dr.bad.length ? "Could not read \u201C" + dr.bad[0] + "\u201D. Add the day, like \u201CAmma\u2019s birthday 15\u201D." :
+        other.length ? other.map(function (e) { return e.n + " goes to " + MONTHS[e.m - 1]; }).join(", ") + "." :
+        dr.ok.length ? "This is how it will print. Tap the button below to keep it." : "";
       queueDraw();
     }, 150);
   });
@@ -826,25 +846,24 @@
     if (pageView !== "dates") setView("dates");
     setTimeout(function () { var w = document.querySelector(".viewt"); if (w) window.scrollTo({ top: w.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" }); }, 350);
   });
-  $("date-input").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("parse-dates-btn").click(); } });
+  $("date-input").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!$("parse-dates-btn").disabled) $("parse-dates-btn").click(); } });
   $("parse-dates-btn").addEventListener("click", function () {
-    draftDates = [];
-    var text = $("date-input").value.trim(); if (!text) return;
-    var ok = [], bad = [];
-    text.split(/\r?\n|;/).forEach(function (line) { if (!line.trim()) return; var r = parseForMonth(line); if (r) ok.push(r); else bad.push(line.trim()); });
-    ok.forEach(function (e) {
-      if (e.m - 1 === activeMo) S.months[activeMo].dates.push(e); else S.months[e.m - 1].dates.push(e);
+    var dr = readDraft(); draftDates = [];
+    if (!dr.ok.length) return;
+    var dup = [];
+    dr.ok = dr.ok.filter(function (e) {
+      var there = S.months[e.m - 1].dates.some(function (x) { return x.d === e.d && x.n.toLowerCase() === e.n.toLowerCase(); });
+      if (there) dup.push(e.n); return !there;
     });
-    var other = ok.filter(function (e) { return e.m - 1 !== activeMo; });
-    $("voice-hint").textContent = bad.length ? "Could not read: " + bad.join(", ") + ". Try \"Amma's birthday 15\"." :
-      other.length ? "Added. " + other.map(function (e) { return e.n + " went to " + MONTHS[e.m - 1]; }).join(", ") + "." : "";
-    if (ok.length) {
-      $("date-input").value = ""; save(); renderDateChips();
-      if (ok.some(function (e) { return e.m - 1 === activeMo; })) {
-        flashDay = true; setView("dates");
-        setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
-      } else queueDraw();
-    }
+    dr.ok.forEach(function (e) { S.months[e.m - 1].dates.push(e); });
+    save(); renderDateChips();
+    $("date-input").value = ""; paintAddBtn(null);
+    $("voice-hint").textContent = dr.bad.length ? "Could not read \u201C" + dr.bad.join("\u201D, \u201C") + "\u201D, so " + (dr.bad.length === 1 ? "it was" : "they were") + " left out." : "";
+    dateOk((dr.ok.length ? "\u2713 Added " + dr.ok.map(function (e) { return e.n + ", " + whenOf(e); }).join("; ") + "." : "") +
+      (dup.length ? (dr.ok.length ? " " : "") + dup.join(", ") + (dup.length === 1 ? " is" : " are") + " already on the calendar." : ""));
+    track("cal27_dates_added");
+    flashDay = true; setView("dates");
+    setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
   });
 
   /* ---- Voice input ---- */
@@ -859,12 +878,17 @@
       if (fin) { box.value = (box.value ? box.value + "\n" : "") + fin.trim(); box.dispatchEvent(new Event("input")); }
       else if (interim) $("voice-hint").textContent = interim;
     };
-    recog.onerror = function (e) { $("voice-hint").textContent = e.error === "not-allowed" ? "Microphone access was blocked." : "Could not hear that. Try again."; stopListening(); };
+    recog.onerror = function (e) {
+      $("voice-hint").textContent = (e.error === "not-allowed" || e.error === "service-not-allowed")
+        ? "This page is not allowed to use the microphone here. Use the mic on your phone keyboard instead: tap the date box, then the mic on the keyboard."
+        : e.error === "no-speech" ? "Did not hear anything. Tap the mic and speak." : "Voice did not work (" + e.error + "). Use the mic on your phone keyboard instead.";
+      stopListening();
+    };
     recog.onend = function () { stopListening(); };
   }
   function stopListening() { isListening = false; var b = $("mic-btn"); b.classList.remove("listening"); b.setAttribute("aria-label", "Speak a date"); }
   $("mic-btn").addEventListener("click", function () {
-    if (!recog) { $("voice-hint").textContent = "Voice does not work in this browser. Type instead."; return; }
+    if (!recog) { $("voice-hint").textContent = "Voice does not work in this browser. Use the mic on your phone keyboard: tap the date box, then the mic on the keyboard."; return; }
     if (isListening) { recog.stop(); stopListening(); return; }
     isListening = true; this.classList.add("listening"); this.setAttribute("aria-label", "Stop listening");
     $("voice-hint").textContent = "Listening. Say something like “Amma’s birthday 15”";
@@ -897,7 +921,7 @@
     $("mc-month-name").textContent = MONTHS[activeMo] + " 2027";
     $("s1-stepno").textContent = "Month " + (activeMo + 1) + " of 12";
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
-    draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); setView("page");
+    draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); dateOk(""); paintAddBtn(null); setView("page");
     queueDraw();
   }
   (function () {
