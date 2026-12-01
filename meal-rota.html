@@ -182,7 +182,9 @@
   .datechange { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:14px; background:#E7F5EF; }
   .datechange .t2 { font-size:18px; font-weight:700; color:#04342C; line-height:1.25; }
   .datechange .p2 { margin:6px 0 0; font-size:15px; line-height:1.5; color:#04342C; }
-  .swapnote { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:12px 14px; background:#E7F5EF; }
+  .swapnote { margin:12px 0 4px; border:1.5px solid #0F6E56; border-radius:14px; padding:9px 12px; background:#E7F5EF; font-size:13.5px; color:#04342C; }
+  .swapnote .swh { display:block; font-size:13px; letter-spacing:.02em; margin-bottom:2px; }
+  .swapnote div.sw { display:block; padding:2px 0; border:0 !important; font-size:13.5px; line-height:1.35; }
   .swapnote .sw { display:flex; gap:8px; align-items:flex-start; padding:6px 0; }
   .swapnote .sw + .sw { border-top:1px solid #9FE1CB; }
   .swapnote .sw b { display:block; font-size:15px; color:#04342C; line-height:1.3; }
@@ -369,7 +371,7 @@
   a.cls.b { background: #F1EFE8; border: 1px solid #B4B2A9; color: #444441; }
   a.cls.p { background: #FAEEDA; border: 1px solid #EF9F27; color: #633806; }
   a.cls:focus-visible { outline: 3px solid #2e9e6e; outline-offset: 2px; }
-  .swapnote .nudge { margin:6px 0 0; font-size:14px; color:#085041; }
+  .swapnote .nudge { margin:4px 0 0; font-size:12.5px; color:#085041; }
   details.howswap { margin:10px 0 4px; border:1px solid #d9d4c7; border-radius:14px; background:#fff; padding:0 14px; }
   details.howswap summary { cursor:pointer; padding:12px 0; font-size:15px; font-weight:700; }
   details.howswap ol { list-style:none; margin:0 0 12px; padding:0; }
@@ -815,7 +817,7 @@
     document.body.classList.toggle("choosing", !(S.me && !S.addingChild));
     // identity picker
     if (S.me && !S.addingChild) {
-      hide("meCard"); show("meBadge"); show("meSaved"); show("savePhone");
+      hide("meCard"); show("meBadge"); if (S.justPicked) show("meSaved"); else hide("meSaved"); show("savePhone");
       $("meLabel").textContent = S.mine.length > 1 ? "Your children:" : "You are";
       var nm = $("meName"); nm.textContent = "";
       S.mine.forEach(function (n, i) {
@@ -838,7 +840,7 @@
       distinctChildren().forEach(function (n) {
         if (isMe(n)) return;
         var b = el("button", "chip2", n); b.type = "button";
-        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; track(adding ? "rota_me_add" : "rota_me"); ping("child_added"); claimChild(n); render(); window.scrollTo({ top: 0 }); };
+        b.onclick = function () { setMine((S.mine || []).concat([n])); S.addingChild = false; S.justPicked = true; track(adding ? "rota_me_add" : "rota_me"); ping("child_added"); claimChild(n); render(); window.scrollTo({ top: 0 }); };
         chips.appendChild(b);
       });
     }
@@ -1246,21 +1248,19 @@
     if (S.swapFrom || !S.rota) return;
     var pairs = swapPairs(), box;
     if (pairs.length) {
+      // Short (1 Dec 2026): it sits above Your day, so it must not push the parent's own day off the first screen.
       box = el("div", "swapnote");
+      box.appendChild(el("b", "swh", pairs.length > 1 ? "Swaps made" : "Swap made"));
       pairs.forEach(function (pr) {
-        var row = el("div", "sw");
-        var txt = el("div");
-        txt.appendChild(el("b", "", "Swap made: " + firstName(pr.a.child) + " and " + firstName(pr.b.child)));
-        txt.appendChild(el("span", "", firstName(pr.a.child) + " now brings " + pretty(pr.a.date) + ". " + firstName(pr.b.child) + " now brings " + pretty(pr.b.date) + "."));
-        row.appendChild(txt); box.appendChild(row);
+        box.appendChild(el("div", "sw", firstName(pr.a.child) + " now " + pretty(pr.a.date) + ", " + firstName(pr.b.child) + " now " + pretty(pr.b.date)));
       });
-      box.appendChild(el("p", "nudge", "Want to swap too? Tap your date and choose Swap this day."));
+      box.appendChild(el("p", "nudge", "Want to swap too? Tap Swap this day on your card."));
       host.appendChild(box);
     }
     // The one how-to on the page, right under the Swap made box (Pawan, 30 Nov 2026). The lower copy was removed.
     var det = el("details", "howswap"); det.id = "swapHow";
     // With no Swap made box it stays tucked away; the How to swap link at the top opens it.
-    det.hidden = !pairs.length && !S.howSwapOpen;
+    det.hidden = !S.howSwapOpen;
     det.appendChild(el("summary", "", "How to swap your meal day"));
     var ol = el("ol");
     [["Tap your date", "Find your name in the plan and tap it, then tap Swap this day."],
@@ -2124,7 +2124,7 @@
   // Owner view: only on a phone or laptop opened once with ?owner=1. Parents never see it.
   function renderOwner() {
     if (!OWNER || PREVIEW || $("ownerBox")) return;
-    var anchor = $("yourDay"); if (!anchor || !anchor.parentNode) return;
+    var anchor = $("comingUp"); if (!anchor || !anchor.parentNode) return; // below the parent's own cards, so the first screen looks like a parent's
     var box = el("div", "ownerbox"); box.id = "ownerBox";
     box.appendChild(el("div", "ownerh", "Owner view. Your own opens and taps are not counted."));
     var out = el("pre", "ownerout", "Loading..."); out.id = "ownerOut";
@@ -2157,7 +2157,7 @@
     var allBox = el("details", "ownerall"); allBox.id = "ownerAll"; allBox.open = true;
     allBox.appendChild(el("summary", "", "Everyone, all in one place"));
     box.appendChild(allBox);
-    anchor.parentNode.insertBefore(box, anchor);
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
     load(1);
     fillOwnerAll();
   }

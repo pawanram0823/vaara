@@ -116,9 +116,10 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   // everyone else sees it at the top, with the real names and dates
   const lian = await openAs(id, "Lian");
   const note = await lian.locator("#swapNotice .swapnote").innerText();
-  assert.match(note, /Swap made: Anika and Farah|Swap made: Farah and Anika/);
-  assert.match(note, /Farah now brings Tue 22 Dec/);
-  assert.match(note, /Anika now brings Mon 21 Dec/);
+  assert.match(note, /Swap made/);
+  assert.match(note, /Farah now Tue 22 Dec/);
+  assert.match(note, /Anika now Mon 21 Dec/);
+  assert.strictEqual(await lian.locator("#swapHow").isVisible(), false, "the how-to waits behind the How to swap link, so Your day stays on the first screen");
   assert.match(note, /Want to swap too\?/);
   assert.ok(!/[–—]/.test(note), "no dashes");
   await lian.screenshot({ path: "/tmp/swap-4-banner-top.png" });
