@@ -268,7 +268,7 @@
         <div class="voice-hint" id="voice-hint"></div>
         <div class="dateok" id="date-ok" role="status" hidden></div>
         <button class="btn line sm" id="parse-dates-btn" type="button" disabled style="margin-top:8px;min-height:48px;height:auto;padding:8px 14px;font-size:17px;line-height:1.25">Add date</button>
-        <p class="dates-tip">Add several at once with commas: Amma's birthday 15, school trip 22</p>
+        <p class="dates-tip">Add several at once with commas: Amma's birthday 15, school trip 22. For a stretch of days: Summer vacation 12 Apr to 31 May</p>
         <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
       </div>
       <p class="page-hint" id="page-hint"></p>
@@ -441,7 +441,8 @@
     } catch (e) {}
   }
   function okEntry(x) {
-    return x && typeof x.n === "string" && x.m >= 1 && x.m <= 12 && x.d >= 1 && x.d <= dim(x.m);
+    return x && typeof x.n === "string" && x.m >= 1 && x.m <= 12 && x.d >= 1 && x.d <= dim(x.m) &&
+      (!x.em || (x.em >= x.m && x.em <= 12 && x.ed >= 1 && x.ed <= dim(x.em)));
   }
 
   function $(id) { return document.getElementById(id); }
@@ -749,17 +750,23 @@
   }
 
   /* ---- Date chips ---- */
+  function inRange(b, m) { return b.em && m >= b.m && m <= b.em; }
   function renderDateChips() {
-    var mo = S.months[activeMo], h = "";
-    mo.dates.forEach(function (d, k) {
-      h += '<div class="date-chip" data-chip="' + k + '"><span>' + esc(d.n) + ' &middot; ' + d.d + ' ' + MON[d.m - 1] + '</span>' +
-        '<button type="button" aria-label="Remove ' + esc(d.n) + '">&#x2715;</button></div>';
+    var h = "", m = activeMo + 1;
+    S.months.forEach(function (mo, mi) {
+      mo.dates.forEach(function (d, k) {
+        if (!(mi === activeMo || inRange(d, m))) return;
+        var when = d.em ? d.d + " " + MON[d.m - 1] + " to " + d.ed + " " + MON[d.em - 1] : d.d + " " + MON[d.m - 1];
+        h += '<div class="date-chip" data-chip="' + mi + ':' + k + '"><span>' + esc(d.n) + ' &middot; ' + when + '</span>' +
+          '<button type="button" aria-label="Remove ' + esc(d.n) + '">&#x2715;</button></div>';
+      });
     });
     $("date-chips").innerHTML = h;
   }
   $("date-chips").addEventListener("click", function (e) {
     var chip = e.target.closest("[data-chip]"); if (!chip || !e.target.closest("button")) return;
-    S.months[activeMo].dates.splice(+chip.getAttribute("data-chip"), 1);
+    var ref = chip.getAttribute("data-chip").split(":");
+    S.months[+ref[0]].dates.splice(+ref[1], 1);
     save(); renderDateChips(); queueDraw();
   });
 
@@ -796,8 +803,34 @@
     }
     return null;
   }
+  // A stretch of days: "Summer vacation 12 Apr to 31 May", "Exams 3 to 7", "12 Apr - 31 May Summer vacation"
+  var RSEP = "\\s*(?:to|till|until|upto|up to|-|\\u2013|\\u2014)\\s*", RD = "(\\d{1,2})(?:st|nd|rd|th)?", RM = "(?:\\s*([a-z]{3,9})\\.?)?";
+  var RANGE_PATS = [
+    { re: new RegExp("^(.+?)[\\s,:]+" + RD + RM + RSEP + RD + RM + "$", "i"), n: 1, d1: 2, m1: 3, d2: 4, m2: 5 },
+    { re: new RegExp("^" + RD + RM + RSEP + RD + RM + "[\\s,:]+(.+)$", "i"), d1: 1, m1: 2, d2: 3, m2: 4, n: 5 },
+    { re: new RegExp("^(.+?)[\\s,:]+([a-z]{3,9})\\.?\\s*" + RD + RSEP + "(?:([a-z]{3,9})\\.?\\s*)?" + RD + "$", "i"), n: 1, m1: 2, d1: 3, m2: 4, d2: 5 }
+  ];
+  function parseRange(line) {
+    var t = line.replace(/\s+/g, " ").trim();
+    for (var k = 0; k < RANGE_PATS.length; k++) {
+      var P = RANGE_PATS[k], mt = P.re.exec(t); if (!mt) continue;
+      var w1 = mt[P.m1], w2 = mt[P.m2], m1 = w1 ? monthNo(w1) : 0, m2 = w2 ? monthNo(w2) : 0;
+      if ((w1 && !m1) || (w2 && !m2)) continue; // a word that is not a month
+      if (!m1 && !m2) m1 = m2 = activeMo + 1; else if (!m1) m1 = m2; else if (!m2) m2 = m1;
+      var d1 = +mt[P.d1], d2 = +mt[P.d2];
+      if (!(d1 >= 1 && d1 <= dim(m1) && d2 >= 1 && d2 <= dim(m2))) continue;
+      if (m2 < m1 || (m2 === m1 && d2 <= d1)) continue;
+      var n = String(mt[P.n]).replace(/^[\s,:;\-"']+|[\s,:;\-"']+$/g, "").replace(/\s+(from|on)$/i, "").slice(0, 30);
+      if (!n) continue;
+      return { n: n, d: d1, m: m1, ed: d2, em: m2, type: "Range" };
+    }
+    return null;
+  }
   // In a month, a bare "Amma's birthday 15" or "15 Amma's birthday" means this month
   function parseForMonth(line) {
+    var rg = parseRange(line); if (rg) return rg;
+    // looks like a stretch ("20 to 18") but does not make sense: do not guess a single day
+    if (/\d\s*(?:st|nd|rd|th)?\s*(?:[a-z]{3,9}\.?\s*)?(?:to|till|until|-|\u2013)\s*(?:[a-z]{3,9}\.?\s*)?\d/i.test(line)) return null;
     var r = parseOneDateLine(line); if (r) return r;
     var m = activeMo + 1, t = line.trim(), mt = /^(\d{1,2})(?:st|nd|rd|th)?[\s,:\-]+(.+)$/.exec(t) || null, d, n;
     if (mt) { d = +mt[1]; n = mt[2]; } else { mt = /^(.+?)[\s,:\-]+(\d{1,2})(?:st|nd|rd|th)?$/.exec(t); if (mt) { n = mt[1]; d = +mt[2]; } }
@@ -818,7 +851,10 @@
     }
     return { ok: ok, bad: bad, empty: !text.trim() };
   }
-  function whenOf(e) { return DAYN[dow(e.m, e.d)] + " " + e.d + " " + MON[e.m - 1]; }
+  function whenOf(e) {
+    var a = DAYN[dow(e.m, e.d)] + " " + e.d + " " + MON[e.m - 1];
+    return e.em ? a + " to " + DAYN[dow(e.em, e.ed)] + " " + e.ed + " " + MON[e.em - 1] : a;
+  }
   function readDraft() { return parseList($("date-input").value); }
   function paintAddBtn(dr) {
     var b = $("parse-dates-btn");
@@ -852,7 +888,7 @@
     if (!dr.ok.length) return;
     var dup = [];
     dr.ok = dr.ok.filter(function (e) {
-      var there = S.months[e.m - 1].dates.some(function (x) { return x.d === e.d && x.n.toLowerCase() === e.n.toLowerCase(); });
+      var there = S.months[e.m - 1].dates.some(function (x) { return x.d === e.d && (x.ed || 0) === (e.ed || 0) && x.n.toLowerCase() === e.n.toLowerCase(); });
       if (there) dup.push(e.n); return !there;
     });
     dr.ok.forEach(function (e) { S.months[e.m - 1].dates.push(e); });
@@ -1134,17 +1170,27 @@
   var FBODY = '"Public Sans",system-ui,sans-serif';
 
   function titleOf(b) {
-    return b.type === "Other" || b.type === "Festival" || !b.type ? b.n : b.n + "\u2019s " + b.type.toLowerCase();
+    return b.type === "Other" || b.type === "Festival" || b.type === "Range" || !b.type ? b.n : b.n + "\u2019s " + b.type.toLowerCase();
   }
   function allDatesForMonth(m) {
     var out = [];
     FESTS.forEach(function(f){ if (f.m === m) out.push({ d:f.d, n:f.n, t:"f" }); });
-    // month-level dates
-    S.months[m-1].dates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
+    // this family's dates; a stretch of days shows in every month it runs through, written once per month
+    function addOne(b) {
+      if (b.em) {
+        if (!inRange(b, m)) return;
+        var s = b.m === m ? b.d : 1, e = b.em === m ? b.ed : dim(m);
+        var tail = b.m === b.em ? " (" + b.d + " to " + b.ed + ")" : " (" + b.d + " " + MON[b.m - 1] + " to " + b.ed + " " + MON[b.em - 1] + ")";
+        out.push({ d: s, n: b.n + tail, t: "r", s: s, e: e });
+        return;
+      }
+      if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" });
+    }
+    S.months.forEach(function(mo){ mo.dates.forEach(addOne); });
     // global births
     S.births.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:b.type==="Festival"?"f":"b" }); });
     // what is being typed right now, so the parent sees it on the page before tapping Add
-    if (typeof draftDates !== "undefined") draftDates.forEach(function(b){ if (b.m === m) out.push({ d:b.d, n:titleOf(b), t:"b" }); });
+    if (typeof draftDates !== "undefined") draftDates.forEach(addOne);
     out.sort(function(a,b){ return a.d - b.d; });
     return out;
   }
@@ -1251,9 +1297,22 @@
 
     var first = dow(m, 1), days = dim(m), rows = Math.ceil((first + days) / 7);
     var gy = hy + (a5 ? 2.5 : 4);
-    var ent = allDatesForMonth(m), mark = {};
-    ent.forEach(function (e) { mark[e.d] = (mark[e.d] || "") + e.t; });
+    var ent = allDatesForMonth(m), mark = {}, band = {};
+    ent.forEach(function (e) { if (e.t === "r") { for (var q = e.s; q <= e.e; q++) band[q] = 1; } else mark[e.d] = (mark[e.d] || "") + e.t; });
     var rad = Math.min(cw, ch) * 0.42;
+    // a soft band behind every day of a stretch (holidays, trips), one row at a time
+    ctx.fillStyle = "#F6E3B0";
+    for (var bd = 1; bd <= days; bd++) {
+      if (!band[bd]) continue;
+      var bp = first + bd - 1, br = Math.floor(bp / 7), bc = bp % 7;
+      var left = !band[bd - 1] || bc === 0, right = !band[bd + 1] || bc === 6;
+      var bx = ix + cw * bc + (left ? cw * 0.08 : 0), bw = cw - (left ? cw * 0.08 : 0) - (right ? cw * 0.08 : 0);
+      var by = gy + ch * br + ch * 0.1, bh = ch * 0.8, rr = left || right ? bh / 2 : 0;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx * u, by * u, bw * u, bh * u, [left ? rr * u : 0, right ? rr * u : 0, right ? rr * u : 0, left ? rr * u : 0]);
+      else ctx.rect(bx * u, by * u, bw * u, bh * u);
+      ctx.fill();
+    }
     ctx.font = "600 " + ch * 0.4 * u + "px " + FBODY;
     for (var dd = 1; dd <= days; dd++) {
       var pos = first + dd - 1, r = Math.floor(pos / 7), c = pos % 7;
@@ -1278,7 +1337,7 @@
       var col = Math.floor(k / perCol), row = k % perCol;
       var ex2 = ix + col * colw, ey = ly + row * lh;
       ctx.beginPath(); ctx.arc((ex2 + 1.3) * u, (ey - fz * 0.32) * u, 1.15 * u, 0, Math.PI * 2);
-      ctx.fillStyle = e.t === "b" ? AMBER : NAVY; ctx.fill();
+      ctx.fillStyle = e.t === "b" ? AMBER : e.t === "r" ? "#E9C46A" : NAVY; ctx.fill();
       ctx.fillStyle = NAVY;
       ctx.font = "700 " + fz * u + "px " + FBODY;
       var lx = 4 + fz * 2.4;
@@ -1438,7 +1497,7 @@
       pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
     var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Vaara//Family calendar 2027//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
     entries.forEach(function (b, k) {
-      var day = new Date(Date.UTC(YEAR,b.m-1,b.d)), next = new Date(day.getTime()+86400000);
+      var day = new Date(Date.UTC(YEAR,b.m-1,b.d)), next = b.em ? new Date(Date.UTC(YEAR,b.em-1,b.ed+1)) : new Date(day.getTime()+86400000);
       function ymd(x){ return x.getUTCFullYear()+pad2(x.getUTCMonth()+1)+pad2(x.getUTCDate()); }
       var title = titleOf(b);
       var yearly = b.type === "Birthday" || b.type === "Anniversary";
