@@ -106,12 +106,12 @@ test("a phone that already had reminders: its time stays, one line says what cha
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#notifySummary");
   const card = await page.locator("#notifyCard").innerText();
-  assert.match(card, /Reminders are on/);
-  assert.match(card, /one message at 8:00 PM, 2 days before, when something is coming up for Anagha\. Nothing on quiet days\./, "their own time is kept");
+  assert.match(card, /Reminders on,\s*8:00 PM, 2 days before/, "one line, their own time is kept");
   assert.match(card, /New: reminders now include stand-ups, PTMs and class events\./);
   assert.strictEqual(await page.locator("#notifySettings").getAttribute("open"), null, "settings are tucked away");
   assert.strictEqual(await page.locator("#notifySave").count(), 0, "no Save button");
   await page.locator("#notifySettings summary").click();
+  assert.match(await page.locator("#notifyLong").innerText(), /one message at 8:00 PM, 2 days before, when something is coming up for Anagha\. Nothing on quiet days\./);
   await page.locator('input[name="notifyScope"][value="essentials"]').check();
   await page.waitForFunction(() => /Saved\./.test(document.getElementById("notifySaved").textContent));
   const last = page.__saves[page.__saves.length - 1];
