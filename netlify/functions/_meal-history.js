@@ -44,6 +44,18 @@ const HISTORY = [
   { date: "2026-11-18",
     dishes: ["Button idli and chutney", "Small onion sambar", "Mixed vegetable and paneer curry", "Pulav", "Curd", "Apples"],
     avoid: ["idli", "sambar", "mixed vegetable", "paneer", "pulao", "pulav", "apple"] },
+  { date: "2026-11-27",
+    dishes: ["Idli", "Sambar", "Coconut chutney", "Vegetable pulao", "Chickpea sundal", "Curd", "Bananas"],
+    avoid: ["idli", "sambar", "coconut chutney", "pulao", "chickpea", "sundal", "banana"] },
+  { date: "2026-11-27",
+    dishes: ["Ghee phulka", "Aloo matar sabzi in tomato gravy", "Plain rice", "Dal palak", "Curd", "Bananas"],
+    avoid: ["phulka", "aloo matar", "palak", "banana"] },
+  { date: "2026-11-30",
+    dishes: ["Chapati with ghee", "Paneer curry", "Vegetable pulao", "Curd", "Grapes"],
+    avoid: ["paneer", "pulao", "grapes"] },
+  { date: "2026-11-30",
+    dishes: ["Aloo matar", "Ghee roti", "Black masoor dal", "Ghee rice", "Curd", "Orange"],
+    avoid: ["aloo matar", "masoor", "orange"] },
 ];
 
 const WINDOW_DAYS = 21; // three weeks (Pawan, 18 Nov 2026); older than this and it no longer counts as "lately"

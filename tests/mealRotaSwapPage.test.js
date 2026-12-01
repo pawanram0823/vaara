@@ -87,8 +87,9 @@ test("record an agreed swap in two taps; everyone sees the banner, it leaves whe
   // One how-to on the page, not several (Pawan, 30 Nov 2026)
   assert.strictEqual(await farah.locator("summary", { hasText: /How (to swap|swapping)/ }).count(), 1, "the how-to is on the page once");
   const how = farah.locator("#swapNotice details.howswap");
+  assert.strictEqual(await how.isVisible(), false, "with no swap made, it is tucked behind the How to swap link at the top (1 Dec 2026)");
+  await farah.locator("#howSwapLink").click();
   assert.match(await how.innerText(), /How to swap your meal day/);
-  await how.locator("summary").click();
   assert.match(await how.innerText(), /Swap this day[\s\S]*Already agreed elsewhere[\s\S]*Ask on Vaara[\s\S]*Tell the school/);
   await farah.screenshot({ path: "/tmp/swap-1-howto-open.png" });
 

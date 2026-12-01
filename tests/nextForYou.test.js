@@ -83,7 +83,7 @@ async function makeClass() {
 }
 const rows = async (page) => (await page.locator("#nfyCard .nfy-row").allInnerTexts()).map(t => t.replace(/\s+/g, " "));
 
-test("Next for you: pickup changes first, then your own turn, then whole-class events; far-off things wait", async (t) => {
+test("Coming up for you: short rows, pickup changes first, then whole-class events; far-off things wait; a tap opens the buttons", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = await makeClass();
   const page = await openAt("2026-11-29T10:00:00+05:30");
@@ -91,53 +91,53 @@ test("Next for you: pickup changes first, then your own turn, then whole-class e
   await page.waitForSelector("#nfyCard");
   let r = await rows(page);
   assert.strictEqual(r.length, 3, r.join("\n"));
-  assert.match(r[0], /Half day.*Community Service Day.*in 12 days.*Pick up at 11:30 am/i);
-  assert.match(r[1], /Whole class.*Kriyothsava 2026.*in 13 days/i);
-  assert.match(r[2], /Whole class.*Family Photo.*Photo day for the class\./i);
-  assert.ok(!/Dress them/i.test(r.join(" ")), "no dress line");
+  assert.match(r[0], /11 FRI.*Community Service Day.*Pick up at 11:30.*Half day/i);
+  assert.match(r[1], /Kriyothsava 2026.*Whole class.*Event/i);
+  assert.match(r[2], /Family Photo/i);
   assert.ok(!r.join(" ").includes("Christmas"), "no school over Christmas is 25 days away, not yet");
   assert.ok(!r.join(" ").includes("PTM"));
+  assert.match(await page.locator("#nfyCard h2").innerText(), /Coming up for you/);
   assert.match(await page.locator("#nfyCard").innerText(), /Pick your child above to add your meal day/);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll("#nfyCard .nfy-more")].every(m => m.offsetParent === null)), "rows are short until tapped");
 
   await page.locator("#meChips .chip2", { hasText: "Anagha" }).click();
-  await page.waitForSelector("#nfyCard .nfy-row >> text=Your meal day");
+  await page.waitForSelector("#yourDay .yours");
   r = await rows(page);
-  assert.strictEqual(r.length, 4, r.join("\n"));
-  assert.match(r[0], /Community Service Day/, "a pickup change comes before your own turn");
-  assert.match(r[1], /Your turn.*Your meal day.*in 4 days.*Thu 3 Dec.*brings the meal for 29 children\. Bring: Rice, dal/i);
-  assert.match(r[2], /Kriyothsava/);
-  assert.ok(!r.join(" ").includes("Anika"), "only this family's turn");
-  assert.strictEqual(await page.locator("#nfyCard .cal", { hasText: "Calendar" }).count(), 4, "every item can go in the calendar");
-  assert.strictEqual(await page.locator("#nfyCard a", { hasText: /^Remind me$/ }).count(), 4, "every item can be sent to yourself on WhatsApp");
-  assert.strictEqual(await page.locator("#nfyCard a", { hasText: "Send to family" }).count(), 4, "and to someone at home");
-  const meal = decodeURIComponent((await page.locator("#nfyCard .nfy-row", { hasText: "Your meal day" }).locator("a", { hasText: "Send to family" }).getAttribute("href")).split("?text=")[1]);
-  assert.match(meal, /^Please note: Anagha's meal day on Thu 3 Dec\. Your family brings the meal for 29 children\. Bring: Rice, dal\. /);
-  const half = decodeURIComponent((await page.locator("#nfyCard .nfy-row", { hasText: "Community Service Day" }).locator("a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
-  assert.match(half, /^Reminder: Half day: Community Service Day on Fri 11 Dec\. Pick up at 11:30 am\. /);
-  assert.ok(!/[\u2013\u2014]/.test(meal + half), "no dashes");
+  assert.strictEqual(r.length, 3, "the meal day is not repeated: it is the Your day card above\n" + r.join("\n"));
+  assert.ok(!/meal day/i.test(r.join(" ")));
+  assert.match(await page.locator("#yourDay").innerText(), /Thu 3 Dec[\s\S]*for 29 children[\s\S]*Bring by 8:45 with Anagha[\s\S]*Rice[\s\S]*dal[\s\S]*Send via WhatsApp/i);
+  assert.ok(await page.evaluate(() => { const y = document.getElementById("yourDay"), n = document.getElementById("nextForYou"); return !!(y.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Your day sits above Coming up for you");
+
+  // a tap opens the row: what to do, WhatsApp to yourself or family, calendar, and the whole day
+  const half = page.locator("#nfyCard .nfy-row", { hasText: "Community Service Day" });
+  await half.locator(".nfy-t").click();
+  assert.strictEqual(await half.getAttribute("aria-expanded"), "true");
+  assert.match(await half.innerText(), /in 12 days.*Fri 11 Dec[\s\S]*Pick up at 11:30 am\./i);
+  const msg = decodeURIComponent((await half.locator("a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
+  assert.match(msg, /^Reminder: Half day: Community Service Day on Fri 11 Dec\. Pick up at 11:30 am\. /);
+  assert.strictEqual(await half.locator("a", { hasText: "Send to family" }).count(), 1);
+  assert.strictEqual(await half.locator(".cal", { hasText: "Calendar" }).count(), 1);
   const all = await page.locator("#nfyCard").innerText();
-  assert.ok(!/[–—]/.test(all), "no dashes");
-  assert.ok(await page.evaluate(() => { const n = document.getElementById("nextForYou"), y = document.getElementById("yourDay"); return !!(n.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING); }), "the card sits above Your day");
+  assert.ok(!/[\u2013\u2014]/.test(all + msg), "no dashes");
   await page.screenshot({ path: path.join(require("os").tmpdir(), "nfy.png"), fullPage: false });
 
-  // tapping a row opens that day's details
-  await page.locator("#nfyCard .nfy-row .nfy-t", { hasText: "Kriyothsava" }).click();
+  // See the whole day opens that day's details
+  const kri = page.locator("#nfyCard .nfy-row", { hasText: "Kriyothsava" });
+  await kri.locator(".nfy-t").click();
+  await kri.locator(".nfy-day").click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet").innerText(), /Kriyothsava/);
   await page.context().close();
 });
 
-test("Next for you: anything today or tomorrow goes to the top, whatever it is", async (t) => {
+test("Coming up for you: anything today or tomorrow goes to the top and says so", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = await makeClass();
-  const page = await openAt("2026-12-02T10:00:00+05:30");
+  const page = await openAt("2026-12-10T10:00:00+05:30");
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
-  await page.waitForSelector("#meChips .chip2");
-  await page.locator("#meChips .chip2", { hasText: "Anagha" }).click();
-  await page.waitForSelector("#nfyCard .nfy-row >> text=Your meal day");
+  await page.waitForSelector("#nfyCard .nfy-row");
   const r = await rows(page);
-  assert.match(r[0], /Your meal day.*tomorrow/, r.join("\n"));
-  assert.match(r[1], /Community Service Day/);
+  assert.match(r[0], /Community Service Day.*Tomorrow/, r.join("\n"));
   await page.context().close();
 });
 

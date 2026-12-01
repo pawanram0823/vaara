@@ -123,7 +123,7 @@ test("two parents: seed a November calendar, propose a swap by moving a day, the
   await p1.locator("#yourDay button", { hasText: "Swap this day" }).click();
   // a list of the other families' days opens right there, no hunting on the calendar
   await p1.waitForSelector(".sheet .swaplist");
-  assert.match(await p1.locator(".sheet h3").innerText(), /Swap your Fri 6 Nov with/);
+  assert.match(await p1.locator(".sheet h3").innerText(), /Can.t make Fri 6 Nov\?/);
   assert.strictEqual(await p1.locator(".sheet .swapopt", { hasText: "Anagha" }).count(), 0, "my own child is not offered");
   await p1.locator(".sheet .swapopt", { hasText: "Anika" }).first().click();   // the target day
   await p1.waitForSelector(".sheet h3:has-text('Swap with')", { timeout: 5000 });
@@ -195,9 +195,11 @@ test("the calendar shows school events (holidays, stand-ups, half-days) alongsid
   assert.match(await page.locator("#tapHint").innerText(), /Tap any date/);
   assert.ok(await page.locator(".row.has .chev").count() >= 2, "every tappable row has an arrow");
   // Coming up: the next school events (stand-ups are left to their own card); their buttons live in the day detail, tapped open once
-  const soon = await page.locator("#comingUp").innerText();
-  assert.match(soon, /Coming up/); assert.match(soon, /Mon[\s\S]*No school \u00B7 Deepavali/i, "the holiday shows its weekday and words");
-  assert.match(soon, /Fri[\s\S]*Pick up at 11:30/i); assert.match(soon, /Half day/i); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
+  // (1 Dec 2026) the near ones sit in Coming up for you at the top; More dates does not repeat them
+  const soon = await page.locator("#nfyCard").innerText();
+  assert.match(soon, /Coming up for you/); assert.match(soon, /MON[\s\S]*Deepavali[\s\S]*No school/i, "the holiday shows its weekday and words");
+  assert.match(soon, /FRI[\s\S]*Pick up at 11:30/i); assert.match(soon, /Half day/i); assert.ok(!/Stand up Meeting/.test(soon), "stand-ups are not in Coming up");
+  assert.ok(!/Deepavali/.test(await page.locator("#comingUp").innerText()), "More dates does not repeat what is above");
   assert.strictEqual(await page.locator("#comingUp a", { hasText: /^Remind me$/ }).count(), 0, "the three buttons are not repeated on every Coming up card; they are in the day detail (checked below)");
   assert.strictEqual(await page.locator("#comingUp a", { hasText: "Send to someone at home" }).count(), 0);
   // tapping the holiday day opens its detail
@@ -442,7 +444,10 @@ test("tapping a family's name shows its grocery list, with a button to send it t
   // my own list is on my Your day card
   await page.click("#meChips button:has-text(\'Anagha\')");
   await page.waitForSelector("#yourDay .groc");
-  assert.match(await page.locator("#yourDay .groc h4").innerText(), /Your family brings/);
+  assert.match(await page.locator("#yourDay .groc h4").innerText(), /Bring by 8:45 with Anagha/);
+  assert.match(decodeURIComponent(await page.locator("#yourDay a.sendwa").getAttribute("href")), /Groceries for the communal meal on Fri 6 Nov[\s\S]*- beans - 1\/4 kg/, "the big button sends the list");
+  assert.ok(await page.evaluate(() => { const y = document.querySelector("#yourDay"); const send = y.querySelector(".sendwa"), sw = [...y.querySelectorAll("button")].find(b => /Swap this day/.test(b.textContent)); return !!(send.compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Send via WhatsApp comes before Swap this day");
+  assert.ok(await page.evaluate(() => { const y = document.getElementById("yourDay"), n = document.getElementById("nextForYou"); return !!(y.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Your day is the first card");
   assert.deepStrictEqual(await page.locator("#yourDay .groc li").allInnerTexts(), ["beans - 1/4 kg", "potato - 2", "paneer - 200gm"]);
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();
@@ -1270,7 +1275,7 @@ test("/parentplanner offers the two classes once, then remembers; other ways in 
   assert.deepStrictEqual(await page.locator(".row .rname").allInnerTexts(), ["Pranit's family"]);
   assert.strictEqual(await page.locator("#chooser").isVisible(), false);
   assert.strictEqual(await page.locator("#chooseLink").getAttribute("href"), "/brahmakamala", "Paarijatha page links straight to the other class");
-  assert.match(await page.locator("#chooseLink").innerText(), /Child in Brahmakamala too\? Open Brahmakamala/);
+  assert.match(await page.locator("#chooseLink").innerText(), /^Open Brahmakamala$/);
   assert.match(await page.locator("#chooser").innerText(), /Children in both classes\?/, "the first-time boxes say what to do");
   await page.goto(BASE() + "/parentplanner?choose=1"); await page.waitForSelector("#chooser a.cls");
   assert.strictEqual(await page.locator("#sched").isVisible(), false);

@@ -150,6 +150,20 @@
   .nfy h2 { margin:0; font-size:19px; }
   .nfy .nfy-sub { font-size:13px; color:var(--soft); margin:2px 0 6px; }
   .nfy-row { display:flex; gap:12px; align-items:flex-start; border-top:1px solid #edeeea; padding:12px 0; cursor:pointer; }
+  .nfy-row .nfy-s { font-size:12.5px; color:var(--soft); margin-top:1px; }
+  .nfy-row .nfy-more { display:none; }
+  .nfy-row.open .nfy-more { display:block; }
+  .nfy-row .nfy-tag { flex:none; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:#eef3f0; color:#4c5a52; margin-top:2px; }
+  .nfy-row .nfy-tag.a { background:#fdf3e3; color:#9a6a1a; } .nfy-row .nfy-tag.r { background:#fbeae7; color:#8f3a2f; } .nfy-row .nfy-tag.y { background:#fdeee6; color:#b8502f; }
+  .nfy-row .nfy-chev { flex:none; color:#b5bdb8; font-size:20px; line-height:1; transition:transform .15s; }
+  .nfy-row.open .nfy-chev { transform:rotate(90deg); }
+  .nfy-row .nfy-day { background:none; border:0; padding:6px 0 0; font:inherit; font-size:12.5px; font-weight:700; color:#2f7a57; text-decoration:underline; cursor:pointer; }
+  .nc.nc-on { padding:10px 12px; }
+  .nc.nc-on .nc-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:13.5px; font-weight:700; color:#1d5c3b; }
+  .nc.nc-on .nc-line .nc-title { font-size:13.5px; }
+  .nc.nc-on .nc-line details.nc-set { margin-left:auto; }
+  .nc.nc-on .nc-line details.nc-set[open] { flex-basis:100%; margin-left:0; font-weight:400; color:var(--ink); }
+  .nc.nc-on .nc-new { margin:8px 0 0; }
   .nfy .nfy-sub + .nfy-row { border-top:0; }
   .nfy-row .mqx-ic { margin-top:2px; }
   .nfy-k { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--soft); }
@@ -159,6 +173,7 @@
   .nfy-w b { color:var(--ink); }
   .nfy-do { font-size:13.5px; margin-top:4px; }
   .nfy-row .row-acts { margin-top:8px; gap:6px; }
+  .nfy-shopnote { font-size:11.5px; color:var(--soft); margin-top:4px; }
   .nfy-row .row-acts .btn { padding:6px 10px; font-size:12.5px; min-height:0; }
   .nfy-none { font-size:14px; padding:8px 0 10px; }
   .nfy-foot { font-size:12.5px; color:var(--soft); border-top:1px solid #edeeea; padding:9px 0 8px; }
@@ -188,6 +203,24 @@
   .yours .lbl { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b8502f; }
   .yours .big { font-family:'Bricolage Grotesque',ui-sans-serif,sans-serif; font-size:31px; font-weight:800; letter-spacing:-.02em; margin:3px 0 0; }
   .yours .what { font-size:14px; color:var(--ink); margin:2px 0 10px; }
+  /* Your day, first screen (1 Dec 2026): what to bring, one big send button, then the small extras, then Swap */
+  .yours .groc.bring { margin:0; padding:10px 12px; border-color:#cfe9da; border-radius:12px; }
+  .yours .groc.bring h4 { font-size:12.5px; color:var(--soft); font-weight:700; margin:0 0 2px; }
+  .yours .groc.bring ul { list-style:none; padding:0; font-size:15px; line-height:1.45; }
+  .yours .groc.bring li { display:inline; margin:0; }
+  .yours .groc.bring li + li::before { content:", "; }
+  .yours .sendwa { display:block; text-align:center; text-decoration:none; background:#25a35a; color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:10px 0 8px; box-sizing:border-box; min-height:48px; }
+  .yours .extras { display:flex; gap:5px; flex-wrap:wrap; }
+  .yours .extras .btn { flex:1 1 auto; padding:8px 7px; font-size:12.5px; min-height:40px; font-weight:700; text-decoration:none; text-align:center; white-space:nowrap; }
+  .yours .shopnote { font-size:11.5px; color:var(--soft); margin-top:4px; }
+  .yours .swapbtn { background:#fff; color:#1d5c3b; border:1.5px solid #2f9e6f; font-weight:800; margin-top:12px; }
+  .sheet .swapstep { font-size:15px; font-weight:800; margin:16px 0 0; }
+  .ccnote { background:#fdf3e3; border:1px solid #f0dcb5; border-radius:10px; padding:8px 10px; font-size:13px; font-weight:700; color:#7a5212; margin:10px 0 0; }
+  .sorted { background:#fff; border:1px solid #cfe9da; border-radius:12px; padding:10px 12px; margin-top:12px; font-size:13.5px; }
+  .sorted b { color:#1d5c3b; }
+  /* header links row: replaces the big privacy button */
+  .toplinks { font-size:13px; color:var(--soft); margin:4px 0 0; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+  .toplinks a, .toplinks button { font:inherit; font-size:13px; font-weight:700; color:#2f7a57; text-decoration:underline; background:none; border:0; padding:4px 0; cursor:pointer; }
   .ask { background:var(--warnsoft); border-color:#ecd29d; }
   @media (min-width:760px) { .rows { display:none; } }
   @media (max-width:759px) { .grid { display:none; } }
@@ -403,7 +436,7 @@
   <!-- VIEW / use a shared rota -->
   <div id="sched" style="display:none">
     <div class="top">
-      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><p class="sub" id="schoolSub" style="margin-top:2px">Meals, holidays and meetings, all in one place.</p><p class="sub" style="margin-top:2px"><a id="chooseLink" href="/parentplanner?choose=1" style="display:none">Change class</a></p><button class="privbtn" id="privBtn" type="button" aria-haspopup="dialog">&#128274; How we keep your child's details private</button></div>
+      <div><h1 id="schoolName" style="margin-bottom:0">Class page</h1><div class="toplinks"><button id="privBtn" type="button" aria-haspopup="dialog">&#128274; Privacy</button><a id="howSwapLink" href="#swapHow">How to swap</a><a id="chooseLink" href="/parentplanner?choose=1" style="display:none">Change class</a></div></div>
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
@@ -411,7 +444,6 @@
     <div id="swapNotice"></div>
     <div id="topNotice"></div>
 
-    <div id="notifyCard"></div>
     <div id="a2hsCard"></div>
 
     <div class="card" id="meCard">
@@ -424,10 +456,11 @@
 
     <div class="pill" id="meBadge" style="display:none"><span id="meLabel">You are</span> <span id="meName" style="margin:0 3px"></span> <button class="btn ghost small" id="meAdd" type="button" style="margin-left:4px; padding:3px 9px">+ another child</button> <button class="btn ghost small" id="meChange" type="button" style="margin-left:4px; padding:3px 9px">change</button></div>
     <div class="muted" id="meSaved" style="display:none; margin:-4px 0 10px 4px">Saved on this phone, so it opens on your day next time.</div>
-    <div id="famNote"></div>
-    <div id="nextForYou"></div>
     <div id="yourDay"></div>
+    <div id="nextForYou"></div>
+    <div id="notifyCard"></div>
     <div id="comingUp" class="soon"></div>
+    <div id="famNote"></div>
     <div id="standupCard"></div>
     <div id="planCard"></div>
 
@@ -550,7 +583,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -828,8 +861,8 @@
     renderDateChange();
     renderSwapNotice();
     renderTopNotice();
-    renderComingUp();
     renderNext();
+    renderComingUp();
     renderCalAlerts();
     fillOwnerAll();
     renderPlanCard();
@@ -1010,24 +1043,59 @@
       shownAny = true;
       var d = S.byDate[mine], p = proposalFor(mine);
       c.appendChild(el("div", "big", pretty(mine)));
-      c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " · " + d.meals + " meals" : "")));
+      c.appendChild(el("div", "what", "Your family brings the meal" + (d.meals ? " for " + d.meals + " children" : "") + "."));
       if (d.swapped && d.prev) {
         c.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
+        c.appendChild(ccNote());
         var tsb = el("a", "btn go block", "Tell the school about this swap"); tsb.id = "yourDayTellSchool"; tsb.href = schoolMailHref(d); tsb.rel = "noopener";
         tsb.style.cssText = "display:block;text-align:center;text-decoration:none;margin:10px 0 4px;box-sizing:border-box";
         tsb.onclick = function () { track("tell_school"); };
         c.appendChild(tsb);
         c.appendChild(schoolMailCopyBtn(d));
+        c.appendChild(sortedBlock(d));
       }
+      // First screen order (Pawan, 1 Dec 2026): what to bring, one big Send via WhatsApp, the small extras, then Swap.
+      var items = groceryItems(d.groceries);
+      if (items.length) {
+        var bring = el("div", "groc bring");
+        bring.appendChild(el("h4", "", "Bring by 8:45 with " + firstName(kid)));
+        var ul = el("ul"); items.forEach(function (i) { ul.appendChild(el("li", "", i)); }); bring.appendChild(ul);
+        c.appendChild(bring);
+      }
+      var sendText = items.length ? groceryText(mine, d) : firstName(kid) + "'s communal meal day is " + pretty(mine) + (d.meals ? ", for " + d.meals + " children" : "") + ". Groceries by 8:45 with the child. Lunch by 10:45.\n" + className() + " class page: " + shareUrl();
+      var send = el("a", "sendwa", "Send via WhatsApp"); send.id = many ? "" : "yourDaySend"; send.target = "_blank"; send.rel = "noopener";
+      send.href = "https://wa.me/?text=" + encodeURIComponent(sendText);
+      send.onclick = function () { track("rota_groceries_wa"); };
+      c.appendChild(send);
+      var ex = el("div", "extras");
+      var cp = el("button", "btn ghost", "Copy"); cp.type = "button";
+      cp.onclick = function () { copy(sendText); cp.textContent = "Copied"; };
+      ex.appendChild(cp);
+      if (items.length) {
+        // No store lets a link fill a cart, so the list is copied and the parent pastes it into the search.
+        [["order_bigbasket", "BigBasket", "https://www.bigbasket.com/"], ["order_instamart", "Instamart", "https://www.swiggy.com/instamart"]].forEach(function (sh) {
+          var a = el("a", "btn ghost", sh[1]); a.href = sh[2]; a.target = "_blank"; a.rel = "noopener";
+          a.onclick = function () { copy(items.join("\n")); track(sh[0]); };
+          ex.appendChild(a);
+        });
+      }
+      var pm = el("button", "btn ghost", "Plan my meal"); pm.type = "button";
+      pm.onclick = function () {
+        var go = $("planGo"); if (go && !(S.plan && S.plan.open)) go.click();
+        var pc = $("planCard"); if (pc && pc.scrollIntoView) pc.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      ex.appendChild(pm);
+      c.appendChild(ex);
+      if (items.length) c.appendChild(el("div", "shopnote", "BigBasket or Instamart: the list is copied, paste it in the search."));
       if (p) {
         var other = isMe(p.aChild) ? p.bChild : p.aChild;
-        c.appendChild(el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."));
+        var wt = el("div", "muted", "Swap asked. Waiting for " + firstName(other) + "'s family to accept."); wt.style.marginTop = "12px";
+        c.appendChild(wt);
       } else {
-        var sw = el("button", "btn block", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
+        var sw = el("button", "btn block swapbtn", many ? "Swap " + firstName(kid) + "'s day" : "Swap this day"); sw.type = "button";
         sw.onclick = function () { openSwapPicker(mine); };
         c.appendChild(sw);
       }
-      var mygb = groceryBlock(mine, d); if (mygb) c.appendChild(mygb);
       host.appendChild(c);
     });
   }
@@ -1191,6 +1259,8 @@
     }
     // The one how-to on the page, right under the Swap made box (Pawan, 30 Nov 2026). The lower copy was removed.
     var det = el("details", "howswap"); det.id = "swapHow";
+    // With no Swap made box it stays tucked away; the How to swap link at the top opens it.
+    det.hidden = !pairs.length && !S.howSwapOpen;
     det.appendChild(el("summary", "", "How to swap your meal day"));
     var ol = el("ol");
     [["Tap your date", "Find your name in the plan and tap it, then tap Swap this day."],
@@ -1292,24 +1362,16 @@
         out.push({ g: 1, date: r.start, ico: hol ? "moon" : "clock", tone: hol ? "r" : "a", kind: hol ? "No school" : "Half day",
           title: hol ? holidayName(e) : t.replace(/\s*[-\u2013]\s*half day for (the )?(children|kids)\s*$/i, ""),
           todo: hol ? (r.end !== r.start ? "No school until " + pretty(r.end) + ". Plan who looks after the children." : "No school. Plan who looks after the children.") : "Pick up at 11:30 am.",
+          short: hol ? (r.end !== r.start ? "Until " + pretty(r.end) : "No school") : "Pick up at 11:30", tag: hol ? "No school" : "Half day",
           note: note, cal: { title: (hol ? holidayName(e) + ": no school" : "Half day, pick up 11:30"), iso: r.start, label: hol ? "" : "11:30 AM" } });
         return;
       }
       if (!near(r.start, NFY_EVENT_DAYS)) return;
       var todo = e.note ? e.note : /photo/i.test(t) ? "Photo day for the class." : /reopen/i.test(t) ? "Back to the usual drop-off." : e.type === "outing" ? "Class outing. Check with the school what to pack." : e.type === "meeting" ? "Parent meeting. Keep the time free." : "Whole class event. Check the school's note for the timing and what to send.";
       out.push({ g: 3, date: r.start, ico: /photo/i.test(t) ? "cam" : e.type === "outing" ? "sprout" : e.type === "meeting" ? "meet" : "spark", tone: "g", kind: e.type === "meeting" ? "For parents" : "Whole class",
-        title: t, todo: todo, note: note, cal: { title: t, iso: r.start, label: "" } });
+        title: t, todo: todo, note: note, short: e.type === "meeting" ? "For parents" : "Whole class", tag: e.type === "meeting" ? "Meeting" : "Event", cal: { title: t, iso: r.start, label: "" } });
     });
-    // 2: this family's own turns
-    var many = (S.mine || []).length > 1, sorted = Object.keys(S.byDate || {}).sort();
-    (S.mine || []).forEach(function (kid) {
-      var day = sorted.filter(function (k) { return String(S.byDate[k].child).toLowerCase() === kid.toLowerCase(); })[0];
-      if (!day || !near(day, NFY_DUTY_DAYS)) return;
-      var d = S.byDate[day], g = String(d.groceries || "").replace(/\s+/g, " ").trim();
-      out.push({ g: 2, date: day, ico: "bowl", tone: "y", kind: "Your turn", title: (many ? firstName(kid) + "'s" : "Your") + " meal day", wa: firstName(kid) + "'s meal day",
-        todo: "Your family brings the meal" + (d.meals ? " for " + d.meals + " children" : "") + "." + (g ? " Bring: " + (g.length > 110 ? g.slice(0, 107) + "..." : g) : ""),
-        note: "", cal: { title: className() + " meal day" + (many ? " (" + firstName(kid) + ")" : ""), iso: day, label: "" } });
-    });
+    // 2: this family's own turns. The meal day itself is in the Your day card right above, so it is not repeated here.
     if (S.standups) {
       var meNames = (S.mine || []).map(function (n) { return firstName(n).toLowerCase(); });
       [["standup", "stand-up"], ["observation", "parent observation"]].forEach(function (K) {
@@ -1318,7 +1380,7 @@
           S.standups.forEach(function (e) { if (e.kind !== K[0] || e.date < today) return; e.slots.forEach(function (sl) { if (!found && sl.name && String(sl.name).toLowerCase() === nm) found = { e: e, sl: sl }; }); });
           if (!found || !near(found.e.date, NFY_DUTY_DAYS)) return;
           var who = meNames.length > 1 ? firstName(found.sl.name) + "'s " : "Your ";
-          out.push({ g: 2, date: found.e.date, ico: "meet", tone: "y", kind: "Your turn", title: who + K[1], wa: firstName(found.sl.name) + "'s " + K[1], todo: "At " + found.sl.start + ".", note: "",
+          out.push({ g: 2, date: found.e.date, ico: "meet", tone: "y", kind: "Your turn", title: who + K[1], wa: firstName(found.sl.name) + "'s " + K[1], todo: "At " + found.sl.start + ".", short: "At " + found.sl.start, tag: "Your turn", note: "",
             cal: { title: className() + " " + K[1] + (found.sl.label ? ": " + found.sl.label : ""), iso: found.e.date, label: found.sl.label } });
         });
       });
@@ -1336,38 +1398,47 @@
     var host = $("nextForYou"); if (!host) return; host.textContent = "";
     if (S.swapFrom || !S.rota) return;
     var items = nfyItems(), SDOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    S.nfyDates = {};
     var box = el("div", "nfy"); box.id = "nfyCard";
-    box.appendChild(el("h2", "", "Next for you"));
-    box.appendChild(el("div", "nfy-sub", "What needs you in the next few weeks, so nothing is a surprise."));
+    box.appendChild(el("h2", "", "Coming up for you"));
     if (!items.length) box.appendChild(el("div", "nfy-none", "Nothing needs you in the next three weeks."));
     items.slice(0, NFY_MAX).forEach(function (it) {
-      var row = el("div", "nfy-row"); row.setAttribute("role", "button"); row.tabIndex = 0;
-      row.appendChild(mqIco(it.ico, it.tone === "y" ? "" : it.tone));
+      S.nfyDates[it.date] = true;
+      // Short rows; a tap opens the row to show what to do and the buttons.
+      var row = el("div", "nfy-row"); row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-expanded", "false");
       var dt = parseISO(it.date), day = el("div", "mqx-day");
       day.appendChild(el("div", "n", String(dt.getUTCDate()))); day.appendChild(el("div", "w", SDOW[dt.getUTCDay()]));
       row.appendChild(day);
       var b = el("div", "mqx-b");
-      b.appendChild(el("div", "nfy-k" + (it.tone === "g" ? "" : " " + it.tone), it.kind));
       b.appendChild(el("div", "nfy-t", it.title));
-      var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); b.appendChild(w);
-      b.appendChild(el("div", "nfy-do", it.todo));
-      if (it.note) b.appendChild(el("div", "mqx-note", it.note));
+      var soon = daysUntil(it.date) <= 1;
+      b.appendChild(el("div", "nfy-s", (soon ? (daysUntil(it.date) <= 0 ? "Today" : "Tomorrow") + " \u00b7 " : "") + (it.short || it.kind)));
+      var more = el("div", "nfy-more");
+      var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); more.appendChild(w);
+      more.appendChild(el("div", "nfy-do", it.todo));
+      if (it.note) more.appendChild(el("div", "mqx-note", it.note));
       // WhatsApp to yourself or to someone at home, and the calendar, on every item
       var what = (it.wa || (it.g === 1 ? it.kind + ": " + it.title : it.title)) + " on " + pretty(it.date) + ". " + String(it.todo || "").replace(/\.\s*$/, "") + (it.note ? ". " + it.note.replace(/\.\s*$/, "") : "");
       var acts = remindRow(what, "event_reminder", it.cal);
-      acts.addEventListener("click", function (ev) { ev.stopPropagation(); });
       // short names, so the three buttons sit side by side in this narrow column
       if (acts.children[1]) acts.children[1].textContent = "Send to family";
       if (acts.children[2]) acts.children[2].textContent = "Calendar";
-      b.appendChild(acts);
+      more.appendChild(acts);
+      var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
+      sd.onclick = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null); };
+      more.appendChild(sd);
+      more.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      b.appendChild(more);
       row.appendChild(b);
-      var open = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null); };
-      row.onclick = open; row.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } };
+      row.appendChild(el("span", "nfy-tag" + (it.tone === "g" ? "" : " " + it.tone), it.tag || it.kind));
+      row.appendChild(el("span", "nfy-chev", "\u203A"));
+      var toggle = function () { var o = !row.classList.contains("open"); row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) track("nfy_open"); };
+      row.onclick = toggle; row.onkeydown = function (ev) { if (ev.target === row && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(); } };
       box.appendChild(row);
     });
-    var more = items.length - NFY_MAX;
-    if (!S.me) box.appendChild(el("div", "nfy-foot", "Pick your child above to add your meal day and stand-up here."));
-    else if (more > 0) box.appendChild(el("div", "nfy-foot", more + " more coming up further down the page."));
+    var extra = items.length - NFY_MAX;
+    if (!S.me) box.appendChild(el("div", "nfy-foot", "Pick your child above to add your meal day and stand-up."));
+    else if (extra > 0) box.appendChild(el("div", "nfy-foot", extra + " more under More dates."));
     host.appendChild(box);
   }
 
@@ -1383,8 +1454,10 @@
       if (last && last.e.title === e.title && last.e.type === e.type && (parseISO(e.date) - parseISO(last.end)) / 86400000 <= 3) last.end = e.date;
       else runs.push({ e: e, start: e.date, end: e.date });
     });
+    var shown = S.nfyDates || {};
+    runs = runs.filter(function (r) { return !shown[r.start]; });
     if (!runs.length) return;
-    host.appendChild(el("h2", "", "Coming up"));
+    host.appendChild(el("h2", "", "More dates"));
     runs.slice(0, 6).forEach(function (r) {
       var e = r.e, m = mqMeta(e), dt = parseISO(r.start);
       var row = el("button", "mqx-row"); row.type = "button";
@@ -1477,6 +1550,7 @@
     box.appendChild(el("div", "muted", (isMe(d.child) ? "Your family brings the meal (" + firstName(d.child) + "'s day)" : firstName(d.child) + "'s family brings the meal") + (d.meals ? " · " + d.meals + " meals" : "")));
     if (d.swapped && d.prev) box.appendChild(el("div", "muted", "Swapped, was " + firstName(d.prev) + "'s family"));
     if (d.swapped && d.prev && isMe(d.child) && date >= todayISO()) {
+      box.appendChild(ccNote());
       var ts = el("a", "btn ghost block", "Tell the school about this swap"); ts.href = schoolMailHref(d); ts.rel = "noopener"; ts.style.cssText = "display:block;text-align:center;text-decoration:none;margin:10px 0 4px;box-sizing:border-box";
       ts.onclick = function () { track("tell_school"); };
       box.appendChild(ts);
@@ -1568,7 +1642,7 @@
     box.appendChild(el("h4", "", (isMe(d.child) ? "Your family brings" : firstName(d.child) + "'s family brings") + " (" + pretty(date) + ")"));
     var ul = el("ul"); items.forEach(function (i) { ul.appendChild(el("li", "", i)); }); box.appendChild(ul);
     var acts = el("div", "row-acts");
-    var wa = el("a", "btn wa small", "Send to my WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
+    var wa = el("a", "btn wa small", "Send via WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
     wa.href = "https://wa.me/?text=" + encodeURIComponent(groceryText(date, d));
     wa.onclick = function () { track("rota_groceries_wa"); };
     acts.appendChild(wa);
@@ -1636,13 +1710,39 @@
       return d && d.child && d.date !== fromDate && d.date >= today && !isMe(d.child) && !proposalFor(d.date);
     }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
+  // The class already asks for swaps in its WhatsApp group (Pawan, 1 Dec 2026). Vaara only writes the message:
+  // the days you could take (optional, dates only) and the page link, so "how do I do this?" is answered before anyone asks.
+  function askHelpText(date) {
+    return "Hi, would anyone from " + className() + " be willing to swap their lunch duty with me? Mine is " + pretty(date) + ". Once we agree, we can record it and email the school here: " + shareUrl();
+  }
+  // We never hold parents' emails, so the parent adds the other family in cc themselves (what the class already does).
+  function ccNote() { return el("div", "ccnote", "Add the other family in cc before you send."); }
+  // Optional: one message back to the group so nobody else offers, and the helping family is thanked in front of everyone.
+  function sortedBlock(d) {
+    var box = el("div", "sorted");
+    box.appendChild(el("b", "", "Let the group know it's sorted?"));
+    var t = "Sorted, thank you " + firstName(d.prev) + "'s family! I now bring the meal on " + pretty(d.date) + ". No more offers needed \ud83d\ude4f";
+    var a = el("a", "btn wa small", "Post in the class group"); a.target = "_blank"; a.rel = "noopener"; a.style.marginTop = "8px"; a.style.display = "inline-block";
+    a.href = "https://wa.me/?text=" + encodeURIComponent(t); a.onclick = function () { track("sorted_post"); };
+    box.appendChild(el("div", "muted", t)); box.appendChild(a);
+    return box;
+  }
   function openSwapPicker(fromDate) {
     track("rota_swap_start");
     var host = $("sheetHost"); host.textContent = "";
     var box = el("div", "sheet");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
-    box.appendChild(el("h3", "", "Swap your " + pretty(fromDate) + " with…"));
-    box.appendChild(el("div", "muted", "Tap the family whose day you want to take. Nothing changes until they say yes."));
+    box.appendChild(el("h3", "", "Can't make " + pretty(fromDate) + "?"));
+    // Step 1: ask in the class group, the way the class already does it. The message is written; the parent posts it.
+    box.appendChild(el("div", "swapstep", "1. Ask the class group"));
+    var ask = el("a", "btn wa block", "Open WhatsApp"); ask.id = "askPost"; ask.target = "_blank"; ask.rel = "noopener";
+    ask.href = "https://wa.me/?text=" + encodeURIComponent(askHelpText(fromDate));
+    ask.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:6px";
+    ask.onclick = function () { track("ask_help_post"); };
+    box.appendChild(ask);
+    box.appendChild(el("div", "muted", "The message is written for you. Pick the group and send."));
+    // Step 2: once someone says yes, tap their day here
+    box.appendChild(el("div", "swapstep", "2. Someone said yes? Tap their day"));
     var list = swapTargets(fromDate);
     if (!list.length) box.appendChild(el("div", "banner", "There are no other upcoming days to swap with right now."));
     var ul = el("div", "swaplist");
@@ -1685,12 +1785,14 @@
         var x2 = el("button", "x", "\u00d7"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
         done.appendChild(el("h3", "", "Swap recorded"));
         done.appendChild(el("div", "banner", "You now bring the meal on " + pretty(toDate) + ". " + firstName(b.child) + "'s family brings it on " + pretty(fromDate) + ". Everyone can see it at the top of the page."));
+        done.appendChild(ccNote());
         var ts = el("a", "btn go block", "Tell the school"); ts.id = "swapTellSchool"; ts.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:10px";
         var dd = (S.rota.days || []).filter(function (d) { return d.date === toDate; })[0];
         if (dd) ts.href = schoolMailHref(dd);
         done.appendChild(ts);
         if (dd) done.appendChild(schoolMailCopyBtn(dd));
         done.appendChild(el("div", "muted", "Opens your email with the note already written. You press send."));
+        if (dd) done.appendChild(sortedBlock(dd));
         if (e) {
           var un = el("button", "btn ghost block", "Made a mistake? Undo"); un.type = "button"; un.id = "swapUndo"; un.style.marginTop = "8px";
           un.onclick = function () { act({ action: "undoSwap", id: S.id, sid: e.sid, byChild: a.child }, "rota_undo", function () { closeSheet(); flash("Swap undone."); }); };
@@ -2015,7 +2117,7 @@
     a2.onclick = function () { track("standup_sheet"); };
     sa.appendChild(a); sa.appendChild(a2); box.appendChild(sa);
     host.appendChild(box);
-    renderNext(); // your stand-up slot joins Next for you once the sheet is read
+    renderNext(); renderComingUp(); // your stand-up slot joins Coming up for you once the sheet is read
     fillOwnerAll();
   }
 
@@ -2152,7 +2254,7 @@
       if (CLASS_IDS.indexOf(id) >= 0) {
         // a parent with a child in each class gets one tap to the other class
         var other = id === DEFAULT_ID ? { n: "Paarijatha", u: "/paarijatha" } : { n: "Brahmakamala", u: "/brahmakamala" };
-        var cl = $("chooseLink"); cl.textContent = "Child in " + other.n + " too? Open " + other.n; cl.href = other.u; cl.style.display = "";
+        var cl = $("chooseLink"); cl.textContent = "Open " + other.n; cl.title = "Child in " + other.n + " too? Open " + other.n; cl.href = other.u; cl.style.display = "";
         cl.onclick = function () { track("other_class"); };
       }
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
@@ -2164,6 +2266,7 @@
       $("swapCancel").onclick = function () { S.swapFrom = null; render(); };
       $("shareBtn").onclick = function () { copy(shareUrl()); };
       $("privBtn").onclick = openPrivacy;
+      $("howSwapLink").onclick = function (ev) { ev.preventDefault(); var h = $("swapHow"); if (!h) return; S.howSwapOpen = true; h.hidden = false; h.open = true; h.scrollIntoView({ behavior: "smooth", block: "start" }); track("howswap_open"); };
     } catch (e) {
       // A bug while drawing the page is not a network problem: say so, and keep the real reason for the organiser's error log.
       ping("error", "render: " + String(e && e.message || e).slice(0, 90));
@@ -2342,10 +2445,9 @@
       var t = savedTime(), ld = savedLead(), sc = savedScope(), kids = myChildren();
       var forWho = kids.length ? kids.map(function (k) { return String(k).split(/\s+/)[0]; }).join(" and ") : "your child";
       el.innerHTML =
-        '<div class="nc-head"><span class="nc-icon">&#10003;</span><span class="nc-title">Reminders are on</span></div>' +
-        '<p class="nc-sub" id="notifySummary"></p>' +
-        (showNewNote() ? '<p class="nc-new" id="notifyNew">New: reminders now include stand-ups, PTMs and class events.</p>' : '') +
+        '<div class="nc-line"><span>&#10003;</span><span class="nc-title">Reminders on,</span><span id="notifySummary"></span>' +
         '<details class="nc-set" id="notifySettings"><summary>Settings</summary>' +
+          '<p class="nc-sub" id="notifyLong"></p>' +
           '<div class="nc-k">Remind me about</div>' +
           '<label class="nc-opt"><input type="radio" name="notifyScope" value="all"' + (sc === "all" ? " checked" : "") + '><span><b>All school dates</b><small>Meal day, half days, holidays, stand-up, observation, PTMs, class events</small></span></label>' +
           '<label class="nc-opt"><input type="radio" name="notifyScope" value="essentials"' + (sc === "essentials" ? " checked" : "") + '><span><b>Only the essentials</b><small>Our meal day and no-school days</small></span></label>' +
@@ -2361,11 +2463,14 @@
           '<p id="notifySaved" class="nc-saved">Saved as soon as you tap. Swap requests come straight away.</p>' +
           '<p class="nc-priv">' + lockSvg + 'Nothing stored that identifies you. No phone number, no email, no account.</p>' +
           '<button class="nc-off" id="notifyOff" type="button">Turn off reminders</button>' +
-        '</details>';
+        '</details></div>' +
+        (showNewNote() ? '<p class="nc-new" id="notifyNew">New: reminders now include stand-ups, PTMs and class events.</p>' : '');
       card.appendChild(el);
       var paint = function () {
         var sum = document.getElementById("notifySummary"); if (!sum) return;
-        sum.textContent = "You'll get one message at " + fmtTime(savedTime()) + ", " + leadLabel(savedLead()) + ", when something is coming up for " + forWho + ". Nothing on quiet days." + (savedScope() === "essentials" ? " Only the essentials." : "");
+        sum.textContent = fmtTime(savedTime()) + ", " + leadLabel(savedLead()) + (savedScope() === "essentials" ? ". Only the essentials." : "");
+        var lg = document.getElementById("notifyLong");
+        if (lg) lg.textContent = "You'll get one message at " + fmtTime(savedTime()) + ", " + leadLabel(savedLead()) + ", when something is coming up for " + forWho + ". Nothing on quiet days.";
       };
       paint();
       ["notifyTime", "notifyLead"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { savePrefs().then(paint); }); });
