@@ -115,6 +115,10 @@ test("Next for you: pickup changes first, then your own turn, then whole-class e
   const half = decodeURIComponent((await page.locator("#nfyCard .nfy-row", { hasText: "Community Service Day" }).locator("a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
   assert.match(half, /^Reminder: Half day: Community Service Day on Fri 11 Dec\. Pick up at 11:30 am\. /);
   assert.ok(!/[\u2013\u2014]/.test(meal + half), "no dashes");
+  const mealRow = page.locator("#nfyCard .nfy-row", { hasText: "Your meal day" });
+  assert.strictEqual(await mealRow.locator("a", { hasText: "BigBasket" }).count(), 1, "shops on the meal day");
+  assert.strictEqual(await mealRow.locator("a", { hasText: "Instamart" }).count(), 1);
+  assert.strictEqual(await page.locator("#nfyCard .nfy-row", { hasText: "Kriyothsava" }).locator("a", { hasText: "BigBasket" }).count(), 0, "not on other items");
   const all = await page.locator("#nfyCard").innerText();
   assert.ok(!/[–—]/.test(all), "no dashes");
   assert.ok(await page.evaluate(() => { const n = document.getElementById("nextForYou"), y = document.getElementById("yourDay"); return !!(n.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING); }), "the card sits above Your day");
