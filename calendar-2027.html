@@ -209,8 +209,10 @@
   .fontopt b{font-size:28px;line-height:1.1;font-weight:400;color:var(--navy)}
   .fontopt span{font-size:12px;color:var(--mute)}
   .fontopt.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
-  .selrow{display:flex;gap:8px;margin-top:-4px}
-  .selrow .btn{flex:1;height:44px;font-size:16px;padding:0 8px}
+  #sel-row{margin-top:-4px}
+  .sizerow{display:flex;gap:6px}
+  .sizerow button{flex:1;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:4px;font-size:14px;padding:4px 6px}
+  .sizerow button.on{border-color:var(--navy);background:var(--navy);color:#fff}
   .phone{position:relative;width:min(260px,70vw);margin:4px auto 0;border-radius:34px;padding:10px;background:#1d1b18;box-shadow:0 14px 30px rgba(38,34,29,.25)}
   .phone img{display:block;width:100%;border-radius:26px;aspect-ratio:9/19.5;object-fit:cover;background:#2b2824}
   .phone .lock{position:absolute;left:0;right:0;top:9%;text-align:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45);pointer-events:none}
@@ -310,10 +312,16 @@
         <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
       </div>
       <p class="page-hint" id="page-hint"></p>
-      <div class="selrow" id="sel-row" hidden>
-        <button class="btn line sm" id="fit-selected" type="button">Show whole photo</button>
-        <button class="btn line sm" id="rm-selected" type="button">Remove this photo</button>
+      <div id="sel-row" hidden>
+        <div class="dates-label" style="margin:0 0 6px">Photo size</div>
+        <div class="sizerow" role="group" aria-label="Photo size">
+          <button type="button" data-fit="1">Fill the frame</button>
+          <button type="button" data-fit="0.75">&frac34; of the frame</button>
+          <button type="button" data-fit="0">Whole photo</button>
+        </div>
+        <button class="btn line sm" id="rm-selected" type="button" style="height:44px;font-size:16px;margin-top:8px;width:100%">Remove this photo</button>
       </div>
+      <button class="btn line sm" id="gap-selected" type="button" hidden style="height:44px;font-size:16px;margin-top:-4px">Make the gap white</button>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
       <div id="photo-row"></div>
 
@@ -585,6 +593,22 @@
     var r = fr[0] + fr[2] < 0.999 ? h2 : 0, b = fr[1] + fr[3] < 0.999 ? h2 : 0;
     return { x: x + l, y: y + t, w: w - l - r, h: h - t - b };
   }
+  // A blurred copy of the photo, made by drawing it tiny and stretching it back up (works on every phone)
+  function blurSource(p) {
+    if (p._blur) return p._blur;
+    var t = document.createElement("canvas"), k = 28 / Math.max(p.w, p.h);
+    t.width = Math.max(2, Math.round(p.w * k)); t.height = Math.max(2, Math.round(p.h * k));
+    t.getContext("2d").drawImage(p.canvas, 0, 0, t.width, t.height);
+    return (p._blur = t);
+  }
+  function drawBlurFill(ctx, p, x, y, w, h) {
+    var b = blurSource(p), s = Math.max(w / b.width, h / b.height), sw = w / s, sh = h / s;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(b, (b.width - sw) / 2, (b.height - sh) / 2, sw, sh, x, y, w, h);
+    ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
   // z = 1 fills the frame; smaller z shows more of the photo, down to the whole photo with white around it
   function zMinFor(p, w, h) { var a = w / p.w, b = h / p.h; return Math.min(a, b) / Math.max(a, b); }
   function coverPh(ctx, p, x, y, w, h) {
@@ -592,6 +616,7 @@
     var dw = p.w * s, dh = p.h * s, sx, sw, dx, ow, sy, sh, dy, oh;
     if (dw >= w) { sw = w / s; sx = (p.w - sw) * p.fx; dx = x; ow = w; } else { sw = p.w; sx = 0; dx = x + (w - dw) * p.fx; ow = dw; }
     if (dh >= h) { sh = h / s; sy = (p.h - sh) * p.fy; dy = y; oh = h; } else { sh = p.h; sy = 0; dy = y + (h - dh) * p.fy; oh = dh; }
+    if ((ow < w - 0.5 || oh < h - 0.5) && p.gap !== "white") drawBlurFill(ctx, p, x, y, w, h);
     ctx.drawImage(p.canvas, sx, sy, sw, sh, dx, dy, ow, oh);
   }
   // The month's collage at the exact shape of the page's photo area
@@ -696,9 +721,14 @@
   }
   var drag = null, touches = {}, pinch = null;
   function setHint(t) { $("page-hint").textContent = t; var rb = $("sel-row"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); paintFitBtn(); }
+  function fitOf(p, cell) { var r = cellMm(cell), zmin = zMinFor(p, r.w, r.h), z = Math.max(zmin, p.z || 1); return z >= 0.999 ? "1" : Math.abs(z - zmin) < 0.02 ? "0" : Math.abs(z - Math.max(zmin, 0.75)) < 0.02 ? "0.75" : ""; }
   function paintFitBtn() {
-    var b = $("fit-selected"), p = selCell >= 0 ? S.months[activeMo].photos[selCell] : null; if (!b || !p) return;
-    b.textContent = (p.z || 1) < 0.999 ? "Fill the frame" : "Show whole photo";
+    var p = selCell >= 0 ? S.months[activeMo].photos[selCell] : null;
+    if (!p) { var g0 = $("gap-selected"); if (g0) g0.hidden = true; return; }
+    var f = fitOf(p, selCell);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fit]"), function (b) { b.classList.toggle("on", b.getAttribute("data-fit") === f); });
+    var g = $("gap-selected"); g.hidden = !((p.z || 1) < 0.999) || $("sel-row").hidden;
+    g.textContent = p.gap === "white" ? "Fill the gap with a soft copy of the photo" : "Make the gap white";
   }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
@@ -776,8 +806,8 @@
       defaultHint(); queueDraw(); return;
     }
     if (dd.moved) { savePhotos(activeMo); return; }
-    if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Tap Remove this photo to take it out, or tap the photo again to cancel."); else defaultHint(); queueDraw(); return; }
-    if (selCell < 0) { selCell = dd.cell; setHint("Tap another photo to swap them, or Remove this photo. Tap it again to cancel."); }
+    if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Pick a photo size below, or Remove this photo. Tap the photo again to close."); else defaultHint(); queueDraw(); return; }
+    if (selCell < 0) { selCell = dd.cell; setHint("Pick a photo size below, or tap another photo to swap them. Tap it again to close."); }
     else if (selCell === dd.cell) { selCell = -1; defaultHint(); }
     else {
       var t = m.photos[selCell]; m.photos[selCell] = m.photos[dd.cell]; m.photos[dd.cell] = t;
@@ -831,10 +861,16 @@
     $("photo-row").addEventListener("pointerup", end);
     $("photo-row").addEventListener("pointercancel", end);
   })();
-  $("fit-selected").addEventListener("click", function () {
+  $("gap-selected").addEventListener("click", function () {
     var p = S.months[activeMo].photos[selCell]; if (!p) return;
-    if ((p.z || 1) < 0.999) { p.z = 1; p.fx = 0.5; p.fy = 0.5; } else { var r = cellMm(selCell); p.z = zMinFor(p, r.w, r.h); p.fx = 0.5; p.fy = 0.5; }
-    savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_fit_photo");
+    p.gap = p.gap === "white" ? "blur" : "white"; savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_gap_" + p.gap);
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fit]"); if (!b) return;
+    var p = S.months[activeMo].photos[selCell]; if (!p) return;
+    var r = cellMm(selCell), zmin = zMinFor(p, r.w, r.h), v = +b.getAttribute("data-fit");
+    p.z = v === 1 ? 1 : v === 0 ? zmin : Math.max(zmin, 0.75); p.fx = 0.5; p.fy = 0.5;
+    savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_fit_" + v);
   });
   $("rm-selected").addEventListener("click", function () {
     var m = S.months[activeMo]; if (selCell < 0 || !m.photos[selCell]) return;
@@ -1410,7 +1446,7 @@
       Promise.all(ps.map(photoBlob)).then(function (blobs) {
         return idb().then(function (db) {
           var tx = db.transaction("months", "readwrite");
-          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy, z: p.z || 1 }; }), mo);
+          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy, z: p.z || 1, gap: p.gap || "" }; }), mo);
         });
       }).catch(function () {});
     }, 300);
@@ -1423,7 +1459,7 @@
           rq.onsuccess = function () { res(rq.result || []); }; rq.onerror = function () { res([]); };
         }).then(function (items) {
           return Promise.all(items.map(function (it) {
-            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.z = it.z || 1; p.blob = it.blob; return p; }, function () { return null; });
+            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.z = it.z || 1; p.gap = it.gap || ""; p.blob = it.blob; return p; }, function () { return null; });
           })).then(function (ps) { if (!m.photos.length) m.photos = ps.filter(Boolean).slice(0, 4); });
         });
       }));
