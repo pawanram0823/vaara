@@ -90,6 +90,10 @@
   .photo-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
   .photo-strip-thumb{width:56px;height:56px;flex-shrink:0;border-radius:4px;overflow:hidden;position:relative;border:2px solid transparent}
   .photo-strip-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-strip-thumb[data-i]{touch-action:none;cursor:grab}
+  .photo-strip-thumb.dragging{z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.3);opacity:.9}
+  .photo-strip-thumb.drop{outline:3px solid var(--coral);outline-offset:1px}
+  .photo-strip{overflow:visible}
   .photo-strip-thumb .rm-ph{position:absolute;top:2px;right:2px;width:26px;height:26px;background:rgba(0,0,0,.7);color:#fff;border:none;border-radius:50%;font-size:14px;line-height:26px;text-align:center;cursor:pointer;padding:0}
 
   /* ---- layout picker ---- */
@@ -189,6 +193,12 @@
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
   .viewt{display:flex;gap:6px}
+  .wants{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .want{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:120px}
+  .want b{font-family:var(--display);font-size:21px;font-weight:600}
+  .want span{font-size:13px;color:var(--mute)}
+  .want em{font-style:normal;font-weight:600;margin-top:auto}
+  .want.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:var(--soft)}
   .swatches{display:flex;flex-wrap:wrap;gap:8px}
   .swatch{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font-size:12px;color:var(--mute);min-width:52px}
   .swatch i{display:block;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);box-shadow:inset 0 0 0 3px #fff}
@@ -330,7 +340,7 @@
   <button class="btn" id="to-table" type="button">See it on a table</button>
   <button class="btn line sm" id="to-wall" type="button">See it as my phone wallpaper</button>
   <button class="btn line sm" id="to-dates" type="button">Check all my dates</button>
-  <button class="btn dark" id="to-get" type="button"><span>Get my calendar</span><span aria-hidden="true">&rarr;</span></button>
+  <button class="btn dark" id="to-get" type="button"><span>Download my calendar</span><span aria-hidden="true">&rarr;</span></button>
 </section>
 
 <!-- 5. On a table -->
@@ -344,7 +354,7 @@
   </div>
   <p class="lead" id="scene-cap" style="font-size:14px"></p>
   <div class="chips" id="tchips" role="group" aria-label="Flip to a month"></div>
-  <button class="btn dark" id="table-get" type="button"><span>Get my calendar</span><span aria-hidden="true">&rarr;</span></button>
+  <button class="btn dark" id="table-get" type="button"><span>Download my calendar</span><span aria-hidden="true">&rarr;</span></button>
 </section>
 
 <!-- 6. Phone wallpaper -->
@@ -394,32 +404,40 @@
 <!-- 4. Ready -->
 <section class="screen" id="s4" hidden aria-labelledby="h4a">
   <div class="top"><button class="back" id="s4-back" type="button">Back to all 12 months</button></div>
-  <h1 id="h4a">Your 2027 calendar is ready</h1>
+  <h1 id="h4a">Download your calendar</h1>
   <div class="pv">
     <canvas id="pv" aria-label="Preview of the calendar page"></canvas>
     <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
   </div>
   <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add yours to each month.</p>
-  <button class="btn dark" id="dlD" type="button"><span>Digital version, for your phone</span><span>₹50</span></button>
-  <p class="lead" style="font-size:14px;margin-top:-8px">A5 size, made for screens. Share it on WhatsApp or keep it on your phone.</p>
-  <h2 class="h2">Want it on paper?</h2>
+  <h2 class="h2">What would you like?</h2>
+  <div class="wants" role="radiogroup" aria-label="What to download">
+    <button class="want on" type="button" data-want="print" role="radio" aria-checked="true"><b>Print-ready file</b><span>For Printo or any print shop. The PDF comes with it.</span><em>&#8377;60</em></button>
+    <button class="want" type="button" data-want="pdf" role="radio" aria-checked="false"><b>PDF only</b><span>To keep on your phone and share on WhatsApp.</span><em>&#8377;50</em></button>
+  </div>
+  <div id="want-pdf" hidden>
+    <button class="btn dark" id="dlD" type="button"><span>Download PDF</span><span>&#8377;50</span></button>
+  </div>
+  <div id="want-print">
+  <div class="dates-label" style="margin:2px 0 -4px">Print size</div>
   <div class="sizes" role="group" aria-label="Print size">
     <button class="size on" id="sz-a5" type="button" aria-pressed="true"><b>A5 desk</b><span>21 x 14.8 cm. Stands on a desk.</span></button>
     <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
   </div>
   <div class="note" id="small4" hidden></div>
-  <button class="btn dark" id="dl" type="button"><span>Print version + digital PDF</span><span>₹60</span></button>
-  <ul class="perks" aria-label="What the print version includes">
-    <li>Print PDF at the exact size: A5 or A3, 300 dpi for A5</li>
-    <li>The digital PDF for your phone</li>
+  <button class="btn dark" id="dl" type="button" style="margin-top:12px"><span>Download print-ready file</span><span>&#8377;60</span></button>
+  <ul class="perks" aria-label="What the print version includes" style="margin-top:10px">
+    <li>Print-ready file at the exact size, with 3 mm bleed for trimming</li>
+    <li>The PDF for your phone</li>
     <li id="perkCal"></li>
   </ul>
-  <p class="lead" style="font-size:14px;margin-top:-8px">Printing is paid separately, at the shop you pick.</p>
+  <p class="lead" style="font-size:14px;margin-top:6px">Printing is paid separately, at the shop you pick.</p>
+  </div>
   <div class="prog" id="pdf-prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
     <h2>Now print it</h2>
-    <button class="btn line sm" id="alsoD" type="button">Also download the digital PDF (included)</button>
+    <button class="btn line sm" id="alsoD" type="button">Download the PDF too (included)</button>
     <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
     <p id="print-spec"></p>
     <div class="note"><b>Want to change more by hand?</b>Open canva.com, tap Upload, and pick this print PDF. Canva opens every page so you can move photos and change text. Download it from Canva again to print.</div>
@@ -641,6 +659,14 @@
     }
     var ctx = c.getContext("2d");
     drawPage(ctx, S.size, pgOf(activeMo), EU, bm, 0);
+    if (moveFrom >= 0) {
+      var rs2 = layoutOf(activeMo).r, aw = ph.w * EU, ah = ph.h * EU;
+      [[moveFrom, [14, 10], "rgba(217,65,47,.9)"], [moveTo, null, "#D9412F"]].forEach(function (q) {
+        if (q[0] < 0 || !rs2[q[0]]) return;
+        var r2 = cellPx(rs2[q[0]], aw, ah); ctx.save(); ctx.lineWidth = q[1] ? 6 : 10; ctx.strokeStyle = q[2];
+        if (q[1]) ctx.setLineDash(q[1]); ctx.strokeRect(r2.x + 4, r2.y + 4, r2.w - 8, r2.h - 8); ctx.restore();
+      });
+    }
     if (selCell >= 0 && S.months[activeMo].photos[selCell]) {
       var r = cellPx(layoutOf(activeMo).r[selCell], ph.w * EU, ph.h * EU);
       ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = "#D9412F"; ctx.setLineDash([16, 10]);
@@ -663,10 +689,11 @@
   function setHint(t) { $("page-hint").textContent = t; var rb = $("rm-selected"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
-    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in or out." : "Drag a photo to move it, pinch to zoom. Tap a photo, then tap another, to swap them.");
+    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in or out." : "To rearrange, press and hold a photo, then drag it to another spot. Drag to move a photo in its frame, pinch to zoom.");
   }
   function tdist() { var k = Object.keys(touches); if (k.length < 2) return 0; var a = touches[k[0]], b = touches[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
   function zoomPhoto(p, z) { p.z = Math.max(1, Math.min(4, z)); queueDraw(); }
+  var moveFrom = -1, moveTo = -1;
   function onDown(e) {
     if (pageView === "dates") return;
     touches[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -684,14 +711,25 @@
     var c = $("page-canvas"); try { c.setPointerCapture(e.pointerId); } catch (er) {}
     var p = m.photos[h.cell];
     drag = { id: e.pointerId, cell: h.cell, x0: e.clientX, y0: e.clientY, fx0: p.fx, fy0: p.fy, moved: false };
+    if (m.photos.length > 1) {
+      var dref = drag;
+      dref.hold = setTimeout(function () {
+        if (drag !== dref || dref.moved || pinch) return;
+        dref.moving = true; moveFrom = dref.cell; moveTo = -1; selCell = -1;
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {}
+        setHint("Now drag it onto the spot where it should go.");
+        queueDraw();
+      }, 380);
+    }
   }
   function onMove(e) {
     if (touches[e.pointerId]) touches[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (pinch) { var pp = S.months[activeMo].photos[pinch.cell]; if (pp) zoomPhoto(pp, pinch.z0 * tdist() / pinch.d0); return; }
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moving) { var hh = hitCell(e); var t = hh.inPhoto && hh.cell >= 0 && S.months[activeMo].photos[hh.cell] ? hh.cell : -1; if (t !== moveTo) { moveTo = t; queueDraw(); } return; }
     var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
-    drag.moved = true;
+    drag.moved = true; clearTimeout(drag.hold);
     var c = $("page-canvas"), rc = c.getBoundingClientRect(), d = DIM[S.size], ph = photoArea(S.size);
     var p = S.months[activeMo].photos[drag.cell], r = cellPx(layoutOf(activeMo).r[drag.cell], ph.w, ph.h); // mm
     var s = Math.max(r.w / p.w, r.h / p.h) * (p.z || 1), ovx = p.w - r.w / s, ovy = p.h - r.h / s;
@@ -712,8 +750,13 @@
       return;
     }
     if (!drag || e.pointerId !== drag.id) return;
-    var dd = drag; drag = null;
+    var dd = drag; drag = null; clearTimeout(dd.hold);
     var m = S.months[activeMo];
+    if (dd.moving) {
+      var from = moveFrom, to = moveTo; moveFrom = moveTo = -1;
+      if (to >= 0 && to !== from) { var tt = m.photos[from]; m.photos[from] = m.photos[to]; m.photos[to] = tt; savePhotos(activeMo); renderPhotoStrip(); track("cal27_move_photo"); }
+      defaultHint(); queueDraw(); return;
+    }
     if (dd.moved) { savePhotos(activeMo); return; }
     if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Tap Remove this photo to take it out, or tap the photo again to cancel."); else defaultHint(); queueDraw(); return; }
     if (selCell < 0) { selCell = dd.cell; setHint("Tap another photo to swap them, or Remove this photo. Tap it again to cancel."); }
@@ -731,13 +774,45 @@
     if (!cnt) { area.innerHTML = '<button type="button" class="btn line sm" id="add-photos-btn">Add photos for ' + (activeMo === COVER ? "the cover" : MONTHS[activeMo]) + '</button>'; return; }
     var h = '<div class="photo-strip" id="photo-strip">';
     mo.photos.forEach(function (ph, k) {
-      h += '<div class="photo-strip-thumb"><span class="tcv" data-tcv="' + k + '" style="display:block;width:100%;height:100%"></span>' +
+      h += '<div class="photo-strip-thumb" data-i="' + k + '"><span class="tcv" data-tcv="' + k + '" style="display:block;width:100%;height:100%"></span>' +
         '<button type="button" class="rm-ph" data-rmph="' + k + '" aria-label="Remove photo ' + (k + 1) + '">&#x2715;</button></div>';
     });
     if (cnt < 4) h += '<button type="button" class="photo-strip-thumb add-thumb" id="add-more-btn" aria-label="Add another photo">+</button>';
-    area.innerHTML = h + '</div><div class="photo-count">' + cnt + ' of 4 photos</div>';
+    area.innerHTML = h + '</div><div class="photo-count">' + cnt + ' of 4 photos' + (cnt > 1 ? '. Drag these to change the order.' : '') + '</div>';
     mo.photos.forEach(function (ph, k) { var s = area.querySelector('[data-tcv="' + k + '"]'); if (s) s.appendChild(thumbEl(ph, 112)); });
   }
+  // drag a small photo onto another to change the order
+  (function () {
+    var st = null;
+    function thumbAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest(".photo-strip-thumb[data-i]") : null; }
+    $("photo-row").addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".rm-ph")) return;
+      var t = e.target.closest(".photo-strip-thumb[data-i]"); if (!t) return;
+      st = { from: +t.getAttribute("data-i"), el: t, x0: e.clientX, y0: e.clientY, on: false, over: null };
+      try { t.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    $("photo-row").addEventListener("pointermove", function (e) {
+      if (!st) return;
+      if (!st.on && Math.abs(e.clientX - st.x0) + Math.abs(e.clientY - st.y0) < 8) return;
+      st.on = true; st.el.classList.add("dragging");
+      st.el.style.transform = "translate(" + (e.clientX - st.x0) + "px," + (e.clientY - st.y0) + "px)";
+      st.el.style.pointerEvents = "none";
+      var o = thumbAt(e.clientX, e.clientY);
+      if (st.over && st.over !== o) st.over.classList.remove("drop");
+      st.over = o && o !== st.el ? o : null; if (st.over) st.over.classList.add("drop");
+    });
+    function end() {
+      if (!st) return;
+      var s0 = st; st = null; s0.el.style.transform = ""; s0.el.style.pointerEvents = ""; s0.el.classList.remove("dragging");
+      if (s0.over) s0.over.classList.remove("drop");
+      if (!s0.on || !s0.over) return;
+      var m = S.months[activeMo], to = +s0.over.getAttribute("data-i"), it = m.photos.splice(s0.from, 1)[0];
+      m.photos.splice(to, 0, it); selCell = -1;
+      savePhotos(activeMo); renderPhotoStrip(); queueDraw(); track("cal27_reorder_photos");
+    }
+    $("photo-row").addEventListener("pointerup", end);
+    $("photo-row").addEventListener("pointercancel", end);
+  })();
   $("rm-selected").addEventListener("click", function () {
     var m = S.months[activeMo]; if (selCell < 0 || !m.photos[selCell]) return;
     m.photos.splice(selCell, 1); selCell = -1;
@@ -1795,6 +1870,12 @@
       ? "Tell them: A5 landscape desk calendar, wiro binding on the top edge, on a desk stand. Cover plus 12 months: the cover on its own sheet, then the months back to back on 6 sheets. 3 mm bleed is already in the file."
       : "Tell them: A3 portrait wall calendar, wiro binding on the top edge. Cover plus 12 months: the cover on its own sheet, then the months back to back on 6 sheets. 3 mm bleed is already in the file.");
   }
+  function setWant(w) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-want]"), function (b) { var on = b.getAttribute("data-want") === w; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    $("want-print").hidden = w !== "print"; $("want-pdf").hidden = w !== "pdf";
+    if (w === "pdf") $("printbox").hidden = true;
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-want]"); if (b) setWant(b.getAttribute("data-want")); });
   $("dl").addEventListener("click", function () {
     if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
     makePdf("print");
