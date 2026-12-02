@@ -321,7 +321,6 @@
         </div>
         <button class="btn line sm" id="rm-selected" type="button" style="height:44px;font-size:16px;margin-top:8px;width:100%">Remove this photo</button>
       </div>
-      <button class="btn line sm" id="gap-selected" type="button" hidden style="height:44px;font-size:16px;margin-top:-4px">Make the gap white</button>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
       <div id="photo-row"></div>
 
@@ -593,22 +592,6 @@
     var r = fr[0] + fr[2] < 0.999 ? h2 : 0, b = fr[1] + fr[3] < 0.999 ? h2 : 0;
     return { x: x + l, y: y + t, w: w - l - r, h: h - t - b };
   }
-  // A blurred copy of the photo, made by drawing it tiny and stretching it back up (works on every phone)
-  function blurSource(p) {
-    if (p._blur) return p._blur;
-    var t = document.createElement("canvas"), k = 28 / Math.max(p.w, p.h);
-    t.width = Math.max(2, Math.round(p.w * k)); t.height = Math.max(2, Math.round(p.h * k));
-    t.getContext("2d").drawImage(p.canvas, 0, 0, t.width, t.height);
-    return (p._blur = t);
-  }
-  function drawBlurFill(ctx, p, x, y, w, h) {
-    var b = blurSource(p), s = Math.max(w / b.width, h / b.height), sw = w / s, sh = h / s;
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(b, (b.width - sw) / 2, (b.height - sh) / 2, sw, sh, x, y, w, h);
-    ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x, y, w, h);
-    ctx.restore();
-  }
   // z = 1 fills the frame; smaller z shows more of the photo, down to the whole photo with white around it
   function zMinFor(p, w, h) { var a = w / p.w, b = h / p.h; return Math.min(a, b) / Math.max(a, b); }
   function coverPh(ctx, p, x, y, w, h) {
@@ -616,7 +599,6 @@
     var dw = p.w * s, dh = p.h * s, sx, sw, dx, ow, sy, sh, dy, oh;
     if (dw >= w) { sw = w / s; sx = (p.w - sw) * p.fx; dx = x; ow = w; } else { sw = p.w; sx = 0; dx = x + (w - dw) * p.fx; ow = dw; }
     if (dh >= h) { sh = h / s; sy = (p.h - sh) * p.fy; dy = y; oh = h; } else { sh = p.h; sy = 0; dy = y + (h - dh) * p.fy; oh = dh; }
-    if ((ow < w - 0.5 || oh < h - 0.5) && p.gap !== "white") drawBlurFill(ctx, p, x, y, w, h);
     ctx.drawImage(p.canvas, sx, sy, sw, sh, dx, dy, ow, oh);
   }
   // The month's collage at the exact shape of the page's photo area
@@ -724,11 +706,9 @@
   function fitOf(p, cell) { var r = cellMm(cell), zmin = zMinFor(p, r.w, r.h), z = Math.max(zmin, p.z || 1); return z >= 0.999 ? "1" : Math.abs(z - zmin) < 0.02 ? "0" : Math.abs(z - Math.max(zmin, 0.75)) < 0.02 ? "0.75" : ""; }
   function paintFitBtn() {
     var p = selCell >= 0 ? S.months[activeMo].photos[selCell] : null;
-    if (!p) { var g0 = $("gap-selected"); if (g0) g0.hidden = true; return; }
+    if (!p) return;
     var f = fitOf(p, selCell);
     Array.prototype.forEach.call(document.querySelectorAll("[data-fit]"), function (b) { b.classList.toggle("on", b.getAttribute("data-fit") === f); });
-    var g = $("gap-selected"); g.hidden = !((p.z || 1) < 0.999) || $("sel-row").hidden;
-    g.textContent = p.gap === "white" ? "Fill the gap with a soft copy of the photo" : "Make the gap white";
   }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
@@ -861,10 +841,6 @@
     $("photo-row").addEventListener("pointerup", end);
     $("photo-row").addEventListener("pointercancel", end);
   })();
-  $("gap-selected").addEventListener("click", function () {
-    var p = S.months[activeMo].photos[selCell]; if (!p) return;
-    p.gap = p.gap === "white" ? "blur" : "white"; savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_gap_" + p.gap);
-  });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-fit]"); if (!b) return;
     var p = S.months[activeMo].photos[selCell]; if (!p) return;
