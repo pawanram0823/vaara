@@ -209,7 +209,8 @@
   .fontopt b{font-size:28px;line-height:1.1;font-weight:400;color:var(--navy)}
   .fontopt span{font-size:12px;color:var(--mute)}
   .fontopt.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
-  #rm-selected{margin-top:-4px}
+  .selrow{display:flex;gap:8px;margin-top:-4px}
+  .selrow .btn{flex:1;height:44px;font-size:16px;padding:0 8px}
   .phone{position:relative;width:min(260px,70vw);margin:4px auto 0;border-radius:34px;padding:10px;background:#1d1b18;box-shadow:0 14px 30px rgba(38,34,29,.25)}
   .phone img{display:block;width:100%;border-radius:26px;aspect-ratio:9/19.5;object-fit:cover;background:#2b2824}
   .phone .lock{position:absolute;left:0;right:0;top:9%;text-align:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45);pointer-events:none}
@@ -309,7 +310,10 @@
         <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
       </div>
       <p class="page-hint" id="page-hint"></p>
-      <button class="btn line sm" id="rm-selected" type="button" hidden style="height:44px;font-size:17px">Remove this photo</button>
+      <div class="selrow" id="sel-row" hidden>
+        <button class="btn line sm" id="fit-selected" type="button">Show whole photo</button>
+        <button class="btn line sm" id="rm-selected" type="button">Remove this photo</button>
+      </div>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
       <div id="photo-row"></div>
 
@@ -581,9 +585,14 @@
     var r = fr[0] + fr[2] < 0.999 ? h2 : 0, b = fr[1] + fr[3] < 0.999 ? h2 : 0;
     return { x: x + l, y: y + t, w: w - l - r, h: h - t - b };
   }
+  // z = 1 fills the frame; smaller z shows more of the photo, down to the whole photo with white around it
+  function zMinFor(p, w, h) { var a = w / p.w, b = h / p.h; return Math.min(a, b) / Math.max(a, b); }
   function coverPh(ctx, p, x, y, w, h) {
-    var s = Math.max(w / p.w, h / p.h) * (p.z || 1), sw = w / s, sh = h / s;
-    ctx.drawImage(p.canvas, (p.w - sw) * p.fx, (p.h - sh) * p.fy, sw, sh, x, y, w, h);
+    var z = Math.max(zMinFor(p, w, h), p.z || 1), s = Math.max(w / p.w, h / p.h) * z;
+    var dw = p.w * s, dh = p.h * s, sx, sw, dx, ow, sy, sh, dy, oh;
+    if (dw >= w) { sw = w / s; sx = (p.w - sw) * p.fx; dx = x; ow = w; } else { sw = p.w; sx = 0; dx = x + (w - dw) * p.fx; ow = dw; }
+    if (dh >= h) { sh = h / s; sy = (p.h - sh) * p.fy; dy = y; oh = h; } else { sh = p.h; sy = 0; dy = y + (h - dh) * p.fy; oh = dh; }
+    ctx.drawImage(p.canvas, sx, sy, sw, sh, dx, dy, ow, oh);
   }
   // The month's collage at the exact shape of the page's photo area
   function composeCollage(mo, W, H) {
@@ -686,13 +695,22 @@
     return { inPhoto: true, cell: -1 };
   }
   var drag = null, touches = {}, pinch = null;
-  function setHint(t) { $("page-hint").textContent = t; var rb = $("rm-selected"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); }
+  function setHint(t) { $("page-hint").textContent = t; var rb = $("sel-row"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); paintFitBtn(); }
+  function paintFitBtn() {
+    var b = $("fit-selected"), p = selCell >= 0 ? S.months[activeMo].photos[selCell] : null; if (!b || !p) return;
+    b.textContent = (p.z || 1) < 0.999 ? "Fill the frame" : "Show whole photo";
+  }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
-    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in or out." : "To rearrange, press and hold a photo, then drag it to another spot. Drag to move a photo in its frame, pinch to zoom.");
+    setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in, or pinch in to fit the whole photo. Tap it for more." : "To rearrange, press and hold a photo, then drag it to another spot. Drag to move a photo in its frame. Pinch to zoom, or pinch in to fit the whole photo.");
   }
   function tdist() { var k = Object.keys(touches); if (k.length < 2) return 0; var a = touches[k[0]], b = touches[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
-  function zoomPhoto(p, z) { p.z = Math.max(1, Math.min(4, z)); queueDraw(); }
+  function cellMm(cell) { var ph = photoArea(S.size); return cellPx(layoutOf(activeMo).r[cell], ph.w, ph.h); }
+  function zoomPhoto(p, z, cell) {
+    var r = cellMm(cell), zmin = zMinFor(p, r.w, r.h);
+    p.z = Math.max(zmin, Math.min(4, z)); if (Math.abs(p.z - 1) < 0.03) p.z = 1;
+    queueDraw(); paintFitBtn();
+  }
   var moveFrom = -1, moveTo = -1;
   function onDown(e) {
     if (pageView === "dates") return;
@@ -724,7 +742,7 @@
   }
   function onMove(e) {
     if (touches[e.pointerId]) touches[e.pointerId] = { x: e.clientX, y: e.clientY };
-    if (pinch) { var pp = S.months[activeMo].photos[pinch.cell]; if (pp) zoomPhoto(pp, pinch.z0 * tdist() / pinch.d0); return; }
+    if (pinch) { var pp = S.months[activeMo].photos[pinch.cell]; if (pp) zoomPhoto(pp, pinch.z0 * tdist() / pinch.d0, pinch.cell); return; }
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.moving) { var hh = hitCell(e); var t = hh.inPhoto && hh.cell >= 0 && S.months[activeMo].photos[hh.cell] ? hh.cell : -1; if (t !== moveTo) { moveTo = t; queueDraw(); } return; }
     var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
@@ -732,10 +750,10 @@
     drag.moved = true; clearTimeout(drag.hold);
     var c = $("page-canvas"), rc = c.getBoundingClientRect(), d = DIM[S.size], ph = photoArea(S.size);
     var p = S.months[activeMo].photos[drag.cell], r = cellPx(layoutOf(activeMo).r[drag.cell], ph.w, ph.h); // mm
-    var s = Math.max(r.w / p.w, r.h / p.h) * (p.z || 1), ovx = p.w - r.w / s, ovy = p.h - r.h / s;
-    var dmx = dx / rc.width * d.w, dmy = dy / rc.height * d.h;
-    if (ovx > 1) p.fx = Math.max(0, Math.min(1, drag.fx0 - (dmx / s) / ovx));
-    if (ovy > 1) p.fy = Math.max(0, Math.min(1, drag.fy0 - (dmy / s) / ovy));
+    var z = Math.max(zMinFor(p, r.w, r.h), p.z || 1), s = Math.max(r.w / p.w, r.h / p.h) * z, ovx = p.w - r.w / s, ovy = p.h - r.h / s;
+    var dmx = dx / rc.width * d.w, dmy = dy / rc.height * d.h, gx = r.w - p.w * s, gy = r.h - p.h * s;
+    if (ovx > 1) p.fx = Math.max(0, Math.min(1, drag.fx0 - (dmx / s) / ovx)); else if (gx > 0.5) p.fx = Math.max(0, Math.min(1, drag.fx0 + dmx / gx));
+    if (ovy > 1) p.fy = Math.max(0, Math.min(1, drag.fy0 - (dmy / s) / ovy)); else if (gy > 0.5) p.fy = Math.max(0, Math.min(1, drag.fy0 + dmy / gy));
     queueDraw();
   }
   function onUp(e) {
@@ -813,6 +831,11 @@
     $("photo-row").addEventListener("pointerup", end);
     $("photo-row").addEventListener("pointercancel", end);
   })();
+  $("fit-selected").addEventListener("click", function () {
+    var p = S.months[activeMo].photos[selCell]; if (!p) return;
+    if ((p.z || 1) < 0.999) { p.z = 1; p.fx = 0.5; p.fy = 0.5; } else { var r = cellMm(selCell); p.z = zMinFor(p, r.w, r.h); p.fx = 0.5; p.fy = 0.5; }
+    savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_fit_photo");
+  });
   $("rm-selected").addEventListener("click", function () {
     var m = S.months[activeMo]; if (selCell < 0 || !m.photos[selCell]) return;
     m.photos.splice(selCell, 1); selCell = -1;
@@ -1267,7 +1290,7 @@
     c.addEventListener("wheel", function (e) {
       if (pageView === "dates") return;
       var h = hitCell(e), p = h.inPhoto && h.cell >= 0 ? S.months[activeMo].photos[h.cell] : null; if (!p) return;
-      e.preventDefault(); zoomPhoto(p, (p.z || 1) * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+      e.preventDefault(); zoomPhoto(p, (p.z || 1) * (e.deltaY < 0 ? 1.1 : 1 / 1.1), h.cell);
       clearTimeout(c._wz); c._wz = setTimeout(function () { savePhotos(activeMo); }, 400);
     }, { passive: false });
   })();
