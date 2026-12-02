@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@600&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
   :root{--navy:#26221D;--amber:#F2A900;--coral:#D9412F;--mute:#6F685C;--line:#DAD6CE;--soft:#F4F3F0;--teal:#EEECE7;--sand:#F5EFDD;--warn:#8A5200;--warnbg:#FBF1D6;--stone:#FFFFFF;
@@ -90,7 +90,7 @@
   .photo-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
   .photo-strip-thumb{width:56px;height:56px;flex-shrink:0;border-radius:4px;overflow:hidden;position:relative;border:2px solid transparent}
   .photo-strip-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .photo-strip-thumb .rm-ph{position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;font-size:11px;line-height:18px;text-align:center;cursor:pointer;padding:0}
+  .photo-strip-thumb .rm-ph{position:absolute;top:2px;right:2px;width:26px;height:26px;background:rgba(0,0,0,.7);color:#fff;border:none;border-radius:50%;font-size:14px;line-height:26px;text-align:center;cursor:pointer;padding:0}
 
   /* ---- layout picker ---- */
   .layout-row{display:flex;gap:8px}
@@ -189,6 +189,17 @@
   .page-wrap{background:var(--soft);padding:10px;border-radius:4px}
   #page-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 0 rgba(38,34,29,.14),0 6px 18px rgba(38,34,29,.10);touch-action:none;cursor:grab}
   .viewt{display:flex;gap:6px}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px}
+  .swatch{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font-size:12px;color:var(--mute);min-width:52px}
+  .swatch i{display:block;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);box-shadow:inset 0 0 0 3px #fff}
+  .swatch.on i{outline:2px solid var(--navy);outline-offset:2px}
+  .swatch.on{color:var(--navy);font-weight:600}
+  .fontopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fontopt{border:1px solid var(--line);background:#fff;border-radius:4px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px}
+  .fontopt b{font-size:28px;line-height:1.1;font-weight:400;color:var(--navy)}
+  .fontopt span{font-size:12px;color:var(--mute)}
+  .fontopt.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+  #rm-selected{margin-top:-4px}
   .phone{position:relative;width:min(260px,70vw);margin:4px auto 0;border-radius:34px;padding:10px;background:#1d1b18;box-shadow:0 14px 30px rgba(38,34,29,.25)}
   .phone img{display:block;width:100%;border-radius:26px;aspect-ratio:9/19.5;object-fit:cover;background:#2b2824}
   .phone .lock{position:absolute;left:0;right:0;top:9%;text-align:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45);pointer-events:none}
@@ -266,6 +277,10 @@
         <label class="dates-label" for="cover-name" style="display:block;margin-bottom:8px">Name on the cover</label>
         <input type="text" id="cover-name" placeholder="The Rams family" autocomplete="off" style="border:1px solid var(--line);border-radius:4px;padding:0 10px;height:48px">
         <p class="dates-tip">It goes under 2027. Leave it empty for just the year.</p>
+        <div class="dates-label" style="margin:16px 0 8px">Cover colour</div>
+        <div class="swatches" id="cover-bgs" role="group" aria-label="Cover colour"></div>
+        <div class="dates-label" style="margin:16px 0 8px">Lettering, for the cover and every month name</div>
+        <div class="fontopts" id="cover-fonts" role="group" aria-label="Lettering"></div>
       </div>
       <div id="dates-box">
         <div class="dates-label" style="margin-bottom:8px">Important dates this month</div>
@@ -284,6 +299,7 @@
         <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
       </div>
       <p class="page-hint" id="page-hint"></p>
+      <button class="btn line sm" id="rm-selected" type="button" hidden style="height:44px;font-size:17px">Remove this photo</button>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
       <div id="photo-row"></div>
 
@@ -450,7 +466,7 @@
   var KEY = "vaara_cal2027_v2";
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births,
+      localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births, coverBg: S.coverBg, font: S.font,
         months: S.months.map(function(m){ return { layout: m.layout, dates: m.dates }; }) }));
     } catch (e) {}
   }
@@ -460,6 +476,8 @@
       if (!o) return;
       if (typeof o.name === "string") S.name = o.name.slice(0, 200);
       if (o.size === "a3" || o.size === "a5") S.size = o.size;
+      if (typeof o.coverBg === "string") S.coverBg = o.coverBg;
+      if (typeof o.font === "string") S.font = o.font;
       if (Array.isArray(o.births)) S.births = o.births.filter(okEntry).slice(0, 60);
       if (Array.isArray(o.months)) {
         o.months.forEach(function(m, k) {
@@ -642,7 +660,7 @@
     return { inPhoto: true, cell: -1 };
   }
   var drag = null, touches = {}, pinch = null;
-  function setHint(t) { $("page-hint").textContent = t; }
+  function setHint(t) { $("page-hint").textContent = t; var rb = $("rm-selected"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); }
   function defaultHint() {
     var n = S.months[activeMo].photos.length;
     setHint(!n ? "Tap the photo space to add up to 4 photos." : n === 1 ? "Drag the photo to move it. Pinch to zoom in or out." : "Drag a photo to move it, pinch to zoom. Tap a photo, then tap another, to swap them.");
@@ -697,8 +715,8 @@
     var dd = drag; drag = null;
     var m = S.months[activeMo];
     if (dd.moved) { savePhotos(activeMo); return; }
-    if (m.photos.length < 2) return;
-    if (selCell < 0) { selCell = dd.cell; setHint("Now tap the photo it should swap with. Tap it again to cancel."); }
+    if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Tap Remove this photo to take it out, or tap the photo again to cancel."); else defaultHint(); queueDraw(); return; }
+    if (selCell < 0) { selCell = dd.cell; setHint("Tap another photo to swap them, or Remove this photo. Tap it again to cancel."); }
     else if (selCell === dd.cell) { selCell = -1; defaultHint(); }
     else {
       var t = m.photos[selCell]; m.photos[selCell] = m.photos[dd.cell]; m.photos[dd.cell] = t;
@@ -720,6 +738,12 @@
     area.innerHTML = h + '</div><div class="photo-count">' + cnt + ' of 4 photos</div>';
     mo.photos.forEach(function (ph, k) { var s = area.querySelector('[data-tcv="' + k + '"]'); if (s) s.appendChild(thumbEl(ph, 112)); });
   }
+  $("rm-selected").addEventListener("click", function () {
+    var m = S.months[activeMo]; if (selCell < 0 || !m.photos[selCell]) return;
+    m.photos.splice(selCell, 1); selCell = -1;
+    if (m.layout >= LAYOUTS[Math.max(1, Math.min(4, m.photos.length))].length) m.layout = 0;
+    save(); savePhotos(activeMo); renderMonthView(); track("cal27_remove_photo");
+  });
   $("photo-row").addEventListener("click", function (e) {
     if (e.target.closest("#add-photos-btn")) { openFilePicker(); return; }
     if (e.target.closest("#add-more-btn")) { openFilePicker(); return; }
@@ -1135,13 +1159,28 @@
     if (cur === 1) { renderLayoutPicker(); queueDraw(); } else if (cur === 3) renderOverview(); else if (cur === 5) renderTable();
   });
 
+  function renderCoverChoices() {
+    var h = "";
+    Object.keys(COVER_BGS).forEach(function (k) {
+      var c = COVER_BGS[k], on = (S.coverBg || "white") === k;
+      h += '<button type="button" class="swatch' + (on ? " on" : "") + '" data-bg="' + k + '" aria-pressed="' + on + '"><i style="background:' + c.bg + '"></i>' + c.label + '</button>';
+    });
+    $("cover-bgs").innerHTML = h; h = "";
+    Object.keys(FONTS).forEach(function (k) {
+      var f = FONTS[k], on = (S.font || "classic") === k;
+      h += '<button type="button" class="fontopt' + (on ? " on" : "") + '" data-font="' + k + '" aria-pressed="' + on + '"><b style="font-family:' + f.face.replace(/"/g, "&quot;") + ';font-weight:' + f.w + '">2027</b><span>' + f.label + '</span></button>';
+    });
+    $("cover-fonts").innerHTML = h;
+  }
+  $("cover-bgs").addEventListener("click", function (e) { var b = e.target.closest("[data-bg]"); if (!b) return; S.coverBg = b.getAttribute("data-bg"); save(); renderCoverChoices(); queueDraw(); track("cal27_cover_" + S.coverBg); });
+  $("cover-fonts").addEventListener("click", function (e) { var b = e.target.closest("[data-font]"); if (!b) return; S.font = b.getAttribute("data-font"); save(); renderCoverChoices(); fontsReady().then(queueDraw); track("cal27_font_" + S.font); });
   $("cover-name").addEventListener("input", function () { S.name = this.value; save(); queueDraw(); });
   function renderMonthView() {
     var isCover = activeMo === COVER;
     $("mc-month-name").textContent = isCover ? "Cover" : MONTHS[activeMo] + " 2027";
     $("s1-stepno").textContent = isCover ? "The cover" : "Month " + (activeMo + 1) + " of 12";
     $("dates-box").hidden = isCover; document.querySelector(".viewt").hidden = isCover; $("cover-box").hidden = !isCover;
-    if (isCover) $("cover-name").value = S.name || "";
+    if (isCover) { $("cover-name").value = S.name || ""; renderCoverChoices(); }
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
     draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); dateOk(""); paintAddBtn(null); setView("page");
     queueDraw();
@@ -1400,6 +1439,23 @@
   var DIM = { a5: { w: 210, h: 148, pt: [595.28, 419.53] }, a3: { w: 297, h: 420, pt: [841.89, 1190.55] } };
   var NAVY = "#26221D", AMBER = "#F2A900", MUTE = "#6F685C", SUN = "#B4472F";
   var FDISP = '"Cormorant Garamond",Georgia,"Times New Roman",serif';
+  // Cover background and the calendar's lettering, picked on the cover page (white and Classic by default)
+  var COVER_BGS = {
+    white:    { label: "White",    bg: "#FFFFFF", year: "#26221D", name: "#6F685C" },
+    cream:    { label: "Cream",    bg: "#F5EFDD", year: "#B4472F", name: "#26221D" },
+    sage:     { label: "Sage",     bg: "#DCE5D6", year: "#2F4A3A", name: "#2F4A3A" },
+    blush:    { label: "Blush",    bg: "#F4DCD3", year: "#8E3B2B", name: "#5A2A20" },
+    sky:      { label: "Sky",      bg: "#DCE8F2", year: "#1F3B57", name: "#1F3B57" },
+    charcoal: { label: "Charcoal", bg: "#26221D", year: "#F2A900", name: "#FFFFFF" }
+  };
+  var FONTS = {
+    classic: { label: "Classic", face: '"Cormorant Garamond",Georgia,serif', w: "600", k: 1 },
+    bold:    { label: "Bold",    face: '"DM Serif Display",Georgia,serif',   w: "400", k: 0.92 },
+    modern:  { label: "Modern",  face: '"Public Sans",system-ui,sans-serif', w: "700", k: 0.86 },
+    hand:    { label: "Handwritten", face: '"Caveat",cursive',               w: "600", k: 1.08 }
+  };
+  function coverBg() { return COVER_BGS[S.coverBg] || COVER_BGS.white; }
+  function dfont(px) { var f = FONTS[S.font] || FONTS.classic; return f.w + " " + (px * f.k) + "px " + f.face; }
   var FBODY = '"Public Sans",system-ui,sans-serif';
 
   function titleOf(b) {
@@ -1490,21 +1546,22 @@
     var pe = ex(ph), ae = ex(ar);
 
     if (pg === -1) {
-      ctx.fillStyle = NAVY; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
+      var cb = coverBg();
+      ctx.fillStyle = cb.bg; ctx.fillRect(ae.x * u, ae.y * u, ae.w * u, ae.h * u);
       if (bm) coverImg(ctx, pe.x * u, pe.y * u, pe.w * u, pe.h * u, bm);
-      else { ctx.fillStyle = "#4A433B"; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
+      else { ctx.fillStyle = cb.bg === "#FFFFFF" ? "#EEECE7" : cb.bg; ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u); }
       var cx = ar.x + ar.w / 2;
       ctx.textAlign = "center";
-      ctx.fillStyle = AMBER;
+      ctx.fillStyle = cb.year;
       var ys = a5 ? 32 : 60;
-      ctx.font = "600 " + ys * 1.15 * u + "px " + FDISP;
+      ctx.font = dfont(ys * 1.15 * u);
       ctx.fillText(String(YEAR), cx * u, (ar.y + (a5 ? 78 : 96)) * u);
       var nm = S.name || "";
       if (nm) {
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = cb.name;
         var fs = a5 ? 9 : 15;
-        ctx.font = "600 " + fs * u + "px " + FDISP;
-        while (fs > 4 && wrap(ctx, nm, (ar.w - 20) * u).length > 3) { fs -= 0.5; ctx.font = "600 " + fs * u + "px " + FDISP; }
+        ctx.font = dfont(fs * u);
+        while (fs > 4 && wrap(ctx, nm, (ar.w - 20) * u).length > 3) { fs -= 0.5; ctx.font = dfont(fs * u); }
         var ls = wrap(ctx, nm, (ar.w - 20) * u);
         ls.forEach(function (ln, k) { ctx.fillText(ln, cx * u, (ar.y + (a5 ? 94 : 124) + k * fs * 1.2) * u); });
       }
@@ -1516,7 +1573,7 @@
       ctx.fillStyle = pg % 2 === 0 ? "#EEECE7" : "#F5EFDD";
       ctx.fillRect(pe.x * u, pe.y * u, pe.w * u, pe.h * u);
       ctx.fillStyle = NAVY; ctx.textAlign = "center";
-      ctx.font = "600 " + (a5 ? 18 : 34) * u + "px " + FDISP;
+      ctx.font = dfont((a5 ? 18 : 34) * u);
       ctx.fillText(MONTHS[pg], (ph.x + ph.w / 2) * u, (ph.y + ph.h / 2) * u);
     }
 
@@ -1524,7 +1581,7 @@
     var ix = ar.x + pad, iw = ar.w - pad * 2;
     var titleSize = a5 ? 10 : 17, y = ar.y + (a5 ? 22 : 26); // A5: clear of the wiro holes along the top edge
     ctx.textAlign = "left"; ctx.fillStyle = NAVY;
-    ctx.font = "600 " + titleSize * 1.2 * u + "px " + FDISP;
+    ctx.font = dfont(titleSize * 1.2 * u);
     ctx.fillText(MONTHS[pg], ix * u, y * u);
     ctx.textAlign = "right"; ctx.fillStyle = MUTE;
     ctx.font = "600 " + titleSize * 0.55 * u + "px " + FBODY;
@@ -1602,7 +1659,9 @@
       document.fonts.load('500 20px "Cormorant Garamond"'),
       document.fonts.load('400 20px "Public Sans"'),
       document.fonts.load('600 20px "Public Sans"'),
-      document.fonts.load('700 20px "Public Sans"')
+      document.fonts.load('700 20px "Public Sans"'),
+      document.fonts.load('600 20px "Caveat"'),
+      document.fonts.load('400 20px "DM Serif Display"')
     ]).catch(function () {});
   }
 
