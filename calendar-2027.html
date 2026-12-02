@@ -39,6 +39,16 @@
   /* landing */
   .hero h1{font-size:46px;line-height:1}
   .hero p{margin:0;font-size:19px;line-height:1.4}
+  .calbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .calsw{background:none;border:0;min-height:44px;padding:0;font-size:15px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+  .calpanel{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .calpanel-h{font-family:var(--display);font-size:18px}
+  .calpanel-note{margin:0;font-size:13px;color:var(--mute)}
+  .calrow{display:flex;align-items:center;gap:8px}
+  .calrow .pick{flex:1;text-align:left;min-height:48px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:6px 12px;font-size:16px}
+  .calrow .pick.on{border-color:var(--navy);border-width:2px}
+  .calrow .pick small{display:block;font-size:13px;color:var(--mute)}
+  .calrow .del{background:none;border:0;min-height:44px;padding:0 6px;font-size:14px;color:var(--mute);text-decoration:underline}
   .brand{font-family:var(--display);font-size:20px;letter-spacing:.06em;color:var(--coral);text-transform:uppercase}
   .made{font-family:var(--display);font-style:italic;font-size:19px;color:var(--mute);text-align:center}
   .wall{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;align-items:start;margin:6px 0}
@@ -265,7 +275,16 @@
     <button class="back" id="s1-back" type="button">Back</button>
     <span class="stepno" id="s1-stepno">Month 1 of 12</span>
   </div>
-  <div class="brand">Your 2027 calendar</div>
+  <div class="calbar">
+    <div class="brand" id="cal-title">Your 2027 calendar</div>
+    <button class="calsw" id="cal-switch" type="button" aria-expanded="false" aria-controls="cal-panel">Your calendars</button>
+  </div>
+  <div class="calpanel" id="cal-panel" hidden>
+    <div class="calpanel-h">Your calendars on this phone</div>
+    <div id="cal-list"></div>
+    <button class="btn line sm" id="cal-new" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px">+ Start a new calendar</button>
+    <p class="calpanel-note">Each calendar keeps its own photos, dates and cover. Starting a new one does not change the others.</p>
+  </div>
 
   <div class="prog-bar-wrap">
     <div class="prog-label"><span id="prog-month-label">January</span><strong id="prog-pct"></strong></div>
@@ -492,7 +511,19 @@
   function moName(mo) { return mo === COVER ? "Cover" : MONTHS[mo]; }
   function pgOf(mo) { return mo === COVER ? -1 : mo; }
 
-  var KEY = "vaara_cal2027_v2";
+  // Several calendars on one phone. The first one keeps the original storage names, so nothing already made is lost.
+  var LIST_KEY = "vaara_cal2027_list", CUR_KEY = "vaara_cal2027_cur";
+  function calList() {
+    var l = null; try { l = JSON.parse(localStorage.getItem(LIST_KEY) || "null"); } catch (e) {}
+    if (!Array.isArray(l) || !l.length) l = ["0"];
+    return l.filter(function (x) { return typeof x === "string" && /^[0-9a-z]{1,12}$/.test(x); });
+  }
+  var CAL = "0";
+  try { CAL = localStorage.getItem(CUR_KEY) || "0"; } catch (e) {}
+  if (calList().indexOf(CAL) < 0) CAL = "0";
+  function keyFor(id) { return id === "0" ? "vaara_cal2027_v2" : "vaara_cal2027_v2_" + id; }
+  function pkeyFor(id, mo) { return id === "0" ? mo : id + ":" + mo; }
+  var KEY = keyFor(CAL);
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({ name: S.name, size: S.size, births: S.births, coverBg: S.coverBg, font: S.font,
@@ -1422,7 +1453,7 @@
       Promise.all(ps.map(photoBlob)).then(function (blobs) {
         return idb().then(function (db) {
           var tx = db.transaction("months", "readwrite");
-          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy, z: p.z || 1, gap: p.gap || "" }; }), mo);
+          tx.objectStore("months").put(ps.map(function (p, k) { return { blob: blobs[k], fx: p.fx, fy: p.fy, z: p.z || 1 }; }), pkeyFor(CAL, mo));
         });
       }).catch(function () {});
     }, 300);
@@ -1431,11 +1462,11 @@
     return idb().then(function (db) {
       return Promise.all(S.months.map(function (m, mo) {
         return new Promise(function (res) {
-          var rq = db.transaction("months").objectStore("months").get(mo);
+          var rq = db.transaction("months").objectStore("months").get(pkeyFor(CAL, mo));
           rq.onsuccess = function () { res(rq.result || []); }; rq.onerror = function () { res([]); };
         }).then(function (items) {
           return Promise.all(items.map(function (it) {
-            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.z = it.z || 1; p.gap = it.gap || ""; p.blob = it.blob; return p; }, function () { return null; });
+            return processFile(it.blob).then(function (p) { p.fx = it.fx; p.fy = it.fy; p.z = it.z || 1; p.blob = it.blob; return p; }, function () { return null; });
           })).then(function (ps) { if (!m.photos.length) m.photos = ps.filter(Boolean).slice(0, 4); });
         });
       }));
@@ -2031,8 +2062,56 @@
     return c;
   }
 
+  /* ---------- several calendars ---------- */
+  function calInfo(id) {
+    var o = null; try { o = JSON.parse(localStorage.getItem(keyFor(id)) || "null"); } catch (e) {}
+    var n = 0; if (o && Array.isArray(o.months)) o.months.forEach(function (m) { n += (m.dates || []).length; });
+    return { name: o && typeof o.name === "string" ? o.name.trim() : "", dates: n, size: o && o.size === "a3" ? "Wall" : "Desk" };
+  }
+  function calLabel(id, k) { var i = calInfo(id); return i.name || ("Calendar " + (k + 1)); }
+  function paintCalTitle() {
+    var l = calList();
+    $("cal-title").textContent = l.length > 1 ? calLabel(CAL, l.indexOf(CAL)) : "Your 2027 calendar";
+  }
+  function paintCalList() {
+    var l = calList(), h = "";
+    l.forEach(function (id, k) {
+      var i = calInfo(id), on = id === CAL;
+      h += '<div class="calrow"><button type="button" class="pick' + (on ? " on" : "") + '" data-cal="' + id + '">' + esc(calLabel(id, k)) +
+        "<small>" + (on ? "Open now &middot; " : "") + i.size + " &middot; " + i.dates + (i.dates === 1 ? " date" : " dates") + "</small></button>" +
+        (on ? "" : '<button type="button" class="del" data-caldel="' + id + '">Delete</button>') + "</div>";
+    });
+    $("cal-list").innerHTML = h;
+  }
+  function openCal(id) {
+    try { localStorage.setItem(CUR_KEY, id); } catch (e) {}
+    location.reload();
+  }
+  $("cal-switch").addEventListener("click", function () {
+    var pn = $("cal-panel"); pn.hidden = !pn.hidden; this.setAttribute("aria-expanded", String(!pn.hidden));
+    if (!pn.hidden) paintCalList();
+  });
+  $("cal-list").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cal]"), d = e.target.closest("[data-caldel]");
+    if (b) { if (b.getAttribute("data-cal") !== CAL) { track("cal27_switch"); openCal(b.getAttribute("data-cal")); } return; }
+    if (!d) return;
+    var id = d.getAttribute("data-caldel"), l = calList(), nm = calLabel(id, l.indexOf(id));
+    if (!confirm("Delete " + nm + "? Its photos and dates will be removed from this phone. Files you already downloaded are not touched.")) return;
+    try { localStorage.removeItem(keyFor(id)); localStorage.setItem(LIST_KEY, JSON.stringify(l.filter(function (x) { return x !== id; }))); } catch (e2) {}
+    idb().then(function (db) { var st = db.transaction("months", "readwrite").objectStore("months"); for (var mo = 0; mo < 13; mo++) st.delete(pkeyFor(id, mo)); }).catch(function () {});
+    track("cal27_delete"); paintCalList(); paintCalTitle();
+  });
+  $("cal-new").addEventListener("click", function () {
+    var l = calList(), id = Date.now().toString(36);
+    save();
+    l.push(id);
+    try { localStorage.setItem(LIST_KEY, JSON.stringify(l)); } catch (e) {}
+    track("cal27_new"); openCal(id);
+  });
+
   /* ---------- start ---------- */
   load();
+  paintCalTitle();
   try { history.replaceState({ s: 1, mo: 0 }, ""); } catch (e) {}
   activeMo = 0;
   show(1, false);
