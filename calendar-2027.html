@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@600&family=DM+Serif+Display&family=Playfair+Display:wght@600&family=Dancing+Script:wght@700&family=Nunito:wght@800&family=Courier+Prime:wght@700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@600&family=DM+Serif+Display&family=Playfair+Display:wght@600&family=Dancing+Script:wght@700&family=Nunito:wght@800&family=Courier+Prime:wght@700&family=Fredoka:wght@600&family=Montserrat:wght@700&family=Libre+Franklin:wght@700&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
   :root{--navy:#26221D;--amber:#F2A900;--coral:#D9412F;--mute:#6F685C;--line:#DAD6CE;--soft:#F4F3F0;--teal:#EEECE7;--sand:#F5EFDD;--warn:#8A5200;--warnbg:#FBF1D6;--stone:#FFFFFF;
@@ -1862,7 +1862,9 @@
     script:  { label: "Script",  face: '"Dancing Script",cursive',          w: "700", k: 1.05 },
     rounded: { label: "Rounded", face: '"Nunito",system-ui,sans-serif',     w: "800", k: 0.88 },
     typewriter: { label: "Typewriter", face: '"Courier Prime","Courier New",monospace', w: "700", k: 0.82 },
-    playful: { label: "Playful", face: '"Fredoka",system-ui,sans-serif',    w: "600", k: 0.9 }
+    playful: { label: "Playful", face: '"Fredoka",system-ui,sans-serif',    w: "600", k: 0.9 },
+    geometric: { label: "Geometric", face: '"Montserrat",system-ui,sans-serif', w: "700", k: 0.84 },
+    corporate: { label: "Corporate", face: '"Libre Franklin",system-ui,sans-serif', w: "700", k: 0.88 }
   };
   function coverBg() { return COVER_BGS[S.coverBg] || COVER_BGS.white; }
   function dfont(px) { var f = FONTS[S.font] || FONTS.classic; return f.w + " " + (px * f.k) + "px " + f.face; }
@@ -2076,7 +2078,9 @@
       document.fonts.load('700 20px "Dancing Script"'),
       document.fonts.load('800 20px "Nunito"'),
       document.fonts.load('700 20px "Courier Prime"'),
-      document.fonts.load('600 20px "Fredoka"')
+      document.fonts.load('600 20px "Fredoka"'),
+      document.fonts.load('700 20px "Montserrat"'),
+      document.fonts.load('700 20px "Libre Franklin"')
     ]).catch(function () {});
   }
 
