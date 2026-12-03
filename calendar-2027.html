@@ -332,6 +332,9 @@
       </ul>
       <small>Making and checking your calendar is free. You pay only when you download. Printing is paid at the shop you choose.</small>
     </div>
+    <div class="intro-step"><b>Making more than one?</b>
+      <span>One for your home, one for your parents, one for the office: tap <b>Your calendars</b> at the top, then <b>Start a new calendar</b>. Each keeps its own photos, dates and cover, and you can switch between them any time.</span>
+    </div>
     <button class="btn sm" id="intro-go" type="button">Start with January</button>
   </div>
   <div class="calpanel" id="cal-panel" hidden>
@@ -541,6 +544,7 @@
   </ul>
   <p class="lead" style="font-size:14px;margin-top:6px">Printing is paid separately, at the shop you pick.</p>
   </div>
+  <button class="btn line sm" id="another-cal" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;margin-top:8px">Make another calendar (for family, friends or the office)</button>
   <div class="prog" id="pdf-prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
@@ -2476,6 +2480,7 @@
     idb().then(function (db) { var st = db.transaction("months", "readwrite").objectStore("months"); for (var mo = 0; mo < 13; mo++) st.delete(pkeyFor(id, mo)); }).catch(function () {});
     track("cal27_delete"); paintCalList(); paintCalTitle();
   });
+  $("another-cal").addEventListener("click", function () { track("cal27_another_from_download"); $("cal-new").click(); });
   $("cal-new").addEventListener("click", function () {
     var l = calList(), id = Date.now().toString(36);
     save();
