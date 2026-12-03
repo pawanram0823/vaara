@@ -234,6 +234,18 @@
   .page-wrap.dates #page-canvas{width:auto;max-width:100%;max-height:40vh;margin:0 auto}
   .viewt button{flex:1;border:1px solid var(--line);background:transparent;border-radius:2px;min-height:40px;font-size:14px}
   .viewt button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .adpanel{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .ad-lead{margin:0;font-size:15px;line-height:1.4}
+  .ad-small{margin:-4px 0 0;font-size:13px;color:var(--mute)}
+  #ad-text{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:4px;padding:10px;font:inherit;font-size:16px;resize:vertical}
+  .ad-row{display:flex;gap:8px}
+  .ad-row .btn{flex:1;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ad-mo{font-family:var(--display);font-size:17px;margin:8px 0 2px}
+  .ad-it{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;border-bottom:1px solid var(--soft)}
+  .ad-it input{width:20px;height:20px;flex:none}
+  .ad-it .w{margin-left:auto;color:var(--mute);white-space:nowrap;font-size:14px}
+  .ad-it.old{color:var(--mute)}
   .pickmsg{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:10px 12px;font-size:14px;line-height:1.4}
   .pickmsg.ok{background:#E9F3EC;color:#1d4d32;border-left-color:#2f7a57}
   .page-hint{margin:-6px 0 0;font-size:13px;color:var(--mute);text-align:center;min-height:18px}
@@ -293,6 +305,21 @@
 
   <button class="btn line sm" id="bulk-btn" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">Add a bunch of photos for the whole year</button>
   <div class="pickmsg" id="bulk-msg" role="status" hidden></div>
+  <button class="btn line sm" id="ad-btn" type="button" aria-expanded="false" aria-controls="ad-panel" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">Add all your dates at once</button>
+  <div class="adpanel" id="ad-panel" hidden>
+    <p class="ad-lead">Paste a WhatsApp message, your office holiday list or a list of birthdays. Or upload the file. Each date goes to its own month.</p>
+    <label class="sr" for="ad-text">Dates to add</label>
+    <textarea id="ad-text" rows="6" placeholder="Republic Day 26 Jan&#10;Holi, 22 March&#10;Amma's birthday 15/08&#10;Summer vacation 12 Apr to 31 May"></textarea>
+    <div class="ad-row">
+      <label class="btn line sm ad-up" for="ad-file">Upload a file</label>
+      <input type="file" id="ad-file" class="sr" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,image/*,application/pdf,text/plain">
+      <button class="btn sm ad-go" id="ad-read" type="button">Read the dates</button>
+    </div>
+    <p class="ad-small">Works with a PDF, a photo or screenshot, an Excel sheet or a text file.</p>
+    <div class="pickmsg" id="ad-msg" role="status" hidden></div>
+    <div id="ad-review"></div>
+    <button class="btn sm" id="ad-add" type="button" hidden>Add these dates</button>
+  </div>
   <div class="month-strip" id="month-strip" aria-label="All 12 months">
     <div class="month-strip-inner" id="month-strip-inner"></div>
   </div>
@@ -1247,6 +1274,185 @@
     track("cal27_dates_added");
     flashDay = true; setView("dates");
     setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
+  });
+
+  /* ---- All dates at once: paste or upload; read here when it is simple, else ask the reader ---- */
+  var WA_PREFIX = /^\[?\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:[\-–]\s*)?(?:[^:]{1,40}:\s+)?/i;
+  var MONTH_WORD = new RegExp("\\b" + MRE + "\\b", "i");
+  function cleanLine(raw) {
+    return String(raw).replace(WA_PREFIX, "").replace(/(\d)(?:st|nd|rd|th)?\s+of\s+(?=[a-z]{3})/ig, "$1 ").replace(/[‎‏*_~]/g, "")
+      .replace(/^[\s•\-•>]+/, "").replace(/^\(?\d{1,3}[.)]\s+(?=\S)/, "").replace(/\s+/g, " ").trim();
+  }
+  // A date anywhere in the line: "New Year | 01-Jan-2027 | Friday", "Holi - Monday, 22nd March 2027"
+  var ANY_PATS = [
+    new RegExp("(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-\\/.]*" + MRE + "\\.?(?:[\\s,\\-\\/.']*" + YR + ")?(?![a-z\\d])", "i"),
+    new RegExp(MRE + "\\.?[\\s\\-\\/.]*(\\d{1,2})(?:st|nd|rd|th)?(?:[\\s,\\-\\/.]+(\\d{4}))?(?![\\d])", "i"),
+    /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})(?!\d)/
+  ];
+  function anyDate(line) {
+    for (var k = 0; k < ANY_PATS.length; k++) {
+      var mt = ANY_PATS[k].exec(line); if (!mt) continue;
+      var d, m, y;
+      if (k === 0) { d = +mt[1]; m = monthNo(mt[2]); y = mt[3]; }
+      else if (k === 1) { m = monthNo(mt[1]); d = +mt[2]; y = mt[3]; }
+      else { d = +mt[1]; m = +mt[2]; y = mt[3]; }
+      if (y) { y = +y; if (y < 100) y += 2000; if (y !== YEAR) return { other: true }; }
+      if (!(m >= 1 && m <= 12 && d >= 1 && d <= dim(m))) continue;
+      var n = (line.slice(0, mt.index) + " " + line.slice(mt.index + mt[0].length))
+        .replace(new RegExp("\\b" + WD + "\\b\\.?", "ig"), " ").replace(/\(\s*\)/g, " ")
+        .replace(/[|\t]+/g, " ").replace(/\s+/g, " ").replace(/^[\s,:;\-–—"'.]+|[\s,:;\-–—"'.]+$/g, "")
+        .replace(/^(on|is|from)\s+|\s+(on|is|from)$/ig, "").trim();
+      if (!n || !/[a-z]/i.test(n)) return null;
+      return { n: n.slice(0, 80), d: d, m: m, type: "Other" };
+    }
+    return null;
+  }
+  function looksDated(line) { return MONTH_WORD.test(line) || /\b\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?\b/.test(line); }
+  // Returns {items, unread}: unread lines carry a date we could not be sure of
+  var DATE_TOKENS = new RegExp("\\d{1,2}(?:st|nd|rd|th)?[\\s\\-\\/.]*" + MRE + "|" + MRE + "\\.?[\\s\\-\\/.]*\\d{1,2}(?!\\d)|\\b\\d{1,2}[\\/\\-.]\\d{1,2}\\b", "ig");
+  function readPiece(pt) {
+    var r = parseRange(pt);
+    if (r && !(MONTH_WORD.test(pt) || /\d[\/\-.]\d/.test(pt))) r = null; // a stretch needs a month here: there is no "this month"
+    r = r || parseOneDateLine(pt) || anyDate(pt);
+    if (r && r.n) {
+      r.n = r.n.replace(/^\d{1,3}\s*[|.)\-:]\s*(?=[a-z])/i, "").replace(/^\d{1,3}\s+(?=[a-z])/i, "")
+        .replace(/(?:\s+(?:is|on|from|falls|will be|by|dated|the))+\s*$/i, "").replace(/[\s|,:;\-]+$/, "").trim();
+      if (!r.n) return null;
+    }
+    return r;
+  }
+  function readListLocally(text) {
+    var items = [], unread = 0;
+    text.split(/\r?\n/).forEach(function (raw) {
+      var line = cleanLine(raw); if (!line || !looksDated(line)) return;
+      var many = (line.match(DATE_TOKENS) || []).length > 1 && !/\b(to|till|until)\b|\d\s*[\-–]\s*\d/i.test(line);
+      var pieces = many ? line.split(/\s*[;,]\s*/) : [line], got = 0, other = 0;
+      for (var k = 0; k < pieces.length; k++) {
+        var pt = pieces[k], r = readPiece(pt);
+        if (!r && k + 1 < pieces.length) { r = readPiece(pt + ", " + pieces[k + 1]); if (r) k++; }
+        if (!r) continue;
+        if (r.other) { other++; continue; }
+        items.push(r); got++;
+      }
+      if (!got && !other) unread++;
+    });
+    return { items: items, unread: unread };
+  }
+  function fromReader(ev) {
+    var a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ev.date || ""), b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ev.endDate || "");
+    if (!a || !ev.title) return null;
+    var y1 = +a[1], m1 = +a[2], d1 = +a[3];
+    if (b && +b[1] === YEAR && y1 < YEAR) { y1 = YEAR; m1 = 1; d1 = 1; }
+    if (y1 !== YEAR) return null;
+    var e = { n: String(ev.title).slice(0, 80), d: d1, m: m1, type: "Other" };
+    if (b) { var y2 = +b[1], m2 = +b[2], d2 = +b[3]; if (y2 > YEAR) { m2 = 12; d2 = 31; } if (m2 > m1 || (m2 === m1 && d2 > d1)) { e.em = m2; e.ed = d2; e.type = "Range"; } }
+    return okEntry(e) ? e : null;
+  }
+  var AD = { items: [] };
+  function adMsg(t, good) { var m = $("ad-msg"); m.textContent = t || ""; m.hidden = !t; m.style.cssText = good ? "background:#E9F3EC;color:#1d4d32;border-left-color:#2f7a57" : ""; }
+  function isThere(e) { return S.months[e.m - 1].dates.some(function (x) { return x.d === e.d && (x.ed || 0) === (e.ed || 0) && x.n.toLowerCase() === e.n.toLowerCase(); }); }
+  function showReview(items, note) {
+    var seen = {};
+    items = items.filter(function (e) { var k = e.m + "/" + e.d + "/" + (e.ed || "") + "/" + e.n.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
+      .sort(function (a, b) { return a.m - b.m || a.d - b.d; });
+    AD.items = items.map(function (e) { return { e: e, on: !isThere(e), old: isThere(e) }; });
+    if (!items.length) { $("ad-review").innerHTML = ""; $("ad-add").hidden = true; adMsg("Found no dates for " + YEAR + " in that." + (note ? " " + note : "") + " Try one date a line, like “Holi 22 Mar”."); return; }
+    var h = "", lastM = 0;
+    AD.items.forEach(function (it, k) {
+      var e = it.e;
+      if (e.m !== lastM) { h += '<div class="ad-mo">' + MONTHS[e.m - 1] + "</div>"; lastM = e.m; }
+      h += '<label class="ad-it' + (it.old ? " old" : "") + '"><input type="checkbox" data-adk="' + k + '"' + (it.on ? " checked" : "") + (it.old ? " disabled" : "") + "><span>" + esc(e.n) + (it.old ? " (already on)" : "") + '</span><span class="w">' + whenOf(e) + "</span></label>";
+    });
+    $("ad-review").innerHTML = h;
+    adMsg("Found " + items.length + (items.length === 1 ? " date" : " dates") + ". Untick any you don’t want, then add them." + (note ? " " + note : ""), true);
+    paintAdAdd();
+  }
+  function paintAdAdd() {
+    var n = AD.items.filter(function (it) { return it.on; }).length, b = $("ad-add");
+    b.hidden = !AD.items.length; b.disabled = !n;
+    b.textContent = n ? "Add " + (n === 1 ? "this date" : "these " + n + " dates") : "Tick a date to add";
+  }
+  $("ad-review").addEventListener("change", function (e) { var k = e.target.getAttribute("data-adk"); if (k === null) return; AD.items[+k].on = e.target.checked; paintAdAdd(); });
+  $("ad-btn").addEventListener("click", function () {
+    var pn = $("ad-panel"); pn.hidden = !pn.hidden; this.setAttribute("aria-expanded", String(!pn.hidden));
+    if (!pn.hidden) { track("cal27_alldates_open"); setTimeout(function () { $("ad-text").focus(); }, 50); }
+  });
+  function todayIso() { var t = new Date(); return t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2); }
+  var READ_MSG = { slow_down: "Too many tries just now. Wait a few minutes.", timeout: "That took too long. Try a shorter list, or paste the text.", too_long: "That is a lot of dates. Try half at a time.",
+    bad_file: "That file is too big. Try a screenshot or paste the text.", switched_off: "Reading files is paused right now. Paste the dates as text." };
+  function askReader(body) {
+    adMsg("Reading your dates. This can take up to half a minute.");
+    body.today = todayIso(); body.source = "list"; body.year = YEAR;
+    return fetch("/.netlify/functions/calendar-parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.error) throw new Error(READ_MSG[r.error] || "Could not read that. Paste the dates as text, one a line.");
+        track("cal27_alldates_reader");
+        return { items: (r.events || []).map(fromReader).filter(Boolean), note: r.notes || "" };
+      }, function (e) { throw new Error(e && e.message && /^[A-Z]/.test(e.message) && e.message.indexOf(" ") > 0 ? e.message : "Could not reach the reader. Check your internet, or paste the dates as text."); });
+  }
+  function readText(text) {
+    var loc = readListLocally(text);
+    // Simple lists are read on the phone; anything messy goes to the reader
+    if (loc.items.length && !loc.unread) { track("cal27_alldates_local"); showReview(loc.items, ""); return Promise.resolve(); }
+    return askReader({ mode: "text", text: text.slice(0, 40000) }).then(function (r) { showReview(r.items.length ? r.items : loc.items, r.note); },
+      function (e) { if (loc.items.length) showReview(loc.items, "Some lines could not be read."); else adMsg(e.message); });
+  }
+  function b64(buf) { var s2 = "", u = new Uint8Array(buf), n = 0x8000; for (var i3 = 0; i3 < u.length; i3 += n) s2 += String.fromCharCode.apply(null, u.subarray(i3, i3 + n)); return btoa(s2); }
+  function shrinkPhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.85).split(",")[1]); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("photo")); };
+      img.src = url;
+    });
+  }
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = res; sc.onerror = function () { rej(new Error("xlsx")); }; document.head.appendChild(sc); });
+  }
+  function sheetText(buf) {
+    return loadSheetJS().then(function () {
+      var wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+      return wb.SheetNames.map(function (nm) {
+        var ws = wb.Sheets[nm];
+        Object.keys(ws).forEach(function (k) { if (k.charAt(0) !== "!" && ws[k] && ws[k].t === "d") { var dt = ws[k].v; ws[k].t = "s"; ws[k].v = dt.getDate() + " " + MON[dt.getMonth()] + " " + dt.getFullYear(); delete ws[k].w; } });
+        return window.XLSX.utils.sheet_to_csv(ws, { FS: " | " });
+      }).join("\n");
+    });
+  }
+  function adBusy(on) { $("ad-read").disabled = on; $("ad-read").textContent = on ? "Reading…" : "Read the dates"; }
+  $("ad-read").addEventListener("click", function () {
+    var t = $("ad-text").value.trim();
+    if (!t) { adMsg("Paste your dates in the box, or upload a file."); return; }
+    adBusy(true); readText(t).then(function () { adBusy(false); }, function () { adBusy(false); });
+  });
+  $("ad-file").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var name = f.name.toLowerCase(), done = function () { adBusy(false); try { $("ad-file").value = ""; } catch (e) {} }, fail = function (e) { adMsg(e.message); done(); };
+    adBusy(true); $("ad-review").innerHTML = ""; $("ad-add").hidden = true;
+    if (f.size > 8000000) return fail(new Error("That file is too big. Try a screenshot of the list."));
+    if (/\.pdf$/.test(name) || f.type === "application/pdf") {
+      if (f.size > 4000000) return fail(new Error("That PDF is over 4 MB. Try a screenshot of the list."));
+      f.arrayBuffer().then(function (buf) { return askReader({ mode: "pdf", data: b64(buf) }); }).then(function (r) { showReview(r.items, r.note); done(); }, fail);
+    } else if (/^image\//.test(f.type) || /\.(jpe?g|png|webp)$/.test(name)) {
+      shrinkPhoto(f).then(function (data) { return askReader({ mode: "image", data: data, mediaType: "image/jpeg" }); }, function () { throw new Error("Could not open that photo. Try a screenshot."); })
+        .then(function (r) { showReview(r.items, r.note); done(); }, fail);
+    } else if (/\.(xlsx|xls)$/.test(name)) {
+      f.arrayBuffer().then(sheetText).then(readText).then(done, function (e) { fail(new Error(e && e.message === "xlsx" ? "Could not open the sheet. Save it as CSV and upload that." : (e && e.message) || "Could not open that sheet.")); });
+    } else if (/\.(csv|txt)$/.test(name) || /^text\//.test(f.type)) {
+      f.text().then(function (txt) { if (/\.csv$/.test(name)) txt = txt.replace(/,/g, " | "); $("ad-text").value = txt.slice(0, 40000); return readText(txt); }).then(done, fail);
+    } else fail(new Error("That file type does not work here. Use a PDF, photo, Excel sheet or text file."));
+  });
+  $("ad-add").addEventListener("click", function () {
+    var add = AD.items.filter(function (it) { return it.on; }).map(function (it) { return it.e; }), months = {};
+    add.forEach(function (e) { S.months[e.m - 1].dates.push(e); months[e.m] = 1; });
+    save(); renderDateChips(); queueDraw();
+    var nm = Object.keys(months).length;
+    AD.items = []; $("ad-review").innerHTML = ""; $("ad-add").hidden = true; $("ad-text").value = "";
+    adMsg("✓ Added " + add.length + (add.length === 1 ? " date" : " dates") + (nm > 1 ? " across " + nm + " months" : "") + ". Tap any month above to see them.", true);
+    track("cal27_alldates_added");
+    renderMonthView();
   });
 
   /* ---- Voice input ---- */
