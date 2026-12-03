@@ -57,6 +57,12 @@
   .bigact small{font-size:13px;color:var(--mute);line-height:1.4;padding:0 2px}
   .ad-mic{flex:none !important;width:56px;padding:0 !important}
   .ad-mic.listening{background:var(--coral);color:#fff;border-color:var(--coral)}
+  .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+  .tiers span{border:1px solid var(--line);border-radius:4px;padding:8px 6px;text-align:center;font-size:15px;display:flex;flex-direction:column;gap:2px;background:#fff}
+  .tiers b{font-size:13px;font-weight:500;color:var(--mute)}
+  .morecal{margin-top:10px;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+  .morecal>b{font-family:var(--display);font-size:19px}
+  .morecal small{font-size:13px;color:var(--mute)}
   .calpanel{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
   .calpanel-h{font-family:var(--display);font-size:18px}
   .calpanel-note{margin:0;font-size:13px;color:var(--mute)}
@@ -330,6 +336,8 @@
         <li><b>&#8377;100, Print + PDF:</b> a print-ready file for Printo or any print shop (with the 3 mm trim edge they need), the PDF for your phone, and your dates in your phone&rsquo;s calendar.</li>
         <li><b>&#8377;80, PDF only:</b> the 13-page calendar (cover + 12 months) to keep on your phone and share on WhatsApp.</li>
       </ul>
+      <div class="tiers"><span><b>1 calendar</b> &#8377;100</span><span><b>2 calendars</b> &#8377;150</span><span><b>3 calendars</b> &#8377;200</span></div>
+      <small>More than 3, for an office, a school or a big family? <a href="https://wa.me/919886811216?text=Hi%20Pawan%2C%20I%20want%20to%20make%20more%20than%203%20calendars%20on%20Vaara%202027." target="_blank" rel="noopener" data-bulk-wa>Message Pawan on WhatsApp</a>.</small>
       <small>Making and checking your calendar is free. You pay only when you download. Printing is paid at the shop you choose.</small>
     </div>
     <div class="intro-step"><b>Making more than one?</b>
@@ -544,7 +552,12 @@
   </ul>
   <p class="lead" style="font-size:14px;margin-top:6px">Printing is paid separately, at the shop you pick.</p>
   </div>
-  <button class="btn line sm" id="another-cal" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;margin-top:8px">Make another calendar (for family, friends or the office)</button>
+  <div class="morecal">
+    <b>Make one for your parents too?</b>
+    <div class="tiers"><span><b>1 calendar</b> &#8377;100</span><span><b>2 calendars</b> &#8377;150</span><span><b>3 calendars</b> &#8377;200</span></div>
+    <button class="btn line sm" id="another-cal" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px">Make another calendar</button>
+    <small>More than 3, for an office, a school or a big family? <a href="https://wa.me/919886811216?text=Hi%20Pawan%2C%20I%20want%20to%20make%20more%20than%203%20calendars%20on%20Vaara%202027." target="_blank" rel="noopener" data-bulk-wa>Message Pawan on WhatsApp</a>.</small>
+  </div>
   <div class="prog" id="pdf-prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
@@ -2480,6 +2493,7 @@
     idb().then(function (db) { var st = db.transaction("months", "readwrite").objectStore("months"); for (var mo = 0; mo < 13; mo++) st.delete(pkeyFor(id, mo)); }).catch(function () {});
     track("cal27_delete"); paintCalList(); paintCalTitle();
   });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-bulk-wa]")) track("cal27_bulk_whatsapp"); });
   $("another-cal").addEventListener("click", function () { track("cal27_another_from_download"); $("cal-new").click(); });
   $("cal-new").addEventListener("click", function () {
     var l = calList(), id = Date.now().toString(36);
