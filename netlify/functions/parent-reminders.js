@@ -1,4 +1,4 @@
-// Scheduled every 15 minutes (see netlify.toml). The parent-planner reminder
+// Scheduled once an hour, on the hour India time (see netlify.toml). The parent-planner reminder
 // engine. For each parent who set up reminders (via parent-reminder-save.js),
 // at their chosen time of day it looks N days ahead on the class schedule and
 // sends ONE push covering whatever is relevant to them:
@@ -6,9 +6,10 @@
 //   - half days and holidays, class-wide
 //   - a pending swap waiting on their decision
 //
-// Timing is "within the half hour after your chosen time" -- the cron wakes
-// every 15 min and each reminder is due for a 30-minute window. It never
-// re-sends the same item: every item is marked once it goes out.
+// Timing is "at the first whole hour at or after your chosen time" -- the cron
+// wakes once an hour and each reminder is due for the 60 minutes after its time,
+// so 7:00 PM goes at 7:00 PM and 7:30 PM goes at 8:00 PM. It never re-sends the
+// same item: every item is marked once it goes out.
 //
 // Stop instantly, no deploy: set PARENT_REMINDERS_KILL_SWITCH=1 on Netlify.
 const { getStore } = require("@netlify/blobs");
@@ -16,7 +17,7 @@ const webpush = require("web-push");
 const { addReminderCounts } = require("./_reminder-stats.js");
 const SU = require("../../js/standups.js");
 
-const WINDOW_MIN = 30; // a reminder is due from its time until this many minutes later
+const WINDOW_MIN = 60; // a reminder is due from its time until this many minutes later: one hourly run catches it
 const DEFAULT_TIME = "19:00";
 const DEFAULT_LEAD = 2;
 
@@ -45,10 +46,12 @@ function leadPhrase(n) {
 }
 function lower(s) { return String(s || "").trim().toLowerCase(); }
 
+// Minutes since the chosen time, counted across midnight, so an 11:30 PM
+// reminder still goes out at the midnight run instead of being skipped.
 function inWindow(record, now) {
   const { minutes } = istParts(now);
   const start = timeToMinutes(record.time);
-  return minutes >= start && minutes < start + WINDOW_MIN;
+  return (minutes - start + 1440) % 1440 < WINDOW_MIN;
 }
 
 // Build the due reminder lines for this parent. Calendar items look at the
@@ -213,7 +216,7 @@ async function run(now) {
   for (const b of blobs) {
     const record = await prefs.get(b.key, { type: "json" });
     if (!record) continue;
-    // A swap request is sent within 15 minutes, whatever the parent's reminder time, but never at night.
+    // A swap request is sent within the hour, whatever the parent's reminder time, but never at night.
     const swapsOnly = !inWindow(record, now);
     if (swapsOnly && !awakeHours(now)) continue;
     results.checked++;

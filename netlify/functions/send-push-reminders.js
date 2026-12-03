@@ -1,6 +1,7 @@
-// Scheduled every 15 minutes (see netlify.toml). For each person who turned
-// on "Remind me to send today's plan to my cook", sends ONE push at their
-// chosen time that says what's actually on today's plan. Tapping it opens
+// Scheduled once an hour, on the hour India time (see netlify.toml). For each
+// person who turned on "Remind me to send today's plan to my cook", sends ONE
+// push at the first whole hour at or after their chosen time (7:00 goes at 7:00,
+// 6:45 goes at 7:00) that says what's actually on today's plan. Tapping it opens
 // Vaara on the Send to Cook tab, set to "Just today".
 //
 // It never sends a generic or stale message: if today's date isn't in the
@@ -10,7 +11,7 @@
 const { getStore } = require("@netlify/blobs");
 const webpush = require("web-push");
 
-const WINDOW_MIN = 30; // a reminder is due from its time until this many minutes later
+const WINDOW_MIN = 60; // a reminder is due from its time until this many minutes later: one hourly run catches it
 
 // IST has no DST, so a fixed offset is exact.
 function istParts(now) {
@@ -24,14 +25,20 @@ function timeToMinutes(hhmm) {
   return h * 60 + m;
 }
 
-// Due when we're inside the window that starts at the chosen time, and we
+// Minutes since the chosen time, counted across midnight, so an 11:30 PM
+// reminder still goes out at the midnight run instead of being skipped.
+function minutesSince(start, minutes) {
+  return (minutes - start + 1440) % 1440;
+}
+
+// Due when we're inside the hour that starts at the chosen time, and we
 // haven't already sent today.
 function isDue(record, now) {
   if (!record || !record.reminder) return false;
   const { date, minutes } = istParts(now);
   if (record.lastSentDate === date) return false;
   const start = timeToMinutes(record.reminder.time);
-  return minutes >= start && minutes < start + WINDOW_MIN;
+  return minutesSince(start, minutes) < WINDOW_MIN;
 }
 
 function short(s) {

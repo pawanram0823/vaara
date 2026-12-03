@@ -10,19 +10,21 @@
 [functions."whatsapp-send-daily"]
   schedule = "30 1 * * *"
 
-# Plan reminders: checks every 15 minutes and sends each person who turned on
-# "Remind me to send today's plan to my cook" ONE push at their chosen time,
-# saying what is actually on today's plan. Stop instantly without a deploy by
-# setting PUSH_REMINDERS_KILL_SWITCH=1 in Netlify env.
+# Plan reminders: checks once an hour, on the hour India time (30 past in UTC),
+# and sends each person who turned on "Remind me to send today's plan to my cook"
+# ONE push at the first whole hour at or after their chosen time, saying what is
+# actually on today's plan. Hourly, not every 15 minutes, to save Netlify credits.
+# Stop instantly without a deploy by setting PUSH_REMINDERS_KILL_SWITCH=1 in Netlify env.
 [functions."send-push-reminders"]
-  schedule = "*/15 * * * *"
+  schedule = "30 * * * *"
 
-# Parent planner reminders: at each parent's chosen time, nudge them about
-# their child's meal day (and what to bring), half days, holidays and pending
-# swaps, N days ahead. Stop instantly, no deploy, by setting
-# PARENT_REMINDERS_KILL_SWITCH=1 in Netlify env.
+# Parent planner reminders: once an hour, on the hour India time (30 past in UTC),
+# nudge each parent whose chosen time fell in the last hour about their child's
+# meal day (and what to bring), half days, holidays and pending swaps, N days ahead.
+# Hourly, not every 15 minutes, to save Netlify credits. Stop instantly, no deploy,
+# by setting PARENT_REMINDERS_KILL_SWITCH=1 in Netlify env.
 [functions."parent-reminders"]
-  schedule = "*/15 * * * *"
+  schedule = "30 * * * *"
 
 # School sheet watcher: reads the school's meals sheet every hour and makes the Brahmakamala class page
 # follow it (who has each day). Held if too many days would move at once. Log at /parentplanner-sync.

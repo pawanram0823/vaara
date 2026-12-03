@@ -85,7 +85,7 @@ test("an older record with one class and no classes list still gets its reminder
   assert.match(pushes[0].body, /Meera's communal meal day/);
 });
 
-// ---- 30 Nov 2026: what to be reminded about, the missed half days, stand-ups, swaps within 15 minutes ----
+// ---- 30 Nov 2026: what to be reminded about, the missed half days, stand-ups, swaps within the hour ----
 const at = (iso) => new Date(iso); // a moment, as UTC
 function hhmmOf(now) { const { minutes } = cron.istParts(now); return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"); }
 const ROTA = (target) => ({ school: "Brahmakamala", proposals: [], days: [{ date: target, child: "Anagha", original: "Anagha", weekday: "Fri", meals: 32, groceries: "Rice" }],
@@ -157,7 +157,7 @@ test("the job reads stand-ups from the school's sheets and puts this family's sl
   cron._setSheetReaderForTest(null);
 });
 
-test("a swap request goes out within 15 minutes whatever the reminder time, but never at night, and only once", async () => {
+test("a swap request goes out within the hour whatever the reminder time, but never at night, and only once", async () => {
   stores["vaara-meal-rotas"] = { kvhgc967: { school: "Brahmakamala", events: [], days: [],
     proposals: [{ pid: "p1", aDate: "2026-12-21", aChild: "Farah", bDate: "2026-12-16", bChild: "Anagha", at: 1 }] } };
   stores["vaara-parent-reminders"] = {};
@@ -170,6 +170,38 @@ test("a swap request goes out within 15 minutes whatever the reminder time, but 
   await cron._runAt(at("2026-12-10T05:30:00Z")); // 11 am India time, far from 7 pm
   assert.strictEqual(pushes.length, 1);
   assert.match(pushes[0].body, /Farah's family asked to swap meal days/);
-  await cron._runAt(at("2026-12-10T05:45:00Z"));
+  await cron._runAt(at("2026-12-10T06:30:00Z")); // the next hourly run
   assert.strictEqual(pushes.length, 1, "sent once");
+});
+
+// ---- 3 Dec 2026: the job runs once an hour (on the hour India time) to save Netlify credits ----
+test("hourly runs: every time a parent can pick (6:00 AM to 11:30 PM, half hours) is caught by exactly one run, at most 30 minutes late", () => {
+  const runs = [];
+  for (let h = 0; h < 24; h++) runs.push(new Date(Date.UTC(2026, 11, 8, 18, 30 + h * 60, 40))); // 00:00:40 IST on 9 Dec, then hourly
+  for (let m = 6 * 60; m <= 23 * 60 + 30; m += 30) {
+    const hhmm = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const hits = runs.filter((r) => cron.inWindow({ time: hhmm }, r));
+    assert.strictEqual(hits.length, 1, hhmm + " is caught by exactly one hourly run");
+    const late = (cron.istParts(hits[0]).minutes - m + 1440) % 1440;
+    assert.ok(late === 0 || late === 30, hhmm + " lands " + late + " minutes after the chosen time");
+  }
+});
+
+test("an 11:30 PM parent reminder goes out at the midnight run, once", async () => {
+  const send = at("2026-12-09T18:30:40Z"); // 00:00 IST on 10 Dec
+  const target = cron.addDaysISO(cron.istParts(send).date, 1);
+  stores["vaara-meal-rotas"] = { kvhgc967: ROTA(target) };
+  stores["vaara-meal-rota-sync"] = {};
+  stores["vaara-parent-reminders"] = {};
+  stores["vaara-push-subscriptions"] = {};
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: "23:30", leadDays: 1, scope: "essentials" });
+  stores["vaara-push-subscriptions"][Object.keys(recs())[0]] = { subscription: sub };
+  pushes.length = 0;
+  await cron._runAt(at("2026-12-09T17:30:40Z")); // 23:00 IST, before the time
+  assert.strictEqual(pushes.length, 0);
+  await cron._runAt(send);
+  assert.strictEqual(pushes.length, 1);
+  assert.match(pushes[0].body, /Anagha's communal meal day tomorrow/);
+  await cron._runAt(at("2026-12-09T19:30:40Z")); // 01:00 IST
+  assert.strictEqual(pushes.length, 1, "not again");
 });
