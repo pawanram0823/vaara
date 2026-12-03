@@ -56,6 +56,12 @@ const HISTORY = [
   { date: "2026-11-30",
     dishes: ["Aloo matar", "Ghee roti", "Black masoor dal", "Ghee rice", "Curd", "Orange"],
     avoid: ["aloo matar", "masoor", "orange"] },
+  { date: "2026-12-03",
+    dishes: ["Dosa", "Coconut chutney", "Channa curry", "Plain rice", "Curd", "Watermelon"],
+    avoid: ["dosa", "coconut chutney", "channa", "chana", "watermelon"] },
+  { date: "2026-12-03",
+    dishes: ["Choley", "Rice", "Bittergourd", "Ghee phulka", "Curd", "Apples"],
+    avoid: ["chole", "choley", "bittergourd", "bitter gourd", "karela", "phulka", "apple"] },
 ];
 
 const WINDOW_DAYS = 21; // three weeks (Pawan, 18 Nov 2026); older than this and it no longer counts as "lately"
