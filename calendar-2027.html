@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@600&family=DM+Serif+Display&family=Playfair+Display:wght@600&family=Dancing+Script:wght@700&family=Nunito:wght@800&family=Courier+Prime:wght@700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5f653cd5-9de8-4352-88fb-108346461530"></script>
 <style>
   :root{--navy:#26221D;--amber:#F2A900;--coral:#D9412F;--mute:#6F685C;--line:#DAD6CE;--soft:#F4F3F0;--teal:#EEECE7;--sand:#F5EFDD;--warn:#8A5200;--warnbg:#FBF1D6;--stone:#FFFFFF;
@@ -214,7 +214,7 @@
   .swatch i{display:block;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);box-shadow:inset 0 0 0 3px #fff}
   .swatch.on i{outline:2px solid var(--navy);outline-offset:2px}
   .swatch.on{color:var(--navy);font-weight:600}
-  .fontopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fontopts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .fontopt{border:1px solid var(--line);background:#fff;border-radius:4px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px}
   .fontopt b{font-size:28px;line-height:1.1;font-weight:400;color:var(--navy)}
   .fontopt span{font-size:12px;color:var(--mute)}
@@ -246,6 +246,9 @@
   .ad-it input{width:20px;height:20px;flex:none}
   .ad-it .w{margin-left:auto;color:var(--mute);white-space:nowrap;font-size:14px}
   .ad-it.old{color:var(--mute)}
+  .ad-note{display:block;color:#8A5200;font-size:13px}
+  .datewarn{margin-top:8px;background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:9px 12px;font-size:14px;line-height:1.4}
+  .datewarn button{display:block;margin-top:8px;min-height:44px;background:#fff;border:1px solid #5c3a00;border-radius:2px;padding:0 12px;font-size:15px;color:#5c3a00}
   .pickmsg{background:var(--warnbg);color:#5c3a00;border-left:3px solid var(--amber);padding:10px 12px;font-size:14px;line-height:1.4}
   .pickmsg.ok{background:#E9F3EC;color:#1d4d32;border-left-color:#2f7a57}
   .page-hint{margin:-6px 0 0;font-size:13px;color:var(--mute);text-align:center;min-height:18px}
@@ -353,6 +356,7 @@
         </div>
         <div class="voice-hint" id="voice-hint"></div>
         <div class="dateok" id="date-ok" role="status" hidden></div>
+        <div class="datewarn" id="date-warn" role="status" hidden></div>
         <button class="btn line sm" id="parse-dates-btn" type="button" disabled style="margin-top:8px;min-height:48px;height:auto;padding:8px 14px;font-size:17px;line-height:1.25">Add date</button>
         <p class="dates-tip">Add several at once with commas: Amma's birthday 15, school trip 22. For a stretch of days: Summer vacation 12 Apr to 31 May</p>
         <div class="date-chips" id="date-chips" style="margin-top:10px"></div>
@@ -570,7 +574,7 @@
         o.months.forEach(function(m, k) {
           if (k >= 13) return;
           if (typeof m.layout === "number") S.months[k].layout = m.layout;
-          if (Array.isArray(m.dates)) S.months[k].dates = m.dates.filter(okEntry).slice(0, 20);
+          if (Array.isArray(m.dates)) S.months[k].dates = m.dates.filter(okEntry).slice(0, 40);
         });
       }
     } catch (e) {}
@@ -1021,7 +1025,7 @@
         q = q.then(function () {
           bulkMsg("Placing photo " + (++done) + " of " + plan.length + "...", true);
           return processFile(x.it.f).then(function (ph) {
-            var where = usedIn(ph, -1); if (where) repeats.push(where);
+            var where = usedIn(ph, -1); if (where) repeats.push(MONTHS[x.m] + " (also in " + where + ")");
             S.months[x.m].photos.push(ph);
           }, function () { failed++; });
         });
@@ -1043,7 +1047,7 @@
           (toEmpty ? toEmpty + " had no date or were extra, so they went to empty months. " : "") +
           (unused ? unused + " were not used, because each month holds 4. " : "") +
           (failed ? failed + " could not be opened. " : "") +
-          (repeats.length ? "Heads up: " + repeats.length + " were already in the calendar. " : "") +
+          (repeats.length ? "Heads up, " + (repeats.length === 1 ? "one photo looks like one already used: " : repeats.length + " photos look like ones already used: ") + repeats.join(", ") + ". " : "") +
           "Check each month and swap anything you like.";
         bulkMsg(msg, true);
       });
@@ -1265,8 +1269,10 @@
       var there = S.months[e.m - 1].dates.some(function (x) { return x.d === e.d && (x.ed || 0) === (e.ed || 0) && x.n.toLowerCase() === e.n.toLowerCase(); });
       if (there) dup.push(e.n); return !there;
     });
+    var before = allDates(null), warns = [];
+    dr.ok.forEach(function (e, i) { var w = lookalike(e, before.concat(dr.ok.slice(0, i))); if (w) warns.push({ e: e, w: w }); });
     dr.ok.forEach(function (e) { S.months[e.m - 1].dates.push(e); });
-    save(); renderDateChips();
+    save(); renderDateChips(); showDateWarn(warns);
     $("date-input").value = ""; paintAddBtn(null);
     $("voice-hint").textContent = dr.bad.length ? "Could not read \u201C" + dr.bad.join("\u201D, \u201C") + "\u201D, so " + (dr.bad.length === 1 ? "it was" : "they were") + " left out." : "";
     dateOk((dr.ok.length ? "\u2713 Added " + dr.ok.map(function (e) { return e.n + ", " + whenOf(e); }).join("; ") + "." : "") +
@@ -1275,6 +1281,34 @@
     flashDay = true; setView("dates");
     setTimeout(function () { flashDay = false; queueDraw(); }, 1200);
   });
+
+  /* ---- The same date twice: "Amma birthday 15 Aug" and "Amma's bday 15 Aug", or Amma's birthday on two days ---- */
+  var KIND_RE = /\b(birth\s?days?|b'?days?|bdy|anniv[a-z]*|wedding\s+anniv[a-z]*)\b/ig;
+  function kindOf(n) { return /anniv/i.test(n) ? "anniversary" : /\b(birth\s?days?|b'?days?|bdy)\b/i.test(n) ? "birthday" : ""; }
+  function coreOf(n) {
+    return String(n).toLowerCase().replace(KIND_RE, " ").replace(/['’]s\b/g, "").replace(/[^a-z0-9ऀ-෿ ]+/g, " ")
+      .replace(/\b(happy|the|of|and|our|my|day|on|is)\b/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function allDates(skip) {
+    var out = [];
+    S.months.forEach(function (mo) { mo.dates.forEach(function (x) { if (x !== skip) out.push(x); }); });
+    S.births.forEach(function (x) { if (x !== skip) out.push(x); });
+    return out;
+  }
+  // Returns a short note when e looks like a date already on the calendar, else ""
+  function lookalike(e, list) {
+    var c = coreOf(e.n), k = kindOf(e.n); if (!c) return "";
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i]; if (x === e) continue;
+      var cx = coreOf(x.n), kx = kindOf(x.n); if (!cx) continue;
+      var samePerson = cx === c || (Math.min(cx.length, c.length) >= 3 && (cx.indexOf(c) === 0 || c.indexOf(cx) === 0));
+      if (!samePerson) continue;
+      var when = x.d + " " + MON[x.m - 1];
+      if (x.m === e.m && x.d === e.d && (x.ed || 0) === (e.ed || 0)) return "looks like “" + x.n + "”, already on " + when;
+      if (k && k === kx && cx === c) return "is also on " + when + " as “" + x.n + "”. Two different dates?";
+    }
+    return "";
+  }
 
   /* ---- All dates at once: paste or upload; read here when it is simple, else ask the reader ---- */
   var WA_PREFIX = /^\[?\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:[\-–]\s*)?(?:[^:]{1,40}:\s+)?/i;
@@ -1355,16 +1389,22 @@
     var seen = {};
     items = items.filter(function (e) { var k = e.m + "/" + e.d + "/" + (e.ed || "") + "/" + e.n.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
       .sort(function (a, b) { return a.m - b.m || a.d - b.d; });
-    AD.items = items.map(function (e) { return { e: e, on: !isThere(e), old: isThere(e) }; });
+    var existing = allDates(null);
+    AD.items = items.map(function (e, i) {
+      var old = isThere(e), note = old ? "" : lookalike(e, existing.concat(items.slice(0, i)));
+      return { e: e, on: !old && !note, old: old, note: note };
+    });
     if (!items.length) { $("ad-review").innerHTML = ""; $("ad-add").hidden = true; adMsg("Found no dates for " + YEAR + " in that." + (note ? " " + note : "") + " Try one date a line, like “Holi 22 Mar”."); return; }
     var h = "", lastM = 0;
     AD.items.forEach(function (it, k) {
       var e = it.e;
       if (e.m !== lastM) { h += '<div class="ad-mo">' + MONTHS[e.m - 1] + "</div>"; lastM = e.m; }
-      h += '<label class="ad-it' + (it.old ? " old" : "") + '"><input type="checkbox" data-adk="' + k + '"' + (it.on ? " checked" : "") + (it.old ? " disabled" : "") + "><span>" + esc(e.n) + (it.old ? " (already on)" : "") + '</span><span class="w">' + whenOf(e) + "</span></label>";
+      h += '<label class="ad-it' + (it.old ? " old" : "") + '"><input type="checkbox" data-adk="' + k + '"' + (it.on ? " checked" : "") + (it.old ? " disabled" : "") + "><span>" + esc(e.n) + (it.old ? " (already on)" : "") + (it.note ? '<small class="ad-note">' + esc(it.note) + "</small>" : "") + '</span><span class="w">' + whenOf(e) + "</span></label>";
     });
     $("ad-review").innerHTML = h;
-    adMsg("Found " + items.length + (items.length === 1 ? " date" : " dates") + ". Untick any you don’t want, then add them." + (note ? " " + note : ""), true);
+    var flagged = AD.items.filter(function (it) { return it.note; }).length;
+    adMsg("Found " + items.length + (items.length === 1 ? " date" : " dates") + ". Untick any you don’t want, then add them." +
+      (flagged ? " " + flagged + (flagged === 1 ? " looks" : " look") + " like a date already on the calendar, so " + (flagged === 1 ? "it is" : "they are") + " unticked. Tick to add anyway." : "") + (note ? " " + note : ""), true);
     paintAdAdd();
   }
   function paintAdAdd() {
@@ -1455,6 +1495,19 @@
     renderMonthView();
   });
 
+  function showDateWarn(warns) {
+    var box = $("date-warn"); box.innerHTML = ""; box.hidden = !warns.length; if (!warns.length) return;
+    var t = document.createElement("div");
+    t.textContent = "Heads up: " + warns.map(function (x) { var l = x.e.n + " " + x.w; return /[.?]$/.test(l) ? l : l + "."; }).join(" ");
+    var b = document.createElement("button"); b.type = "button";
+    b.textContent = warns.length === 1 ? "Remove the one I just added" : "Remove the " + warns.length + " I just added";
+    b.addEventListener("click", function () {
+      warns.forEach(function (x) { var l = S.months[x.e.m - 1].dates, k = l.indexOf(x.e); if (k >= 0) l.splice(k, 1); });
+      save(); renderDateChips(); queueDraw(); box.hidden = true; dateOk("Removed. The earlier one stays."); track("cal27_date_repeat_removed");
+    });
+    box.appendChild(t); box.appendChild(b); track("cal27_date_repeat");
+  }
+
   /* ---- Voice input ---- */
   var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   var recog = null, isListening = false;
@@ -1529,7 +1582,7 @@
     $("dates-box").hidden = isCover; document.querySelector(".viewt").hidden = isCover; $("cover-box").hidden = !isCover;
     if (isCover) { $("cover-name").value = S.name || ""; renderCoverChoices(); }
     updateProgress(); renderMonthStrip(); renderPhotoStrip(); renderLayoutPicker(); renderDateChips(); updateDoneBtn(); renderSizeToggles();
-    draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); dateOk(""); paintAddBtn(null); setView("page");
+    draftDates = []; $("voice-hint").textContent = ""; $("date-input").value = ""; pickMsg(""); dateOk(""); $("date-warn").hidden = true; paintAddBtn(null); setView("page");
     queueDraw();
   }
   (function () {
@@ -1793,13 +1846,23 @@
     sage:     { label: "Sage",     bg: "#DCE5D6", year: "#2F4A3A", name: "#2F4A3A" },
     blush:    { label: "Blush",    bg: "#F4DCD3", year: "#8E3B2B", name: "#5A2A20" },
     sky:      { label: "Sky",      bg: "#DCE8F2", year: "#1F3B57", name: "#1F3B57" },
-    charcoal: { label: "Charcoal", bg: "#26221D", year: "#F2A900", name: "#FFFFFF" }
+    charcoal: { label: "Charcoal", bg: "#26221D", year: "#F2A900", name: "#FFFFFF" },
+    mustard:  { label: "Mustard",  bg: "#F3E2A9", year: "#7A4E00", name: "#4A3200" },
+    lavender: { label: "Lavender", bg: "#E6E0F2", year: "#4B3A78", name: "#3A2D5E" },
+    mint:     { label: "Mint",     bg: "#D6EEE4", year: "#1F5A48", name: "#1F5A48" },
+    navy:     { label: "Navy",     bg: "#1F2E4A", year: "#F4D35E", name: "#FFFFFF" },
+    maroon:   { label: "Maroon",   bg: "#5C1F2A", year: "#F2C14E", name: "#FFFFFF" }
   };
   var FONTS = {
     classic: { label: "Classic", face: '"Cormorant Garamond",Georgia,serif', w: "600", k: 1 },
     bold:    { label: "Bold",    face: '"DM Serif Display",Georgia,serif',   w: "400", k: 0.92 },
     modern:  { label: "Modern",  face: '"Public Sans",system-ui,sans-serif', w: "700", k: 0.86 },
-    hand:    { label: "Handwritten", face: '"Caveat",cursive',               w: "600", k: 1.08 }
+    hand:    { label: "Handwritten", face: '"Caveat",cursive',               w: "600", k: 1.08 },
+    elegant: { label: "Elegant", face: '"Playfair Display",Georgia,serif',  w: "600", k: 0.9 },
+    script:  { label: "Script",  face: '"Dancing Script",cursive',          w: "700", k: 1.05 },
+    rounded: { label: "Rounded", face: '"Nunito",system-ui,sans-serif',     w: "800", k: 0.88 },
+    typewriter: { label: "Typewriter", face: '"Courier Prime","Courier New",monospace', w: "700", k: 0.82 },
+    playful: { label: "Playful", face: '"Fredoka",system-ui,sans-serif',    w: "600", k: 0.9 }
   };
   function coverBg() { return COVER_BGS[S.coverBg] || COVER_BGS.white; }
   function dfont(px) { var f = FONTS[S.font] || FONTS.classic; return f.w + " " + (px * f.k) + "px " + f.face; }
@@ -2008,7 +2071,12 @@
       document.fonts.load('600 20px "Public Sans"'),
       document.fonts.load('700 20px "Public Sans"'),
       document.fonts.load('600 20px "Caveat"'),
-      document.fonts.load('400 20px "DM Serif Display"')
+      document.fonts.load('400 20px "DM Serif Display"'),
+      document.fonts.load('600 20px "Playfair Display"'),
+      document.fonts.load('700 20px "Dancing Script"'),
+      document.fonts.load('800 20px "Nunito"'),
+      document.fonts.load('700 20px "Courier Prime"'),
+      document.fonts.load('600 20px "Fredoka"')
     ]).catch(function () {});
   }
 
@@ -2229,13 +2297,39 @@
     var x = t.getContext("2d"); x.drawImage(c, 0, 0, N, N);
     var d = x.getImageData(0, 0, N, N).data, g = [];
     for (var k = 0; k < N * N; k++) g.push(Math.round(d[k * 4] * 0.299 + d[k * 4 + 1] * 0.587 + d[k * 4 + 2] * 0.114));
-    return { g: g, ratio: Math.round(c.width / c.height * 100) };
+    return { g: g, ratio: Math.round(c.width / c.height * 100), h: dhashes(c) };
   }
+  // Difference hash: does each spot get brighter or darker than its neighbour. It ignores size, JPEG
+  // recompression and colour/brightness changes (a WhatsApp copy, a screenshot of the photo), and it is
+  // worked out for the photo turned 0, 90, 180 and 270 degrees, so a sideways copy still matches.
+  function dhashes(c) {
+    var W = 9, H = 8, out = [];
+    for (var r = 0; r < 4; r++) {
+      var t = document.createElement("canvas"), sideways = r % 2 === 1;
+      t.width = W; t.height = H;
+      var x = t.getContext("2d");
+      x.save(); x.translate(W / 2, H / 2); x.rotate(r * Math.PI / 2);
+      if (sideways) x.drawImage(c, -H / 2, -W / 2, H, W); else x.drawImage(c, -W / 2, -H / 2, W, H);
+      x.restore();
+      var d = x.getImageData(0, 0, W, H).data, bits = "";
+      for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W - 1; xx++) {
+        var i1 = (yy * W + xx) * 4, i2 = i1 + 4;
+        bits += (d[i1] * 0.299 + d[i1 + 1] * 0.587 + d[i1 + 2] * 0.114) > (d[i2] * 0.299 + d[i2 + 1] * 0.587 + d[i2 + 2] * 0.114) ? "1" : "0";
+      }
+      out.push(bits);
+    }
+    return out;
+  }
+  function hamming(a, b) { var n = 0; for (var k = 0; k < a.length; k++) if (a.charAt(k) !== b.charAt(k)) n++; return n; }
   function samePhoto(a, b) {
-    if (!a || !b || !a.g || !b.g || Math.abs(a.ratio - b.ratio) > 3) return false;
+    if (!a || !b) return false;
+    if (a.h && b.h) {
+      for (var r = 0; r < 4; r++) if (hamming(a.h[0], b.h[r]) <= 10) return true;
+    }
+    if (!a.g || !b.g || Math.abs(a.ratio - b.ratio) > 3) return false;
     var sum = 0, n = a.g.length;
     for (var k = 0; k < n; k++) sum += Math.abs(a.g[k] - b.g[k]);
-    return sum / n < 6; // average difference under 6 shades out of 255
+    return sum / n < 10; // average difference under 10 shades out of 255
   }
   // Where a photo is already used: "March" or "the cover", or "" if nowhere
   function usedIn(ph, skipMo) {

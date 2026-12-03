@@ -118,6 +118,12 @@
   to = "/calendar.html"
   status = 200
 
+# The 2027 photo calendar maker: the short link to share
+[[redirects]]
+  from = "/2027"
+  to = "/calendar-2027.html"
+  status = 200
+
 # Paarijatha's clean link, the same page as /rota/4y97jjqg
 [[redirects]]
   from = "/brahmakamala"
