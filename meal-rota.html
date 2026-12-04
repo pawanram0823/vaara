@@ -179,9 +179,6 @@
   .nfy-foot { font-size:12.5px; color:var(--soft); border-top:1px solid #edeeea; padding:9px 0 8px; }
   .mqx-tag { font-family:'Hanken Grotesk',ui-sans-serif,sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:3px; }
   .mqx-tag.g { color:#0e6b61; } .mqx-tag.a { color:#9a6a1a; } .mqx-tag.r { color:#8f3a2f; }
-  .datechange { margin:14px 0 4px; border:2px solid #0F6E56; border-radius:16px; padding:14px; background:#E7F5EF; }
-  .datechange .t2 { font-size:18px; font-weight:700; color:#04342C; line-height:1.25; }
-  .datechange .p2 { margin:6px 0 0; font-size:15px; line-height:1.5; color:#04342C; }
   .swapnote { margin:12px 0 4px; border:1.5px solid #0F6E56; border-radius:14px; padding:9px 12px; background:#E7F5EF; font-size:13.5px; color:#04342C; }
   .swapnote .swh { display:block; font-size:13px; letter-spacing:.02em; margin-bottom:2px; }
   .swapnote div.sw { display:block; padding:2px 0; border:0 !important; font-size:13.5px; line-height:1.35; }
@@ -492,7 +489,6 @@
       <button class="btn ghost small" id="shareBtn" type="button">Copy link</button>
     </div>
 
-    <div id="dateChangeNotice"></div>
     <div id="swapNotice"></div>
     <div id="topNotice"></div>
     <div id="cpStrip"></div>
@@ -693,7 +689,7 @@
   // It listens before the page's own handlers (some panels stop a click from travelling up), reads the words before the
   // page redraws, and sends once the page has had its say, so a tap with its own counter is never sent twice.
   var TAPPED = false, TAP_AREA = "";
-  var TAP_AREAS = [["#cpStrip", "Carpool strip"], ["#yourDay", "Your day"], ["#nfyCard", "Coming up for you"], ["#comingUp", "More dates"], ["#meCard", "Pick your child"], ["#meBadge", "Your child"], ["#notifyCard", "Reminders"], ["#standupCard", "Stand-ups and observations"], ["#planCard", "Meal helper"], ["#kidsEvents", "Events for kids"], ["#savePhone", "Save to phone"], ["#months", "Calendar"], ["#calAlertsBox", "Calendar alerts"], ["#topNotice", "Top notice"], ["#dateChangeNotice", "Date change notice"], ["#swapNotice", "Swap notice"], ["#a2hsCard", "Add to home screen"], ["#breakCard", "Break notice"], ["#famNote", "Family note"], ["#swapHelp", "Swap mode"], ["#fbBox", "Feedback"], ["#fbFloat", "Feedback button"], ["#alsoBox", "Footer"], ["#paidBox", "Footer"], ["#sched .top", "Page header"]];
+  var TAP_AREAS = [["#cpStrip", "Carpool strip"], ["#yourDay", "Your day"], ["#nfyCard", "Coming up for you"], ["#comingUp", "More dates"], ["#meCard", "Pick your child"], ["#meBadge", "Your child"], ["#notifyCard", "Reminders"], ["#standupCard", "Stand-ups and observations"], ["#planCard", "Meal helper"], ["#kidsEvents", "Events for kids"], ["#savePhone", "Save to phone"], ["#months", "Calendar"], ["#calAlertsBox", "Calendar alerts"], ["#topNotice", "Top notice"], ["#swapNotice", "Swap notice"], ["#a2hsCard", "Add to home screen"], ["#breakCard", "Break notice"], ["#famNote", "Family note"], ["#swapHelp", "Swap mode"], ["#fbBox", "Feedback"], ["#fbFloat", "Feedback button"], ["#alsoBox", "Footer"], ["#paidBox", "Footer"], ["#sched .top", "Page header"]];
   function tapArea(node) {
     var a = node.closest && node.closest("[data-area]"); if (a) return a.getAttribute("data-area");
     for (var i = 0; i < TAP_AREAS.length; i++) if (node.closest && node.closest(TAP_AREAS[i][0])) return TAP_AREAS[i][1];
@@ -947,7 +943,6 @@
     renderBreakCard();
     renderYourDay();
     renderStandups();
-    renderDateChange();
     renderSwapNotice();
     renderTopNotice();
     renderCpStrip();
@@ -1701,9 +1696,6 @@
     for (var i = 0; i < NOTICES.length; i++) { var n = NOTICES[i]; if (n.date >= today && noticeFor(n.date)) return n; }
     return null;
   }
-  // Brahmakamala only: the school re-ordered the December communal meal dates on 26 Nov, so say so at the very top
-  // until the last December meal day, with the family's own new date when this phone knows who they are.
-  var DEC_NOTICE_KEY = "vaara_dec_dates_notice_2", DEC_NOTICE_UNTIL = "2026-12-22";
   // Swaps that have been made, shown to everyone above the plan until the first of the two days has passed.
   function swapPairs() {
     var days = (S.rota && S.rota.days) || [], today = todayISO(), seen = {}, out = [];
@@ -1756,24 +1748,6 @@
     }
     det.appendChild(S.swapVideo); // built once, so a redraw does not reload the video
     host.appendChild(det);
-  }
-  function renderDateChange() {
-    var host = $("dateChangeNotice"); if (!host) return; host.textContent = "";
-    if (S.id !== DEFAULT_ID || todayISO() > DEC_NOTICE_UNTIL || S.swapFrom) return;
-    try { if (localStorage.getItem(DEC_NOTICE_KEY) === "1") return; } catch (e) {}
-    var box = el("div", "datechange");
-    box.appendChild(el("div", "t2", "Change in December communal meal dates"));
-    box.appendChild(el("p", "p2", "The school has updated the order. Please check your date."));
-    var mine = [];
-    ((S.rota && S.rota.days) || []).forEach(function (d) {
-      if (d.date.slice(0, 7) !== "2026-12") return;
-      S.mine.forEach(function (n) { if (String(d.child).toLowerCase() === String(n).toLowerCase()) mine.push(n + ": " + pretty(d.date)); });
-    });
-    if (mine.length) { var m = el("p", "p2", "Your date now: " + mine.join(", ")); m.style.fontWeight = "700"; box.appendChild(m); }
-    var ok = el("button", "btn ghost small", "Got it"); ok.type = "button"; ok.style.marginTop = "10px";
-    ok.onclick = function () { try { localStorage.setItem(DEC_NOTICE_KEY, "1"); } catch (e) {} host.textContent = ""; };
-    box.appendChild(ok);
-    host.appendChild(box);
   }
   function renderTopNotice() {
     var host = $("topNotice"); if (!host) return; host.textContent = "";

@@ -141,5 +141,6 @@ test("every tap the page counts has a name the server keeps and a plain-words li
   assert.match(page, /Opens WhatsApp with the list typed in\. Send it to whoever is buying\./, "the button explains itself");
   assert.match(page, /Needed at school by 8:45 am on /, "the message says when the groceries are needed");
   assert.match(page, /go"\) === "yourday"/, "a meal-day reminder lands on Your day");
+  assert.ok(!/Change in December communal meal dates|dateChangeNotice/.test(page), "the December date change box is gone from the top");
   assert.match(page, /addEventListener\("click", function \(e\) \{[\s\S]{0,1500}?ping\("tap"[\s\S]{0,120}?\}, true\);/, "taps are read before the page's own handlers, so a stopped tap is still counted");
 });
