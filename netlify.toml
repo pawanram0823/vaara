@@ -120,6 +120,17 @@
   to = "/calendar.html"
   status = 200
 
+# The 2027 calendar maker on short links people can say out loud.
+[[redirects]]
+  from = "/2027"
+  to = "/calendar-2027.html"
+  status = 200
+
+[[redirects]]
+  from = "/calendar2027"
+  to = "/calendar-2027.html"
+  status = 200
+
 # Paarijatha's clean link, the same page as /rota/4y97jjqg
 [[redirects]]
   from = "/brahmakamala"
