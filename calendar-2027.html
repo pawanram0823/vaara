@@ -395,7 +395,7 @@
   <p class="lead" id="all12-note"></p>
   <div class="all12" id="all12"></div>
   <button class="btn" id="to-table" type="button">See it on a table</button>
-  <button class="btn line sm" id="to-wall" type="button">See it as my phone wallpaper</button>
+  <button class="btn line sm" id="to-wall" type="button">See it as my phone or desktop wallpaper</button>
   <button class="btn line sm" id="to-dates" type="button">Check all my dates</button>
   <button class="btn dark" id="to-get" type="button"><span>Download my calendar</span><span aria-hidden="true">&rarr;</span></button>
 </section>
@@ -417,12 +417,16 @@
 <!-- 6. Phone wallpaper -->
 <section class="screen" id="s6" hidden aria-labelledby="h6a">
   <div class="top"><button class="back" id="s6-back" type="button">Back to all 12 months</button></div>
-  <h1 id="h6a">Your phone wallpaper</h1>
-  <p class="lead">The same month on your phone. Your photos stay on your phone; nothing is uploaded.</p>
+  <h1 id="h6a">Your wallpapers</h1>
+  <p class="lead">The same month on your phone and on your desktop. Your photos stay on your phone; nothing is uploaded.</p>
   <div class="chips" id="wchips" role="group" aria-label="Pick a month"></div>
   <div class="phone"><img id="wall-img" alt="Phone wallpaper for this month"><div class="lock" aria-hidden="true"><b id="lock-time">7:30</b><span id="lock-date"></span></div></div>
   <a class="btn dark" id="wall-save" download="vaara-wallpaper.jpg"><span>Save wallpaper</span><span aria-hidden="true">&darr;</span></a>
   <p class="lead" style="font-size:14px">Then open it in your Gallery, tap the three dots, and choose Set as wallpaper. Saving does not work in this preview: press and hold the picture and choose Download image instead.</p>
+  <h2 class="h2" style="margin-top:22px">Desktop wallpaper</h2>
+  <img id="wall-img-d" alt="Desktop wallpaper for this month" style="width:100%;height:auto;display:block;border-radius:8px;border:0.5px solid var(--line)">
+  <a class="btn dark" id="wall-save-d" download="vaara-desktop-wallpaper.jpg" style="margin-top:10px"><span>Save desktop wallpaper</span><span aria-hidden="true">&darr;</span></a>
+  <p class="lead" style="font-size:14px">Send it to your computer on WhatsApp or email, then set it as your desktop background.</p>
   <p class="lead" style="font-size:14px">Coming next: on the 1st of each month Vaara sends a notification with the new month, and one the evening before each of your dates.</p>
 </section>
 
@@ -1618,6 +1622,27 @@
     ctx.drawImage(pg, sx, sy, sw, sh, cx, cy, cw, ch); ctx.restore();
     return c;
   }
+  function drawDesktopWallpaper(mo) {
+    var W = 1920, H = 1080, c = document.createElement("canvas"); c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    var col = composeCollage(mo, W, H);
+    if (col) ctx.drawImage(col, 0, 0);
+    else { var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#7FB6B2"); g.addColorStop(1, "#E9C46A"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    var u = 3.2, pw = Math.round(297 * u), phh = Math.round(420 * u), pg = document.createElement("canvas"); pg.width = pw; pg.height = phh;
+    drawPage(pg.getContext("2d"), "a3", mo, u, null, 0);
+    var m = mo + 1, rows = Math.ceil((dow(m, 1) + dim(m)) / 7), n = allDatesForMonth(m).length;
+    var listTop = 44 + 14.2 * rows + 10, lines = Math.min(Math.max(n, 0), 8);
+    var relH = lines ? listTop + lines * 7.4 + 2 : 44 + 14.2 * rows + 8;
+    var sx = 0, sy = 230 * u, sw = 297 * u, sh = relH * u;
+    var cw = 740, ch = cw * sh / sw, cx = W - cw - 100, cy = Math.round((H - ch) / 2);
+    ctx.save(); ctx.shadowColor = "rgba(38,34,29,.28)"; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14;
+    ctx.fillStyle = "#fff"; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx, cy, cw, ch, 28); else ctx.rect(cx, cy, cw, ch);
+    ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx, cy, cw, ch, 28); else ctx.rect(cx, cy, cw, ch); ctx.clip();
+    ctx.drawImage(pg, sx, sy, sw, sh, cx, cy, cw, ch); ctx.restore();
+    return c;
+  }
   function renderWallpaper() {
     var chips = "";
     MON.forEach(function (m, k) { chips += '<button type="button" class="chip' + (wallMo === k ? " on" : "") + '" data-wmo="' + k + '">' + m + '</button>'; });
@@ -1626,10 +1651,13 @@
     fontsReady().then(function () {
       var url = drawWallpaper(wallMo).toDataURL("image/jpeg", 0.9);
       $("wall-img").src = url; $("wall-save").href = url; $("wall-save").download = "Vaara-" + MONTHS[wallMo] + "-2027-wallpaper.jpg";
+      var urlD = drawDesktopWallpaper(wallMo).toDataURL("image/jpeg", 0.9);
+      $("wall-img-d").src = urlD; $("wall-save-d").href = urlD; $("wall-save-d").download = "Vaara-" + MONTHS[wallMo] + "-2027-desktop-wallpaper.jpg";
     });
   }
   $("wchips").addEventListener("click", function (e) { var b = e.target.closest("[data-wmo]"); if (!b) return; wallMo = +b.getAttribute("data-wmo"); renderWallpaper(); });
   $("wall-save").addEventListener("click", function () { track("cal27_wallpaper_save"); });
+  $("wall-save-d").addEventListener("click", function () { track("cal27_wallpaper_desktop_save"); });
   $("to-wall").addEventListener("click", function () {
     var k = S.months.slice(0, 12).findIndex(function (m) { return m.photos.length; }); wallMo = k < 0 ? 0 : k;
     track("cal27_wallpaper"); show(6);
