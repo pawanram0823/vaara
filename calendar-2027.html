@@ -277,9 +277,56 @@
   .scene.a3 .rings{height:8px;margin:0 8% -3px;background:radial-gradient(circle at 50% 50%,#5d5a55 0 2.4px,transparent 3px) 0 0/12px 8px repeat-x;position:relative;z-index:2}
   .scene.a3 .rings::before{content:"";position:absolute;left:50%;top:-26px;width:2px;height:26px;background:#5d5a55;transform:translateX(-50%) rotate(0)}
   .scene.a3 .leg{display:none}
+  /* landing + tiers */
+  #s0 .lp{display:flex;flex-direction:column;gap:12px}
+  #s0 .lp p{margin:0;font-size:19px;line-height:1.45;font-family:var(--display)}
+  #s0 h1{font-size:40px}
+  .tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tier{border:1px solid var(--line);border-radius:2px;padding:12px;display:flex;flex-direction:column;gap:4px;min-height:130px}
+  .tier b{font-family:var(--display);font-size:20px;font-weight:600;line-height:1.15}
+  .tier span{font-size:13px;color:var(--mute)}
+  .tier em{font-style:normal;font-weight:600;font-size:20px;margin-top:auto}
+  .wa{display:block;background:var(--sand);color:var(--navy);padding:14px 16px;font-size:15px;line-height:1.4;text-decoration:none}
+  .paidbox{background:var(--sand);padding:14px;display:flex;flex-direction:column;gap:10px;font-size:15px}
 </style>
 </head>
 <body>
+
+<!-- 0. Landing -->
+<section class="screen" id="s0" aria-labelledby="h0" hidden>
+  <div class="brand">Vaara</div>
+  <h1 id="h0">Why hang someone else's calendar when you can make your own?</h1>
+  <div class="lp">
+    <p>Somewhere on your phone is the photo from March that you keep going back to. You've looked at it endlessly.</p>
+    <p>No doubt there are many like that. They take you back to a moment you want to relive. Right now, they are a blur on your phone.</p>
+    <p><b>Put them on a calendar instead.</b></p>
+    <p>Pick up to 4 photos for every month. Drag them around, zoom in, fit the whole photo. Make it yours.</p>
+    <p>Add every birthday, anniversary and special day. Type them. Say them out loud and we'll write them down. Or upload a PDF, a photo of a list, an Excel sheet or a text file, or paste a WhatsApp message. We find the dates.</p>
+    <p>Every date goes into your phone calendar, with a reminder.</p>
+    <p>Print it, or keep the PDF. Make one for yourself or gift a copy to someone.</p>
+    <p>Go ahead, have a year and a calendar you'll look forward to.</p>
+  </div>
+  <button class="btn" id="go1" type="button">Make my calendar</button>
+  <h2 class="h2">What you get</h2>
+  <ul class="perks" aria-label="What you get">
+    <li>Your own photos on every month, up to 4 photos a month</li>
+    <li>Rearrange photos by dragging, fit or fill the frame</li>
+    <li>Add a bunch of photos and each goes to the month it was taken</li>
+    <li>Pick your cover colour and lettering</li>
+    <li>Add birthdays, anniversaries and special days, one by one or all at once</li>
+    <li>Add all dates to your phone calendar and get reminders</li>
+    <li>A print-ready file in A5 desk or A3 wall size, ready for Printo or any print shop</li>
+    <li>The PDF too, to keep on your phone and share on WhatsApp</li>
+    <li>Make more than one calendar on the same phone</li>
+    <li>Phone and desktop wallpapers from your photos. Free.</li>
+  </ul>
+  <div class="tiers">
+    <div class="tier"><b>PDF + phone reminders</b><span>The PDF, plus every date in your phone calendar with a reminder.</span><em>&#8377;49</em></div>
+    <div class="tier"><b>Print-ready + PDF + reminders</b><span>Everything in &#8377;49, plus the print-ready file, A5 desk or A3 wall.</span><em>&#8377;99</em></div>
+  </div>
+  <p class="free" style="margin-top:-4px">Pay only when you download. Make the whole calendar first.</p>
+  <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
+</section>
 
 <!-- 1. Photos + Dates (new unified month-by-month flow) -->
 <section class="screen" id="s1" hidden aria-labelledby="mc-month-name" style="gap:12px">
@@ -473,11 +520,15 @@
   <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add yours to each month.</p>
   <h2 class="h2">What would you like?</h2>
   <div class="wants" role="radiogroup" aria-label="What to download">
-    <button class="want on" type="button" data-want="print" role="radio" aria-checked="true"><b>Print-ready file</b><span>For Printo or any print shop. The PDF comes with it.</span><em>&#8377;60</em></button>
-    <button class="want" type="button" data-want="pdf" role="radio" aria-checked="false"><b>PDF only</b><span>To keep on your phone and share on WhatsApp.</span><em>&#8377;50</em></button>
+    <button class="want" type="button" data-want="pdf" role="radio" aria-checked="false"><b>PDF + phone reminders</b><span>The PDF for your phone and WhatsApp, plus every date in your phone calendar with a reminder.</span><em>&#8377;49</em></button>
+    <button class="want on" type="button" data-want="print" role="radio" aria-checked="true"><b>Print-ready + PDF + reminders</b><span>Everything in &#8377;49, plus the print-ready file. A5 desk or A3 wall.</span><em>&#8377;99</em></button>
   </div>
   <div id="want-pdf" hidden>
-    <button class="btn dark" id="dlD" type="button"><span>Download PDF</span><span>&#8377;50</span></button>
+    <button class="btn dark" id="dlD" type="button"><span id="dlD-t">Pay and download</span><span>&#8377;49</span></button>
+    <ul class="perks" aria-label="What the PDF version includes" style="margin-top:10px">
+      <li>The PDF for your phone, to share on WhatsApp</li>
+      <li id="perkCal2"></li>
+    </ul>
   </div>
   <div id="want-print">
   <div class="dates-label" style="margin:2px 0 -4px">Print size</div>
@@ -486,7 +537,7 @@
     <button class="size" id="sz-a3" type="button" aria-pressed="false"><b>A3 wall</b><span>29.7 x 42 cm. Hangs on a wall.</span></button>
   </div>
   <div class="note" id="small4" hidden></div>
-  <button class="btn dark" id="dl" type="button" style="margin-top:12px"><span>Download print-ready file</span><span>&#8377;60</span></button>
+  <button class="btn dark" id="dl" type="button" style="margin-top:12px"><span id="dl-t">Pay and download</span><span>&#8377;99</span></button>
   <ul class="perks" aria-label="What the print version includes" style="margin-top:10px">
     <li>Print-ready file at the exact size, with 3 mm bleed for trimming</li>
     <li>The PDF for your phone</li>
@@ -494,12 +545,19 @@
   </ul>
   <p class="lead" style="font-size:14px;margin-top:6px">Printing is paid separately, at the shop you pick.</p>
   </div>
+  <div class="paidbox" id="paidbox" hidden>
+    <span id="paidmsg"></span>
+    <button class="btn dark sm" id="paidbtn" type="button"><span>I have paid, give me my files</span></button>
+  </div>
+  <p class="lead" style="font-size:14px">Your phone and desktop wallpapers are free.</p>
+  <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
   <div class="prog" id="pdf-prog" role="status"></div>
   <div class="msg" id="dmsg" role="alert"></div>
   <div class="printbox" id="printbox" hidden>
-    <h2>Now print it</h2>
-    <button class="btn line sm" id="alsoD" type="button">Download the PDF too (included)</button>
-    <button class="btn line sm" id="alsoCal" type="button">Add my dates to my phone calendar (included)</button>
+    <h2 id="pb-h">Now print it</h2>
+    <button class="btn line sm" id="alsoD" type="button">Download the PDF too</button>
+    <button class="btn line sm" id="alsoCal" type="button">Add all my dates to my phone calendar</button>
+    <div id="printonly">
     <p id="print-spec"></p>
     <div class="note"><b>Want to change more by hand?</b>Open canva.com, tap Upload, and pick this print PDF. Canva opens every page so you can move photos and change text. Download it from Canva again to print.</div>
     <a class="btn dark" id="printo" href="https://printo.in/categories/desk-calendars/customizable-products/a5-standard-desk-calendar" target="_blank" rel="noopener"><span id="printo-label">Order the A5 desk calendar on Printo</span><span aria-hidden="true">&#8599;</span></a>
@@ -508,15 +566,19 @@
       <div class="pin"><input type="search" id="pincode" inputmode="numeric" maxlength="6" placeholder="560001" autocomplete="postal-code"><button class="btn line sm" id="shop" type="button">Find shops</button></div>
     </label>
     <div class="msg" id="pinmsg" role="alert"></div>
+    </div>
   </div>
-  <div class="free" id="freenote" hidden>Free while payment is being set up.</div>
 </section>
 
 <script>
 (function () {
   "use strict";
   var YEAR = 2027;
-  var PAY_URL = { digital: "", print: "" };
+  var PAY_URL = { digital: "https://rzp.io/rzp/iCNSIV7W", print: "https://rzp.io/rzp/86MY8sN" };
+  var PAID_KEY = "vaara_cal27_paid";
+  function paidTier() { try { return localStorage.getItem(PAID_KEY) || ""; } catch (e) { return ""; } }
+  function isPaid(kind) { var p = paidTier(); return kind === "print" ? p === "99" : (p === "49" || p === "99"); }
+  try { var mm = /[?&]paid=(49|99)\b/.exec(location.search); if (mm) localStorage.setItem(PAID_KEY, mm[1]); } catch (e) {}
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -593,7 +655,7 @@
   /* ---------- screens ---------- */
   var cur = 1;
   function show(n, push) {
-    [1, 2, 3, 4, 5, 6].forEach(function (k) { $("s" + k).hidden = (k !== n); });
+    [0, 1, 2, 3, 4, 5, 6].forEach(function (k) { $("s" + k).hidden = (k !== n); });
     cur = n;
     window.scrollTo(0, 0);
     if (push !== false) { try { history.pushState({ s: n, mo: activeMo }, ""); } catch (e) {} }
@@ -609,6 +671,7 @@
     if (typeof st.mo === "number") activeMo = st.mo;
     show(typeof st.s === "number" ? st.s : 1, false);
   });
+  $("go1").addEventListener("click", function () { track("cal27_start"); show(1); });
   $("s1-back").addEventListener("click", function () {
     if (fromOverview) { fromOverview = false; show(3); return; }
     if (activeMo > 0) { activeMo--; selCell = -1; renderMonthView(); window.scrollTo(0, 0); }
@@ -2067,7 +2130,6 @@
 
   function setSize(s) {
     S.size = s; save();
-    $("freenote").hidden = !!(PAY_URL.print && PAY_URL.digital);
     $("sz-a5").classList.toggle("on", s === "a5"); $("sz-a5").setAttribute("aria-pressed", s === "a5");
     $("sz-a3").classList.toggle("on", s === "a3"); $("sz-a3").setAttribute("aria-pressed", s === "a3");
     renderPreview();
@@ -2077,8 +2139,10 @@
 
   function renderReady() {
     var n = S.births.length + S.months.reduce(function(acc,m){ return acc + m.dates.length; }, 0);
+    $("perkCal2").textContent = n ? "Your " + n + (n === 1 ? " date" : " dates") + " in your phone calendar, with a reminder the day before" : "Your dates in your phone calendar, with a reminder the day before (add dates while uploading photos)";
+    refreshPay();
     $("perkCal").textContent = n
-      ? "Your " + n + (n === 1 ? " date" : " dates") + " as a file for Google or Apple Calendar, with a reminder the evening before"
+      ? "Your " + n + (n === 1 ? " date" : " dates") + " as a file for Google or Apple Calendar, with a reminder the day before"
       : "A calendar file for Google or Apple Calendar (add dates while uploading photos to fill it)";
     renderChips();
     setSize(S.size);
@@ -2152,7 +2216,10 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       $("pdf-prog").textContent = "Done. Check your downloads.";
-      if (print) { $("printbox").hidden = false; paintPrintbox(size, blob.size); $("alsoCal").hidden = !(S.births.length || S.months.some(function (m) { return m.dates.length; })); }
+      $("printbox").hidden = false; $("printonly").hidden = !print; $("alsoD").hidden = !print;
+      $("pb-h").textContent = print ? "Now print it" : "One more thing";
+      if (print) paintPrintbox(size, blob.size);
+      $("alsoCal").hidden = !(S.births.length || S.months.some(function (m) { return m.dates.length; }));
       track("cal27_pdf_" + (print ? "print_" + size : "digital"));
     }).catch(function () {
       $("pdf-prog").textContent = "";
@@ -2173,12 +2240,31 @@
   function setWant(w) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-want]"), function (b) { var on = b.getAttribute("data-want") === w; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
     $("want-print").hidden = w !== "print"; $("want-pdf").hidden = w !== "pdf";
-    if (w === "pdf") $("printbox").hidden = true;
+    $("printbox").hidden = true; $("paidbox").hidden = true;
   }
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-want]"); if (b) setWant(b.getAttribute("data-want")); });
+  function refreshPay() {
+    $("dl-t").textContent = isPaid("print") ? "Download print-ready file" : "Pay and download";
+    $("dlD-t").textContent = isPaid("digital") ? "Download PDF" : "Pay and download";
+  }
+  var payKind = "";
+  function openPay(kind) {
+    var url = kind === "print" ? PAY_URL.print : PAY_URL.digital;
+    payKind = kind;
+    $("paidmsg").textContent = "Your payment page opened in a new tab. After you pay, come back here and tap the button.";
+    $("paidbox").hidden = false;
+    track("cal27_pay_" + kind);
+    var w = null; try { w = window.open(url, "_blank", "noopener"); } catch (e) {}
+    if (!w) window.location.href = url;
+  }
+  $("paidbtn").addEventListener("click", function () {
+    if (!payKind) return;
+    try { localStorage.setItem(PAID_KEY, payKind === "print" ? "99" : "49"); } catch (e) {}
+    $("paidbox").hidden = true; refreshPay(); makePdf(payKind);
+  });
   $("dl").addEventListener("click", function () {
-    if (PAY_URL.print) { window.location.href = PAY_URL.print; return; }
-    makePdf("print");
+    if (isPaid("print")) { makePdf("print"); return; }
+    openPay("print");
   });
   $("alsoD").addEventListener("click", function () { makePdf("digital"); });
 
@@ -2215,8 +2301,8 @@
     track("cal27_ics");
   });
   $("dlD").addEventListener("click", function () {
-    if (PAY_URL.digital) { window.location.href = PAY_URL.digital; return; }
-    makePdf("digital");
+    if (isPaid("digital")) { makePdf("digital"); return; }
+    openPay("digital");
   });
 
   /* ---------- print ---------- */
@@ -2346,9 +2432,12 @@
   /* ---------- start ---------- */
   load();
   paintCalTitle();
-  try { history.replaceState({ s: 1, mo: 0 }, ""); } catch (e) {}
+  var returning = false;
+  try { returning = !!(localStorage.getItem(LIST_KEY) || localStorage.getItem(KEY)) || /[?&]make=1/.test(location.search) || /[?&]paid=/.test(location.search); } catch (e) {}
+  var startScreen = returning ? 1 : 0;
+  try { history.replaceState({ s: startScreen, mo: 0 }, ""); } catch (e) {}
   activeMo = 0;
-  show(1, false);
+  show(startScreen, false);
   restorePhotos().then(function () {
     var first = -1;
     for (var k = 0; k < 12; k++) if (!S.months[k].photos.length) { first = k; break; }
