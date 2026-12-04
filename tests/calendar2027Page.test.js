@@ -1,0 +1,64 @@
+// The 2027 calendar maker (calendar-2027.html): the short flow stays short, and every
+// element the script reaches for is on the page. A missing id fails silently in a browser
+// (the whole script stops at the first addEventListener on null), so it is checked here.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "calendar-2027.html"), "utf8");
+const script = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).join("\n");
+const section = (id) => {
+  const m = new RegExp('<section[^>]*id="' + id + '"[\\s\\S]*?</section>').exec(html);
+  assert.ok(m, "section " + id + " is on the page");
+  return m[0];
+};
+
+test("every $(\"id\") the script uses has an element, or is guarded", () => {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const made = new Set(["add-photos-btn", "add-more-btn"]); // drawn by the script itself
+  const guarded = new Set(["prog-fill", "prog-month-label", "prog-pct"]); // updateProgress returns early without them
+  const missing = [...new Set([...script.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]))]
+    .filter((id) => !ids.has(id) && !made.has(id) && !guarded.has(id));
+  assert.deepStrictEqual(missing, []);
+});
+
+test("no id is used twice", () => {
+  const all = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const dup = all.filter((id, i) => all.indexOf(id) !== i);
+  assert.deepStrictEqual(dup, []);
+});
+
+test("the landing has one main button, and it opens the photo picker", () => {
+  const s0 = section("s0").replace(/<details[\s\S]*?<\/details>/, "");
+  assert.strictEqual((s0.match(/class="btn[ "]/g) || []).length, 1);
+  assert.match(s0, /id="go1"[^>]*>Pick my photos</);
+  assert.match(script, /\$\("go1"\)\.addEventListener\("click", function \(\) \{[^}]*pickYear\(\)/);
+});
+
+test("the result screen carries the pay buttons, so nobody needs another screen to pay", () => {
+  const s3 = section("s3");
+  assert.match(s3, /id="q-print"/);
+  assert.match(s3, /id="q-pdf"/);
+  assert.match(s3, /&#8377;99/);
+  assert.match(s3, /&#8377;49/);
+  assert.match(script, /\$\("q-print"\)[\s\S]{0,200}\$\("dl"\)\.click\(\)/);
+  assert.match(script, /\$\("q-pdf"\)[\s\S]{0,200}\$\("dlD"\)\.click\(\)/);
+});
+
+test("picking photos from the landing ends on the result, with a cover photo", () => {
+  assert.match(script, /if \(bulkFrom === 1\) renderMonthView\(\); else \{ show\(3\); \}/);
+  assert.match(script, /if \(!cv\.photos\.length && months\.length\)/);
+});
+
+test("the month screen no longer asks for the size or the whole year's photos and dates", () => {
+  const s1 = section("s1");
+  assert.doesNotMatch(s1, /data-size=/);
+  assert.doesNotMatch(s1, /id="bulk-btn"/);
+  assert.doesNotMatch(s1, /id="ad-panel"/);
+});
+
+test("the page copy has no em or en dashes", () => {
+  const text = html.replace(/<script>[\s\S]*?<\/script>/g, "").replace(/<style>[\s\S]*?<\/style>/g, "");
+  assert.doesNotMatch(text, /[–—]/);
+});

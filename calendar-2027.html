@@ -290,33 +290,47 @@
   .tier span{font-size:13px;color:var(--mute)}
   .tier em{font-style:normal;font-weight:600;font-size:20px;margin-top:auto}
   .wa{display:block;background:var(--sand);color:var(--navy);padding:14px 16px;font-size:15px;line-height:1.4;text-decoration:none}
+  .q-lead{font-size:18px;color:var(--navy)}
+  .q-sample img{max-height:46vh;width:auto;max-width:100%;margin:0 auto}
+  .q-small{margin:-6px 0 0;font-size:14px;color:var(--mute);text-align:center}
+  .q-opt{font-family:var(--body);font-size:13px;color:var(--mute);font-weight:400}
+  .q-more{border-top:1px solid var(--line);padding-top:10px}
+  .q-more summary{font-family:var(--display);font-size:19px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+  .q-more .lp,.q-more .perks{margin-top:10px}
+  .btn.line.q-pdf{display:flex;align-items:center;justify-content:space-between;margin-top:-6px}
+  .q-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
   .paidbox{background:var(--sand);padding:14px;display:flex;flex-direction:column;gap:10px;font-size:15px}
 </style>
 </head>
 <body>
 
-<!-- 0. Landing -->
+<!-- 0. Landing: one button. Pick photos, the tool lays out the whole year. -->
 <section class="screen" id="s0" aria-labelledby="h0" hidden>
   <div class="brand">Vaara</div>
   <h1 id="h0">Why hang someone else's calendar when you can make your own?</h1>
-  <div class="lp">
+  <p class="lead q-lead">Pick your favourite photos from this year. Each one goes on the month it was taken. Your 2027 calendar is ready in a minute.</p>
+  <figure class="samples q-sample">
+    <img src="calendar-sample-march.jpg" width="1000" height="1327" alt="A March 2027 calendar page with four family photos">
+    <figcaption>A sample page. These images are AI generated. Yours will have real ones :)</figcaption>
+  </figure>
+  <button class="btn" id="go1" type="button">Pick my photos</button>
+  <p class="q-small">Pick 12 or more. Your photos stay on your phone.</p>
+  <div class="pickmsg ok" id="bulk-msg0" role="status" hidden></div>
+  <p class="q-small">Free to make. Pay only to download: &#8377;49 for the PDF, &#8377;99 print-ready.</p>
+  <button class="link" id="go-month" type="button">Or make it month by month</button>
+  <details class="q-more">
+    <summary>How it works</summary>
+    <div class="lp">
     <p>Somewhere on your phone is the photo from March that you keep going back to. You've looked at it endlessly.</p>
     <p>No doubt there are many like that. They take you back to a moment you want to relive. Right now, they are a blur on your phone.</p>
     <p><b>Put them on a calendar instead.</b></p>
-    <figure class="samples">
-      <img src="calendar-sample-march.jpg" width="1000" height="1327" alt="A March 2027 calendar page with four family photos" loading="lazy">
-      <img src="calendar-sample-october.jpg" width="1000" height="1327" alt="An October 2027 calendar page with three family photos" loading="lazy">
-      <figcaption>These images are AI generated. Your calendar will have real ones :)</figcaption>
-    </figure>
     <p>Pick up to 4 photos for every month. Drag them around, zoom in, fit the whole photo. Make it yours.</p>
     <p>Add every birthday, anniversary and special day. Type them. Say them out loud and we'll write them down. Or upload a PDF, a photo of a list, an Excel sheet or a text file, or paste a WhatsApp message. We find the dates.</p>
     <p>Every date goes into your phone calendar, with a reminder.</p>
     <p>Print it, or keep the PDF. Make one for yourself or gift a copy to someone.</p>
     <p>Go ahead, have a year and a calendar you'll look forward to.</p>
   </div>
-  <button class="btn" id="go1" type="button">Make my calendar</button>
-  <h2 class="h2">What you get</h2>
-  <ul class="perks" aria-label="What you get">
+    <ul class="perks" aria-label="What you get">
     <li>Your own photos on every month, up to 4 photos a month</li>
     <li>Rearrange photos by dragging, fit or fill the frame</li>
     <li>Add a bunch of photos and each goes to the month it was taken</li>
@@ -328,12 +342,7 @@
     <li>Make more than one calendar on the same phone</li>
     <li>Phone and desktop wallpapers from your photos. Free.</li>
   </ul>
-  <div class="tiers">
-    <div class="tier"><b>PDF + phone reminders</b><span>The PDF, plus every date in your phone calendar with a reminder.</span><em>&#8377;49</em></div>
-    <div class="tier"><b>Print-ready + PDF + reminders</b><span>Everything in &#8377;49, plus the print-ready file, A5 desk or A3 wall.</span><em>&#8377;99</em></div>
-  </div>
-  <p class="free" style="margin-top:-4px">Pay only when you download. Make the whole calendar first.</p>
-  <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
+  </details>
 </section>
 
 <!-- 1. Photos + Dates (new unified month-by-month flow) -->
@@ -342,39 +351,8 @@
     <button class="back" id="s1-back" type="button">Back</button>
     <span class="stepno" id="s1-stepno">Month 1 of 12</span>
   </div>
-  <div class="calbar">
-    <div class="brand" id="cal-title">Your 2027 calendar</div>
-    <button class="calsw" id="cal-switch" type="button" aria-expanded="false" aria-controls="cal-panel">Your calendars</button>
-  </div>
-  <div class="calpanel" id="cal-panel" hidden>
-    <div class="calpanel-h">Your calendars on this phone</div>
-    <div id="cal-list"></div>
-    <button class="btn line sm" id="cal-new" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px">+ Start a new calendar</button>
-    <p class="calpanel-note">Each calendar keeps its own photos, dates and cover. Starting a new one does not change the others.</p>
-  </div>
 
-  <div class="prog-bar-wrap">
-    <div class="prog-label"><span id="prog-month-label">January</span><strong id="prog-pct"></strong></div>
-    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
-  </div>
 
-  <button class="btn line sm" id="bulk-btn" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">Add a bunch of photos for the whole year</button>
-  <div class="pickmsg" id="bulk-msg" role="status" hidden></div>
-  <button class="btn line sm" id="ad-btn" type="button" aria-expanded="false" aria-controls="ad-panel" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">Add all your dates at once</button>
-  <div class="adpanel" id="ad-panel" hidden>
-    <p class="ad-lead">Paste a WhatsApp message, your office holiday list or a list of birthdays. Or upload the file. Each date goes to its own month.</p>
-    <label class="sr" for="ad-text">Dates to add</label>
-    <textarea id="ad-text" rows="6" placeholder="Republic Day 26 Jan&#10;Holi, 22 March&#10;Amma's birthday 15/08&#10;Summer vacation 12 Apr to 31 May"></textarea>
-    <div class="ad-row">
-      <label class="btn line sm ad-up" for="ad-file">Upload a file</label>
-      <input type="file" id="ad-file" class="sr" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,image/*,application/pdf,text/plain">
-      <button class="btn sm ad-go" id="ad-read" type="button">Read the dates</button>
-    </div>
-    <p class="ad-small">Works with a PDF, a photo or screenshot, an Excel sheet or a text file.</p>
-    <div class="pickmsg" id="ad-msg" role="status" hidden></div>
-    <div id="ad-review"></div>
-    <button class="btn sm" id="ad-add" type="button" hidden>Add these dates</button>
-  </div>
   <div class="month-strip" id="month-strip" aria-label="All 12 months">
     <div class="month-strip-inner" id="month-strip-inner"></div>
   </div>
@@ -382,8 +360,7 @@
   <div class="month-card" id="month-card">
     <div class="month-card-head">
       <h2 id="mc-month-name">January 2027</h2>
-      <div class="szt" role="group" aria-label="Calendar size"><button type="button" data-size="a5">Desk</button><button type="button" data-size="a3">Wall</button></div>
-    </div>
+          </div>
     <div class="month-card-body">
       <div class="viewt" role="group" aria-label="What to show"><button type="button" data-view="page" class="on" aria-pressed="true">Whole page</button><button type="button" data-view="dates" aria-pressed="false">Dates up close</button></div>
       <div class="page-wrap"><canvas id="page-canvas" aria-label="This month's page, as it will print"></canvas></div>
@@ -438,21 +415,55 @@
     <span class="arrow">&rarr;</span>
   </button>
 
-  <input type="file" id="month-file-input" accept="image/*" multiple hidden>
-  <input type="file" id="bulk-file-input" accept="image/*" multiple hidden>
 </section>
+<input type="file" id="month-file-input" accept="image/*" multiple hidden>
+<input type="file" id="bulk-file-input" accept="image/*" multiple hidden>
 
-<!-- 3. All 12 months -->
+<!-- 3. Your calendar: the result, the few optional extras, and the pay buttons -->
 <section class="screen" id="s3" hidden aria-labelledby="h3a">
-  <div class="top"><button class="back" id="s3-back" type="button">Back to the cover</button></div>
-  <h1 id="h3a">Your 2027 calendar</h1>
-  <div class="szrow"><span>Size</span><div class="szt" role="group" aria-label="Calendar size"><button type="button" data-size="a5">Desk A5</button><button type="button" data-size="a3">Wall A3</button></div></div>
+  <div class="calbar">
+    <div class="brand" id="cal-title">Your 2027 calendar</div>
+    <button class="calsw" id="cal-switch" type="button" aria-expanded="false" aria-controls="cal-panel">Your calendars</button>
+  </div>
+  <div class="calpanel" id="cal-panel" hidden>
+    <div class="calpanel-h">Your calendars on this phone</div>
+    <div id="cal-list"></div>
+    <button class="btn line sm" id="cal-new" type="button" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px">+ Start a new calendar</button>
+    <p class="calpanel-note">Each calendar keeps its own photos, dates and cover. Starting a new one does not change the others.</p>
+  </div>
+  <h1 id="h3a">Here's your 2027 calendar</h1>
+  <div class="pickmsg ok" id="bulk-msg" role="status" hidden></div>
+  <label class="f" for="q-name">Name on the cover <span class="q-opt">optional</span>
+    <input type="text" id="q-name" placeholder="The Rams family" autocomplete="off">
+  </label>
   <p class="lead" id="all12-note"></p>
   <div class="all12" id="all12"></div>
-  <button class="btn" id="to-table" type="button">See it on a table</button>
-  <button class="btn line sm" id="to-wall" type="button">See it as my phone or desktop wallpaper</button>
-  <button class="btn line sm" id="to-dates" type="button">Check all my dates</button>
-  <button class="btn dark" id="to-get" type="button"><span>Download my calendar</span><span aria-hidden="true">&rarr;</span></button>
+  <button class="btn line sm" id="ad-btn" type="button" aria-expanded="false" aria-controls="ad-panel" style="height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.25">+ Add birthdays and special days</button>
+  <div class="adpanel" id="ad-panel" hidden>
+    <p class="ad-lead">Paste a WhatsApp message, your office holiday list or a list of birthdays. Or upload the file. Each date goes to its own month.</p>
+    <label class="sr" for="ad-text">Dates to add</label>
+    <textarea id="ad-text" rows="6" placeholder="Republic Day 26 Jan&#10;Holi, 22 March&#10;Amma's birthday 15/08&#10;Summer vacation 12 Apr to 31 May"></textarea>
+    <div class="ad-row">
+      <label class="btn line sm ad-up" for="ad-file">Upload a file</label>
+      <input type="file" id="ad-file" class="sr" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt,image/*,application/pdf,text/plain">
+      <button class="btn sm ad-go" id="ad-read" type="button">Read the dates</button>
+    </div>
+    <p class="ad-small">Works with a PDF, a photo or screenshot, an Excel sheet or a text file.</p>
+    <div class="pickmsg" id="ad-msg" role="status" hidden></div>
+    <div id="ad-review"></div>
+    <button class="btn sm" id="ad-add" type="button" hidden>Add these dates</button>
+  </div>
+  <button class="btn line sm" id="more-photos" type="button">+ Add more photos</button>
+  <div class="szrow"><span>Size</span><div class="szt" role="group" aria-label="Calendar size"><button type="button" data-size="a5">Desk A5</button><button type="button" data-size="a3">Wall A3</button></div></div>
+  <button class="btn dark" id="q-print" type="button"><span id="q-print-t">Get it print-ready</span><span>&#8377;99</span></button>
+  <button class="btn line sm q-pdf" id="q-pdf" type="button"><span id="q-pdf-t">Just the PDF</span><span>&#8377;49</span></button>
+  <p class="q-small">Both put every date in your phone calendar with a reminder. Printing is paid at the shop you pick.</p>
+  <div class="q-links">
+    <button class="link" id="to-table" type="button">See it on a table</button>
+    <button class="link" id="to-wall" type="button">Free wallpapers</button>
+    <button class="link" id="to-dates" type="button">All my dates</button>
+  </div>
+  <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
 </section>
 
 <!-- 5. On a table -->
@@ -521,11 +532,10 @@
 <section class="screen" id="s4" hidden aria-labelledby="h4a">
   <div class="top"><button class="back" id="s4-back" type="button">Back to all 12 months</button></div>
   <h1 id="h4a">Download your calendar</h1>
-  <div class="pv">
+  <div class="pv" hidden>
     <canvas id="pv" aria-label="Preview of the calendar page"></canvas>
     <div class="chips" id="chips" role="group" aria-label="Choose a page to preview"></div>
   </div>
-  <p class="lead" style="font-size:14px">Festivals change by region, so they are not included. Add yours to each month.</p>
   <h2 class="h2">What would you like?</h2>
   <div class="wants" role="radiogroup" aria-label="What to download">
     <button class="want" type="button" data-want="pdf" role="radio" aria-checked="false"><b>PDF + phone reminders</b><span>The PDF for your phone and WhatsApp, plus every date in your phone calendar with a reminder.</span><em>&#8377;49</em></button>
@@ -679,13 +689,14 @@
     if (typeof st.mo === "number") activeMo = st.mo;
     show(typeof st.s === "number" ? st.s : 1, false);
   });
-  $("go1").addEventListener("click", function () { track("cal27_start"); show(1); });
+  // Start: open the phone's photo picker straight away. The tool lays out the whole year from what they pick.
+  $("go1").addEventListener("click", function () { track("cal27_start"); pickYear(); });
+  $("go-month").addEventListener("click", function () { track("cal27_start_monthly"); activeMo = 0; fromOverview = false; show(1); });
   $("s1-back").addEventListener("click", function () {
     if (fromOverview) { fromOverview = false; show(3); return; }
     if (activeMo > 0) { activeMo--; selCell = -1; renderMonthView(); window.scrollTo(0, 0); }
   });
   $("s2-back").addEventListener("click", function () { show(3); });
-  $("s3-back").addEventListener("click", function () { activeMo = COVER; fromOverview = false; show(1); });
   $("s4-back").addEventListener("click", function () { show(3); });
   $("s5-back").addEventListener("click", function () { show(3); });
   $("s6-back").addEventListener("click", function () { show(3); });
@@ -765,6 +776,7 @@
   });
 
   function updateProgress() {
+    if (!$("prog-fill")) return; // the month screen no longer shows a progress bar
     var done = S.months.slice(0, 12).filter(function (m) { return m.photos.length > 0; }).length;
     $("prog-month-label").textContent = activeMo === COVER ? "Cover" : MONTHS[activeMo] + " \u00B7 " + (activeMo + 1) + " of 12";
     $("prog-pct").textContent = done + " of 12 months have photos";
@@ -1060,8 +1072,10 @@
       return fallback();
     }).catch(fallback);
   }
-  function bulkMsg(t, ok) { var m = $("bulk-msg"); m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }
-  $("bulk-btn").addEventListener("click", function () { var i = $("bulk-file-input"); i.value = ""; i.click(); });
+  function bulkMsg(t, ok) { ["bulk-msg", "bulk-msg0"].forEach(function (id) { var m = $(id); if (!m) return; m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }); }
+  var bulkFrom = 0; // the screen the picker was opened from; the month screen stays where it is, the others go to the result
+  function pickYear() { bulkFrom = cur; var i = $("bulk-file-input"); i.value = ""; i.click(); }
+  $("more-photos").addEventListener("click", function () { track("cal27_more_photos"); pickYear(); });
   var lastBulk = null;
   function handleBulk() {
     if (!this.files || !this.files.length || this.files === lastBulk) return;
@@ -1069,6 +1083,7 @@
     var files = Array.prototype.slice.call(this.files);
     track("cal27_bulk_" + files.length);
     bulkMsg("Got " + files.length + " photos. Reading when each was taken...", true);
+    $("go1").disabled = true; $("more-photos").disabled = true;
     Promise.all(files.map(function (f) { return takenMonth(f).then(function (d) { return { f: f, d: d }; }); })).then(function (items) {
       // 1. by the month each photo was taken, up to the free spots in that month, spread across the month
       var plan = [], spare = [], undated = [];
@@ -1111,17 +1126,24 @@
         }
         save();
         if (months.length) activeMo = months[0];
-        selCell = -1; renderMonthView();
+        // The cover takes the first photo placed, so nobody has to make the cover before seeing the result
+        var cv = S.months[COVER];
+        if (!cv.photos.length && months.length) { var f0 = S.months[months[0]].photos[0]; cv.photos.push(Object.assign({}, f0, { fx: 0.5, fy: 0.5, z: 1 })); savePhotos(COVER); }
+        selCell = -1;
+        if (bulkFrom === 1) renderMonthView(); else { show(3); }
         var placed = plan.length - failed, dated = plan.filter(function (x) { return !x.filled; }).length;
         var msg = "Placed " + placed + " photos in " + months.length + (months.length === 1 ? " month" : " months") + ". " +
           (dated ? dated + " went to the month they were taken in. " : "") +
           (toEmpty ? toEmpty + " had no date or were extra, so they went to empty months. " : "") +
-          (unused ? unused + " were not used, because each month holds 4. " : "") +
+          (unused ? unused + (unused === 1 ? " photo was" : " photos were") + " left over. " : "") +
           (failed ? failed + " could not be opened. " : "") +
           (repeats.length ? "Heads up: " + repeats.length + " were already in the calendar. " : "") +
           "Check each month and swap anything you like.";
         bulkMsg(msg, true);
       });
+    }).then(function () { $("go1").disabled = false; $("more-photos").disabled = false; }, function () {
+      $("go1").disabled = false; $("more-photos").disabled = false;
+      bulkMsg("Those photos did not open. Try picking them again, or fewer at a time.", false);
     });
   }
   $("bulk-file-input").addEventListener("change", handleBulk);
@@ -1527,7 +1549,7 @@
     AD.items = []; $("ad-review").innerHTML = ""; $("ad-add").hidden = true; $("ad-text").value = "";
     adMsg("✓ Added " + add.length + (add.length === 1 ? " date" : " dates") + (nm > 1 ? " across " + nm + " months" : "") + ". Tap any month above to see them.", true);
     track("cal27_alldates_added");
-    renderMonthView();
+    if (cur === 3) renderOverview(); else renderMonthView();
   });
 
   /* ---- Voice input ---- */
@@ -1561,7 +1583,7 @@
 
   /* ---- Done / next ---- */
   function updateDoneBtn() {
-    $("done-label").textContent = fromOverview ? "Back to all 12 months" : activeMo === COVER ? "Done, see all 12 months" : activeMo === 11 ? "Done, make the cover" : "Done, go to " + MONTHS[activeMo + 1];
+    $("done-label").textContent = fromOverview ? "Done, back to my calendar" : activeMo === COVER ? "Done, see all 12 months" : activeMo === 11 ? "Done, make the cover" : "Done, go to " + MONTHS[activeMo + 1];
   }
   $("done-month-btn").addEventListener("click", function () {
     track("cal27_done_mo" + activeMo);
@@ -1639,7 +1661,9 @@
       }
     });
     var empty = S.months.slice(0, 12).filter(function (m) { return !m.photos.length; }).length;
-    $("all12-note").textContent = empty ? empty + (empty === 1 ? " month has" : " months have") + " no photo yet. Tap a month to fill it." : "Tap any month to change its photos or dates.";
+    $("all12-note").textContent = empty ? empty + (empty === 1 ? " month has" : " months have") + " no photo yet. Tap a month to fill it, or add more photos below." : "Tap any page to change its photos or dates.";
+    if (document.activeElement !== $("q-name")) $("q-name").value = S.name || "";
+    refreshPay();
     renderSizeToggles();
   }
   $("all12").addEventListener("click", function (e) {
@@ -1664,9 +1688,13 @@
   $("tchips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-tpg]"); if (!b) return; tablePg = +b.getAttribute("data-tpg"); renderTable();
   });
+  var nameTimer = null;
+  $("q-name").addEventListener("input", function () { S.name = this.value; save(); clearTimeout(nameTimer); nameTimer = setTimeout(renderOverview, 700); });
+  // Pay where the result is: same payment pages and same files as the download screen
+  $("q-print").addEventListener("click", function () { track("cal27_quick_print"); show(4); setWant("print"); $("dl").click(); });
+  $("q-pdf").addEventListener("click", function () { track("cal27_quick_pdf"); show(4); setWant("pdf"); $("dlD").click(); });
   $("to-table").addEventListener("click", function () { track("cal27_table"); show(5); });
   $("to-dates").addEventListener("click", function () { show(2); });
-  $("to-get").addEventListener("click", function () { show(4); });
   $("table-get").addEventListener("click", function () { show(4); });
 
   /* ---- Phone wallpaper: the month in phone shape, made on the phone from its own photos ---- */
@@ -2254,6 +2282,8 @@
   function refreshPay() {
     $("dl-t").textContent = isPaid("print") ? "Download print-ready file" : "Pay and download";
     $("dlD-t").textContent = isPaid("digital") ? "Download PDF" : "Pay and download";
+    $("q-print-t").textContent = isPaid("print") ? "Download print-ready" : "Get it print-ready";
+    $("q-pdf-t").textContent = isPaid("digital") ? "Download the PDF" : "Just the PDF";
   }
   var payKind = "";
   function openPay(kind) {
@@ -2442,15 +2472,18 @@
   paintCalTitle();
   var returning = false;
   try { returning = !!(localStorage.getItem(LIST_KEY) || localStorage.getItem(KEY)) || /[?&]make=1/.test(location.search) || /[?&]paid=/.test(location.search); } catch (e) {}
-  var startScreen = returning ? 1 : 0;
+  // Someone coming back lands on their calendar; a first visit, or a calendar with no photos yet, on the one button
+  var startScreen = returning ? 3 : 0;
   try { history.replaceState({ s: startScreen, mo: 0 }, ""); } catch (e) {}
   activeMo = 0;
   show(startScreen, false);
   restorePhotos().then(function () {
     var first = -1;
     for (var k = 0; k < 12; k++) if (!S.months[k].photos.length) { first = k; break; }
-    if (S.months.some(function (m) { return m.photos.length; })) activeMo = first < 0 ? 11 : first;
-    if (cur === 1) renderMonthView();
+    var any = S.months.some(function (m) { return m.photos.length; });
+    if (any) activeMo = first < 0 ? 11 : first;
+    if (cur === 3) { if (any || /[?&]paid=/.test(location.search)) renderOverview(); else { try { history.replaceState({ s: 0, mo: 0 }, ""); } catch (e) {} show(0, false); } }
+    else if (cur === 1) renderMonthView();
   });
 
   window.__cal27 = { S: S, buildIcs: buildIcs, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
