@@ -105,7 +105,7 @@ test("Coming up for you: short rows, pickup changes first, then whole-class even
   r = await rows(page);
   assert.strictEqual(r.length, 3, "the meal day is not repeated: it is the Your day card above\n" + r.join("\n"));
   assert.ok(!/meal day/i.test(r.join(" ")));
-  assert.match(await page.locator("#yourDay").innerText(), /Thu 3 Dec[\s\S]*for 29 children[\s\S]*Bring by 8:45 with Anagha[\s\S]*Rice[\s\S]*dal[\s\S]*Send via WhatsApp/i);
+  assert.match(await page.locator("#yourDay").innerText(), /Thu 3 Dec[\s\S]*for 29 children[\s\S]*Bring by 8:45 with Anagha[\s\S]*Rice[\s\S]*dal[\s\S]*Send grocery list on WhatsApp/i);
   assert.ok(await page.evaluate(() => { const y = document.getElementById("yourDay"), n = document.getElementById("nextForYou"); return !!(y.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Your day sits above Coming up for you");
 
   // a tap opens the row: what to do, WhatsApp to yourself or family, calendar, and the whole day

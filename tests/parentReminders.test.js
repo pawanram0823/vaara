@@ -67,6 +67,7 @@ test("one push covers a meal day in each class, class-wide lines go once, and no
   assert.match(pushes[0].body, /Meera's communal meal day/);
   assert.match(pushes[0].body, /Aarav's communal meal day/);
   assert.strictEqual((pushes[0].body.match(/Half day/g) || []).length, 1, "the shared half day is said once");
+  assert.strictEqual(pushes[0].url, "https://getvaara.com/parentplanner?from=reminder&go=yourday", "a meal-day reminder opens the family's own day, with its grocery list");
   const r2 = JSON.parse((await cron.handler()).body);
   assert.strictEqual(r2.sent, 0, "already sent, not sent again");
   assert.strictEqual(pushes.length, 1);
@@ -151,6 +152,7 @@ test("the job reads stand-ups from the school's sheets and puts this family's sl
   assert.strictEqual(pushes.length, 1);
   assert.match(pushes[0].body, /Anagha's stand-up tomorrow \(Mon 7 Dec\), 2:45 PM\./);
   assert.ok(!/Ram/.test(pushes[0].body), "first names only");
+  assert.strictEqual(pushes[0].url, "https://getvaara.com/parentplanner?from=reminder", "a reminder with no meal day opens the page, counted as from a reminder");
   const n = reads.length;
   await cron._runAt(new Date(now.getTime() + 15 * 60000));
   assert.strictEqual(reads.length, n, "the sheets are read at most once an hour");

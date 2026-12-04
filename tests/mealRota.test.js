@@ -263,13 +263,65 @@ test("usage counts: the last-N-hours timeline says what each phone tapped, in or
   assert.ok(mine[0].phone === mine[1].phone && mine[1].phone === mine[4].phone && mine[2].phone === mine[3].phone && mine[0].phone !== mine[2].phone, "one label per phone, a different one for the other phone");
   assert.ok(!/tlphone/.test(JSON.stringify(j)), "no device id is ever shown");
   const t = (await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", hours: "12", format: "text" } })).body;
-  assert.match(t, /Phone \d+ {2}tapped their child's name/); assert.match(t, /Laptop \d+ {2}sent a stand-up or observation reminder to WhatsApp/, "a desktop device is labelled Laptop, not Phone"); assert.match(t, /tapped Instamart/);
+  // grouped by visit: a header line per phone and visit, then that visit's taps in order
+  const visits = t.split(/\n\n/);
+  const phoneVisit = visits.find(v => /^Phone \d+, /.test(v) && /tapped their child's name/.test(v));
+  assert.ok(phoneVisit, "a phone visit lists the child pick");
+  assert.ok(phoneVisit.indexOf("opened the page") < phoneVisit.indexOf("tapped their child's name") && phoneVisit.indexOf("tapped their child's name") < phoneVisit.indexOf("tapped Instamart"), "in order inside the visit");
+  assert.ok(visits.some(v => /^Laptop \d+, /.test(v) && /sent a stand-up or observation reminder to WhatsApp/.test(v)), "a desktop device is labelled Laptop, not Phone");
+  assert.match(t, /^Last 12 hours \(India time\): \d+ taps? from \d+ devices? in \d+ visits?/);
   assert.ok(!/[–—]/.test(t), "no long dashes");
   const whole = json(await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", days: "1" } }));
   assert.ok(Array.isArray(whole.recent) && whole.recent.some(e => e.action === "order_instamart" && e.what === "tapped Instamart" && /^\d{4}-\d\d-\d\dT/.test(e.at)), "the normal stats response carries the last 24 hours of taps, with time and action");
   assert.ok(!/tlphone/.test(JSON.stringify(whole)), "and still no device ids");
   const old = whole.days[0];
   assert.ok(old.actions.standup_wa >= 1 && old.peopleWhoDid.standup_wa >= 1, "the daily counts still carry every action");
+});
+
+test("usage counts: one tap's events arrive together and none is lost, even when another phone writes at the same moment", async () => {
+  const st = fakeGetStore({ name: "vaara-meal-rota-stats" });
+  // a batch of two events from one tap is stored as two log lines, each with its own words
+  await post({ action: "event", device: "batchphone1", dtype: "mobile", name: "coming_up_open", text: "Coming up for you: Kriyothsava 2026, Sat 12 Dec",
+    events: [{ name: "coming_up_open", text: "Coming up for you: Kriyothsava 2026, Sat 12 Dec" }, { name: "kriyothsava_card" }] });
+  let day = await st.get(rota._istDay(new Date()));
+  const mine = day.log.filter(e => e.d === "batchpho");
+  assert.deepStrictEqual(mine.map(e => e.n), ["coming_up_open", "kriyothsava_card"], "both events of the tap are kept, in order");
+  assert.strictEqual(mine[0].x, "Coming up for you: Kriyothsava 2026, Sat 12 Dec");
+  // another phone's write lands between this write and its check: the check sees its own events missing and writes again
+  let clobbered = false;
+  const stores = fakeStores["vaara-meal-rota-stats"], key = rota._istDay(new Date());
+  const before = JSON.parse(JSON.stringify(stores[key]));
+  let writes = 0;
+  Object.defineProperty(stores, key, { configurable: true, enumerable: true,
+    get() { return this.__v; },
+    set(v) { writes++; this.__v = (writes === 1 && !clobbered) ? (clobbered = true, before) : v; } });
+  stores.__v = before;
+  await post({ action: "event", device: "racephone22", dtype: "mobile", name: "grocery_copy", text: "Your day: Tue 8 Dec" });
+  const after = stores.__v;
+  delete stores[key]; Object.defineProperty(stores, key, { configurable: true, enumerable: true, writable: true, value: after }); delete stores.__v;
+  assert.ok(clobbered, "the first write was overwritten by the other phone");
+  assert.ok(writes >= 2, "so it was written again");
+  assert.ok(after.log.some(e => e.d === "racephon" && e.n === "grocery_copy"), "and the tap is there in the end");
+  assert.ok(after.counts.grocery_copy >= 1, "and counted");
+});
+
+test("usage counts: the timeline groups each visit under how it was opened, and names what was tapped and where", async () => {
+  const ev = (name, text) => post({ action: "event", device: "visitphone9", dtype: "mobile", name, text });
+  await ev("open", "Brahmakamala, browser, from a reminder, child picked");
+  await ev("grocery_whatsapp", "Your day: Tue 8 Dec");
+  await ev("tap", "Day details, Tue 8 Dec: Close");
+  await ev("tap", "Coming up for you: opened Kriyothsava 2026, Sat 12 Dec");
+  await ev("error", "Could not reach Anagha's page http://x.y");
+  const t = (await rota.handler({ httpMethod: "GET", headers: { "x-owner-key": OWNER_KEY }, queryStringParameters: { stats: "1", hours: "1", format: "text" } })).body;
+  const v = t.split(/\n\n/).find(b => /from a reminder/.test(b));
+  assert.ok(v, t);
+  assert.match(v, /^Phone \d+, \w{3} \d\d:\d\d \(Brahmakamala, browser, from a reminder, child picked\)/, "the visit says how the page was opened");
+  assert.match(v, /tapped Send grocery list on WhatsApp, on Your day \(Tue 8 Dec\)/, "a named tap says which day");
+  assert.match(v, /tapped "Close" in Day details, Tue 8 Dec/, "a plain tap says the words and the area");
+  assert.match(v, /opened "Kriyothsava 2026, Sat 12 Dec" in Coming up for you/);
+  assert.ok(!/Anagha|http/.test(t), "an error's words never go into the timeline");
+  assert.ok(!/visitphone/.test(t), "no device id");
+  assert.ok(!/[–—]/.test(t), "no long dashes");
 });
 
 test("usage counts: a broken counter never breaks the page", async () => {
@@ -367,7 +419,7 @@ test("usage counts: ?format=text gives plain English a parent-time-starved owner
   assert.match(r.body, new RegExp("(^|\\n)" + day.people + (day.people === 1 ? " device " : " devices ") + "opened it(\\n|$)"));
   assert.match(r.body, /Of those:.*phone/, "the device mix names phones"); assert.match(r.body, /Of those:.*laptop/, "and laptops");
   assert.match(r.body, phones(day.peopleWhoDid.picked_child, "tapped their child's name"));
-  assert.match(r.body, phones(day.peopleWhoDid.grocery_whatsapp, "sent a grocery list to their WhatsApp"));
+  assert.match(r.body, phones(day.peopleWhoDid.grocery_whatsapp, "tapped Send grocery list on WhatsApp, on Your day"));
   assert.ok(day.peopleWhoDid.picked_child >= 1 && day.peopleWhoDid.grocery_whatsapp >= 1);
   assert.match(r.body, day.errors.length ? /problems? hit:/ : /No problems hit/);
   assert.ok(!/[{}\[\]"]/.test(r.body), "no JSON punctuation");

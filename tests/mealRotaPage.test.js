@@ -446,7 +446,7 @@ test("tapping a family's name shows its grocery list, with a button to send it t
   await page.waitForSelector("#yourDay .groc");
   assert.match(await page.locator("#yourDay .groc h4").innerText(), /Bring by 8:45 with Anagha/);
   assert.match(decodeURIComponent(await page.locator("#yourDay a.sendwa").getAttribute("href")), /Groceries for the communal meal on Fri 6 Nov[\s\S]*- beans - 1\/4 kg/, "the big button sends the list");
-  assert.ok(await page.evaluate(() => { const y = document.querySelector("#yourDay"); const send = y.querySelector(".sendwa"), sw = [...y.querySelectorAll("button")].find(b => /Swap this day/.test(b.textContent)); return !!(send.compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Send via WhatsApp comes before Swap this day");
+  assert.ok(await page.evaluate(() => { const y = document.querySelector("#yourDay"); const send = y.querySelector(".sendwa"), sw = [...y.querySelectorAll("button")].find(b => /Swap this day/.test(b.textContent)); return !!(send.compareDocumentPosition(sw) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Send grocery list on WhatsApp comes before Swap this day");
   assert.ok(await page.evaluate(() => { const y = document.getElementById("yourDay"), n = document.getElementById("nextForYou"); return !!(y.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Your day is the first card");
   assert.deepStrictEqual(await page.locator("#yourDay .groc li").allInnerTexts(), ["beans - 1/4 kg", "potato - 2", "paneer - 200gm"]);
   assert.deepStrictEqual(page.__errors, []);

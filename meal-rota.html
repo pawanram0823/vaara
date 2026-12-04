@@ -223,6 +223,8 @@
   .cp-wait { color:var(--soft); }
   .cp-ok { font-weight:700; color:#1d5c3b; margin-bottom:4px; }
   .cp-form { margin-top:8px; }
+  .sendhint { font-size:12.5px; color:var(--soft); text-align:center; margin:6px 0 2px; }
+  #yourDay.flashday .card.yours { box-shadow:0 0 0 3px #25D366; transition:box-shadow .4s; }
   .cp-ev { font-size:13px; color:var(--soft); margin:0 0 2px; padding-right:38px; }
   .cpstrip { display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 4px; padding:12px 14px; min-height:62px; border:2px solid #1d5c3b; border-radius:14px; background:#f3f8f4; font:inherit; text-align:left; color:var(--ink); cursor:pointer; }
   .cpstrip .cps-ic { flex:none; width:38px; height:38px; border-radius:99px; background:#1d5c3b; color:#fff; display:flex; align-items:center; justify-content:center; }
@@ -634,11 +636,13 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap" };
-  function track(name) {
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap" };
+  // text: what it was about (a date, an event). The part of the page the tap came from is added, so the timeline
+  // reads "sent the grocery list to WhatsApp (Your day)" and not just a count.
+  function track(name, text) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
-    if (PING_NAME[name]) { TAPPED = true; ping(PING_NAME[name]); }
+    if (PING_NAME[name]) { TAPPED = true; ping(PING_NAME[name], text ? (TAP_AREA ? TAP_AREA + ": " : "") + text : TAP_AREA || undefined); }
   }
   window.VaaraTrack = track; window.VaaraPing = function (n, x) { ping(n, x); };
   // The notification script below is a separate block and cannot see S, so it asks for the class here
@@ -665,31 +669,62 @@
     if (pq === "1") sessionStorage.setItem("vaara_rota_preview", "1"); else if (pq === "0") sessionStorage.removeItem("vaara_rota_preview");
     PREVIEW = pq === "1" || sessionStorage.getItem("vaara_rota_preview") === "1";
   } catch (e) { PREVIEW = new URLSearchParams(location.search).get("preview") === "1"; }
+  // How the page was opened, for the timeline: which class, app or browser, from a reminder or a link, child picked or not.
+  function openContext(qs) {
+    var app = false; try { app = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; } catch (e) {}
+    var from = qs.get("from") === "reminder" ? "from a reminder" : qs.has("carpool") ? "from the carpool link" : "";
+    return [className(), app ? "home screen app" : "browser", from, (S.mine && S.mine.length) ? "child picked" : "no child picked yet"].filter(Boolean).join(", ");
+  }
+  // Events from one tap (opening Kriyothsava counts the row and the event) go in one request, so neither is lost.
+  var PING_Q = [];
   function ping(name, text) {
     if (OWNER || PREVIEW) return;
-    try { fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "event", name: name, device: DEVICE, dtype: DTYPE, text: text || undefined }), keepalive: true }).catch(function () {}); } catch (e) {}
+    PING_Q.push({ name: name, text: text || undefined });
+    if (PING_Q.length === 1) Promise.resolve().then(flushPings);
+  }
+  function flushPings() {
+    var list = PING_Q.splice(0, 5); if (PING_Q.length) Promise.resolve().then(flushPings);
+    if (!list.length) return;
+    try { fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "event", name: list[0].name, text: list[0].text, events: list.length > 1 ? list : undefined, device: DEVICE, dtype: DTYPE }), keepalive: true }).catch(function () {}); } catch (e) {}
   }
 
   // Every other tap is recorded too, so nothing a parent presses goes missing. Taps that already have their own counter are not doubled.
-  // The label is the button's own words with any child name taken out; no names leave the phone.
-  var TAPPED = false;
-  function tapLabel(node) {
+  // Each tap is named by where it was on the page and the button's own words, with any child name taken out; no names leave the phone.
+  // It listens before the page's own handlers (some panels stop a click from travelling up), reads the words before the
+  // page redraws, and sends once the page has had its say, so a tap with its own counter is never sent twice.
+  var TAPPED = false, TAP_AREA = "";
+  var TAP_AREAS = [["#cpStrip", "Carpool strip"], ["#yourDay", "Your day"], ["#nfyCard", "Coming up for you"], ["#comingUp", "More dates"], ["#meCard", "Pick your child"], ["#meBadge", "Your child"], ["#notifyCard", "Reminders"], ["#standupCard", "Stand-ups and observations"], ["#planCard", "Meal helper"], ["#kidsEvents", "Events for kids"], ["#savePhone", "Save to phone"], ["#months", "Calendar"], ["#calAlertsBox", "Calendar alerts"], ["#topNotice", "Top notice"], ["#dateChangeNotice", "Date change notice"], ["#swapNotice", "Swap notice"], ["#a2hsCard", "Add to home screen"], ["#breakCard", "Break notice"], ["#famNote", "Family note"], ["#swapHelp", "Swap mode"], ["#fbBox", "Feedback"], ["#fbFloat", "Feedback button"], ["#alsoBox", "Footer"], ["#paidBox", "Footer"], ["#sched .top", "Page header"]];
+  function tapArea(node) {
+    var a = node.closest && node.closest("[data-area]"); if (a) return a.getAttribute("data-area");
+    for (var i = 0; i < TAP_AREAS.length; i++) if (node.closest && node.closest(TAP_AREAS[i][0])) return TAP_AREAS[i][1];
+    return "";
+  }
+  function noNames(t) {
     var names = [];
     try { (S.rota && S.rota.days || []).forEach(function (d) { [d.child, d.original].forEach(function (n) { String(n || "").split(/\s+/).forEach(function (w) { if (w.length > 1) names.push(w); }); }); }); } catch (e) {}
-    var t = String(node.getAttribute("aria-label") || node.textContent || node.value || "").replace(/\s+/g, " ").trim();
     names.forEach(function (w) { t = t.replace(new RegExp("\\b" + w.replace(/[^\w]/g, "") + "\\b", "gi"), "[child]"); });
-    t = t.replace(/\d{5,}/g, "").slice(0, 36);
-    return node.id ? node.id + (t ? " " + t : "") : (t || (node.className ? String(node.className).split(" ")[0] : node.tagName.toLowerCase()));
+    return t.replace(/\d{5,}/g, "");
   }
-  document.addEventListener("click", function () { TAPPED = false; }, true);
+  function tapLabel(node) {
+    var t = String(node.getAttribute("data-t") || node.getAttribute("aria-label") || node.textContent || node.value || "").replace(/\s+/g, " ").trim();
+    t = noNames(t).slice(0, 44);
+    if (node.tagName === "SUMMARY") t = (node.parentElement && node.parentElement.open ? "closed " : "opened ") + t;
+    if (/^[\u00d7\u2715xX]$/.test(t)) t = "Close";
+    if (!t) t = node.id || (node.className ? String(node.className).split(" ")[0] : node.tagName.toLowerCase());
+    return t;
+  }
   document.addEventListener("click", function (e) {
-    if (OWNER || PREVIEW || TAPPED) return;
-    var n = e.target && e.target.nodeType === 1 ? e.target : null, hops = 0;
+    TAPPED = false; TAP_AREA = "";
+    if (OWNER || PREVIEW) return;
+    var n = e.target && e.target.nodeType === 1 ? e.target : null, hops = 0, label = "";
     while (n && n !== document.body && hops++ < 8) {
-      if (n.onclick || (n.matches && n.matches("button,a[href],summary,input,select,label,[role=button]"))) { ping("tap", tapLabel(n)); return; }
+      if (n.onclick || (n.matches && n.matches("button,a[href],summary,input,select,label,[role=button],[data-t]"))) { label = tapLabel(n); break; }
       n = n.parentElement;
     }
-  }, false);
+    if (!n || n === document.body || !label) return;
+    var area = tapArea(n); TAP_AREA = area;
+    setTimeout(function () { if (!TAPPED) ping("tap", (area ? area + ": " : "") + label); TAPPED = false; TAP_AREA = ""; }, 0);
+  }, true);
 
   // Every change made for a child carries this phone's family key for that child (see Family keys below).
   function api(body) {
@@ -1118,13 +1153,14 @@
         c.appendChild(bring);
       }
       var sendText = items.length ? groceryText(mine, d) : firstName(kid) + "'s communal meal day is " + pretty(mine) + (d.meals ? ", for " + d.meals + " children" : "") + ". Groceries by 8:45 with the child. Lunch by 10:45.\n" + className() + " class page: " + shareUrl();
-      var send = el("a", "sendwa", "Send via WhatsApp"); send.id = many ? "" : "yourDaySend"; send.target = "_blank"; send.rel = "noopener";
+      var send = el("a", "sendwa", items.length ? "Send grocery list on WhatsApp" : "Send my meal day on WhatsApp"); send.id = many ? "" : "yourDaySend"; send.target = "_blank"; send.rel = "noopener";
       send.href = "https://wa.me/?text=" + encodeURIComponent(sendText);
-      send.onclick = function () { track("rota_groceries_wa"); };
+      send.onclick = function () { track("rota_groceries_wa", pretty(mine)); };
       c.appendChild(send);
+      c.appendChild(el("div", "sendhint", items.length ? "Opens WhatsApp with the list typed in. Send it to whoever is buying." : "Opens WhatsApp with your meal day typed in."));
       var ex = el("div", "extras");
       var cp = el("button", "btn ghost", "Copy"); cp.type = "button";
-      cp.onclick = function () { copy(sendText); cp.textContent = "Copied"; };
+      cp.onclick = function () { copy(sendText); cp.textContent = "Copied"; if (items.length) track("grocery_copy", pretty(mine)); };
       ex.appendChild(cp);
       if (items.length) {
         // No store lets a link fill a cart, so the list is copied and the parent pastes it into the search.
@@ -1214,7 +1250,7 @@
       if (d && isMe(d.child)) cls += " mine";
       if (p) cls += " pending";
     }
-    var cell = el("button", cls); cell.type = "button";
+    var cell = el("button", cls); cell.type = "button"; cell.setAttribute("data-t", pretty(date) + (d ? (isMe(d.child) ? ", your meal day" : ", a meal day") : "") + (evs.length ? ", " + evs.map(function (e) { return e.title; }).join(", ") : ""));
     var top = el("div"); top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
     top.appendChild(el("div", "dnum", String(dt.getUTCDate())));
     if (!S.swapFrom && d) {
@@ -1396,7 +1432,7 @@
   // The carpool on its own panel, from the main page, the Coming up row or ?carpool. role opens that form straight away.
   function openCarpool(x, role) {
     var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet");
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Carpool panel");
     var cx = el("button", "x", "\u00d7"); cx.type = "button"; cx.setAttribute("aria-label", "Close"); cx.onclick = closeSheet; box.appendChild(cx);
     box.appendChild(el("h3", "", pretty(x.date)));
     box.appendChild(el("div", "cp-ev", x.title + " \u00b7 " + x.time + " \u00b7 " + x.venue));
@@ -1589,7 +1625,7 @@
   function cpPopShell(x, onLater) {
     var host = $("sheetHost"); host.textContent = "";
     var sc = el("div", "cpop-scrim"); sc.onclick = onLater; host.appendChild(sc);
-    var box = el("div", "sheet cpop"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    var box = el("div", "sheet cpop"); box.setAttribute("data-area", "Carpool pop out"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     var cx = el("button", "x", "\u00d7"); cx.type = "button"; cx.setAttribute("aria-label", "Close"); cx.onclick = onLater; box.appendChild(cx);
     host.appendChild(box);
     return box;
@@ -1847,7 +1883,7 @@
     items.slice(0, NFY_MAX).forEach(function (it) {
       S.nfyDates[it.date] = true;
       // Short rows; a tap opens the row to show what to do and the buttons.
-      var row = el("div", "nfy-row"); row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-expanded", "false");
+      var row = el("div", "nfy-row"); row.setAttribute("data-t", noNames(it.title) + ", " + pretty(it.date)); row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-expanded", "false");
       var dt = parseISO(it.date), day = el("div", "mqx-day");
       day.appendChild(el("div", "n", String(dt.getUTCDate()))); day.appendChild(el("div", "w", SDOW[dt.getUTCDay()]));
       row.appendChild(day);
@@ -1874,7 +1910,7 @@
       row.appendChild(b);
       row.appendChild(el("span", "nfy-tag" + (it.tone === "g" ? "" : " " + it.tone), it.tag || it.kind));
       row.appendChild(el("span", "nfy-chev", "\u203A"));
-      var toggle = function () { var o = !row.classList.contains("open"); row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) { track("nfy_open"); if (it.det) track(it.det.key + "_card"); } };
+      var toggle = function () { var o = !row.classList.contains("open"); row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) { track("nfy_open", noNames(it.title) + ", " + pretty(it.date)); if (it.det) track(it.det.key + "_card"); } else if (!OWNER && !PREVIEW) { TAPPED = true; ping("tap", "Coming up for you: closed " + noNames(it.title) + ", " + pretty(it.date)); } };
       row.onclick = toggle; row.onkeydown = function (ev) { if (ev.target === row && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(); } };
       box.appendChild(row);
     });
@@ -1902,7 +1938,7 @@
     host.appendChild(el("h2", "", "More dates"));
     runs.slice(0, 6).forEach(function (r) {
       var e = r.e, m = mqMeta(e), dt = parseISO(r.start);
-      var row = el("button", "mqx-row"); row.type = "button";
+      var row = el("button", "mqx-row"); row.type = "button"; row.setAttribute("data-t", pretty(r.start) + ", " + noNames(e.type === "holiday" ? holidayName(e) : e.title));
       row.appendChild(mqIco(m.ico, m.tone));
       var day = el("div", "mqx-day");
       day.appendChild(el("div", "n", String(dt.getUTCDate())));
@@ -1931,7 +1967,7 @@
       confirmPropose(S.swapFrom, date);
       return;
     }
-    track((evs || []).length ? "event_open" : "day_open");
+    track((evs || []).length ? "event_open" : "day_open", noNames(pretty(date) + ((evs || []).length ? ", " + evs.map(function (e) { return e.title; }).join(", ") : d ? ", a meal day" : "")));
     var cdet = anyEventDetail(date, evs); if (cdet && !quiet) track(cdet.key + "_card");
     openSheet(date, d, evs || [], p);
   }
@@ -1948,7 +1984,7 @@
   ];
   function openPrivacy() {
     var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "How we keep your child's details private");
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Privacy"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "How we keep your child's details private");
     var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", "How we keep your child's details private"));
     var ol = el("ol", "privlist");
@@ -1965,7 +2001,7 @@
   }
   function openSheet(date, d, evs, p) {
     var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet");
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Day details, " + pretty(date));
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", pretty(date)));
     var ntc = noticeFor(date); if (ntc) box.appendChild(noticeBox(ntc));
@@ -2054,7 +2090,7 @@
   function groceryText(date, d) {
     var items = groceryItems(d.groceries);
     return ["Groceries for the communal meal on " + pretty(date) + (d.meals ? " (" + d.meals + " meals)" : "") + ":"].concat(items.map(function (i) { return "- " + i; }))
-      .concat(["", "Groceries by 8:45 with the child. Lunch by 10:45."]).join("\n");
+      .concat(["", "Needed at school by 8:45 am on " + pretty(date) + ", sent with the child. Lunch by 10:45."]).join("\n");
   }
   // What the family served, pasted from their WhatsApp post. Everyone can read it; only the family whose day it was can add or edit it.
   function menuBlock(date, d) {
@@ -2089,12 +2125,12 @@
     box.appendChild(el("h4", "", (isMe(d.child) ? "Your family brings" : firstName(d.child) + "'s family brings") + " (" + pretty(date) + ")"));
     var ul = el("ul"); items.forEach(function (i) { ul.appendChild(el("li", "", i)); }); box.appendChild(ul);
     var acts = el("div", "row-acts");
-    var wa = el("a", "btn wa small", "Send via WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
+    var wa = el("a", "btn wa small", "Send grocery list on WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
     wa.href = "https://wa.me/?text=" + encodeURIComponent(groceryText(date, d));
-    wa.onclick = function () { track("rota_groceries_wa"); };
+    wa.onclick = function () { track("grocery_wa_day", isMe(d.child) ? "your own list" : "another family's list"); };
     acts.appendChild(wa);
     var cp = el("button", "btn ghost small", "Copy"); cp.type = "button";
-    cp.onclick = function () { copy(groceryText(date, d)); cp.textContent = "Copied"; };
+    cp.onclick = function () { copy(groceryText(date, d)); cp.textContent = "Copied"; track("grocery_copy", isMe(d.child) ? "your own list" : "another family's list"); };
     acts.appendChild(cp);
     box.appendChild(acts);
     // Last-minute shopping: copies the items, then opens the store. No store lets a link fill a cart, so the parent pastes into its search.
@@ -2177,7 +2213,7 @@
   function openSwapPicker(fromDate) {
     track("rota_swap_start");
     var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet");
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Swap: pick a day");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", "Can't make " + pretty(fromDate) + "?"));
     // Step 1: ask in the class group, the way the class already does it. The message is written; the parent posts it.
@@ -2212,7 +2248,7 @@
     var b = (S.rota.days || []).filter(function (d) { return d.date === toDate; })[0];
     if (!a || !b) return;
     var host = $("sheetHost"); host.textContent = "";
-    var box = el("div", "sheet");
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Swap: confirm");
     var x = el("button", "x", "×"); x.type = "button"; x.onclick = closeSheet; box.appendChild(x);
     box.appendChild(el("h3", "", "Swap with " + firstName(b.child) + "'s family"));
     box.appendChild(el("div", "muted", "You bring " + pretty(toDate) + ". " + firstName(b.child) + "'s family brings " + pretty(fromDate) + "."));
@@ -2228,7 +2264,7 @@
         S.swapFrom = null; render();
         var e = ((S.rota && S.rota.swapLog) || []).filter(function (x) { return x.aDate === fromDate && x.bDate === toDate; }).pop();
         var host2 = $("sheetHost"); host2.textContent = "";
-        var done = el("div", "sheet");
+        var done = el("div", "sheet"); done.setAttribute("data-area", "Swap: done");
         var x2 = el("button", "x", "\u00d7"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
         done.appendChild(el("h3", "", "Swap recorded"));
         done.appendChild(el("div", "banner", "You now bring the meal on " + pretty(toDate) + ". " + firstName(b.child) + "'s family brings it on " + pretty(fromDate) + ". Everyone can see it at the top of the page."));
@@ -2254,7 +2290,7 @@
       act({ action: "proposeSwap", id: S.id, fromDate: fromDate, toDate: toDate, byChild: a.child }, "rota_propose", function () {
         S.swapFrom = null; render(); // leave swap mode so the pending markers show on the calendar
         var host2 = $("sheetHost"); host2.textContent = "";
-        var done = el("div", "sheet");
+        var done = el("div", "sheet"); done.setAttribute("data-area", "Swap: done");
         var x2 = el("button", "x", "×"); x2.type = "button"; x2.onclick = closeSheet; done.appendChild(x2);
         done.appendChild(el("h3", "", "Asked. Now message " + firstName(b.child) + "'s parents."));
         done.appendChild(el("div", "muted", "Your request is waiting on the schedule. Send them this message so they know to say yes."));
@@ -2707,9 +2743,13 @@
         cl.onclick = function () { track("other_class"); };
       }
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
-      if (!qs.has("organiser") && !qs.has("setup")) ping("open");
-      if (!qs.has("carpool") && !qs.has("organiser") && !qs.has("setup")) setTimeout(cpPopMaybe, 900);
+      if (!qs.has("organiser") && !qs.has("setup")) ping("open", openContext(qs));
+      if (qs.get("go") === "yourday") setTimeout(function () { var y = $("yourDay"); if (y && y.firstChild) { y.scrollIntoView({ behavior: "smooth", block: "start" }); y.classList.add("flashday"); setTimeout(function () { y.classList.remove("flashday"); }, 2400); } }, 400);
+      // Not over the grocery list a reminder just opened, and not over the carpool link.
+      if (!qs.has("carpool") && !qs.has("organiser") && !qs.has("setup") && qs.get("go") !== "yourday") setTimeout(cpPopMaybe, 900);
       if (qs.has("carpool")) { var cpx = EVENT_DETAILS.filter(function (x) { return x.carpool && todayISO() <= x.date && (S.evByDate[x.date] || []).some(function (e) { return x.match.test(e.title || ""); }); })[0]; if (cpx) openCarpool(cpx); }
+      // A reminder's from= and go= are read once; take them off so a refresh or a saved link doesn't count them again.
+      if (qs.has("from") || qs.has("go")) { try { qs.delete("from"); qs.delete("go"); history.replaceState(null, "", location.pathname + (qs.toString() ? "?" + qs : "") + location.hash); } catch (e) {} }
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }
       $("meChange").onclick = function () { setMine([]); S.addingChild = false; S.swapFrom = null; render(); };
       $("meAdd").onclick = function () { S.addingChild = true; render(); };

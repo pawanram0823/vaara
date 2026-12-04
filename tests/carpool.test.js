@@ -127,3 +127,19 @@ test("carpool taps on the main page are counted: every carpool ping is kept by t
   assert.match(page, /<div id="cpStrip"><\/div>/, "the main page has the carpool strip");
   assert.match(page, /var CP_NUDGE = true/, "the connect pop out can be switched off in one place");
 });
+
+test("every tap the page counts has a name the server keeps and a plain-words line, and the grocery button says what it does", () => {
+  const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
+  const fn = fs.readFileSync(path.join(__dirname, "..", "netlify/functions/meal-rota.js"), "utf8");
+  const names = /const EVENT_NAMES = new Set\((\[[^\]]*\])\)/.exec(fn)[1];
+  const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
+  const all = [...map.matchAll(/(\w+): "(\w+)"/g)];
+  assert.ok(all.length > 20);
+  all.forEach(m => { assert.ok(names.includes('"' + m[2] + '"'), m[2] + " accepted"); assert.ok(fn.includes('["' + m[2] + '"'), m[2] + " has a stats line"); });
+  ["grocery_wa_day", "grocery_copy", "nfy_open"].forEach(k => assert.ok(all.some(m => m[1] === k), k + " is mapped"));
+  assert.match(page, /Send grocery list on WhatsApp/);
+  assert.match(page, /Opens WhatsApp with the list typed in\. Send it to whoever is buying\./, "the button explains itself");
+  assert.match(page, /Needed at school by 8:45 am on /, "the message says when the groceries are needed");
+  assert.match(page, /go"\) === "yourday"/, "a meal-day reminder lands on Your day");
+  assert.match(page, /addEventListener\("click", function \(e\) \{[\s\S]{0,1500}?ping\("tap"[\s\S]{0,120}?\}, true\);/, "taps are read before the page's own handlers, so a stopped tap is still counted");
+});

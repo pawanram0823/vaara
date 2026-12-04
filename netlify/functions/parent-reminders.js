@@ -259,7 +259,8 @@ async function run(now) {
     const payload = JSON.stringify({
       title,
       body: fresh.join("\n"),
-      url: "https://getvaara.com/parentplanner",
+      // from=reminder is counted as how the page was opened; go=yourday opens the family's own day, with the grocery list.
+      url: "https://getvaara.com/parentplanner?from=reminder" + (freshKeys.some(k => k.indexOf("|meal") > 0) ? "&go=yourday" : ""),
     });
 
     try {

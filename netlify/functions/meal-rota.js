@@ -123,31 +123,47 @@ function store() {
 // ---- usage counts: anonymous, per day, no names ----
 // The page sends a random id that lives only in that phone's browser. Only the NUMBER of different ids and of each
 // kind of action is kept, plus the short text of any error. No child names, no rota ids, no message text.
-const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "other_class", "menu_saved", "reminders_on", "notify_enabled", "notify_denied_failed", "privacy_open", "family_link", "family_locked", "ask_help_post", "sorted_post", "kriyothsava_card", "kriyothsava_flow", "kriyothsava_flyer", "carpool_open", "carpool_post", "carpool_connect", "carpool_match", "carpool_whatsapp", "carpool_remove", "carpool_popup_shown", "carpool_popup_tap", "carpool_popup_later", "carpool_strip_tap", "carpool_nudge_shown", "carpool_nudge_tap", "error"]);
-const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,'?!&-]/gu, "").slice(0, 40);
+const EVENT_NAMES = new Set(["open", "picked_child", "plan_open", "menus_shown", "menu_chosen", "sent_to_cook", "grocery_whatsapp", "order_bigbasket", "order_instamart", "standup_sheet", "standup_wa", "event_reminder", "calendar_add", "notice_open", "event_open", "day_open", "swap_start", "swap_pick", "swap_asked", "swap_accepted", "child_added", "day_swapped", "worksheet", "tell_pawan", "tap", "a2hs_add", "tell_school", "other_class", "menu_saved", "reminders_on", "notify_enabled", "notify_denied_failed", "privacy_open", "family_link", "family_locked", "ask_help_post", "sorted_post", "kriyothsava_card", "kriyothsava_flow", "kriyothsava_flyer", "carpool_open", "carpool_post", "carpool_connect", "carpool_match", "carpool_whatsapp", "carpool_remove", "carpool_popup_shown", "carpool_popup_tap", "carpool_popup_later", "carpool_strip_tap", "carpool_nudge_shown", "carpool_nudge_tap", "grocery_whatsapp_details", "grocery_copy", "coming_up_open", "error"]);
+const cleanTapText = t => String(t || "").replace(/[^\p{L}\p{N} .,:()'?!&-]/gu, "").slice(0, 90);
 const MAX_DEVICES_PER_DAY = 3000, MAX_ERRORS_PER_DAY = 40, MAX_LOG_PER_DAY = 600;
 function istDay(d) { return new Date((d || new Date()).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
 function statsStore() {
   return getStore({ name: "vaara-meal-rota-stats", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
 }
+// One request can carry a few events from the same tap (body.events, at most 5). Two phones writing the same day at the
+// same moment would lose one write (the store has no conditional writes), so each write is read back and redone, up to
+// 3 times, until its events are there.
 async function recordEvent(body) {
-  const name = String(body.name || "");
-  if (!EVENT_NAMES.has(name)) return;
+  const list = (Array.isArray(body.events) && body.events.length ? body.events.slice(0, 5) : [body])
+    .map(e => ({ name: String((e && e.name) || ""), text: e && e.text })).filter(e => EVENT_NAMES.has(e.name));
+  if (!list.length) return;
   const dev = String(body.device || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
   const dtype = ["mobile", "tablet", "desktop"].includes(body.dtype) ? body.dtype : "";
-  const st = statsStore(), key = istDay();
-  const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, devType: {}, errors: [] };
-  if (dev && !day.devices.includes(dev) && day.devices.length < MAX_DEVICES_PER_DAY) day.devices.push(dev);
-  if (dev && dtype) { day.devType = day.devType || {}; day.devType[dev] = dtype; }
-  day.counts[name] = (day.counts[name] || 0) + 1;
-  // a short timeline (time, what, which phone) so "what did they tap in the last 12 hours" has an answer. The phone is a random token, nothing personal.
-  day.log = day.log || [];
-  if (day.log.length < MAX_LOG_PER_DAY) day.log.push(name === "tap" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : name === "notify_denied_failed" ? { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined, x: cleanTapText(body.text) } : { t: Date.now(), n: name, d: dev.slice(0, 8), y: dtype || undefined });
-  // how many different phones did each thing
-  day.byDevice = day.byDevice || {};
-  if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
-  if (name === "error" && day.errors.length < MAX_ERRORS_PER_DAY) day.errors.push({ at: new Date().toISOString(), text: String(body.text || "").replace(/[^\p{L}\p{N} .,'-]/gu, "").slice(0, 120) });
-  await st.setJSON(key, day);
+  const st = statsStore(), key = istDay(), now = Date.now();
+  const ids = list.map(() => crypto.randomBytes(4).toString("hex"));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const day = (await st.get(key, { type: "json" })) || { devices: [], counts: {}, deviceCounts: {}, devType: {}, errors: [] };
+    day.log = day.log || [];
+    if (day.log.some(e => e.r === ids[0])) return; // an earlier attempt did land
+    if (dev && !day.devices.includes(dev) && day.devices.length < MAX_DEVICES_PER_DAY) day.devices.push(dev);
+    if (dev && dtype) { day.devType = day.devType || {}; day.devType[dev] = dtype; }
+    day.byDevice = day.byDevice || {};
+    let logged = false;
+    list.forEach((e, i) => {
+      const name = e.name;
+      day.counts[name] = (day.counts[name] || 0) + 1;
+      // a short timeline (time, what, which phone) so "what did they tap in the last 12 hours" has an answer. The phone is a random token, nothing personal.
+      // x: what the tap or open was about, in the page's own words (where on the page, which day or event). Never a name.
+      if (day.log.length < MAX_LOG_PER_DAY) { const x = name === "error" ? "" : cleanTapText(e.text); day.log.push({ t: now + i, n: name, d: dev.slice(0, 8), y: dtype || undefined, x: x || undefined, r: ids[i] }); logged = true; }
+      // how many different phones did each thing
+      if (dev) { const l = day.byDevice[name] = day.byDevice[name] || []; if (!l.includes(dev) && l.length < MAX_DEVICES_PER_DAY) l.push(dev); }
+      if (name === "error" && day.errors.length < MAX_ERRORS_PER_DAY) day.errors.push({ at: new Date().toISOString(), text: String(e.text || "").replace(/[^\p{L}\p{N} .,'-]/gu, "").slice(0, 120) });
+    });
+    await st.setJSON(key, day);
+    if (!logged) return; // the day's timeline is full: nothing to check
+    const back = await st.get(key, { type: "json" });
+    if (back && (back.log || []).some(e => e.r === ids[0])) return;
+  }
 }
 async function readStats(days) {
   const st = statsStore(), out = [];
@@ -176,14 +192,40 @@ async function readRecent(hours) {
   return ev.map(e => {
     const k = e.d || "unknown";
     if (!seen[k]) { const base = e.y === "mobile" ? "Phone" : e.y === "desktop" ? "Laptop" : e.y === "tablet" ? "Tablet" : "Device"; seen[k] = base + " " + (++nByType[base]); }
-    return { at: new Date(e.t).toISOString(), action: e.n, what: e.n === "tap" ? "tapped \"" + (e.x || "something") + "\"" : (label[e.n] || e.n), phone: seen[k] };
-  });
+    return { at: new Date(e.t).toISOString(), action: e.n, what: whatText(e, label), detail: e.x || "", phone: seen[k] };
+  }).map(withVisits());
+}
+// One line in plain words. A tap reads "tapped "Swap this day" in Your day"; anything else is its stats line, then what it was about.
+function whatText(e, label) {
+  if (e.n === "tap") {
+    const x = e.x || "something", i = x.indexOf(": ");
+    const w = i > 0 ? x.slice(i + 2) : x, where = i > 0 ? " in " + x.slice(0, i) : "", oc = /^(opened|closed) (.*)$/.exec(w);
+    return oc ? oc[1] + " \"" + oc[2] + "\"" + where : "tapped \"" + w + "\"" + where;
+  }
+  let x = e.x || "";
+  const lab = label[e.n] || e.n, i = x.indexOf(": "), area = i > 0 ? x.slice(0, i) : x;
+  const head = area.split(",")[0].trim();
+  if (head && lab.toLowerCase().includes(head.toLowerCase())) { // "on Your day (Your day: Tue 8 Dec)" reads "on Your day (Tue 8 Dec)"
+    const rest = area.slice(head.length).replace(/^,\s*/, ""), more = i > 0 ? x.slice(i + 2) : "";
+    x = rest && more ? rest + ": " + more : rest || more;
+  }
+  return lab + (x ? " (" + x + ")" : "");
+}
+// A visit is one phone's taps from opening the page until it opens again or goes quiet for 30 minutes.
+function withVisits() {
+  const last = {}; let n = 0;
+  return e => {
+    const t = Date.parse(e.at), l = last[e.phone];
+    if (!l || e.action === "open" || t - l.t > 30 * 60000) last[e.phone] = { t, v: ++n }; else l.t = t;
+    e.visit = last[e.phone].v; return e;
+  };
 }
 function recentText(hours, ev) {
-  const fmt = t => new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
-  const phones = new Set(ev.map(e => e.phone));
-  const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " device" : " devices")];
-  for (const e of ev) out.push(fmt(e.at) + "  " + e.phone + "  " + e.what);
+  const fmt = (t, o) => new Date(t).toLocaleString("en-GB", Object.assign({ hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }, o || {}));
+  const phones = new Set(ev.map(e => e.phone)), visits = [];
+  ev.forEach(e => { let v = visits.find(x => x.id === e.visit); if (!v) visits.push(v = { id: e.visit, phone: e.phone, at: e.at, lines: [], how: "" }); if (e.action === "open" && e.detail) v.how = e.detail; v.lines.push(fmt(e.at) + "  " + e.what.replace(/ \((?:[^()]*)\)$/, m => e.action === "open" ? "" : m)); });
+  const out = ["Last " + hours + " hours (India time): " + ev.length + (ev.length === 1 ? " tap" : " taps") + " from " + phones.size + (phones.size === 1 ? " device" : " devices") + " in " + visits.length + (visits.length === 1 ? " visit" : " visits"), ""];
+  visits.forEach(v => { out.push(v.phone + ", " + fmt(v.at, { weekday: "short" }) + (v.how ? " (" + v.how + ")" : "")); v.lines.forEach(l => out.push("  " + l)); out.push(""); });
   out.push("Counted from when this timeline was switched on. Taps from your own owner phone are never counted.", asOf());
   return out.join("\n") + "\n";
 }
@@ -295,7 +337,7 @@ function inProposal(rota, date) {
 const STAT_LINES = [
   ["open", "opened the page"], ["picked_child", "tapped their child's name"], ["plan_open", "opened Plan my meal"],
   ["menus_shown", "were shown menus"], ["menu_chosen", "picked a menu"], ["sent_to_cook", "sent a menu to their cook"],
-  ["grocery_whatsapp", "sent a grocery list to their WhatsApp"], ["order_bigbasket", "tapped BigBasket"], ["order_instamart", "tapped Instamart"],["swap_start", "started a swap"], ["swap_pick", "picked a family to swap with"], ["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"], ["child_added", "added a child to their page"], ["day_swapped", "confirmed a day swap"], ["a2hs_add", "tapped Add to home screen"],
+  ["grocery_whatsapp", "tapped Send grocery list on WhatsApp, on Your day"], ["grocery_whatsapp_details", "tapped Send grocery list on WhatsApp, in Day details"], ["grocery_copy", "copied a grocery list"], ["coming_up_open", "opened an item in Coming up for you"], ["order_bigbasket", "tapped BigBasket"], ["order_instamart", "tapped Instamart"],["swap_start", "started a swap"], ["swap_pick", "picked a family to swap with"], ["swap_asked", "asked for a swap"], ["swap_accepted", "accepted a swap"], ["child_added", "added a child to their page"], ["day_swapped", "confirmed a day swap"], ["a2hs_add", "tapped Add to home screen"],
   ["worksheet", "opened a worksheet"], ["tell_pawan", "tapped Message Pawan"],
   ["event_open", "opened a school event's details"], ["day_open", "opened a meal day's details"],
   ["tap", "tapped something else on the page"], ["standup_sheet", "tapped a school sheet link"], ["standup_wa", "sent a stand-up or observation reminder to WhatsApp"], ["event_reminder", "sent a school event reminder to WhatsApp"], ["calendar_add", "tapped Add to calendar"], ["notice_open", "opened the traffic map for a day"],
