@@ -532,7 +532,8 @@ test("a message-Pawan button is always on the page, and it names the child once 
   assert.ok(!/[–—]/.test(await page.locator("#alsoBox").innerText()), "no dashes");
   // a text-only callout for the paid 2027 calendar tool (not built yet, so it is not a link)
   assert.strictEqual((await page.locator("#paidBox").innerText()).replace(/\s+/g, " ").trim(), "Paid tool \u00b7 Create your own 2027 calendar!");
-  assert.strictEqual(await page.locator("#paidBox a").count(), 0);
+  assert.strictEqual(await page.locator("#paidBox a").count(), 1);
+  assert.strictEqual(await page.locator("#paidBox a").getAttribute("href"), "/2027");
   assert.ok(!/[–—]/.test(await page.locator("#paidBox").innerText()), "no dashes");
   // a Feedback button is on screen at all times: top of page, scrolled to the bottom, and when the schedule will not load
   const fl = page.locator("#fbFloat");
