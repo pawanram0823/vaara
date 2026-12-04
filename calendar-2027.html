@@ -291,7 +291,8 @@
   .tier em{font-style:normal;font-weight:600;font-size:20px;margin-top:auto}
   .wa{display:block;background:var(--sand);color:var(--navy);padding:14px 16px;font-size:15px;line-height:1.4;text-decoration:none}
   .q-lead{font-size:18px;color:var(--navy)}
-  .q-sample img{max-height:46vh;width:auto;max-width:100%;margin:0 auto}
+  .q-sample img{max-height:42vh;width:auto;max-width:100%;margin:0 auto}
+  #s0 h1{font-size:34px}
   .q-small{margin:-6px 0 0;font-size:14px;color:var(--mute);text-align:center}
   .q-opt{font-family:var(--body);font-size:13px;color:var(--mute);font-weight:400}
   .q-more{border-top:1px solid var(--line);padding-top:10px}
@@ -307,16 +308,15 @@
 <!-- 0. Landing: one button. Pick photos, the tool lays out the whole year. -->
 <section class="screen" id="s0" aria-labelledby="h0" hidden>
   <div class="brand">Vaara</div>
-  <h1 id="h0">Why hang someone else's calendar when you can make your own?</h1>
-  <p class="lead q-lead">Pick your favourite photos from this year. Each one goes on the month it was taken. Your 2027 calendar is ready in a minute.</p>
+  <h1 id="h0">Your 2027 calendar, made from your own photos</h1>
+  <p class="lead q-lead">Pick your photos. Each one lands on the month it was taken.</p>
+  <button class="btn" id="go1" type="button">Pick my photos</button>
+  <div class="pickmsg ok" id="bulk-msg0" role="status" hidden></div>
+  <p class="q-small">Free to make. &#8377;49 for the PDF, &#8377;99 print-ready.</p>
   <figure class="samples q-sample">
     <img src="calendar-sample-march.jpg" width="1000" height="1327" alt="A March 2027 calendar page with four family photos">
-    <figcaption>A sample page. These images are AI generated. Yours will have real ones :)</figcaption>
+    <figcaption>A sample page. The photos are AI generated. Yours will be real.</figcaption>
   </figure>
-  <button class="btn" id="go1" type="button">Pick my photos</button>
-  <p class="q-small">Pick 12 or more. Your photos stay on your phone.</p>
-  <div class="pickmsg ok" id="bulk-msg0" role="status" hidden></div>
-  <p class="q-small">Free to make. Pay only to download: &#8377;49 for the PDF, &#8377;99 print-ready.</p>
   <button class="link" id="go-month" type="button">Or make it month by month</button>
   <details class="q-more">
     <summary>How it works</summary>
