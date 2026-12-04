@@ -62,3 +62,15 @@ test("the page copy has no em or en dashes", () => {
   const text = html.replace(/<script>[\s\S]*?<\/script>/g, "").replace(/<style>[\s\S]*?<\/style>/g, "");
   assert.doesNotMatch(text, /[–—]/);
 });
+
+test("the result screen keeps the extras folded under More, so the pay buttons stand out", () => {
+  const s3 = section("s3");
+  const fold = /<details class="q-more q-extras">\s*<summary>More<\/summary>([\s\S]*?)<\/details>/.exec(s3);
+  assert.ok(fold, "a More fold is on the result screen");
+  for (const id of ["to-table", "to-wall", "to-dates"]) {
+    assert.ok(fold[1].includes('id="' + id + '"'), id + " sits inside More");
+  }
+  const outside = s3.replace(fold[0], "");
+  const visible = (outside.match(/<button\b/g) || []).length;
+  assert.ok(visible <= 11, "at most 11 buttons outside More on the result screen, found " + visible);
+});

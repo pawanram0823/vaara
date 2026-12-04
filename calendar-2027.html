@@ -298,6 +298,8 @@
   .q-more{border-top:1px solid var(--line);padding-top:10px}
   .q-more summary{font-family:var(--display);font-size:19px;cursor:pointer;min-height:44px;display:flex;align-items:center}
   .q-more .lp,.q-more .perks{margin-top:10px}
+  .q-extras summary{justify-content:center}
+  .q-extras .q-links{margin-top:4px}
   .btn.line.q-pdf{display:flex;align-items:center;justify-content:space-between;margin-top:-6px}
   .q-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
   .paidbox{background:var(--sand);padding:14px;display:flex;flex-direction:column;gap:10px;font-size:15px}
@@ -458,11 +460,14 @@
   <button class="btn dark" id="q-print" type="button"><span id="q-print-t">Get it print-ready</span><span>&#8377;99</span></button>
   <button class="btn line sm q-pdf" id="q-pdf" type="button"><span id="q-pdf-t">Just the PDF</span><span>&#8377;49</span></button>
   <p class="q-small">Both put every date in your phone calendar with a reminder. Printing is paid at the shop you pick.</p>
-  <div class="q-links">
-    <button class="link" id="to-table" type="button">See it on a table</button>
-    <button class="link" id="to-wall" type="button">Free wallpapers</button>
-    <button class="link" id="to-dates" type="button">All my dates</button>
-  </div>
+  <details class="q-more q-extras">
+    <summary>More</summary>
+    <div class="q-links">
+      <button class="link" id="to-table" type="button">See it on a table</button>
+      <button class="link" id="to-wall" type="button">Free wallpapers</button>
+      <button class="link" id="to-dates" type="button">All my dates</button>
+    </div>
+  </details>
   <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
 </section>
 
