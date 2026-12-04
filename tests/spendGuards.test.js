@@ -93,14 +93,17 @@ test("webhook: a wrong, short, or empty-length signature is refused; the right o
   assert.strictEqual((await wh(raw, sign(raw))).statusCode, 200);
 });
 
-test("webhook: a captured ₹99 payment still grants 30 days (the compare change did not break payments)", async () => {
-  const raw = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_1", amount: 9900, currency: "INR", email: "Pay@Example.com" } } } });
+// 4 Dec 2026: ₹49 and ₹99 are now the 2027 calendar's prices (the meal-plan pages were switched off on 27 Nov),
+// so this test moved from the ₹99 monthly plan to the ₹299 quarterly one. It still proves a genuine signed payment
+// grants access; the calendar's own path is tested in cal27Pay.test.js.
+test("webhook: a captured ₹299 payment still grants 90 days (the compare change did not break payments)", async () => {
+  const raw = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_1", amount: 29900, currency: "INR", email: "Pay@Example.com" } } } });
   const r = await wh(raw, sign(raw));
   assert.strictEqual(r.body, "access_granted");
   const sub = stores["vaara-subscriptions"]["sub-pay@example.com"];
-  assert.strictEqual(sub.plan, "monthly");
+  assert.strictEqual(sub.plan, "quarterly");
   const days = (new Date(sub.until) - Date.now()) / 86400000;
-  assert.ok(days > 29 && days < 31);
+  assert.ok(days > 89 && days < 91);
 });
 
 // ---- admin grants ----

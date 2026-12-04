@@ -129,6 +129,22 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: "non_inr_ignored" };
   }
 
+  // 4 Dec 2026: ₹49 and ₹99 are now the 2027 calendar's two prices. The meal planner's Razorpay pages
+  // were switched off on 27 Nov 2026, so a payment of these amounts is a calendar purchase: keep it for
+  // the calendar's payment check (cal27-pay.js) and do not grant a meal-plan subscription for it.
+  // If the meal planner is ever sold again at ₹49 or ₹99, this needs a way to tell the two apart.
+  if (amountPaise === 4900 || amountPaise === 9900) {
+    try {
+      await require("./cal27-pay.js").record(paymentEntity);
+      console.log("razorpay-webhook: 2027 calendar payment kept", { paymentId: paymentEntity.id, amountPaise });
+      return { statusCode: 200, body: "cal27_recorded" };
+    } catch (err) {
+      // A 5xx makes Razorpay send it again, which is what we want: the person is waiting for their files.
+      console.error("razorpay-webhook: could not keep 2027 calendar payment", paymentEntity.id, err.message);
+      return { statusCode: 500, body: "cal27_write_failed" };
+    }
+  }
+
   const matchedPlan = PLAN_MAP.find(p => p.amountPaise === amountPaise);
   if (!matchedPlan) {
     // A real payment came in but the amount doesn't match any known plan —

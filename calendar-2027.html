@@ -565,8 +565,13 @@
   </div>
   <div class="paidbox" id="paidbox" hidden>
     <span id="paidmsg"></span>
-    <button class="btn dark sm" id="paidbtn" type="button"><span>I have paid, give me my files</span></button>
+    <label class="f" for="paidwho" id="paidwho-l">The email or phone number you paid with
+      <input type="text" id="paidwho" inputmode="email" autocomplete="email" placeholder="you@gmail.com or 98xxxxxxxx">
+    </label>
+    <button class="btn dark sm" id="paidbtn" type="button"><span>Get my files</span></button>
+    <div class="msg" id="paidcheck" role="status"></div>
   </div>
+  <button class="link" id="already" type="button">Already paid? Get your files</button>
   <p class="lead" style="font-size:14px">Your phone and desktop wallpapers are free.</p>
   <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
   <div class="prog" id="pdf-prog" role="status"></div>
@@ -593,10 +598,24 @@
   "use strict";
   var YEAR = 2027;
   var PAY_URL = { digital: "https://rzp.io/rzp/iCNSIV7W", print: "https://rzp.io/rzp/86MY8sN" };
-  var PAID_KEY = "vaara_cal27_paid";
-  function paidTier() { try { return localStorage.getItem(PAID_KEY) || ""; } catch (e) { return ""; } }
+  // Paid downloads unlock only with a token from cal27-pay, which checks the payment Razorpay reported.
+  // The old "I have paid" button and ?paid= link are gone: they gave the files to anyone.
+  var PAID_KEY = "vaara_cal27_paid", TOKEN_KEY = "vaara_cal27_token", DEV_KEY = "vaara_cal27_device";
+  var PAY_FN = "/.netlify/functions/cal27-pay";
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function deviceId() {
+    var d = lsGet(DEV_KEY);
+    if (!/^[a-z0-9]{12,40}$/.test(d)) { d = ""; for (var q = 0; q < 24; q++) d += "abcdefghijklmnopqrstuvwxyz0123456789".charAt(Math.floor(Math.random() * 36)); lsSet(DEV_KEY, d); }
+    return d;
+  }
+  function paidTier() { return lsGet(TOKEN_KEY) ? lsGet(PAID_KEY) : ""; }
   function isPaid(kind) { var p = paidTier(); return kind === "print" ? p === "99" : (p === "49" || p === "99"); }
-  try { var mm = /[?&]paid=(49|99)\b/.exec(location.search); if (mm) localStorage.setItem(PAID_KEY, mm[1]); } catch (e) {}
+  function payCall(body) {
+    body.device = deviceId();
+    return fetch(PAY_FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -2289,21 +2308,55 @@
   function openPay(kind) {
     var url = kind === "print" ? PAY_URL.print : PAY_URL.digital;
     payKind = kind;
-    $("paidmsg").textContent = "Your payment page opened in a new tab. After you pay, come back here and tap the button.";
-    $("paidbox").hidden = false;
+    $("paidmsg").textContent = "Your payment page opened in a new tab. After you pay, come back here and type the email or phone number you paid with.";
+    $("paidcheck").textContent = ""; $("paidbox").hidden = false;
     track("cal27_pay_" + kind);
     var w = null; try { w = window.open(url, "_blank", "noopener"); } catch (e) {}
     if (!w) window.location.href = url;
   }
-  $("paidbtn").addEventListener("click", function () {
-    if (!payKind) return;
-    try { localStorage.setItem(PAID_KEY, payKind === "print" ? "99" : "49"); } catch (e) {}
-    $("paidbox").hidden = true; refreshPay(); makePdf(payKind);
+  // Razorpay tells the server a few seconds after the payment, so a first "not found" is tried again twice.
+  var claiming = false;
+  function claimFiles(kind, tries) {
+    var who = $("paidwho").value.trim(), out = $("paidcheck");
+    if (!who) { out.textContent = "Type the email or phone number you used on the payment page."; return; }
+    claiming = true; $("paidbtn").disabled = true; out.textContent = "Checking your payment with Razorpay...";
+    payCall({ action: "claim", who: who, tier: kind === "print" ? "99" : "49" }).then(function (r) {
+      if (r && r.ok && r.token) {
+        lsSet(TOKEN_KEY, r.token); lsSet(PAID_KEY, r.tier);
+        claiming = false; $("paidbtn").disabled = false; $("paidbox").hidden = true; refreshPay(); track("cal27_paid_" + r.tier);
+        if (kind === "print" && r.tier !== "99") { $("dmsg").textContent = "That payment was for the PDF. Your PDF is downloading."; makePdf("digital"); }
+        else makePdf(kind);
+        return;
+      }
+      var err = (r && r.error) || "";
+      if (err === "not_found" && tries < 2) { setTimeout(function () { claimFiles(kind, tries + 1); }, 6000); return; }
+      claiming = false; $("paidbtn").disabled = false;
+      out.textContent = err === "not_found" ? "We can't see a payment with that email or phone yet. Check it is the one you typed on the payment page, wait a minute and try again. Still stuck? WhatsApp us below."
+        : err === "used_up" ? "That payment has already unlocked 3 phones. WhatsApp us below and we'll sort it out."
+        : err === "bad_who" ? "That doesn't look like an email or a phone number."
+        : "Could not check right now. Try again in a minute.";
+    }, function () {
+      claiming = false; $("paidbtn").disabled = false;
+      out.textContent = "Could not reach us. Check your internet and try again.";
+    });
+  }
+  $("paidbtn").addEventListener("click", function () { if (!claiming && payKind) claimFiles(payKind, 0); });
+  $("already").addEventListener("click", function () {
+    payKind = $("want-print").hidden ? "digital" : "print";
+    $("paidmsg").textContent = "Paid on another phone or earlier? Type the email or phone number you paid with.";
+    $("paidcheck").textContent = ""; $("paidbox").hidden = false; $("paidwho").focus();
   });
-  $("dl").addEventListener("click", function () {
-    if (isPaid("print")) { makePdf("print"); return; }
-    openPay("print");
-  });
+  // A paid download asks the server first; a token that no longer checks out sends them to pay or claim again.
+  function paidDownload(kind) {
+    if (!isPaid(kind)) { openPay(kind); return; }
+    $("dmsg").textContent = "";
+    payCall({ action: "verify", token: lsGet(TOKEN_KEY) }).then(function (r) {
+      if (r && r.ok) { makePdf(kind); return; }
+      if (r && r.error === "bad_token") { lsSet(TOKEN_KEY, ""); lsSet(PAID_KEY, ""); refreshPay(); openPay(kind); return; }
+      $("dmsg").textContent = "Could not check your payment right now. Try again in a minute.";
+    }, function () { $("dmsg").textContent = "Could not reach us. Check your internet and try again."; });
+  }
+  $("dl").addEventListener("click", function () { paidDownload("print"); });
   $("alsoD").addEventListener("click", function () { makePdf("digital"); });
 
   /* ---------- phone calendar file ---------- */
@@ -2338,10 +2391,7 @@
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
     track("cal27_ics");
   });
-  $("dlD").addEventListener("click", function () {
-    if (isPaid("digital")) { makePdf("digital"); return; }
-    openPay("digital");
-  });
+  $("dlD").addEventListener("click", function () { paidDownload("digital"); });
 
   /* ---------- print ---------- */
   $("shop").addEventListener("click", function () {
