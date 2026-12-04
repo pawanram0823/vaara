@@ -1,0 +1,63 @@
+// Kriyothsava (Sat 12 Dec 2026) on the parent planner: the event's time, venue, theme, flow and flyer.
+// Checked from the page source so it runs without a browser; the browser tests cover the tapping.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const ROOT = path.join(__dirname, "..");
+const page = fs.readFileSync(path.join(ROOT, "meal-rota.html"), "utf8");
+function detailsFromPage() {
+  const start = page.indexOf("var EVENT_DETAILS = [");
+  const end = page.indexOf("var PAID = ", start);
+  assert.ok(start > 0 && end > start, "EVENT_DETAILS is in the page");
+  const ctx = {};
+  vm.runInNewContext(page.slice(start, end) + "; this.D = EVENT_DETAILS;", ctx);
+  return ctx.D;
+}
+
+test("Kriyothsava has its time, venue, theme and the school's flyer, hosted on the site", () => {
+  const k = detailsFromPage().find(x => x.key === "kriyo");
+  assert.ok(k);
+  assert.strictEqual(k.date, "2026-12-12");
+  assert.strictEqual(k.time, "9:00 AM to 4:15 PM");
+  assert.strictEqual(k.venue, "The Sambhrama, Anjanapura");
+  assert.strictEqual(k.theme, "Born to Move");
+  assert.ok(k.match.test("Kriyothsava 2026 - Born to Move") && k.match.test("Kriyothsava 2026"));
+  assert.ok(fs.existsSync(path.join(ROOT, k.flyer.replace(/^\//, ""))), "flyer file exists: " + k.flyer);
+  assert.deepStrictEqual(Array.from(k.classes), ["kvhgc967", "4y97jjqg"]);
+});
+
+test("Kriyothsava flow: every slot in order, paid activities marked, no dashes", () => {
+  const k = detailsFromPage().find(x => x.key === "kriyo");
+  assert.deepStrictEqual(Array.from(k.flow, f => f[0]), ["9:00 to 9:10 AM", "9:15 to 9:45 AM", "9:45 to 10:00 AM", "10:00 to 11:45 AM", "12:00 to 12:40 PM", "12:45 to 2:15 PM", "2:25 to 3:25 PM", "3:30 to 4:15 PM"]);
+  const all = [];
+  k.flow.forEach(f => { all.push(f[1]); (f[2] || []).forEach(g => g[1].forEach(t => all.push(t))); });
+  const paid = all.filter(t => / \*$/.test(t)).map(t => t.replace(/ \*$/, ""));
+  assert.strictEqual(paid.length, 11, paid.join("; "));
+  assert.ok(paid.includes("Drum Circle"));
+  ["Little Chefs in Motion", "Guitar Basics by Adolescents", "Kalaripayattu Sadhana", "Yoga Sadhana"].forEach(t => assert.ok(!paid.includes(t), t + " is free"));
+  assert.ok(!/[–—]/.test(JSON.stringify(k.flow)), "no en or em dashes");
+});
+
+test("Kriyothsava taps are counted: page names map to names the server keeps", () => {
+  const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
+  ["kriyo_card", "kriyo_flow", "kriyo_flyer"].forEach(n => assert.match(map, new RegExp(n + ': "kriyothsava_')));
+  const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
+  const names = /const EVENT_NAMES = new Set\((\[[^\]]*\])\)/.exec(fn)[1];
+  ["kriyothsava_card", "kriyothsava_flow", "kriyothsava_flyer"].forEach(n => { assert.ok(names.includes('"' + n + '"'), n + " accepted"); assert.ok(fn.includes('["' + n + '"'), n + " has a stats line"); });
+});
+
+test("meal planner reminder picker offers whole hours only", () => {
+  const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const sel = /<select id="rem-time"[\s\S]*?<\/select>/.exec(idx)[0];
+  const vals = [...sel.matchAll(/value="([^"]+)"/g)].map(m => m[1]);
+  assert.strictEqual(vals.length, 24);
+  assert.ok(vals.every(v => /^([01]\d|2[0-3]):00$/.test(v)), vals.join(","));
+  assert.ok(!/6:45/.test(idx), "no 6:45 example left");
+  const cook = fs.readFileSync(path.join(ROOT, "js/cook.js"), "utf8");
+  const ctx = { REM_DEFAULT_TIME: "07:00" };
+  vm.runInNewContext(/function wholeHour[\s\S]*?\n}/.exec(cook)[0] + "; this.f = wholeHour;", ctx);
+  assert.deepStrictEqual(["06:45", "07:00", "23:30", "", "x"].map(ctx.f), ["07:00", "07:00", "00:00", "07:00", "07:00"]);
+});

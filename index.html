@@ -885,10 +885,35 @@
            and the send-push-reminders function. -->
       <div class="cook-card" id="cook-reminder-card">
         <div class="cook-title">Daily reminder</div>
-        <div class="cook-sub">A notification every day at the time you pick, naming what is cooking. Tap it to send the plan to your cook.</div>
+        <div class="cook-sub">A notification every day at the hour you pick, naming what is cooking. Tap it to send the plan to your cook.</div>
         <label for="rem-time" style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px">What time?</label>
-        <input type="time" id="rem-time" onchange="saveReminderTime(this.value)" style="width:100%;padding:12px 10px;border:1px solid var(--border);border-radius:10px;font-size:18px;font-family:inherit;box-sizing:border-box;background:var(--white);color:var(--ink)">
-        <div class="cook-sub" style="margin:6px 0 0">Any time you like, for example 6:45 AM.</div>
+        <select id="rem-time" onchange="saveReminderTime(this.value)" style="width:100%;padding:12px 10px;border:1px solid var(--border);border-radius:10px;font-size:18px;font-family:inherit;box-sizing:border-box;background:var(--white);color:var(--ink)">
+          <option value="00:00">12:00 AM</option>
+          <option value="01:00">1:00 AM</option>
+          <option value="02:00">2:00 AM</option>
+          <option value="03:00">3:00 AM</option>
+          <option value="04:00">4:00 AM</option>
+          <option value="05:00">5:00 AM</option>
+          <option value="06:00">6:00 AM</option>
+          <option value="07:00">7:00 AM</option>
+          <option value="08:00">8:00 AM</option>
+          <option value="09:00">9:00 AM</option>
+          <option value="10:00">10:00 AM</option>
+          <option value="11:00">11:00 AM</option>
+          <option value="12:00">12:00 PM</option>
+          <option value="13:00">1:00 PM</option>
+          <option value="14:00">2:00 PM</option>
+          <option value="15:00">3:00 PM</option>
+          <option value="16:00">4:00 PM</option>
+          <option value="17:00">5:00 PM</option>
+          <option value="18:00">6:00 PM</option>
+          <option value="19:00">7:00 PM</option>
+          <option value="20:00">8:00 PM</option>
+          <option value="21:00">9:00 PM</option>
+          <option value="22:00">10:00 PM</option>
+          <option value="23:00">11:00 PM</option>
+        </select>
+        <div class="cook-sub" style="margin:6px 0 0">Reminders go out on the hour, for example 7:00 AM.</div>
         <div class="chip" id="rem-on-chip" onclick="toggleCookReminder()" style="display:block;text-align:center;margin-top:12px;padding:14px;font-size:16px;font-weight:700">Turn on reminder</div>
         <div id="rem-status" class="cook-sub" style="margin-top:8px;margin-bottom:0"></div>
       </div>

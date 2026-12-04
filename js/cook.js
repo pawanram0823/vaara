@@ -272,9 +272,18 @@ function remTimeLabel(hhmm){
   const [h,m] = hhmm.split(":").map(Number);
   return ((h%12)||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM");
 }
+// Reminders go out once an hour, on the hour (IST). A time saved before that
+// change, like 06:45, really arrives at the next whole hour, so show and keep
+// it as that hour (06:45 becomes 07:00, 23:30 becomes 00:00).
+function wholeHour(hhmm){
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm||"");
+  if(!m) return REM_DEFAULT_TIME;
+  const h = (Number(m[1]) + (m[2]==="00" ? 0 : 1)) % 24;
+  return String(h).padStart(2,"0")+":00";
+}
 function getReminderPrefs(){
   const r = (profile && profile.cook && profile.cook.reminder) || {};
-  return { on: !!r.on, time: r.time || REM_DEFAULT_TIME };
+  return { on: !!r.on, time: r.time ? wholeHour(r.time) : REM_DEFAULT_TIME };
 }
 function setReminderPrefs(prefs){
   if(!profile.cook) profile.cook = {};
@@ -347,8 +356,8 @@ async function toggleCookReminder(){
   toast("Reminder on for "+remTimeLabel(prefs.time)+" ✓");
 }
 function saveReminderTime(v){
-  // A time field can be cleared; only a real HH:MM is accepted, otherwise keep the old time.
-  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v||"")){ renderReminderUI(); toast("Pick a time, for example 07:00."); return; }
+  // Only a whole hour (HH:00) is accepted, because reminders go out on the hour; otherwise keep the old time.
+  if(!/^([01]\d|2[0-3]):00$/.test(v||"")){ renderReminderUI(); toast("Pick an hour, for example 7:00 AM."); return; }
   const prefs = getReminderPrefs(); prefs.time = v; setReminderPrefs(prefs); renderReminderUI();
   doReminderSync();
   toast(prefs.on ? "Reminder set for "+remTimeLabel(v)+" ✓" : "Time saved: "+remTimeLabel(v)+". Now tap Turn on reminder.", 3500);

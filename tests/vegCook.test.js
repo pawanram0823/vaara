@@ -128,13 +128,19 @@ test("reminder card is first on Send to Cook, time is always visible and changea
   assert.ok(await sel.isVisible(), "time visible while reminder is off");
   assert.strictEqual(await sel.inputValue(), "07:00");
   assert.match(await page.textContent("#rem-on-chip"), /Turn on reminder/);
-  await sel.fill("06:45");                       // any minute, not just half hours
+  assert.strictEqual(await sel.locator("option").count(), 24);   // whole hours only
+  assert.ok(!(await sel.locator("option").allTextContents()).some(t => !/:00 (AM|PM)$/.test(t)));
+  await sel.selectOption("06:00");
   const prefs = await page.evaluate(() => getReminderPrefs());
-  assert.deepStrictEqual(prefs, { on: false, time: "06:45" });
-  assert.strictEqual(await sel.inputValue(), "06:45");
-  await sel.fill("");                            // cleared: keeps the last good time
-  assert.strictEqual(await page.evaluate(() => getReminderPrefs().time), "06:45");
-  assert.strictEqual(await sel.inputValue(), "06:45");
+  assert.deepStrictEqual(prefs, { on: false, time: "06:00" });
+  assert.strictEqual(await sel.inputValue(), "06:00");
+  await page.evaluate(() => saveReminderTime("06:45"));          // not a whole hour: keeps the last good time
+  assert.strictEqual(await page.evaluate(() => getReminderPrefs().time), "06:00");
+  // a time saved before whole hours shows as the hour it really arrives
+  await page.evaluate(() => { profile.cook.reminder.time = "06:45"; renderReminderUI(); });
+  assert.strictEqual(await sel.inputValue(), "07:00");
+  await page.evaluate(() => { profile.cook.reminder.time = "23:30"; renderReminderUI(); });
+  assert.strictEqual(await sel.inputValue(), "00:00");
   assert.deepStrictEqual(page.__errors, []);
 });
 

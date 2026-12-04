@@ -195,6 +195,19 @@
   .topnotice .p2 { font-size:15px; font-weight:600; color:#633806; margin:0 0 10px; }
   .topnotice img { display:block; width:100%; border-radius:10px; }
   .topnotice a.btn { display:block; text-align:center; margin-top:10px; text-decoration:none; }
+  .evd { margin-top:6px; font-size:13.5px; }
+  .evd-l { margin-top:2px; }
+  .evd details.evf { margin-top:8px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:0 10px; }
+  .evd details.evf > summary { cursor:pointer; padding:10px 0; font-weight:700; color:#1d5c3b; }
+  .evf-key { font-size:12px; color:var(--soft); margin-bottom:6px; }
+  .evf-slot { display:flex; gap:10px; padding:6px 0; border-top:1px solid #eee9dd; }
+  .evf-t { flex:none; width:92px; font-size:12px; font-weight:700; color:var(--soft); }
+  .evf-w { flex:1; min-width:0; }
+  .evf-g { margin-top:6px; }
+  .evf-gh { font-size:12px; font-weight:700; color:#1d5c3b; }
+  .evf-i { font-size:13px; }
+  .evf-paid { display:inline-block; margin-left:6px; padding:0 6px; border-radius:6px; background:#854F0B; color:#fff; font-size:11px; font-weight:700; vertical-align:1px; }
+  .evd .evd-flyer { display:inline-block; margin:8px 0 4px; text-decoration:none; }
   .notice { margin-top:8px; border:2px solid #854F0B; border-radius:12px; padding:10px; background:#FAEEDA; }
   .notice b { display:block; font-size:15px; color:#633806; margin-bottom:8px; }
   .notice img { display:block; width:100%; border-radius:8px; }
@@ -585,7 +598,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -729,7 +742,10 @@
   }
 
   // The school's sheet lists some ordinary days as "Regular working day". That is not news for a parent, so it is never drawn.
-  function tidyRota(r) { if (r && Array.isArray(r.events)) r.events = r.events.filter(function (e) { return !/^\s*(regular|normal)\s+(working|school)\s+day\s*$/i.test((e && e.title) || ""); }); return r; }
+  function tidyRota(r) {
+    if (r && Array.isArray(r.events)) r.events = r.events.filter(function (e) { return !/^\s*(regular|normal)\s+(working|school)\s+day\s*$/i.test((e && e.title) || ""); });
+    return withEventDetails(r);
+  }
   // ---------- identity ----------
   function meKey() { return "vaara_rota_me_" + S.id; }
   // A parent can have more than one child in the class. Phones that saved a single name keep working: a plain name
@@ -1220,6 +1236,99 @@
     box.appendChild(open);
     return box;
   }
+  // One-off school events with more to say than a title: time, venue, theme, the day's flow and the school's flyer.
+  // A " *" at the end of an activity means it is paid; the page shows that as a "Paid" mark, never as a bare star.
+  // The event shows on both class pages of the school even if a class's own sheet has not listed it yet.
+  var EVENT_DETAILS = [{
+    key: "kriyo", date: "2026-12-12", match: /kriyothsava/i, title: "Kriyothsava 2026", theme: "Born to Move",
+    time: "9:00 AM to 4:15 PM", venue: "The Sambhrama, Anjanapura", flyer: "/notices/kriyothsava-12dec-flyer.jpg",
+    classes: ["kvhgc967", "4y97jjqg"],
+    flow: [
+      ["9:00 to 9:10 AM", "Welcome note and song by children"],
+      ["9:15 to 9:45 AM", "Yoga Sadhana"],
+      ["9:45 to 10:00 AM", "Song by children"],
+      ["10:00 to 11:45 AM", "All Areas Exploration (round 1)", [
+        ["Ages 0-3", ["Little Chefs in Motion", "The Movement Trail"]],
+        ["Ages 3-6", ["Cotton Bud Flower Painting with Kshitija", "Musical Thread Movements by Hindola", "DIY Art & Craft station by Artswini *"]],
+        ["Ages 6-18", ["Origami by Roligami *", "Fabric Jewellery Making *", "Patterns & Weave with Coconut Leaves *", "Blocks Printing & Embroidery by Iruway *", "Guitar Basics by Adolescents"]],
+        ["AV Room", ["Dramatics Play by Adolescents & Shibani (10:00 to 10:30)", "Traditional Game Station by Children's House"]],
+        ["Performances", ["Bhangra Dance Exploration (10:05 to 10:55)", "Dapostar Workshop by Flowshala (11:05 to 11:50)"]]
+      ]],
+      ["12:00 to 12:40 PM", "Movement Art Sadhana"],
+      ["12:45 to 2:15 PM", "All Areas Exploration (round 2)", [
+        ["Ages 0-3", ["Little Chefs in Motion", "The Movement Trail"]],
+        ["Ages 3-6", ["Raga & Rasa (singing ragas with different rasas) by Mugdha", "DIY Art & Craft station by Artswini *"]],
+        ["Ages 6-18", ["Origami by Roligami *", "Fabric Jewellery Making *", "Patterns & Weave with Coconut Leaves *", "Blocks Printing & Embroidery by Iruway *"]],
+        ["AV Room", ["Traditional Game Station by Children's House"]],
+        ["Performances", ["Poi Workshop by Flowshala (12:55 to 1:40)"]]
+      ]],
+      ["2:25 to 3:25 PM", "Drum Circle *"],
+      ["3:30 to 4:15 PM", "Kalaripayattu Sadhana"]
+    ]
+  }];
+  var PAID = /\s\*$/;
+  function eventDetailFor(date, e) {
+    for (var i = 0; i < EVENT_DETAILS.length; i++) { var x = EVENT_DETAILS[i]; if (x.date === date && e && x.match.test(e.title || "")) return x; }
+    return null;
+  }
+  function anyEventDetail(date, evs) { for (var i = 0; i < (evs || []).length; i++) { var x = eventDetailFor(date, evs[i]); if (x) return x; } return null; }
+  function withEventDetails(r) {
+    if (!r || !Array.isArray(r.events)) return r;
+    EVENT_DETAILS.forEach(function (x) {
+      var have = false;
+      r.events.forEach(function (e, i) { if (e && e.date === x.date && x.match.test(e.title || "")) { have = true; r.events[i] = Object.assign({}, e, { title: x.title, type: "event", half: false }); } });
+      if (!have && x.classes.indexOf(S.id) >= 0) r.events.push({ date: x.date, title: x.title, type: "event", half: false });
+    });
+    return r;
+  }
+  function eventFullUrl(path) { return location.origin + path; }
+  // Plain text of the day, for the calendar entry. Paid activities say "(paid)".
+  function eventFlowText(x) {
+    var L = ["Theme: " + x.theme, "Venue: " + x.venue, "Time: " + x.time, "", "Event flow:"];
+    function it(t) { return PAID.test(t) ? t.replace(PAID, "") + " (paid)" : t; }
+    x.flow.forEach(function (f) {
+      L.push(f[0] + ": " + it(f[1]));
+      (f[2] || []).forEach(function (g) { L.push("  " + g[0] + ": " + g[1].map(it).join("; ")); });
+    });
+    L.push("", "Flyer: " + eventFullUrl(x.flyer));
+    return L.join("\n");
+  }
+  // The WhatsApp line: what, when, where, and the flyer.
+  function eventShareText(x) {
+    return x.title + " on " + pretty(x.date) + ", " + x.time + " at " + x.venue + ". Theme: " + x.theme + ". Flyer and event flow: " + eventFullUrl(x.flyer);
+  }
+  function eventCal(x) { return { title: "School: " + x.title, iso: x.date, label: x.time, notes: eventFlowText(x), location: x.venue }; }
+  function flowItem(tag, t) {
+    var paid = PAID.test(t), n = el(tag, "evf-i", t.replace(PAID, ""));
+    if (paid) n.appendChild(el("span", "evf-paid", "Paid"));
+    return n;
+  }
+  // Time, venue and theme, then the event flow (closed until tapped) and the school's flyer.
+  function eventDetailBox(x) {
+    var box = el("div", "evd");
+    box.appendChild(el("div", "evd-l", x.time + " \u00b7 " + x.venue));
+    box.appendChild(el("div", "evd-l", "Theme: " + x.theme));
+    var d = el("details", "evf"), sm = el("summary", "", "See the event flow");
+    sm.onclick = function () { if (!d.open) track(x.key + "_flow"); };
+    d.appendChild(sm);
+    d.appendChild(el("div", "evf-key", "Paid activities are marked Paid."));
+    x.flow.forEach(function (f) {
+      var r = el("div", "evf-slot");
+      r.appendChild(el("div", "evf-t", f[0]));
+      var w = el("div", "evf-w"); w.appendChild(flowItem("b", f[1]));
+      (f[2] || []).forEach(function (g) {
+        var gb = el("div", "evf-g"); gb.appendChild(el("div", "evf-gh", g[0]));
+        g[1].forEach(function (t) { gb.appendChild(flowItem("div", t)); });
+        w.appendChild(gb);
+      });
+      r.appendChild(w); d.appendChild(r);
+    });
+    box.appendChild(d);
+    var fl = el("a", "btn ghost small evd-flyer", "See flyer"); fl.href = x.flyer; fl.target = "_blank"; fl.rel = "noopener";
+    fl.onclick = function () { track(x.key + "_flyer"); };
+    box.appendChild(fl);
+    return box;
+  }
   // The most urgent notice goes at the very top of the page until it expires, so it is on the first screen.
   function topNoticeShown() {
     var today = todayISO();
@@ -1368,6 +1477,9 @@
       }
       if (!near(r.start, NFY_EVENT_DAYS)) return;
       var todo = e.note ? e.note : /photo/i.test(t) ? "Photo day for the class." : /reopen/i.test(t) ? "Back to the usual drop-off." : e.type === "outing" ? "Class outing. Check with the school what to pack." : e.type === "meeting" ? "Parent meeting. Keep the time free." : "Whole class event. Check the school's note for the timing and what to send.";
+      var det = eventDetailFor(r.start, e);
+      if (det) { out.push({ g: 3, date: r.start, ico: "spark", tone: "g", kind: "Whole class", title: det.title, det: det,
+        todo: det.time + " at " + det.venue + ". Theme: " + det.theme + ".", note: note, short: "Whole class \u00b7 " + det.time, tag: "Event", cal: eventCal(det) }); return; }
       out.push({ g: 3, date: r.start, ico: /photo/i.test(t) ? "cam" : e.type === "outing" ? "sprout" : e.type === "meeting" ? "meet" : "spark", tone: "g", kind: e.type === "meeting" ? "For parents" : "Whole class",
         title: t, todo: todo, note: note, short: e.type === "meeting" ? "For parents" : "Whole class", tag: e.type === "meeting" ? "Meeting" : "Event", cal: { title: t, iso: r.start, label: "" } });
     });
@@ -1415,24 +1527,24 @@
       b.appendChild(el("div", "nfy-s", (soon ? (daysUntil(it.date) <= 0 ? "Today" : "Tomorrow") + " \u00b7 " : "") + (it.short || it.kind)));
       var more = el("div", "nfy-more");
       var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); more.appendChild(w);
-      more.appendChild(el("div", "nfy-do", it.todo));
+      if (it.det) more.appendChild(eventDetailBox(it.det)); else more.appendChild(el("div", "nfy-do", it.todo));
       if (it.note) more.appendChild(el("div", "mqx-note", it.note));
       // WhatsApp to yourself or to someone at home, and the calendar, on every item
-      var what = (it.wa || (it.g === 1 ? it.kind + ": " + it.title : it.title)) + " on " + pretty(it.date) + ". " + String(it.todo || "").replace(/\.\s*$/, "") + (it.note ? ". " + it.note.replace(/\.\s*$/, "") : "");
+      var what = it.det ? eventShareText(it.det) + (it.note ? ". " + it.note.replace(/\.\s*$/, "") : "") : (it.wa || (it.g === 1 ? it.kind + ": " + it.title : it.title)) + " on " + pretty(it.date) + ". " + String(it.todo || "").replace(/\.\s*$/, "") + (it.note ? ". " + it.note.replace(/\.\s*$/, "") : "");
       var acts = remindRow(what, "event_reminder", it.cal);
       // short names, so the three buttons sit side by side in this narrow column
       if (acts.children[1]) acts.children[1].textContent = "Send to family";
       if (acts.children[2]) acts.children[2].textContent = "Calendar";
       more.appendChild(acts);
       var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
-      sd.onclick = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null); };
+      sd.onclick = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null, !!it.det); };
       more.appendChild(sd);
       more.addEventListener("click", function (ev) { ev.stopPropagation(); });
       b.appendChild(more);
       row.appendChild(b);
       row.appendChild(el("span", "nfy-tag" + (it.tone === "g" ? "" : " " + it.tone), it.tag || it.kind));
       row.appendChild(el("span", "nfy-chev", "\u203A"));
-      var toggle = function () { var o = !row.classList.contains("open"); row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) track("nfy_open"); };
+      var toggle = function () { var o = !row.classList.contains("open"); row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) { track("nfy_open"); if (it.det) track(it.det.key + "_card"); } };
       row.onclick = toggle; row.onkeydown = function (ev) { if (ev.target === row && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(); } };
       box.appendChild(row);
     });
@@ -1468,7 +1580,8 @@
       row.appendChild(day);
       var b = el("div", "mqx-b");
       b.appendChild(el("div", "t", (e.type === "holiday" ? holidayName(e) : e.title) + star(e)));
-      var sub = r.end !== r.start ? "Until " + pretty(r.end) : m.sub;
+      var rdet = eventDetailFor(r.start, e);
+      var sub = r.end !== r.start ? "Until " + pretty(r.end) : rdet ? rdet.time + " \u00b7 " + rdet.venue : m.sub;
       if (sub) b.appendChild(el("div", "s", sub));
       if (e.tentative) b.appendChild(el("div", "mqx-note", "Date may change. The school will confirm."));
       row.appendChild(b);
@@ -1480,7 +1593,8 @@
     });
   }
 
-  function onCell(date, d, evs, p) {
+  // quiet: opened from a row already counted (the Kriyothsava card), so the card tap is not counted twice.
+  function onCell(date, d, evs, p, quiet) {
     if (S.swapFrom) {
       if (date === S.swapFrom) { S.swapFrom = null; render(); return; }
       if (!d || p || isMe(d.child) || date < todayISO()) return; // not a valid swap target
@@ -1488,6 +1602,7 @@
       return;
     }
     track((evs || []).length ? "event_open" : "day_open");
+    var cdet = anyEventDetail(date, evs); if (cdet && !quiet) track(cdet.key + "_card");
     openSheet(date, d, evs || [], p);
   }
 
@@ -1539,8 +1654,10 @@
         row.appendChild(off);
       }
       if (e.tentative) row.appendChild(el("div", "maychange", "Date may change. The school will confirm."));
+      var sdet = eventDetailFor(date, e);
+      if (sdet) row.appendChild(eventDetailBox(sdet));
       box.appendChild(row);
-      box.appendChild(remindRow(remindText(date, e), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
+      box.appendChild(sdet ? remindRow(eventShareText(sdet), "event_reminder", eventCal(sdet)) : remindRow(remindText(date, e), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
     });
 
     if (!d) {
@@ -1919,7 +2036,7 @@
     var row = el("div", "row-acts");
     row.appendChild(mk("Remind me", "Reminder: " + what + ". " + className() + " class page: " + url));
     row.appendChild(mk("Send to someone at home", "Please note: " + what + ". " + className() + " class page: " + url));
-    if (cal) row.appendChild(calBtn(cal.title, cal.iso, cal.label));
+    if (cal) row.appendChild(calBtn(cal.title, cal.iso, cal.label, null, cal));
     return row;
   }
 
@@ -1963,12 +2080,13 @@
     }
     return out;
   }
-  function calIcs(title, iso, label, notes) {
+  function calIcs(title, iso, label, notes, where) {
     var c = calParse(iso, label), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaara//Class page//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
       "UID:" + Date.now() + Math.random().toString(36).slice(2, 8) + "@getvaara.com", "DTSTAMP:" + calStamp(Date.now())];
     if (c.allDay) { L.push("DTSTART;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 0), "DTEND;VALUE=DATE:" + calDay(c.y, c.mo, c.da, 1)); }
     else { L.push("DTSTART:" + calStamp(c.start), "DTEND:" + calStamp(c.end)); }
     L.push("SUMMARY:" + calEsc(title), "DESCRIPTION:" + calEsc(notes));
+    if (where) L.push("LOCATION:" + calEsc(where));
     calAlertTriggers(c).forEach(function (t) { L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + calEsc(title), "TRIGGER:" + t, "END:VALARM"); });
     L.push("END:VEVENT", "END:VCALENDAR");
     return L.join("\r\n");
@@ -1995,27 +2113,28 @@
     });
     var sum = $("calAlertsSummary"); if (sum) sum.textContent = calAlertSummary();
   }
-  function calGoogle(title, iso, label, notes) {
+  function calGoogle(title, iso, label, notes, where) {
     var c = calParse(iso, label);
     var dates = c.allDay ? calDay(c.y, c.mo, c.da, 0) + "/" + calDay(c.y, c.mo, c.da, 1) : calStamp(c.start) + "/" + calStamp(c.end);
-    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + dates + "&details=" + encodeURIComponent(notes);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + dates + "&details=" + encodeURIComponent(notes) + (where ? "&location=" + encodeURIComponent(where) : "");
   }
   function isApple() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
-  function calBtn(title, iso, label, text) {
-    var notes = className() + " class page: " + shareUrl();
+  // more: optional { notes, location } from a one-off event, added ahead of the class page link.
+  function calBtn(title, iso, label, text, more) {
+    var notes = (more && more.notes ? more.notes + "\n\n" : "") + className() + " class page: " + shareUrl(), where = more && more.location;
     var a = el("a", "btn ghost small cal", text || "Add to calendar"); a.target = "_blank"; a.rel = "noopener";
     if (isApple()) {
       a.href = "#";
       a.onclick = function (ev) {
         ev.preventDefault(); track("calendar_add");
         try {
-          var url = URL.createObjectURL(new Blob([calIcs(title, iso, label, notes)], { type: "text/calendar;charset=utf-8" }));
+          var url = URL.createObjectURL(new Blob([calIcs(title, iso, label, notes, where)], { type: "text/calendar;charset=utf-8" }));
           var dl = document.createElement("a"); dl.href = url; dl.download = "reminder.ics"; document.body.appendChild(dl); dl.click(); document.body.removeChild(dl);
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        } catch (e) { window.open(calGoogle(title, iso, label, notes), "_blank"); }
+        } catch (e) { window.open(calGoogle(title, iso, label, notes, where), "_blank"); }
       };
     } else {
-      a.href = calGoogle(title, iso, label, notes); a.onclick = function () { track("calendar_add"); };
+      a.href = calGoogle(title, iso, label, notes, where); a.onclick = function () { track("calendar_add"); };
     }
     return a;
   }
