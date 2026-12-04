@@ -208,6 +208,24 @@
   .evf-i { font-size:13px; }
   .evf-paid { display:inline-block; margin-left:6px; padding:0 6px; border-radius:6px; background:#854F0B; color:#fff; font-size:11px; font-weight:700; vertical-align:1px; }
   .evd .evd-flyer { display:inline-block; margin:8px 0 4px; text-decoration:none; }
+  .evd .cp-go { display:block; margin:4px 0; }
+  .cp { margin-top:12px; border:2px solid #1d5c3b; border-radius:12px; padding:10px 12px; background:#f3f8f4; }
+  .cp h4 { margin:0 0 4px; font-size:15px; color:#1d5c3b; }
+  .cp-sub { font-size:12.5px; color:var(--soft); margin:4px 0; }
+  .cp-count { font-size:13.5px; font-weight:600; margin:6px 0; }
+  .cp-err { font-size:13px; color:#b23b2e; margin:4px 0; }
+  .cp-me { font-size:13.5px; margin:6px 0; }
+  .cp-h { font-size:12.5px; font-weight:700; color:#1d5c3b; margin-top:10px; }
+  .cp-row { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid #dfe9e2; }
+  .cp-t { font-size:13px; min-width:0; }
+  .cp-near { display:inline-block; margin-left:6px; padding:0 6px; border-radius:6px; background:#1d5c3b; color:#fff; font-size:11px; font-weight:700; }
+  .cp-st { font-size:12px; text-align:right; flex:none; max-width:55%; }
+  .cp-wait { color:var(--soft); }
+  .cp-ok { font-weight:700; color:#1d5c3b; margin-bottom:4px; }
+  .cp-form { margin-top:8px; }
+  .cp-l { display:block; margin-top:8px; font-size:12.5px; font-weight:600; }
+  .cp-l span { display:block; margin-bottom:3px; }
+  .cp-l input, .cp-l select { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; font-size:15px; background:#fff; }
   .notice { margin-top:8px; border:2px solid #854F0B; border-radius:12px; padding:10px; background:#FAEEDA; }
   .notice b { display:block; font-size:15px; color:#633806; margin-bottom:8px; }
   .notice img { display:block; width:100%; border-radius:8px; }
@@ -598,7 +616,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove" };
   function track(name) {
     if (OWNER || PREVIEW) return; // the organiser is never counted, here or in the page analytics
     try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
@@ -1242,7 +1260,7 @@
   var EVENT_DETAILS = [{
     key: "kriyo", date: "2026-12-12", match: /kriyothsava/i, title: "Kriyothsava 2026", theme: "Born to Move",
     time: "9:00 AM to 4:15 PM", venue: "The Sambhrama, Anjanapura", flyer: "/notices/kriyothsava-12dec-flyer.jpg",
-    classes: ["kvhgc967", "4y97jjqg"],
+    classes: ["kvhgc967", "4y97jjqg"], carpool: "kriyo-2026",
     flow: [
       ["9:00 to 9:10 AM", "Welcome note and song by children"],
       ["9:15 to 9:45 AM", "Yoga Sadhana"],
@@ -1304,7 +1322,7 @@
     return n;
   }
   // Time, venue and theme, then the event flow (closed until tapped) and the school's flyer.
-  function eventDetailBox(x) {
+  function eventDetailBox(x, inSheet) {
     var box = el("div", "evd");
     box.appendChild(el("div", "evd-l", x.time + " \u00b7 " + x.venue));
     box.appendChild(el("div", "evd-l", "Theme: " + x.theme));
@@ -1327,6 +1345,173 @@
     var fl = el("a", "btn ghost small evd-flyer", "See flyer"); fl.href = x.flyer; fl.target = "_blank"; fl.rel = "noopener";
     fl.onclick = function () { track(x.key + "_flyer"); };
     box.appendChild(fl);
+    if (x.carpool && todayISO() <= x.date) {
+      if (inSheet) box.appendChild(carpoolBox(x));
+      else {
+        // The carpool itself lives on the day's details, so there is only ever one copy of it on screen.
+        var cb = el("button", "btn small cp-go", "Carpool: give or get a ride"); cb.type = "button";
+        cb.onclick = function () { openCarpool(x); };
+        box.appendChild(cb);
+      }
+    }
+    return box;
+  }
+
+  // ---------- carpool (one event) ----------
+  // Parents post "I can give a ride" or "I need a ride": first name, area (not an address), seats or riders, which
+  // way, and a WhatsApp number that stays on the server. Once two parents have each tapped Connect on the other,
+  // each sees the other's number and can open a WhatsApp chat. This phone keeps its post's id and secret.
+  var CP = { data: null, loading: false, err: "", form: null, ev: "" };
+  var CP_TRIP = { both: "There and back", there: "To the event", back: "Back home" };
+  function cpKey(ev) { return "vaara_cp_" + ev; }
+  function cpMine(ev) { try { var o = JSON.parse(localStorage.getItem(cpKey(ev)) || "null"); return o && o.id && o.tok ? o : null; } catch (e) { return null; } }
+  function cpFetch(ev) {
+    var mine = cpMine(ev), h = {};
+    if (mine) { h["x-cp-id"] = mine.id; h["x-cp-tok"] = mine.tok; }
+    return fetch("/.netlify/functions/carpool?ev=" + encodeURIComponent(ev), { headers: h }).then(function (r) { return r.json(); });
+  }
+  function cpSend(body) {
+    return fetch("/.netlify/functions/carpool", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  function openCarpool(x) {
+    onCell(x.date, S.byDate[x.date], S.evByDate[x.date] || [], S.byDate[x.date] ? proposalFor(x.date) : null, true);
+    setTimeout(function () { var c = document.querySelector(".sheet .cp"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+  }
+  function cpLoad(x) {
+    if (CP.loading) return;
+    CP.loading = true; CP.err = ""; CP.ev = x.carpool;
+    cpFetch(x.carpool).then(function (j) {
+      CP.loading = false;
+      if (j && j.me === null && cpMine(x.carpool)) { try { localStorage.removeItem(cpKey(x.carpool)); } catch (e) {} } // post gone (removed or event over)
+      CP.data = j; cpRedraw(x);
+    }, function () { CP.loading = false; CP.err = "Could not load the carpool. Check your connection."; cpRedraw(x); });
+  }
+  function cpRedraw(x) { document.querySelectorAll(".cp").forEach(function (n) { cpFill(n, x); }); }
+  function carpoolBox(x) {
+    var n = el("div", "cp"); n.id = "carpool";
+    if (CP.ev !== x.carpool) { CP.data = null; CP.form = null; }
+    track("cp_open");
+    cpFill(n, x);
+    cpLoad(x);
+    return n;
+  }
+  function cpSame(a, b) {
+    var f = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(road|rd|layout|nagar|block|stage|phase|main|cross|sector)\b/g, " ").replace(/\s+/g, " ").trim(); };
+    a = f(a); b = f(b); if (!a || !b) return false;
+    return a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0 || a.split(" ")[0] === b.split(" ")[0];
+  }
+  function cpLine(e) { return e.name + " \u00b7 " + e.area + " \u00b7 " + e.seats + (e.role === "give" ? (e.seats === 1 ? " seat" : " seats") : (e.seats === 1 ? " rider" : " riders")) + " \u00b7 " + CP_TRIP[e.trip]; }
+  function cpFill(n, x) {
+    n.textContent = "";
+    n.appendChild(el("h4", "", "Carpool to " + x.title.replace(/\s*\d{4}$/, "")));
+    n.appendChild(el("div", "cp-sub", "Parents arrange and are responsible for their own rides. Everything here is deleted after the event."));
+    var d = CP.data;
+    if (CP.err) { n.appendChild(el("div", "cp-err", CP.err)); return; }
+    if (!d) { n.appendChild(el("div", "cp-sub", "Loading\u2026")); return; }
+    if (!d.open) { n.appendChild(el("div", "cp-sub", "The carpool for this event is closed.")); return; }
+    var ents = d.entries || [], me = d.me, give = ents.filter(function (e) { return e.role === "give"; }), need = ents.filter(function (e) { return e.role === "need"; });
+    n.appendChild(el("div", "cp-count", give.length + (give.length === 1 ? " parent offering seats, " : " parents offering seats, ") + need.length + (need.length === 1 ? " needs a ride." : " need a ride.")));
+    if (CP.form) { n.appendChild(cpForm(x)); return; }
+    if (!me) {
+      var r = el("div", "row-acts");
+      [["give", "I can give a ride"], ["need", "I need a ride"]].forEach(function (b) {
+        var bt = el("button", "btn small", b[1]); bt.type = "button";
+        bt.onclick = function () { CP.form = { role: b[0] }; cpRedraw(x); };
+        r.appendChild(bt);
+      });
+      n.appendChild(r);
+    } else {
+      var mineL = el("div", "cp-me");
+      mineL.appendChild(el("b", "", me.role === "give" ? "You're offering a ride: " : "You need a ride: "));
+      mineL.appendChild(document.createTextNode(cpLine(me) + "."));
+      n.appendChild(mineL);
+      var ma = el("div", "row-acts");
+      var ed = el("button", "btn ghost small", "Change my post"); ed.type = "button";
+      ed.onclick = function () { CP.form = { role: me.role, edit: true }; cpRedraw(x); };
+      var rm = el("button", "btn ghost small", "Remove my post"); rm.type = "button";
+      rm.onclick = function () { cpAct(x, { action: "remove" }, function () { try { localStorage.removeItem(cpKey(x.carpool)); } catch (e) {} track("cp_remove"); }); };
+      ma.appendChild(ed); ma.appendChild(rm); n.appendChild(ma);
+    }
+    // The other side's posts (both sides before posting), nearest areas first.
+    var lists = !me ? [["Offering seats", give], ["Need a ride", need]] : me.role === "give" ? [["Parents who need a ride", need]] : [["Parents offering seats", give]];
+    lists.forEach(function (L) {
+      n.appendChild(el("div", "cp-h", L[0]));
+      var rows = L[1].filter(function (e) { return !me || e.id !== me.id; });
+      if (!rows.length) { n.appendChild(el("div", "cp-sub", "No one yet.")); return; }
+      rows.sort(function (a, b) { var sa = me && cpSame(me.area, a.area), sb = me && cpSame(me.area, b.area); return sa === sb ? 0 : sa ? -1 : 1; });
+      rows.forEach(function (e) {
+        var row = el("div", "cp-row"), t = el("div", "cp-t", cpLine(e));
+        if (me && cpSame(me.area, e.area)) t.appendChild(el("span", "cp-near", "Near you"));
+        row.appendChild(t);
+        if (me) row.appendChild(cpLinkBtn(x, e, (d.links || {})[e.id]));
+        n.appendChild(row);
+      });
+    });
+    if (!me) n.appendChild(el("div", "cp-sub", "Post first to connect with someone."));
+  }
+  function cpLinkBtn(x, e, L) {
+    var st = L && L.state;
+    if (st === "matched" && L.phone) {
+      var wa = el("a", "btn wa small", "Chat on WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
+      wa.href = "https://wa.me/" + encodeURIComponent(L.phone) + "?text=" + encodeURIComponent("Hi " + e.name + ", this is " + ((CP.data.me && CP.data.me.name) || "") + " from the " + x.title + " carpool on the class page.");
+      wa.onclick = function () { track("cp_chat"); };
+      var w = el("div", "cp-st"); w.appendChild(el("div", "cp-ok", "Matched. You can talk now.")); w.appendChild(wa); return w;
+    }
+    if (st === "asked") return el("div", "cp-st cp-wait", "Asked. Waiting for " + e.name + " to connect.");
+    var b = el("button", "btn small", st === "asking" ? "Connect back" : "Connect"); b.type = "button";
+    b.onclick = function () { b.disabled = true; cpAct(x, { action: "connect", to: e.id }, function (j) { track("cp_connect"); if (j.matched) track("cp_match"); }); };
+    if (st === "asking") { var w2 = el("div", "cp-st"); w2.appendChild(el("div", "cp-ok", e.name + " wants to connect.")); w2.appendChild(b); return w2; }
+    return b;
+  }
+  function cpAct(x, body, after) {
+    var mine = cpMine(x.carpool); if (!mine) { cpLoad(x); return; }
+    body.ev = x.carpool; body.id = mine.id; body.tok = mine.tok;
+    cpSend(body).then(function (r) {
+      if (!r.ok) { flash(r.status === 404 ? "That post was just removed." : "Could not do that. Try again."); cpLoad(x); return; }
+      if (after) after(r.j);
+      CP.data = r.j; if (body.action === "remove") CP.data.me = null; cpRedraw(x);
+    }, function () { flash("Could not reach the server. Check your connection."); });
+  }
+  function cpForm(x) {
+    var f = CP.form, me = CP.data && CP.data.me, give = f.role === "give";
+    var box = el("div", "cp-form");
+    box.appendChild(el("b", "", give ? "I can give a ride" : "I need a ride"));
+    function field(lbl, input) { var l = el("label", "cp-l"); l.appendChild(el("span", "", lbl)); l.appendChild(input); box.appendChild(l); return input; }
+    var nm = el("input"); nm.type = "text"; nm.maxLength = 30; nm.autocomplete = "given-name"; nm.placeholder = "Your first name"; nm.value = (me && me.name) || "";
+    field("Your first name (not your child's)", nm);
+    var ar = el("input"); ar.type = "text"; ar.maxLength = 40; ar.placeholder = "For example JP Nagar"; ar.value = (me && me.area) || "";
+    field("Your area (not your address)", ar);
+    var se = el("select"); for (var i = 1; i <= 6; i++) { var o = el("option", "", String(i)); o.value = String(i); se.appendChild(o); }
+    se.value = String((me && me.role === f.role && me.seats) || 1);
+    field(give ? "Seats you can offer" : "How many riders", se);
+    var tr = el("select"); Object.keys(CP_TRIP).forEach(function (k) { var o = el("option", "", CP_TRIP[k]); o.value = k; tr.appendChild(o); });
+    tr.value = (me && me.trip) || "both";
+    field("Which way", tr);
+    var ph = el("input"); ph.type = "tel"; ph.inputMode = "tel"; ph.autocomplete = "tel"; ph.maxLength = 16; ph.placeholder = "10 digit mobile number";
+    field("Your WhatsApp number", ph);
+    box.appendChild(el("div", "cp-sub", "Your number stays hidden. It is shared only with a parent you both tap Connect with, so the two of you can talk on WhatsApp." + (f.edit ? " Type it again to save a change." : "")));
+    var err = el("div", "cp-err"); box.appendChild(err);
+    var r = el("div", "row-acts");
+    var go = el("button", "btn small", f.edit ? "Save" : "Post"); go.type = "button";
+    var no = el("button", "btn ghost small", "Cancel"); no.type = "button";
+    no.onclick = function () { CP.form = null; cpRedraw(x); };
+    go.onclick = function () {
+      var digits = ph.value.replace(/\D/g, "");
+      if (!nm.value.trim()) { err.textContent = "Add your first name."; return; }
+      if (ar.value.trim().length < 2) { err.textContent = "Add your area, for example JP Nagar."; return; }
+      if (digits.length < 10) { err.textContent = "Add your 10 digit WhatsApp number."; return; }
+      go.disabled = true; err.textContent = "";
+      var mine = cpMine(x.carpool);
+      cpSend({ action: "post", ev: x.carpool, role: f.role, name: nm.value, area: ar.value, seats: se.value, trip: tr.value, phone: ph.value, id: mine && mine.id, tok: mine && mine.tok }).then(function (res) {
+        go.disabled = false;
+        if (!res.ok) { err.textContent = res.j && res.j.error === "phone" ? "That number doesn't look right. Use your 10 digit mobile number." : res.status === 429 ? "Too many tries. Wait a few minutes." : "Could not post. Try again."; return; }
+        try { localStorage.setItem(cpKey(x.carpool), JSON.stringify({ id: res.j.id, tok: res.j.tok })); } catch (e) {}
+        if (!f.edit) track("cp_post");
+        CP.form = null; CP.data = res.j; cpRedraw(x);
+      }, function () { go.disabled = false; err.textContent = "Could not reach the server. Check your connection."; });
+    };
+    r.appendChild(go); r.appendChild(no); box.appendChild(r);
     return box;
   }
   // The most urgent notice goes at the very top of the page until it expires, so it is on the first screen.
@@ -1655,7 +1840,7 @@
       }
       if (e.tentative) row.appendChild(el("div", "maychange", "Date may change. The school will confirm."));
       var sdet = eventDetailFor(date, e);
-      if (sdet) row.appendChild(eventDetailBox(sdet));
+      if (sdet) row.appendChild(eventDetailBox(sdet, true));
       box.appendChild(row);
       box.appendChild(sdet ? remindRow(eventShareText(sdet), "event_reminder", eventCal(sdet)) : remindRow(remindText(date, e), "event_reminder", { title: "School: " + e.title, iso: date, label: "" }));
     });
@@ -2378,6 +2563,7 @@
       }
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
       if (!qs.has("organiser") && !qs.has("setup")) ping("open");
+      if (qs.has("carpool")) { var cpx = EVENT_DETAILS.filter(function (x) { return x.carpool && todayISO() <= x.date && (S.evByDate[x.date] || []).some(function (e) { return x.match.test(e.title || ""); }); })[0]; if (cpx) openCarpool(cpx); }
       if (qs.has("organiser")) { show("orgBox"); $("orgBox").open = true; $("orgGo").onclick = doRefresh; fillChildLinks(); }
       $("meChange").onclick = function () { setMine([]); S.addingChild = false; S.swapFrom = null; render(); };
       $("meAdd").onclick = function () { S.addingChild = true; render(); };

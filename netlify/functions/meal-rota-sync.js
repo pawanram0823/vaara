@@ -102,6 +102,8 @@ async function run(opts) {
 
 exports.handler = async function () {
   if (process.env.MEAL_ROTA_SYNC_KILL_SWITCH === "1") return { statusCode: 200, body: JSON.stringify({ skipped: "kill switch" }) };
+  // Carpool records are deleted after their event here, so carpool needs no schedule of its own.
+  try { await require("./carpool.js").purge(); } catch (e) { console.log("carpool purge failed: " + (e && e.message)); }
   try {
     const st = await run();
     return { statusCode: 200, body: JSON.stringify({ ok: true, result: st.lastResult }) };
