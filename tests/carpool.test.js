@@ -3,6 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const Module = require("module");
+const fs = require("fs");
+const path = require("path");
 
 const fakeStores = {};
 function fakeGetStore({ name }) {
@@ -112,4 +114,16 @@ test("after the event the carpool is closed and its record is deleted", async ()
 test("the hourly sheet watcher deletes the carpool after the event", () => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../netlify/functions/meal-rota-sync.js"), "utf8");
   assert.match(src, /require\("\.\/carpool\.js"\)\.purge\(\)/);
+});
+
+test("carpool taps on the main page are counted: every carpool ping is kept by the server with a stats line", () => {
+  const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
+  const fn = fs.readFileSync(path.join(__dirname, "..", "netlify/functions/meal-rota.js"), "utf8");
+  const names = /const EVENT_NAMES = new Set\((\[[^\]]*\])\)/.exec(fn)[1];
+  const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
+  const cps = [...map.matchAll(/(cp_\w+): "(\w+)"/g)];
+  ["cp_pop", "cp_pop_go", "cp_pop_later", "cp_strip", "cp_nudge", "cp_nudge_go"].forEach(k => assert.ok(cps.some(m => m[1] === k), k + " is mapped"));
+  cps.forEach(m => { assert.ok(names.includes('"' + m[2] + '"'), m[2] + " accepted"); assert.ok(fn.includes('["' + m[2] + '"'), m[2] + " has a stats line"); });
+  assert.match(page, /<div id="cpStrip"><\/div>/, "the main page has the carpool strip");
+  assert.match(page, /var CP_NUDGE = true/, "the connect pop out can be switched off in one place");
 });
