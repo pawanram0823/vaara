@@ -1,6 +1,8 @@
 // Private stats for the 2027 photo calendar page (getvaara.com/2027). Counts only, never photos, names or dates.
 //   POST { name, vid, n, msg, page }  -> one event, sent by calendar-2027.html (never from the owner's own phones)
 //   GET  (header X-Stats-Key, or ?key=) -> the numbers for the last 24 hours and the last 7 days, read only
+//   GET  ?view=public (getvaara.com/2027-stats) -> the same counts as plain text, no key needed. Counts only:
+//        no device ids, no error messages, nothing about any person. Cached so reading it costs almost nothing.
 // The key lives in the env var CAL_STATS_KEY. If it is not set, nobody can read anything.
 // A visitor is a random id made on the phone (no name, no email); only its first 8 characters are kept.
 // Time buckets are India hours. Each day is one small record, so storage stays tiny.
@@ -130,6 +132,32 @@ async function confirmedPayments(now, payStore) {
   return out;
 }
 
+// Plain-text counts for Instinct and the digests. Only totals, never a device id or an error message.
+const LINES = [
+  ["Unique devices (people)", s => s.devices], ["Page opens", s => s.opens], ["Tapped Pick my photos", s => s.start],
+  ["Uploads started", s => s.upload_start], ["Photos added", s => s.photos_added], ["Reached their finished calendar", s => s.result],
+  ["Birthdays and anniversaries entered", s => s.dates_added], ["Pay button tapped, Rs 49", s => s.pay_digital],
+  ["Pay button tapped, Rs 99", s => s.pay_print], ["Payments Razorpay confirmed, Rs 49", s => s.confirmed_49 || 0],
+  ["Payments Razorpay confirmed, Rs 99", s => s.confirmed_99 || 0], ["Revenue confirmed, Rs", s => s.confirmed_revenue || 0],
+  ["Files unlocked, Rs 49", s => s.claimed_digital], ["Files unlocked, Rs 99", s => s.claimed_print],
+  ["Phone reminder files downloaded", s => s.ics], ["Errors on the page", s => s.errors]
+];
+const DAY_LINES = [["people", s => s.devices], ["Pick my photos", s => s.start], ["finished calendar", s => s.result],
+  ["pay taps", s => s.pay_digital + s.pay_print], ["files unlocked", s => s.claimed_digital + s.claimed_print]];
+function publicText(r) {
+  const at = new Date(r.generatedAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+  const w = Math.max(...LINES.map(l => l[0].length)) + 2;
+  const out = ["Vaara 2027 photo calendar (getvaara.com/2027): usage counts", "Checked " + at + " India time. Counts only, nothing about any person.",
+    "Not counted: the owner's own phones, Claude's checks, test browsers and search crawlers.",
+    "Counting started 5 Dec 2026 at 11:54 India time. Numbers can be up to 15 minutes old.", "",
+    "".padEnd(w) + "Last 24 hours".padStart(14) + "Last 7 days".padStart(14)];
+  for (const [label, f] of LINES) out.push(label.padEnd(w) + String(f(r.last24h)).padStart(14) + String(f(r.last7d)).padStart(14));
+  out.push("", "By day (India dates), newest first:");
+  for (const d of r.days.filter(x => x.day >= "2026-12-05")) out.push(d.day + ": " + DAY_LINES.map(([l, f]) => l + " " + f(d)).join(", "));
+  out.push("", "Confirmed = Razorpay itself reported the payment. Unlocked = the buyer then got their files with it.");
+  return out.join("\n") + "\n";
+}
+
 exports.handler = async function (event) {
   try {
     if (event.httpMethod === "POST") {
@@ -147,6 +175,11 @@ exports.handler = async function (event) {
       return reply(200, { ok: true });
     }
     if (event.httpMethod !== "GET") return reply(405, { error: "Method not allowed" });
+    if (((event.queryStringParameters || {}).view || "") === "public") {
+      return { statusCode: 200, body: publicText(await read()), headers: { "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=300", "Netlify-CDN-Cache-Control": "public, s-maxage=900, stale-while-revalidate=300",
+        "X-Robots-Tag": "noindex, nofollow, noarchive" } };
+    }
     if (!canRead(event)) return reply(403, { error: "owner only" });
     return reply(200, await read());
   } catch (e) {
@@ -156,4 +189,5 @@ exports.handler = async function (event) {
 exports._browserOf = browserOf;
 exports._cleanMsg = cleanMsg;
 exports._isAutomated = isAutomated;
+exports._publicText = publicText;
 exports._confirmedPayments = confirmedPayments;

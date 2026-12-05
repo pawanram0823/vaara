@@ -103,6 +103,13 @@
   to = "/calendar-stats.html"
   status = 200
 
+# Counts-only stats for the 2027 calendar as plain text, no key (for Instinct and digests). Nothing about any person.
+[[redirects]]
+  from = "/2027-stats"
+  to = "/.netlify/functions/calendar-stats?view=public"
+  status = 200
+  force = true
+
 # Clean links for the unified Vaara app: home hub, saved inbox, family calendar.
 [[redirects]]
   from = "/home"
@@ -202,6 +209,12 @@
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Referrer-Policy = "no-referrer"
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/2027-stats"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
 
 [[headers]]
   for = "/calendar-stats"

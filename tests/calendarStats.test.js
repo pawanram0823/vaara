@@ -87,3 +87,19 @@ test("payments Razorpay confirmed are counted by tier and window, with nothing p
   assert.equal(r.last7d.confirmed_49, 1); assert.equal(r.last7d.confirmed_99, 1); assert.equal(r.last7d.confirmed_revenue, 148);
   assert.ok(!JSON.stringify(r).includes("pay_a"), "payment ids never returned");
 });
+
+test("the no-key counts page shows totals only: no device ids, no error text, cached", async () => {
+  process.env.CAL_STATS_KEY = KEY;
+  await post({ name: "open", vid: "ffffffff" });
+  await post({ name: "error", vid: "ffffffff", msg: "secret message about Anagha", page: "s3" });
+  const res = await fn.handler({ httpMethod: "GET", headers: {}, queryStringParameters: { view: "public" } });
+  assert.equal(res.statusCode, 200);
+  assert.match(res.headers["Content-Type"], /text\/plain/);
+  assert.match(res.headers["Netlify-CDN-Cache-Control"], /s-maxage=900/);
+  assert.match(res.body, /Tapped Pick my photos/); assert.match(res.body, /Reached their finished calendar/);
+  assert.match(res.body, /Payments Razorpay confirmed, Rs 99/); assert.match(res.body, /By day/);
+  assert.ok(!/ffffff|v-[0-9a-f]{6}|Anagha|secret message|pay_a/.test(res.body), "nothing about any person or device");
+  assert.equal((await fn.handler({ httpMethod: "GET", headers: {}, queryStringParameters: { view: "other" } })).statusCode, 403, "the full feed still needs the key");
+  delete process.env.CAL_STATS_KEY;
+  assert.equal((await fn.handler({ httpMethod: "GET", headers: {}, queryStringParameters: { view: "public" } })).statusCode, 200, "counts page works without the key set");
+});
