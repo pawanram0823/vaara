@@ -97,6 +97,12 @@
   to = "/planner-stats.html"
   status = 200
 
+# Private stats for the 2027 photo calendar. Needs the key in the link.
+[[redirects]]
+  from = "/calendar-stats"
+  to = "/calendar-stats.html"
+  status = 200
+
 # Clean links for the unified Vaara app: home hub, saved inbox, family calendar.
 [[redirects]]
   from = "/home"
@@ -196,6 +202,18 @@
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Referrer-Policy = "no-referrer"
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/calendar-stats"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/calendar-stats.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
 
 [[headers]]
   for = "/planner-stats"

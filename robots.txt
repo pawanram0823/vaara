@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://getvaara.com/sitemap.xml

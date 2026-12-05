@@ -4,8 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make your own 2027 family calendar</title>
-<meta name="description" content="Pick 12 photos from your phone, add birthdays and festivals, and get a print-ready 2027 calendar PDF in about 10 minutes.">
-<meta name="robots" content="noindex">
+<meta name="description" content="Make a 2027 calendar from your own photos. Add birthdays and anniversaries, get reminders on your phone, free wallpapers. PDF Rs 49, print-ready Rs 99.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://getvaara.com/2027">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Make your own 2027 family calendar">
+<meta property="og:description" content="Your photos, your family's birthdays and anniversaries, reminders on your phone. PDF Rs 49, print-ready Rs 99.">
+<meta property="og:url" content="https://getvaara.com/2027">
+<meta property="og:image" content="https://getvaara.com/calendar-sample-march.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -585,6 +592,13 @@
     <h2 id="pb-h">Now print it</h2>
     <button class="btn line sm" id="alsoD" type="button">Download the PDF too</button>
     <button class="btn line sm" id="alsoCal" type="button">Add all my dates to my phone calendar</button>
+    <ol class="how" id="calhow" style="margin:6px 0 14px;padding-left:20px;font-size:13.5px;line-height:1.5;color:#555">
+      <li>Tap the button. A small file called Vaara-dates-2027 saves to your phone.</li>
+      <li>Open it from your notifications or your Downloads or Files. Tap Add all in Calendar.</li>
+      <li>Every date repeats each year, with a reminder at 9 am the day before. Your phone sends it, so it works without internet.</li>
+      <li>Added dates later? Download the file again and delete the old copy in Calendar to avoid doubles.</li>
+    </ol>
+    <a class="btn line sm" id="shareWa" target="_blank" rel="noopener" href="#" style="margin-bottom:14px">Send this to a friend on WhatsApp</a>
     <div id="printonly">
     <p id="print-spec"></p>
     <div class="note"><b>Want to change more by hand?</b>Open canva.com, tap Upload, and pick this print PDF. Canva opens every page so you can move photos and change text. Download it from Canva again to print.</div>
@@ -692,7 +706,36 @@
   function dim(m) { return new Date(YEAR, m, 0).getDate(); }
   function dow(m, d) { return new Date(YEAR, m - 1, d).getDay(); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
-  function track(name) { try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {} }
+  /* ---------- private counts for the owner (never photos, names or dates) ---------- */
+  var VID = (function () {
+    try {
+      var v = localStorage.getItem("vaara_cal27_vid");
+      if (!/^[a-f0-9]{16}$/.test(v || "")) { var a = new Uint8Array(8); crypto.getRandomValues(a); v = Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); localStorage.setItem("vaara_cal27_vid", v); }
+      return v;
+    } catch (e) { return ""; }
+  })();
+  // ?owner=1 on this phone: nothing it does is counted. ?owner=0 undoes it.
+  try {
+    var oo = /[?&]owner=([01])\b/.exec(location.search);
+    if (oo) { if (oo[1] === "1") localStorage.setItem("vaara_cal27_owner", "1"); else localStorage.removeItem("vaara_cal27_owner"); history.replaceState(null, "", location.pathname); }
+  } catch (e) {}
+  function ownerPhone() { try { return localStorage.getItem("vaara_cal27_owner") === "1" || localStorage.getItem("vaara_rota_owner") === "1"; } catch (e) { return false; } }
+  var STAT_OF = { cal27_start: "start", cal27_start_monthly: "start", cal27_table: "preview", cal27_wallpaper: "preview", cal27_ics: "ics",
+    cal27_pay_digital: "pay_digital", cal27_pay_print: "pay_print", cal27_paid_49: "claimed_digital", cal27_paid_99: "claimed_print" };
+  function stat(name, n, extra) {
+    if (ownerPhone()) return;
+    try {
+      var b = { name: name, vid: VID }; if (n != null) b.n = n; if (extra) for (var k in extra) b[k] = extra[k];
+      fetch("/.netlify/functions/calendar-stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b), keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  function track(name) {
+    try { if (window.umami && window.umami.track) window.umami.track(name); } catch (e) {}
+    if (STAT_OF[name]) stat(STAT_OF[name]);
+  }
+  function statError(msg) { stat("error", null, { msg: String(msg || "").slice(0, 300), page: "s" + (typeof cur === "number" ? cur : "") }); }
+  window.addEventListener("error", function (e) { statError((e && e.message) || "script error"); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; statError("promise: " + ((r && r.message) || r || "rejected")); });
 
   /* ---------- screens ---------- */
   var cur = 1;
@@ -1098,7 +1141,7 @@
   }
   function bulkMsg(t, ok) { ["bulk-msg", "bulk-msg0"].forEach(function (id) { var m = $(id); if (!m) return; m.textContent = t; m.className = "pickmsg" + (ok ? " ok" : ""); m.hidden = !t; }); }
   var bulkFrom = 0; // the screen the picker was opened from; the month screen stays where it is, the others go to the result
-  function pickYear() { bulkFrom = cur; var i = $("bulk-file-input"); i.value = ""; i.click(); }
+  function pickYear() { stat("upload_start"); bulkFrom = cur; var i = $("bulk-file-input"); i.value = ""; i.click(); }
   $("more-photos").addEventListener("click", function () { track("cal27_more_photos"); pickYear(); });
   var lastBulk = null;
   function handleBulk() {
@@ -1155,7 +1198,7 @@
         if (!cv.photos.length && months.length) { var f0 = S.months[months[0]].photos[0]; cv.photos.push(Object.assign({}, f0, { fx: 0.5, fy: 0.5, z: 1 })); savePhotos(COVER); }
         selCell = -1;
         if (bulkFrom === 1) renderMonthView(); else { show(3); }
-        var placed = plan.length - failed, dated = plan.filter(function (x) { return !x.filled; }).length;
+        var placed = plan.length - failed; stat("photos_added", placed); var dated = plan.filter(function (x) { return !x.filled; }).length;
         var msg = "Placed " + placed + " photos in " + months.length + (months.length === 1 ? " month" : " months") + ". " +
           (dated ? dated + " went to the month they were taken in. " : "") +
           (toEmpty ? toEmpty + " had no date or were extra, so they went to empty months. " : "") +
@@ -1173,7 +1216,7 @@
   $("bulk-file-input").addEventListener("change", handleBulk);
   $("bulk-file-input").addEventListener("input", handleBulk);
 
-  function openFilePicker() { var inp = $("month-file-input"); inp.value = ""; pickOpen = true; pickDone = false; inp.click(); }
+  function openFilePicker() { stat("upload_start"); var inp = $("month-file-input"); inp.value = ""; pickOpen = true; pickDone = false; inp.click(); }
   // "You've already used this photo in March." with a way to use it anyway
   var pickTimer = null;
   function showRepeats(reps) {
@@ -1236,6 +1279,7 @@
       if (mo.layout >= LAYOUTS[Math.max(1, Math.min(4, mo.photos.length))].length) mo.layout = 0;
       selCell = -1; save(); savePhotos(activeMo); pageView = "page"; renderMonthView();
       var added = files.length - failed;
+      stat("photos_added", added);
       if (repeats.length) { showRepeats(repeats); track("cal27_repeat_photo"); return; }
       if (failed) pickMsg((added ? "Added " + added + ". " : "") + failed + (failed === 1 ? " photo" : " photos") + " could not be opened (" + badKinds.join(", ") + "). Send Pawan a screenshot of this.");
       else pickMsg("Added " + added + (added === 1 ? " photo" : " photos") + (skipped ? ". A month holds 4, so " + skipped + " left out." : "."), true);
@@ -1387,6 +1431,7 @@
       if (there) dup.push(e.n); return !there;
     });
     dr.ok.forEach(function (e) { S.months[e.m - 1].dates.push(e); });
+    stat("dates_added", dr.ok.length);
     save(); renderDateChips();
     $("date-input").value = ""; paintAddBtn(null);
     $("voice-hint").textContent = dr.bad.length ? "Could not read \u201C" + dr.bad.join("\u201D, \u201C") + "\u201D, so " + (dr.bad.length === 1 ? "it was" : "they were") + " left out." : "";
@@ -1568,6 +1613,7 @@
   $("ad-add").addEventListener("click", function () {
     var add = AD.items.filter(function (it) { return it.on; }).map(function (it) { return it.e; }), months = {};
     add.forEach(function (e) { S.months[e.m - 1].dates.push(e); months[e.m] = 1; });
+    stat("dates_added", add.length);
     save(); renderDateChips(); queueDraw();
     var nm = Object.keys(months).length;
     AD.items = []; $("ad-review").innerHTML = ""; $("ad-add").hidden = true; $("ad-text").value = "";
@@ -1891,7 +1937,7 @@
     var er = dateError(d, m);
     if (er) { $("bmsg").textContent = er; return; }
     if (S.births.length >= 60) { $("bmsg").textContent = "60 dates is the limit."; return; }
-    S.births.push({ n: n, type: t, d: d, m: m });
+    S.births.push({ n: n, type: t, d: d, m: m }); stat("dates_added", 1);
     S.births.sort(function (a, b) { return a.m - b.m || a.d - b.d; });
     save();
     $("bn").value = ""; $("bt").value = "Birthday"; $("bmsg").textContent = "";
@@ -2184,7 +2230,7 @@
   $("chips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-pg]");
     if (!b) return;
-    pvPage = +b.getAttribute("data-pg");
+    pvPage = +b.getAttribute("data-pg"); stat("preview");
     renderChips(); renderPreview();
   });
 
@@ -2249,6 +2295,7 @@
   function makePdf(kind) {
     if (busy) return;
     var print = kind === "print", size = print ? S.size : "a5", d = DIM[size];
+    stat("generate");
     busy = true; $("dl").disabled = true; $("dlD").disabled = true; $("alsoD").disabled = true; $("dmsg").textContent = "";
     // Print: 300 dpi for A5 (Printo asks for 300 dpi), 200 dpi for A3 so the file stays under Printo's 30 MB upload limit
     var pxmm = print ? (size === "a5" ? 300 : 200) / 25.4 : 150 / 25.4, BL = print ? 3 : 0;
@@ -2385,6 +2432,8 @@
     L.push("END:VCALENDAR");
     return L.join("\r\n")+"\r\n";
   }
+  $("shareWa").href = "https://wa.me/?text=" + encodeURIComponent("I just made my 2027 calendar with my own family photos. You can make yours in a few minutes: https://getvaara.com/2027");
+  $("shareWa").addEventListener("click", function () { track("cal27_share"); });
   $("alsoCal").addEventListener("click", function () {
     var allDates = [];
     S.months.forEach(function(m){ m.dates.forEach(function(d){ allDates.push(d); }); });
@@ -2525,6 +2574,7 @@
   /* ---------- start ---------- */
   load();
   paintCalTitle();
+  stat("open");
   var returning = false;
   try { returning = !!(localStorage.getItem(LIST_KEY) || localStorage.getItem(KEY)) || /[?&]make=1/.test(location.search) || /[?&]paid=/.test(location.search); } catch (e) {}
   // Someone coming back lands on their calendar; a first visit, or a calendar with no photos yet, on the one button

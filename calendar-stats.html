@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>2027 calendar stats</title>
+<style>
+  :root { --ink:#1c2621; --soft:#66726b; --line:#e6ece9; --green:#2f7d5b; --red:#9c342a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
+  .wrap { max-width:560px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  .asof { font-size:12.5px; color:var(--soft); margin:0 0 18px; }
+  h2 { font-size:13px; font-weight:700; color:var(--soft); margin:26px 0 8px; }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; }
+  th { text-align:right; font-size:12.5px; color:var(--soft); font-weight:600; padding:6px 0; }
+  th:first-child, td:first-child { text-align:left; }
+  td { padding:9px 0; border-top:1px solid var(--line); text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  td:first-child { font-weight:400; }
+  tr.sub td:first-child { color:var(--soft); padding-left:12px; }
+  .row { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .row .t { width:96px; flex:none; color:var(--soft); }
+  .err { color:var(--red); }
+  .empty { color:var(--soft); font-size:14px; padding:6px 0; }
+  .note { font-size:12.5px; color:var(--soft); margin-top:22px; }
+  button { font:inherit; font-weight:700; background:var(--ink); color:#fff; border:0; border-radius:10px; padding:11px 16px; min-height:44px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2027 calendar stats</h1>
+  <p class="asof" id="asof">Loading</p>
+  <table id="grid"></table>
+  <h2>Errors, last 7 days</h2>
+  <div id="errs"></div>
+  <h2>Devices, last 24 hours</h2>
+  <div id="devs"></div>
+  <p class="note">Counts only, never photos, names or dates. A device is a random id made on the phone, shown as v-xxxxxx. Your own phone is not counted once you open getvaara.com/2027?owner=1 on it. "Paid" means a payment Razorpay reported, and the person then claimed their files with it. Check Razorpay for the money itself.</p>
+  <p><button type="button" id="refresh">Refresh</button></p>
+</div>
+<script>
+(function () {
+  var FN = "/.netlify/functions/calendar-stats";
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function inr(n) { return "Rs " + Number(n || 0).toLocaleString("en-IN"); }
+  var ROWS = [
+    ["Page visits, unique devices", function (s) { return s.devices; }],
+    ["Page visits, total opens", function (s) { return s.opens; }],
+    ["Uploads started", function (s) { return s.upload_start; }],
+    ["Photos added", function (s) { return s.photos_added; }],
+    ["Birthdays and anniversaries entered", function (s) { return s.dates_added; }],
+    ["Preview or generate clicks", function (s) { return s.preview + s.generate; }, 1],
+    ["Previews", function (s) { return s.preview; }, 2],
+    ["Generate (make the PDF)", function (s) { return s.generate; }, 2],
+    ["Checkout started, Rs 49", function (s) { return s.pay_digital; }],
+    ["Checkout started, Rs 99", function (s) { return s.pay_print; }],
+    ["PDF Rs 49 paid", function (s) { return s.claimed_digital; }],
+    ["Print-ready Rs 99 paid", function (s) { return s.claimed_print; }],
+    ["Revenue total", function (s) { return inr(s.claimed_revenue); }],
+    ["Calendar reminder sign-ups", function (s) { return s.ics; }],
+    ["Errors", function (s) { return s.errors; }]
+  ];
+  function render(j) {
+    document.getElementById("asof").textContent = "Checked at " + new Date(j.generatedAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " India time";
+    var g = document.getElementById("grid"); g.textContent = "";
+    var h = el("tr"); h.appendChild(el("th", null, "")); h.appendChild(el("th", null, "Last 24 hours")); h.appendChild(el("th", null, "Last 7 days")); g.appendChild(h);
+    ROWS.forEach(function (r) {
+      if (r[2] === 2) return;
+      var tr = el("tr"); tr.appendChild(el("td", null, r[0])); tr.appendChild(el("td", null, String(r[1](j.last24h)))); tr.appendChild(el("td", null, String(r[1](j.last7d)))); g.appendChild(tr);
+    });
+    var eh = document.getElementById("errs"); eh.textContent = "";
+    if (!(j.errors || []).length) eh.appendChild(el("div", "empty", "No errors in the last 7 days."));
+    (j.errors || []).forEach(function (e) {
+      var row = el("div", "row");
+      row.appendChild(el("div", "t", new Date(e.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })));
+      row.appendChild(el("div", "err", e.message + " (page " + (e.page || "?") + ", " + e.browser + ", " + (e.visitor || "?") + ")"));
+      eh.appendChild(row);
+    });
+    var dv = document.getElementById("devs"); dv.textContent = "";
+    if (!(j.visitors24h || []).length) dv.appendChild(el("div", "empty", "Nobody in the last 24 hours."));
+    (j.visitors24h || []).forEach(function (v) { var row = el("div", "row"); row.appendChild(el("div", "t", v.id)); row.appendChild(el("div", null, v.opens + (v.opens === 1 ? " open" : " opens"))); dv.appendChild(row); });
+  }
+  function load() {
+    document.getElementById("asof").textContent = "Loading";
+    var key = "";
+    try {
+      var q = new URLSearchParams(location.search).get("key");
+      if (q && q.length >= 16) { localStorage.setItem("vaara_cal27_stats_key", q); history.replaceState(null, "", location.pathname); }
+      key = localStorage.getItem("vaara_cal27_stats_key") || "";
+    } catch (e) {}
+    fetch(FN, { cache: "no-store", headers: key ? { "X-Stats-Key": key } : {} })
+      .then(function (r) { if (r.status === 403) throw new Error("owner only: open this page with ?key=<your key>"); if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(render)
+      .catch(function (e) { document.getElementById("asof").textContent = "Could not load the numbers (" + String(e.message || e) + "). Tap Refresh."; });
+  }
+  document.getElementById("refresh").onclick = load;
+  load();
+})();
+</script>
+</body>
+</html>
