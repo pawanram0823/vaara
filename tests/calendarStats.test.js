@@ -103,3 +103,11 @@ test("the no-key counts page shows totals only: no device ids, no error text, ca
   delete process.env.CAL_STATS_KEY;
   assert.equal((await fn.handler({ httpMethod: "GET", headers: {}, queryStringParameters: { view: "public" } })).statusCode, 200, "counts page works without the key set");
 });
+
+test("getvaara.com/2027-stats works even when Netlify passes only the visitor's own path", async () => {
+  delete process.env.CAL_STATS_KEY;
+  const res = await fn.handler({ httpMethod: "GET", path: "/2027-stats", rawUrl: "https://getvaara.com/2027-stats", headers: {}, queryStringParameters: {} });
+  assert.equal(res.statusCode, 200); assert.match(res.body, /usage counts/);
+  const other = await fn.handler({ httpMethod: "GET", path: "/.netlify/functions/calendar-stats", headers: {}, queryStringParameters: {} });
+  assert.equal(other.statusCode, 403, "the keyed feed is unchanged");
+});

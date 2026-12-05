@@ -158,6 +158,14 @@ function publicText(r) {
   return out.join("\n") + "\n";
 }
 
+// getvaara.com/2027-stats is a rewrite to this function. Netlify hands the function the visitor's own path and query,
+// not the ?view=public written in netlify.toml, so the path is checked as well.
+function isPublicView(event) {
+  const q = (event && event.queryStringParameters) || {};
+  const where = String((event && (event.path || "")) || "") + " " + String((event && event.rawUrl) || "");
+  return q.view === "public" || /\/2027-stats\/?(\?|\s|$)/.test(where);
+}
+
 exports.handler = async function (event) {
   try {
     if (event.httpMethod === "POST") {
@@ -175,7 +183,7 @@ exports.handler = async function (event) {
       return reply(200, { ok: true });
     }
     if (event.httpMethod !== "GET") return reply(405, { error: "Method not allowed" });
-    if (((event.queryStringParameters || {}).view || "") === "public") {
+    if (isPublicView(event)) {
       return { statusCode: 200, body: publicText(await read()), headers: { "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "public, max-age=300", "Netlify-CDN-Cache-Control": "public, s-maxage=900, stale-while-revalidate=300",
         "X-Robots-Tag": "noindex, nofollow, noarchive" } };
