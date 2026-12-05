@@ -8,7 +8,7 @@ const { getStore } = require("@netlify/blobs");
 const crypto = require("crypto");
 const { overLimit, TOO_MANY } = require("./_rate-limit");
 
-const NAMES = ["open", "start", "upload_start", "photos_added", "dates_added", "preview", "generate",
+const NAMES = ["open", "start", "result", "upload_start", "photos_added", "dates_added", "preview", "generate",
   "pay_digital", "pay_print", "claimed_digital", "claimed_print", "ics", "error"];
 const PRICE = { digital: 49, print: 99 };
 const MAX_DEVICES_PER_HOUR = 400, MAX_ERRORS_PER_DAY = 60, DAYS_KEPT = 8;
@@ -42,6 +42,10 @@ function browserOf(ua) {
 function cleanMsg(s) { return String(s || "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").replace(/\d{8,}/g, "[number]").replace(/\s+/g, " ").trim().slice(0, 180); }
 function cleanPage(s) { return String(s || "").replace(/[^a-zA-Z0-9_\-\/\.]/g, "").slice(0, 40); }
 
+// Automated visitors are not people: Claude's own checks, test browsers and crawlers never count.
+const NOT_A_PERSON = /Claude-User|Claude-Agent|Claude-Web|ClaudeBot|Anthropic|HeadlessChrome|Playwright|Puppeteer|Lighthouse|bot\b|crawler|spider|curl\/|python-requests|node-fetch/i;
+function isAutomated(ua) { return !ua || NOT_A_PERSON.test(String(ua)); }
+
 function emptyHour() { return { o: 0, d: {}, c: {}, p: 0, t: 0 }; }
 function add(into, name, n) { into.c[name] = (into.c[name] || 0) + n; }
 
@@ -62,7 +66,7 @@ async function record(ev, ua) {
   await st.setJSON(day, doc);
 }
 
-function blank() { return { opens: 0, devices: 0, upload_start: 0, photos_added: 0, dates_added: 0, preview: 0, generate: 0,
+function blank() { return { opens: 0, devices: 0, start: 0, result: 0, upload_start: 0, photos_added: 0, dates_added: 0, preview: 0, generate: 0,
   pay_digital: 0, pay_print: 0, claimed_digital: 0, claimed_print: 0, claimed_revenue: 0, ics: 0, errors: 0 }; }
 
 function summarise(buckets) {
@@ -71,6 +75,7 @@ function summarise(buckets) {
     s.opens += b.o;
     for (const k of Object.keys(b.d)) dev[k] = (dev[k] || 0) + b.d[k];
     const c = b.c || {};
+    s.start += c.start || 0; s.result += c.result || 0;
     s.upload_start += c.upload_start || 0; s.photos_added += c.photos_added || 0; s.dates_added += c.dates_added || 0;
     s.preview += c.preview || 0; s.generate += c.generate || 0;
     s.pay_digital += c.pay_digital || 0; s.pay_print += c.pay_print || 0;
@@ -98,8 +103,31 @@ async function read() {
   const errors = [];
   for (const k of dayKeys) for (const e of docs[k].e) if (e.t > now - 7 * 86400000) errors.push({ at: new Date(e.t).toISOString(), message: e.m, page: e.p, browser: e.b, visitor: e.v ? "v-" + String(e.v).slice(0, 6) : "" });
   errors.sort((a, b) => b.at.localeCompare(a.at));
+  const pays = await confirmedPayments(now);
+  d24.s.confirmed_49 = pays.d24["49"]; d24.s.confirmed_99 = pays.d24["99"];
+  d7.s.confirmed_49 = pays.d7["49"]; d7.s.confirmed_99 = pays.d7["99"];
+  d24.s.confirmed_revenue = pays.d24["49"] * PRICE.digital + pays.d24["99"] * PRICE.print;
+  d7.s.confirmed_revenue = pays.d7["49"] * PRICE.digital + pays.d7["99"] * PRICE.print;
   return { generatedAt: new Date(now).toISOString(), timezone: "Asia/Kolkata", last24h: d24.s, last7d: d7.s, days, visitors24h: visitors, errors: errors.slice(0, 30),
-    revenueNote: "Paid means a payment Razorpay reported and the person claimed their files with." };
+    revenueNote: "Confirmed means Razorpay itself reported the payment. Unlocked means the buyer then got their files with it." };
+}
+
+// Payments Razorpay itself reported for the calendar (kept by cal27-pay.js). Counts only: amount and time, nothing else is read out.
+async function confirmedPayments(now, payStore) {
+  const out = { d24: { "49": 0, "99": 0 }, d7: { "49": 0, "99": 0 } };
+  try {
+    const s = payStore || getStore({ name: "vaara-cal27-pay", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+    const { blobs } = await s.list({ prefix: "p-" });
+    for (const b of (blobs || []).slice(0, 500)) {
+      const r = await s.get(b.key, { type: "json" });
+      if (!r || !r.at) continue;
+      const tier = r.amount >= 9900 ? "99" : r.amount >= 4900 ? "49" : "";
+      if (!tier) continue;
+      if (r.at > now - 7 * 86400000) out.d7[tier] += 1;
+      if (r.at > now - 86400000) out.d24[tier] += 1;
+    }
+  } catch (e) {}
+  return out;
 }
 
 exports.handler = async function (event) {
@@ -110,6 +138,7 @@ exports.handler = async function (event) {
       let b = {}; try { b = JSON.parse(event.body || "{}"); } catch (e) {}
       const name = String(b.name || "");
       if (!NAMES.includes(name)) return reply(200, { ok: true }); // unknown names are ignored
+      if (isAutomated(h["user-agent"] || h["User-Agent"])) return reply(200, { ok: true }); // not a person: not counted
       if (await overLimit(event, "calstats", 120, 10 * 60 * 1000)) return TOO_MANY;
       const vid = String(b.vid || "").replace(/[^a-f0-9]/gi, "").slice(0, 8).toLowerCase();
       const n = (name === "photos_added" || name === "dates_added") ? Math.max(0, Math.min(60, parseInt(b.n, 10) || 0)) : 1;
@@ -126,3 +155,5 @@ exports.handler = async function (event) {
 };
 exports._browserOf = browserOf;
 exports._cleanMsg = cleanMsg;
+exports._isAutomated = isAutomated;
+exports._confirmedPayments = confirmedPayments;

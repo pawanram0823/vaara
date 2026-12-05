@@ -37,7 +37,7 @@
   <div id="errs"></div>
   <h2>Devices, last 24 hours</h2>
   <div id="devs"></div>
-  <p class="note">Counts only, never photos, names or dates. A device is a random id made on the phone, shown as v-xxxxxx. Your own phone is not counted once you open getvaara.com/2027?owner=1 on it. "Paid" means a payment Razorpay reported, and the person then claimed their files with it. Check Razorpay for the money itself.</p>
+  <p class="note">Counts only, never photos, names or dates. A device is a random id made on the phone, shown as v-xxxxxx. Your own phone is not counted once you open getvaara.com/2027?owner=1 on it, and neither are Claude's checks, test browsers or search crawlers. "Confirmed" means Razorpay itself reported the payment. "Unlocked" means the buyer then got their files with it. Check Razorpay for the money itself.</p>
   <p><button type="button" id="refresh">Refresh</button></p>
 </div>
 <script>
@@ -48,17 +48,21 @@
   var ROWS = [
     ["Page visits, unique devices", function (s) { return s.devices; }],
     ["Page visits, total opens", function (s) { return s.opens; }],
+    ["Tapped Pick my photos", function (s) { return s.start; }],
     ["Uploads started", function (s) { return s.upload_start; }],
     ["Photos added", function (s) { return s.photos_added; }],
+    ["Reached their finished calendar", function (s) { return s.result; }],
     ["Birthdays and anniversaries entered", function (s) { return s.dates_added; }],
     ["Preview or generate clicks", function (s) { return s.preview + s.generate; }, 1],
     ["Previews", function (s) { return s.preview; }, 2],
     ["Generate (make the PDF)", function (s) { return s.generate; }, 2],
-    ["Checkout started, Rs 49", function (s) { return s.pay_digital; }],
-    ["Checkout started, Rs 99", function (s) { return s.pay_print; }],
-    ["PDF Rs 49 paid", function (s) { return s.claimed_digital; }],
-    ["Print-ready Rs 99 paid", function (s) { return s.claimed_print; }],
-    ["Revenue total", function (s) { return inr(s.claimed_revenue); }],
+    ["Pay button tapped, Rs 49", function (s) { return s.pay_digital; }],
+    ["Pay button tapped, Rs 99", function (s) { return s.pay_print; }],
+    ["Payments Razorpay confirmed, Rs 49", function (s) { return s.confirmed_49 || 0; }],
+    ["Payments Razorpay confirmed, Rs 99", function (s) { return s.confirmed_99 || 0; }],
+    ["Revenue confirmed", function (s) { return inr(s.confirmed_revenue || 0); }],
+    ["Files unlocked, Rs 49", function (s) { return s.claimed_digital; }],
+    ["Files unlocked, Rs 99", function (s) { return s.claimed_print; }],
     ["Calendar reminder sign-ups", function (s) { return s.ics; }],
     ["Errors", function (s) { return s.errors; }]
   ];

@@ -739,6 +739,7 @@
 
   /* ---------- screens ---------- */
   var cur = 1;
+  var resultSeen = false; // the finished-calendar screen is counted once per visit
   function show(n, push) {
     [0, 1, 2, 3, 4, 5, 6].forEach(function (k) { $("s" + k).hidden = (k !== n); });
     cur = n;
@@ -746,7 +747,7 @@
     if (push !== false) { try { history.pushState({ s: n, mo: activeMo }, ""); } catch (e) {} }
     if (n === 1) renderMonthView();
     if (n === 2) renderBirths();
-    if (n === 3) renderOverview();
+    if (n === 3) { renderOverview(); if (!resultSeen) { resultSeen = true; stat("result"); } }
     if (n === 4) renderReady();
     if (n === 5) renderTable();
     if (n === 6) renderWallpaper();
