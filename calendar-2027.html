@@ -301,6 +301,9 @@
   .q-sample img{max-height:42vh;width:auto;max-width:100%;margin:0 auto}
   #s0 h1{font-size:34px}
   .q-small{margin:-6px 0 0;font-size:14px;color:var(--mute);text-align:center}
+  .q-ways{display:flex;flex-direction:column;gap:10px}
+  .btn.q-way{height:auto;min-height:64px;padding:10px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}
+  .q-way small{font-family:var(--body);font-size:14px;font-weight:400;opacity:.92}
   .q-opt{font-family:var(--body);font-size:13px;color:var(--mute);font-weight:400}
   .q-more{border-top:1px solid var(--line);padding-top:10px}
   .q-more summary{font-family:var(--display);font-size:19px;cursor:pointer;min-height:44px;display:flex;align-items:center}
@@ -318,15 +321,17 @@
 <section class="screen" id="s0" aria-labelledby="h0" hidden>
   <div class="brand">Vaara</div>
   <h1 id="h0">Your 2027 calendar, made from your own photos</h1>
-  <p class="lead q-lead">Pick your photos. We lay out the year, then you drag them where you want.</p>
-  <button class="btn" id="go1" type="button">Pick my photos</button>
+  <p class="lead q-lead">Two ways to start. Pick one.</p>
+  <div class="q-ways">
+    <button class="btn q-way" id="go1" type="button"><span class="q-way-t">Pick my photos</span><small>Up to 48, max 4 a month. Rearrange after.</small></button>
+    <button class="btn line q-way" id="go-month" type="button"><span class="q-way-t">Go month by month</span><small>Add photos and dates one month at a time.</small></button>
+  </div>
   <div class="pickmsg ok" id="bulk-msg0" role="status" hidden></div>
   <p class="q-small">Free to make. &#8377;49 for the PDF, &#8377;99 print-ready.</p>
   <figure class="samples q-sample">
     <img src="calendar-sample-march.jpg" width="1000" height="1327" alt="A March 2027 calendar page with four family photos">
     <figcaption>A sample page. The photos are AI generated. Yours will be real.</figcaption>
   </figure>
-  <button class="link" id="go-month" type="button">Or make it month by month</button>
   <details class="q-more">
     <summary>How it works</summary>
     <div class="lp">
@@ -342,7 +347,7 @@
     <ul class="perks" aria-label="What you get">
     <li>Your own photos on every month, up to 4 photos a month</li>
     <li>Rearrange photos by dragging, fit or fill the frame</li>
-    <li>Add a bunch of photos at once. Photos with a date go to the month they were taken, the rest fill empty months, and you can drag any of them</li>
+    <li>Add a bunch of photos at once. Up to 48, 4 a month. Photos with a date go to the month they were taken, the rest fill months with room, and you can drag any of them</li>
     <li>Pick your cover colour and lettering</li>
     <li>Add birthdays, anniversaries and special days, one by one or all at once</li>
     <li>Add all dates to your phone calendar and get reminders</li>
@@ -1148,7 +1153,8 @@
   function handleBulk() {
     if (!this.files || !this.files.length || this.files === lastBulk) return;
     lastBulk = this.files;
-    var files = Array.prototype.slice.call(this.files);
+    var files = Array.prototype.slice.call(this.files), over = Math.max(0, files.length - 48);
+    if (over) files = files.slice(0, 48);
     track("cal27_bulk_" + files.length);
     bulkMsg("Got " + files.length + " photos. Reading when each was taken...", true);
     $("go1").disabled = true; $("more-photos").disabled = true;
@@ -1166,13 +1172,16 @@
         for (var k = 0; k < room; k++) pick.push(Math.round(k * (list.length - 1) / Math.max(1, room - 1)));
         list.forEach(function (it, i) { if (pick.indexOf(i) >= 0) plan.push({ m: m, it: it }); else spare.push(it); });
       });
-      // 2. photos with no date, then the extras, go to months that still have no photo (2 each)
+      // 2. photos with no date, then the extras, fill the months with the most room, up to 4 a month
       var rest = undated.concat(spare), toEmpty = 0;
-      for (var em = 0; em < 12 && rest.length; em++) {
-        if (S.months[em].photos.length || plan.some(function (x) { return x.m === em; })) continue;
-        rest.splice(0, 2).forEach(function (it) { plan.push({ m: em, it: it, filled: true }); toEmpty++; });
+      var count = function (mm) { return S.months[mm].photos.length + plan.filter(function (x) { return x.m === mm; }).length; };
+      while (rest.length) {
+        var best = -1;
+        for (var em = 0; em < 12; em++) if (count(em) < 4 && (best < 0 || count(em) < count(best))) best = em;
+        if (best < 0) break;
+        plan.push({ m: best, it: rest.shift(), filled: true }); toEmpty++;
       }
-      var unused = rest.length;
+      var unused = rest.length + over;
       // 3. open the chosen photos one by one (keeps the phone's memory low) and place them
       var done = 0, failed = 0, repeats = [], q = Promise.resolve();
       plan.forEach(function (x) {
@@ -1202,7 +1211,7 @@
         var placed = plan.length - failed; stat("photos_added", placed); var dated = plan.filter(function (x) { return !x.filled; }).length;
         var msg = "Placed " + placed + " photos in " + months.length + (months.length === 1 ? " month" : " months") + ". " +
           (dated ? dated + " went to the month they were taken in. " : "") +
-          (toEmpty ? toEmpty + " had no date or were extra, so they went to empty months. " : "") +
+          (toEmpty ? toEmpty + (toEmpty === 1 ? " had no date or was extra, so it went to a month with room. " : " had no date or were extra, so they went to months with room. ") : "") +
           (unused ? unused + (unused === 1 ? " photo was" : " photos were") + " left over. " : "") +
           (failed ? failed + " could not be opened. " : "") +
           (repeats.length ? "Heads up: " + repeats.length + " were already in the calendar. " : "") +

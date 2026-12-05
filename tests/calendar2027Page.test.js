@@ -29,11 +29,23 @@ test("no id is used twice", () => {
   assert.deepStrictEqual(dup, []);
 });
 
-test("the landing has one main button, and it opens the photo picker", () => {
+test("the landing shows both ways in, side by side, before the sample: photos (up to 48) or month by month", () => {
   const s0 = section("s0").replace(/<details[\s\S]*?<\/details>/, "");
-  assert.strictEqual((s0.match(/class="btn[ "]/g) || []).length, 1);
-  assert.match(s0, /id="go1"[^>]*>Pick my photos</);
+  const ways = /<div class="q-ways">([\s\S]*?)<\/div>/.exec(s0);
+  assert.ok(ways, "the two ways sit together");
+  assert.strictEqual((s0.match(/class="btn[ "]/g) || []).length, 2, "exactly two buttons on the first screen");
+  assert.match(ways[1], /id="go1"[^>]*><span class="q-way-t">Pick my photos<\/span><small>Up to 48, max 4 a month\. Rearrange after\.<\/small>/);
+  assert.match(ways[1], /id="go-month"[^>]*><span class="q-way-t">Go month by month</);
+  assert.ok(s0.indexOf('class="q-ways"') < s0.indexOf("<figure"), "both buttons come before the sample picture");
   assert.match(script, /\$\("go1"\)\.addEventListener\("click", function \(\) \{[^}]*pickYear\(\)/);
+  assert.match(script, /\$\("go-month"\)\.addEventListener\("click", function \(\) \{[^}]*show\(1\)/);
+});
+
+test("picked photos are capped at 48 and extras fill months with room, up to 4 a month", () => {
+  assert.match(script, /files\.length - 48\)/);
+  assert.match(script, /if \(over\) files = files\.slice\(0, 48\)/);
+  assert.match(script, /count\(em\) < 4 && \(best < 0 \|\| count\(em\) < count\(best\)\)/);
+  assert.match(script, /var unused = rest\.length \+ over;/);
 });
 
 test("the result screen carries the pay buttons, so nobody needs another screen to pay", () => {
