@@ -144,3 +144,78 @@ test("every tap the page counts has a name the server keeps and a plain-words li
   assert.ok(!/Change in December communal meal dates|dateChangeNotice/.test(page), "the December date change box is gone from the top");
   assert.match(page, /addEventListener\("click", function \(e\) \{[\s\S]{0,1500}?ping\("tap"[\s\S]{0,120}?\}, true\);/, "taps are read before the page's own handlers, so a stopped tap is still counted");
 });
+
+// ---- 7 Dec: Message on WhatsApp (opt-in), leave time, keep number on edit, evening-before reminder ----
+const waGet = (id, ev) => cp.handler({ httpMethod: "GET", queryStringParameters: { ev: ev || EV, wa: id }, headers: ip() });
+const SUB = { endpoint: "https://fcm.googleapis.com/fcm/send/abc123", keys: { p256dh: "BPkey", auth: "authkey" } };
+
+test("Message on WhatsApp: only for a parent who ticked it, through the server, never a number on the page", async () => {
+  reset(); at("2026-12-07T18:00:00+05:30");
+  const g = J(await post({ action: "post", role: "give", name: "Ravi", area: "JP Nagar", seats: 3, trip: "both", leave: "08:00", wa: true, phone: "98450 12345" }));
+  const n = J(await post({ action: "post", role: "need", name: "Meera", area: "Jayanagar", seats: 1, trip: "there", phone: "9900011111" }));
+  const pub = J(await get());
+  assert.deepStrictEqual(pub.entries.map(e => [e.name, e.wa, e.leave]), [["Ravi", true, "08:00"], ["Meera", false, ""]]);
+  assert.ok(!/98450|9845012345|99000/.test(JSON.stringify(pub)), "no number in what the page gets");
+  const r = await waGet(g.id);
+  assert.strictEqual(r.statusCode, 302);
+  assert.match(r.headers.Location, /^https:\/\/wa\.me\/919845012345\?text=/);
+  assert.match(decodeURIComponent(r.headers.Location), /Hi Ravi, I saw your Kriyothsava carpool post on the class page \(JP Nagar, there and back\)\. Do you still have a seat\?/);
+  assert.strictEqual(r.headers["Cache-Control"], "no-store");
+  assert.strictEqual((await waGet(n.id)).statusCode, 404, "not ticked: no way to get the number");
+  assert.strictEqual((await waGet("nope")).statusCode, 404);
+  assert.strictEqual((await waGet(g.id, "other")).statusCode, 400);
+});
+
+test("leave time is one of the set times; a change can leave the number blank and keeps it", async () => {
+  reset(); at("2026-12-07T18:00:00+05:30");
+  const g = J(await post({ action: "post", role: "give", name: "Ravi", area: "JP Nagar", seats: 2, trip: "both", leave: "3am", phone: "9845012345" }));
+  assert.strictEqual(J(await get()).entries[0].leave, "", "a time not on the list is dropped");
+  const e = J(await post({ action: "post", id: g.id, tok: g.tok, role: "give", name: "Ravi", area: "JP Nagar", seats: 2, trip: "both", leave: "07:45", wa: true, phone: "" }));
+  assert.strictEqual(e.id, g.id);
+  assert.strictEqual(e.me.leave, "07:45");
+  assert.strictEqual((await waGet(g.id)).headers.Location.indexOf("https://wa.me/919845012345"), 0, "the number given first is kept");
+  // a blank number is still refused for a new post, or for someone without the post's secret
+  assert.strictEqual(J(await post({ action: "post", role: "need", name: "Meera", area: "Jayanagar", seats: 1, trip: "there", phone: "" })).error, "phone");
+  assert.strictEqual(J(await post({ action: "post", id: g.id, tok: "wrong", role: "need", name: "X", area: "Jayanagar", seats: 1, trip: "there", phone: "" })).error, "phone");
+});
+
+test("the evening-before reminder: once, only to posts that saved this phone's notifications, never sent out on the page", async () => {
+  reset(); at("2026-12-07T18:00:00+05:30");
+  const g = J(await post({ action: "post", role: "give", name: "Ravi", area: "JP Nagar", seats: 2, trip: "both", phone: "9845012345", push: SUB }));
+  await post({ action: "post", role: "need", name: "Meera", area: "Jayanagar", seats: 1, trip: "there", phone: "9900011111" });
+  await post({ action: "post", role: "need", name: "Bad", area: "Jayanagar", seats: 1, trip: "there", phone: "9900022222", push: { endpoint: "http://x", keys: {} } });
+  assert.strictEqual(J(await get(g)).me.remind, true);
+  assert.ok(!/fcm\.googleapis|authkey|BPkey/.test(JSON.stringify([J(await get()), J(await get(g))])), "the subscription never goes back out");
+  // a change without notifications keeps the saved one
+  J(await post({ action: "post", id: g.id, tok: g.tok, role: "give", name: "Ravi", area: "JP Nagar", seats: 3, trip: "both", phone: "" }));
+  const sent = [], send = async (sub, p) => { sent.push([sub.endpoint, JSON.parse(p)]); };
+  at("2026-12-11T18:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 0, failed: 0 }, "not before 7 PM Friday");
+  at("2026-12-11T19:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 1, failed: 0 });
+  assert.strictEqual(sent[0][0], SUB.endpoint);
+  assert.match(sent[0][1].title, /^Kriyothsava tomorrow, Sat 12 Dec, 9:00 AM/);
+  assert.match(sent[0][1].body, /^You offered 3 seats \(there and back\)\./);
+  assert.strictEqual(sent[0][1].url, "/parentplanner?carpool=1");
+  at("2026-12-11T20:40:00+05:30"); await cp.rideReminder(undefined, send);
+  assert.strictEqual(sent.length, 1, "never a second buzz");
+  reset(); await post({ action: "post", role: "give", name: "Late", area: "JP Nagar", seats: 1, trip: "both", phone: "9845012399", push: SUB });
+  at("2026-12-11T22:40:00+05:30"); await cp.rideReminder(undefined, send);
+  assert.strictEqual(sent.length, 1, "not late at night");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/meal-rota-sync.js"), "utf8");
+  assert.match(src, /require\("\.\/carpool\.js"\)\.rideReminder\(\)/, "the hourly run sends it");
+});
+
+test("the carpool page: share-to-class empty state, opt-in WhatsApp through the server, area list, leave time, way back row, pop out once a day, counts kept", () => {
+  const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
+  assert.ok(!/Post first|Be the first/.test(page), "the old empty state is gone");
+  assert.match(page, /cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area\? Offer or ask a ride here:"/);
+  assert.match(page, /function cpShareText\(x\) \{ return x\.cpAsk \+ " " \+ shareUrl\(\) \+ "\?carpool=1"; \}/);
+  assert.match(page, /"\/\.netlify\/functions\/carpool\?ev=" \+ encodeURIComponent\(x\.carpool\) \+ "&wa="/, "the WhatsApp button goes through the server");
+  assert.match(page, /if \(e\.wa\) row\.appendChild\(cpWaBtn\(x, e\)\)/, "only for a parent who ticked it");
+  assert.match(page, /Class parents can message me on WhatsApp/);
+  assert.match(page, /var CP_LEAVES = /);
+  assert.match(page, /"Coming back \\u00b7 " \+ tm\.end \+ " pickup"/);
+  assert.match(page, /var intro = !mine && st\.later !== today;/);
+  assert.match(page, /vaara_cpcache_/);
+  assert.ok(!/vaara_cpcache_[\s\S]{0,300}links: d\.links/.test(page), "the cached board never keeps the links (or numbers)");
+  ["cp_offer", "cp_request", "cp_contact", "cp_share"].forEach(k => assert.match(page, new RegExp(k + ': "carpool_')));
+});

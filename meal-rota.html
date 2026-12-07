@@ -238,10 +238,19 @@
   .cpop .p2 { font-size:15px; margin:0 0 10px; }
   .cpop .cpop-count { font-size:14px; font-weight:700; color:#1d5c3b; background:#f3f8f4; border-radius:10px; padding:8px 10px; margin:0 0 6px; }
   .cpop .cpop-acts .btn { display:block; width:100%; min-height:48px; margin-top:8px; font-size:16px; }
+  .cpop .cpop-acts a.btn { box-sizing:border-box; text-align:center; line-height:48px; padding-top:0; padding-bottom:0; }
   .cpop .cpop-fine { font-size:12.5px; color:var(--soft); margin-top:10px; text-align:center; }
   .cp-l { display:block; margin-top:8px; font-size:12.5px; font-weight:600; }
   .cp-l span { display:block; margin-bottom:3px; }
   .cp-l input, .cp-l select { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; font-size:15px; background:#fff; }
+  .cp-chk { display:flex; gap:8px; align-items:flex-start; margin-top:12px; font-size:14px; font-weight:700; }
+  .cp-chk input { width:20px; height:20px; margin:0; flex:none; }
+  .cp-empty { margin:8px 0 4px; padding:10px 12px; border-radius:10px; background:#fff; border:1px dashed #1d5c3b; }
+  .cp-why { font-size:14px; margin:0 0 8px; }
+  .cp .cp-share { display:block; text-align:center; min-height:44px; line-height:44px; padding:0 12px; font-size:15px; }
+  .cp-near2 { background:#5e8a72; }
+  .cp-more { margin-top:10px; text-align:center; }
+  .cp-link { font-size:13.5px; font-weight:700; color:#1d5c3b; }
   .notice { margin-top:8px; border:2px solid #854F0B; border-radius:12px; padding:10px; background:#FAEEDA; }
   .notice b { display:block; font-size:15px; color:#633806; margin-bottom:8px; }
   .notice img { display:block; width:100%; border-radius:8px; }
@@ -632,7 +641,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
   // text: what it was about (a date, an event). The part of the page the tap came from is added, so the timeline
   // reads "sent the grocery list to WhatsApp (Your day)" and not just a count.
   function track(name, text) {
@@ -1311,6 +1320,10 @@
     key: "kriyo", date: "2026-12-12", match: /kriyothsava/i, title: "Kriyothsava 2026", theme: "Born to Move",
     time: "9:00 AM to 4:15 PM", venue: "The Sambhrama, Anjanapura", flyer: "/notices/kriyothsava-12dec-flyer.jpg",
     classes: ["kvhgc967", "4y97jjqg"], carpool: "kriyo-2026",
+    // The carpool's class group message, and its evening-before reminder (a push from the server when the phone has
+    // notifications on, otherwise a calendar entry the parent adds).
+    cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area? Offer or ask a ride here:",
+    cpRemind: { date: "2026-12-11", time: "7:00 PM", say: "on Fri 11 Dec at 7 PM" },
     flow: [
       ["9:00 to 9:10 AM", "Welcome note and song by children"],
       ["9:15 to 9:45 AM", "Yoga Sadhana"],
@@ -1408,21 +1421,57 @@
   }
 
   // ---------- carpool (one event) ----------
-  // Parents post "I can give a ride" or "I need a ride": first name, area (not an address), seats or riders, which
-  // way, and a WhatsApp number that stays on the server. Once two parents have each tapped Connect on the other,
-  // each sees the other's number and can open a WhatsApp chat. This phone keeps its post's id and secret.
-  var CP = { data: null, loading: false, err: "", form: null, ev: "" };
+  // Parents post "I can give a ride" or "I need a ride": first name, area (picked from a list, not an address),
+  // seats or riders, which way, when they leave, and a WhatsApp number that stays on the server. A parent who ticks
+  // "class parents can message me" gets a Message on WhatsApp button on their post; it goes through the server, so
+  // the number is never on the page. Without the tick, the number is shared only once two parents have each tapped
+  // Connect on the other. The board is split into the ride there and the ride back, nearest areas first.
+  var CP = { data: null, loading: false, err: "", form: null, ev: "", stale: false, justPosted: false };
   var CP_TRIP = { both: "There and back", there: "To the event", back: "Back home" };
+  var CP_LEAVES = [["", "Not sure yet"], ["07:30", "7:30 AM"], ["07:45", "7:45 AM"], ["08:00", "8:00 AM"], ["08:15", "8:15 AM"], ["08:30", "8:30 AM"]];
+  // Areas to pick from, each with its part of the city, so a parent sees their own area first and then the areas
+  // nearest it. "Other" lets a parent type an area that is not on the list.
+  var CP_AREAS = {
+    south: ["Anjanapura", "Arekere", "Banashankari", "Bannerghatta Road", "Basavanagudi", "Begur", "BTM Layout", "Hulimavu", "Jayanagar", "JP Nagar", "Kanakapura Road", "Konanakunte", "Kumaraswamy Layout", "Padmanabhanagar", "Talaghattapura", "Uttarahalli", "Vasanthapura", "Wilson Garden"],
+    southwest: ["Girinagar", "Kengeri", "Nagarbhavi", "RR Nagar"],
+    west: ["Basaveshwaranagar", "Rajajinagar", "Vijayanagar"],
+    southeast: ["Bellandur", "Bommanahalli", "Electronic City", "HSR Layout", "Koramangala", "Madiwala", "Sarjapur Road"],
+    central: ["Malleshwaram", "MG Road", "Richmond Town", "Sadashivanagar", "Shanthinagar"],
+    east: ["CV Raman Nagar", "Domlur", "Frazer Town", "Indiranagar", "Marathahalli", "Old Airport Road", "Whitefield"],
+    north: ["Hebbal", "RT Nagar", "Sahakar Nagar", "Yelahanka"]
+  };
+  var CP_AREA_LIST = Object.keys(CP_AREAS).reduce(function (a, z) { return a.concat(CP_AREAS[z]); }, []).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
   function cpKey(ev) { return "vaara_cp_" + ev; }
   function cpMine(ev) { try { var o = JSON.parse(localStorage.getItem(cpKey(ev)) || "null"); return o && o.id && o.tok ? o : null; } catch (e) { return null; } }
+  // The last board this phone saw, so the panel and the strip draw at once; a fresh copy replaces it a moment later.
+  // Numbers are never kept: the links (and any number in them) are left out.
+  function cpCacheGet(ev) { try { var o = JSON.parse(localStorage.getItem("vaara_cpcache_" + ev) || "null"); return o && o.d && o.d.open ? o.d : null; } catch (e) { return null; } }
+  function cpCacheSet(ev, d) { try { if (d && d.open) localStorage.setItem("vaara_cpcache_" + ev, JSON.stringify({ t: Date.now(), d: { open: true, entries: d.entries || [], me: d.me || null, links: {} } })); else localStorage.removeItem("vaara_cpcache_" + ev); } catch (e) {} }
+  function cpUse(ev) { if (CP.ev !== ev || !CP.data) { var c = cpCacheGet(ev); CP.ev = ev; CP.data = c; CP.stale = !!c; } }
   function cpFetch(ev) {
     var mine = cpMine(ev), h = {};
     if (mine) { h["x-cp-id"] = mine.id; h["x-cp-tok"] = mine.tok; }
-    return fetch("/.netlify/functions/carpool?ev=" + encodeURIComponent(ev), { headers: h }).then(function (r) { return r.json(); });
+    return fetch("/.netlify/functions/carpool?ev=" + encodeURIComponent(ev), { headers: h }).then(function (r) { return r.json(); }).then(function (j) { cpCacheSet(ev, j); return j; });
   }
   function cpSend(body) {
     return fetch("/.netlify/functions/carpool", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });
+      .then(function (r) { return r.json().then(function (j) { if (r.ok) cpCacheSet(body.ev, j); return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  // This phone's notifications, if the parent already turned them on (never asks): lets the server send the one
+  // reminder the evening before the event.
+  function cpPush() {
+    try {
+      if (!("serviceWorker" in navigator) || typeof Notification === "undefined" || Notification.permission !== "granted") return Promise.resolve(null);
+      return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) { return s ? (s.toJSON ? s.toJSON() : s) : null; }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  // The class group message: the event, the question, and the carpool link for this class page.
+  function cpShareText(x) { return x.cpAsk + " " + shareUrl() + "?carpool=1"; }
+  function cpShareBtn(x, cls, label) {
+    var a = el("a", cls, label || "Share to class group"); a.target = "_blank"; a.rel = "noopener";
+    a.href = "https://wa.me/?text=" + encodeURIComponent(cpShareText(x));
+    a.onclick = function () { track("cp_share"); };
+    return a;
   }
   // The carpool on its own panel, from the main page, the Coming up row or ?carpool. role opens that form straight away.
   function openCarpool(x, role) {
@@ -1432,6 +1481,7 @@
     box.appendChild(el("h3", "", pretty(x.date)));
     box.appendChild(el("div", "cp-ev", x.title + " \u00b7 " + x.time + " \u00b7 " + x.venue));
     if (CP.ev !== x.carpool) { CP.data = null; CP.form = null; CP.ev = x.carpool; }
+    cpUse(x.carpool);
     if (role && !(CP.data && CP.data.me)) CP.form = { role: role };
     box.appendChild(carpoolBox(x));
     var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
@@ -1443,42 +1493,65 @@
     if (CP.loading) return;
     CP.loading = true; CP.err = ""; CP.ev = x.carpool;
     cpFetch(x.carpool).then(function (j) {
-      CP.loading = false;
+      CP.loading = false; CP.stale = false;
       if (j && j.me === null && cpMine(x.carpool)) { try { localStorage.removeItem(cpKey(x.carpool)); } catch (e) {} } // post gone (removed or event over)
       CP.data = j; cpRedraw(x);
-    }, function () { CP.loading = false; CP.err = "Could not load the carpool. Check your connection."; cpRedraw(x); });
+    }, function () { CP.loading = false; if (!CP.data) CP.err = "Could not load the carpool. Check your connection."; cpRedraw(x); });
   }
   function cpRedraw(x) { document.querySelectorAll(".cp").forEach(function (n) { cpFill(n, x); }); renderCpStrip(); }
   function carpoolBox(x) {
     var n = el("div", "cp"); n.id = "carpool";
     if (CP.ev !== x.carpool) { CP.data = null; CP.form = null; }
+    cpUse(x.carpool);
     track("cp_open");
     cpFill(n, x);
     cpLoad(x);
     return n;
+  }
+  function cpZone(area) {
+    var a = String(area || "").toLowerCase();
+    for (var z in CP_AREAS) for (var i = 0; i < CP_AREAS[z].length; i++) if (CP_AREAS[z][i].toLowerCase() === a) return z;
+    return "";
   }
   function cpSame(a, b) {
     var f = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(road|rd|layout|nagar|block|stage|phase|main|cross|sector)\b/g, " ").replace(/\s+/g, " ").trim(); };
     a = f(a); b = f(b); if (!a || !b) return false;
     return a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0 || a.split(" ")[0] === b.split(" ")[0];
   }
-  function cpLine(e) { return e.name + " \u00b7 " + e.area + " \u00b7 " + e.seats + (e.role === "give" ? (e.seats === 1 ? " seat" : " seats") : (e.seats === 1 ? " rider" : " riders")) + " \u00b7 " + CP_TRIP[e.trip]; }
+  // 2: same area, 1: same part of the city, 0: further away (or no area to compare with)
+  function cpNear(mine, area) { if (!mine) return 0; if (cpSame(mine, area)) return 2; var z = cpZone(mine); return z && z === cpZone(area) ? 1 : 0; }
+  function cpSeats(e) { return e.seats + (e.role === "give" ? (e.seats === 1 ? " seat" : " seats") : (e.seats === 1 ? " rider" : " riders")); }
+  function cpLeave(e) { for (var i = 0; i < CP_LEAVES.length; i++) if (CP_LEAVES[i][0] && CP_LEAVES[i][0] === e.leave) return CP_LEAVES[i][1]; return ""; }
+  function cpLine(e) { var lv = e.trip !== "back" && cpLeave(e); return e.name + " \u00b7 " + e.area + " \u00b7 " + cpSeats(e) + " \u00b7 " + CP_TRIP[e.trip] + (lv ? " \u00b7 leaves " + lv : ""); }
+  // One line on the board, under Going there or Coming back, so the way is already said.
+  function cpRowLine(e, dir) {
+    var lv = dir === "there" && cpLeave(e);
+    return e.name + " \u00b7 " + e.area + " \u00b7 " + (e.role === "give" ? "offering " : "needs ") + e.seats + (e.seats === 1 ? " seat" : " seats") + (lv ? " \u00b7 leaves " + lv : "");
+  }
+  function cpTimes(x) { var p = String(x.time).split(/\s+to\s+/); return { start: p[0] || "", end: p[1] || "" }; }
   function cpFill(n, x) {
     n.textContent = "";
     n.appendChild(el("h4", "", "Carpool to " + x.title.replace(/\s*\d{4}$/, "")));
     n.appendChild(el("div", "cp-sub", "Parents arrange and are responsible for their own rides. Everything here is deleted after the event."));
     var d = CP.data;
-    if (CP.err) { n.appendChild(el("div", "cp-err", CP.err)); return; }
+    if (CP.err && !d) { n.appendChild(el("div", "cp-err", CP.err)); return; }
     if (!d) { n.appendChild(el("div", "cp-sub", "Loading\u2026")); return; }
     if (!d.open) { n.appendChild(el("div", "cp-sub", "The carpool for this event is closed.")); return; }
-    var ents = d.entries || [], me = d.me, give = ents.filter(function (e) { return e.role === "give"; }), need = ents.filter(function (e) { return e.role === "need"; });
+    var ents = d.entries || [], me = d.me, others = ents.filter(function (e) { return !me || e.id !== me.id; });
     n.appendChild(el("div", "cp-count", cpCount(d)));
     if (CP.form) { n.appendChild(cpForm(x)); return; }
+    if (!others.length) {
+      // Nobody else yet. A parent won't go first on an empty board, so the ask goes to the class group instead.
+      var em = el("div", "cp-empty");
+      em.appendChild(el("div", "cp-why", me ? "Your post is up. Parents only see it if they open this page, so ask the class group who's driving." : "Parents post once they see someone from their area here. One message in the class group gets them looking."));
+      em.appendChild(cpShareBtn(x, "btn wa cp-share"));
+      n.appendChild(em);
+    }
     if (!me) {
       var r = el("div", "row-acts");
       [["give", "I can give a ride"], ["need", "I need a ride"]].forEach(function (b) {
         var bt = el("button", "btn small", b[1]); bt.type = "button";
-        bt.onclick = function () { CP.form = { role: b[0] }; cpRedraw(x); };
+        bt.onclick = function () { CP.form = { role: b[0] }; CP.justPosted = false; cpRedraw(x); };
         r.appendChild(bt);
       });
       n.appendChild(r);
@@ -1486,37 +1559,63 @@
       var mineL = el("div", "cp-me");
       mineL.appendChild(el("b", "", me.role === "give" ? "You're offering a ride: " : "You need a ride: "));
       mineL.appendChild(document.createTextNode(cpLine(me) + "."));
+      mineL.appendChild(el("div", "cp-sub", me.wa ? "Class parents can message you on WhatsApp from your post." : "Your number is shared only with a parent you both tap Connect with."));
       n.appendChild(mineL);
+      if (x.cpRemind) {
+        if (me.remind) n.appendChild(el("div", "cp-sub", "This phone gets a reminder about your ride " + x.cpRemind.say + "."));
+        else n.appendChild(calBtn(x.title.replace(/\s*\d{4}$/, "") + " carpool: check your ride", x.cpRemind.date, x.cpRemind.time, "Remind me " + x.cpRemind.say, { notes: "Your post: " + cpLine(me) + ". Carpool: " + shareUrl() + "?carpool=1" }));
+      }
       var ma = el("div", "row-acts");
       var ed = el("button", "btn ghost small", "Change my post"); ed.type = "button";
-      ed.onclick = function () { CP.form = { role: me.role, edit: true }; cpRedraw(x); };
+      ed.onclick = function () { CP.form = { role: me.role, edit: true }; CP.justPosted = false; cpRedraw(x); };
       var rm = el("button", "btn ghost small", "Remove my post"); rm.type = "button";
       rm.onclick = function () { cpAct(x, { action: "remove" }, function () { try { localStorage.removeItem(cpKey(x.carpool)); } catch (e) {} track("cp_remove"); }); };
       ma.appendChild(ed); ma.appendChild(rm); n.appendChild(ma);
+      if (CP.justPosted && others.length) {
+        var nx = el("div", "cp-empty");
+        nx.appendChild(el("div", "cp-why", "Posted. More parents from your area will see it if you share it in the class group."));
+        nx.appendChild(cpShareBtn(x, "btn wa cp-share"));
+        n.appendChild(nx);
+      }
     }
-    // The other side's posts (both sides before posting), nearest areas first.
-    var lists = !me ? [["Offering seats", give], ["Need a ride", need]] : me.role === "give" ? [["Parents who need a ride", need]] : [["Parents offering seats", give]];
-    lists.forEach(function (L) {
-      n.appendChild(el("div", "cp-h", L[0]));
-      var rows = L[1].filter(function (e) { return !me || e.id !== me.id; });
-      if (!rows.length) { n.appendChild(el("div", "cp-sub", "No one yet.")); return; }
-      rows.sort(function (a, b) { var sa = me && cpSame(me.area, a.area), sb = me && cpSame(me.area, b.area); return sa === sb ? 0 : sa ? -1 : 1; });
-      rows.forEach(function (e) {
-        var row = el("div", "cp-row"), t = el("div", "cp-t", cpLine(e));
-        if (me && cpSame(me.area, e.area)) t.appendChild(el("span", "cp-near", "Near you"));
+    if (!others.length) return;
+    // The ride there and the ride back, each with the other side's posts (both sides before posting), nearest first.
+    var tm = cpTimes(x), showRole = function (e) { return !me || e.role !== me.role; };
+    var dirs = [["there", "Going there \u00b7 starts " + tm.start], ["back", "Coming back \u00b7 " + tm.end + " pickup"]].filter(function (D) { return !me || me.trip === "both" || me.trip === D[0]; });
+    var anyConnect = false;
+    dirs.forEach(function (D) {
+      var rows = others.filter(function (e) { return showRole(e) && (e.trip === "both" || e.trip === D[0]); });
+      n.appendChild(el("div", "cp-h", D[1]));
+      if (!rows.length) { n.appendChild(el("div", "cp-sub", me ? (me.role === "give" ? "No one has asked for a ride this way yet." : "No one is offering seats this way yet.") : "No one this way yet.")); return; }
+      rows = rows.map(function (e, i) { return { e: e, i: i, k: cpNear(me && me.area, e.area) }; }).sort(function (a, b) { return b.k - a.k || a.i - b.i; });
+      rows.forEach(function (R) {
+        var e = R.e, row = el("div", "cp-row"), t = el("div", "cp-t", cpRowLine(e, D[0]));
+        if (R.k === 2) t.appendChild(el("span", "cp-near", "Near you"));
+        else if (R.k === 1) t.appendChild(el("span", "cp-near cp-near2", "Close by"));
         row.appendChild(t);
-        if (me) row.appendChild(cpLinkBtn(x, e, (d.links || {})[e.id]));
+        if (e.wa) row.appendChild(cpWaBtn(x, e));
+        else if (me && !CP.stale) row.appendChild(cpLinkBtn(x, e, (d.links || {})[e.id]));
+        else if (!me) anyConnect = true;
         n.appendChild(row);
       });
     });
-    if (!me) n.appendChild(el("div", "cp-sub", "Post first to connect with someone."));
+    if (!me && anyConnect) n.appendChild(el("div", "cp-sub", "Some parents share their number only through Connect. Post your ride to connect with them."));
+    if (me || CP.justPosted) return;
+    var sh = el("div", "cp-more"); sh.appendChild(cpShareBtn(x, "cp-link", "Ask more parents: share to class group")); n.appendChild(sh);
+  }
+  // Message on WhatsApp: opens the chat through the server, so the number is never on this page.
+  function cpWaBtn(x, e) {
+    var a = el("a", "btn wa small", "Message on WhatsApp"); a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.href = "/.netlify/functions/carpool?ev=" + encodeURIComponent(x.carpool) + "&wa=" + encodeURIComponent(e.id);
+    a.onclick = function () { track("cp_contact", e.role === "give" ? "offer" : "request"); };
+    return a;
   }
   function cpLinkBtn(x, e, L) {
     var st = L && L.state;
     if (st === "matched" && L.phone) {
       var wa = el("a", "btn wa small", "Chat on WhatsApp"); wa.target = "_blank"; wa.rel = "noopener";
       wa.href = "https://wa.me/" + encodeURIComponent(L.phone) + "?text=" + encodeURIComponent("Hi " + e.name + ", this is " + ((CP.data.me && CP.data.me.name) || "") + " from the " + x.title + " carpool on the class page.");
-      wa.onclick = function () { track("cp_chat"); };
+      wa.onclick = function () { track("cp_chat"); track("cp_contact", "matched"); };
       var w = el("div", "cp-st"); w.appendChild(el("div", "cp-ok", "Matched. You can talk now.")); w.appendChild(wa); return w;
     }
     if (st === "asked") return el("div", "cp-st cp-wait", "Asked. Waiting for " + e.name + " to connect.");
@@ -1531,45 +1630,64 @@
     cpSend(body).then(function (r) {
       if (!r.ok) { flash(r.status === 404 ? "That post was just removed." : "Could not do that. Try again."); cpLoad(x); return; }
       if (after) after(r.j);
-      CP.data = r.j; if (body.action === "remove") CP.data.me = null; cpRedraw(x);
+      CP.stale = false; CP.data = r.j; if (body.action === "remove") { CP.data.me = null; cpCacheSet(x.carpool, CP.data); } cpRedraw(x);
     }, function () { flash("Could not reach the server. Check your connection."); });
   }
   function cpForm(x) {
     var f = CP.form, me = CP.data && CP.data.me, give = f.role === "give";
     var box = el("div", "cp-form");
     box.appendChild(el("b", "", give ? "I can give a ride" : "I need a ride"));
-    function field(lbl, input) { var l = el("label", "cp-l"); l.appendChild(el("span", "", lbl)); l.appendChild(input); box.appendChild(l); return input; }
+    function field(lbl, input) { var l = el("label", "cp-l"); l.appendChild(el("span", "", lbl)); l.appendChild(input); box.appendChild(l); return l; }
     var nm = el("input"); nm.type = "text"; nm.maxLength = 30; nm.autocomplete = "given-name"; nm.placeholder = "Your first name"; nm.value = (me && me.name) || "";
     field("Your first name (not your child's)", nm);
-    var ar = el("input"); ar.type = "text"; ar.maxLength = 40; ar.placeholder = "For example JP Nagar"; ar.value = (me && me.area) || "";
+    // Area: a list, so two parents from the same area match; Other for an area that is not on it.
+    var was = (me && me.area) || "", listed = CP_AREA_LIST.filter(function (a) { return a.toLowerCase() === was.toLowerCase(); })[0];
+    var ar = el("select"), o0 = el("option", "", "Pick your area"); o0.value = ""; ar.appendChild(o0);
+    CP_AREA_LIST.forEach(function (a) { var o = el("option", "", a); o.value = a; ar.appendChild(o); });
+    var oo = el("option", "", "Other (type it)"); oo.value = "__other"; ar.appendChild(oo);
+    ar.value = listed || (was ? "__other" : "");
     field("Your area (not your address)", ar);
+    var ao = el("input"); ao.type = "text"; ao.maxLength = 40; ao.placeholder = "Your area, for example Kothnur"; ao.value = listed ? "" : was;
+    var aoL = field("Your area", ao); aoL.style.display = ar.value === "__other" ? "" : "none";
+    ar.onchange = function () { aoL.style.display = ar.value === "__other" ? "" : "none"; };
     var se = el("select"); for (var i = 1; i <= 6; i++) { var o = el("option", "", String(i)); o.value = String(i); se.appendChild(o); }
     se.value = String((me && me.role === f.role && me.seats) || 1);
     field(give ? "Seats you can offer" : "How many riders", se);
-    var tr = el("select"); Object.keys(CP_TRIP).forEach(function (k) { var o = el("option", "", CP_TRIP[k]); o.value = k; tr.appendChild(o); });
+    var tm = cpTimes(x);
+    var tr = el("select"); [["both", "There and back"], ["there", "Only there (starts " + tm.start + ")"], ["back", "Only back (" + tm.end + " pickup)"]].forEach(function (k) { var o = el("option", "", k[1]); o.value = k[0]; tr.appendChild(o); });
     tr.value = (me && me.trip) || "both";
     field("Which way", tr);
-    var ph = el("input"); ph.type = "tel"; ph.inputMode = "tel"; ph.autocomplete = "tel"; ph.maxLength = 16; ph.placeholder = "10 digit mobile number";
+    var lv = el("select"); CP_LEAVES.forEach(function (k) { var o = el("option", "", k[1]); o.value = k[0]; lv.appendChild(o); });
+    lv.value = (me && me.leave) || "";
+    var lvL = field(give ? "Leaving home around" : "Need to leave around", lv);
+    var showLv = function () { lvL.style.display = tr.value === "back" ? "none" : ""; }; showLv();
+    tr.onchange = showLv;
+    var ph = el("input"); ph.type = "tel"; ph.inputMode = "tel"; ph.autocomplete = "tel"; ph.maxLength = 16; ph.placeholder = f.edit ? "Leave blank to keep the number you gave" : "10 digit mobile number";
     field("Your WhatsApp number", ph);
-    box.appendChild(el("div", "cp-sub", "Your number stays hidden. It is shared only with a parent you both tap Connect with, so the two of you can talk on WhatsApp." + (f.edit ? " Type it again to save a change." : "")));
+    var okL = el("label", "cp-chk"), ok = el("input"); ok.type = "checkbox"; ok.checked = !!(me && me.wa);
+    okL.appendChild(ok); okL.appendChild(el("span", "", "Class parents can message me on WhatsApp"));
+    box.appendChild(okL);
+    box.appendChild(el("div", "cp-sub", "Ticked: your post gets a Message on WhatsApp button. Your number is never shown on this page; a parent sees it only when they open the chat. Not ticked: it is shared only with a parent you both tap Connect with."));
     var err = el("div", "cp-err"); box.appendChild(err);
     var r = el("div", "row-acts");
     var go = el("button", "btn small", f.edit ? "Save" : "Post"); go.type = "button";
     var no = el("button", "btn ghost small", "Cancel"); no.type = "button";
     no.onclick = function () { CP.form = null; cpRedraw(x); };
     go.onclick = function () {
-      var digits = ph.value.replace(/\D/g, "");
+      var digits = ph.value.replace(/\D/g, ""), area = ar.value === "__other" ? ao.value.trim() : ar.value;
       if (!nm.value.trim()) { err.textContent = "Add your first name."; return; }
-      if (ar.value.trim().length < 2) { err.textContent = "Add your area, for example JP Nagar."; return; }
-      if (digits.length < 10) { err.textContent = "Add your 10 digit WhatsApp number."; return; }
+      if (area.length < 2) { err.textContent = ar.value === "__other" ? "Type your area." : "Pick your area."; return; }
+      if (!(f.edit && !digits) && digits.length < 10) { err.textContent = "Add your 10 digit WhatsApp number."; return; }
       go.disabled = true; err.textContent = "";
       var mine = cpMine(x.carpool);
-      cpSend({ action: "post", ev: x.carpool, role: f.role, name: nm.value, area: ar.value, seats: se.value, trip: tr.value, phone: ph.value, id: mine && mine.id, tok: mine && mine.tok }).then(function (res) {
+      cpPush().then(function (push) {
+        return cpSend({ action: "post", ev: x.carpool, role: f.role, name: nm.value, area: area, seats: se.value, trip: tr.value, leave: tr.value === "back" ? "" : lv.value, wa: ok.checked, push: push, phone: ph.value, id: mine && mine.id, tok: mine && mine.tok });
+      }).then(function (res) {
         go.disabled = false;
-        if (!res.ok) { err.textContent = res.j && res.j.error === "phone" ? "That number doesn't look right. Use your 10 digit mobile number." : res.status === 429 ? "Too many tries. Wait a few minutes." : "Could not post. Try again."; return; }
+        if (!res.ok) { err.textContent = res.j && res.j.error === "phone" ? (f.edit && !digits ? "Type your number again to save this change." : "That number doesn't look right. Use your 10 digit mobile number.") : res.status === 429 ? "Too many tries. Wait a few minutes." : "Could not post. Try again."; return; }
         try { localStorage.setItem(cpKey(x.carpool), JSON.stringify({ id: res.j.id, tok: res.j.tok })); } catch (e) {}
-        if (!f.edit) track("cp_post");
-        CP.form = null; CP.data = res.j; cpRedraw(x);
+        if (!f.edit) { track("cp_post"); track(f.role === "give" ? "cp_offer" : "cp_request", area); CP.justPosted = true; }
+        CP.form = null; CP.stale = false; CP.data = res.j; cpRedraw(x);
       }, function () { go.disabled = false; err.textContent = "Could not reach the server. Check your connection."; });
     };
     r.appendChild(go); r.appendChild(no); box.appendChild(r);
@@ -1580,10 +1698,11 @@
     return g + (g === 1 ? " parent offering seats, " : " parents offering seats, ") + n + (n === 1 ? " needs a ride." : " need a ride.");
   }
   // ---------- carpool on the main page (until the event) ----------
-  // A strip near the top of the page that is always there, a pop out the first time a parent opens the page, and
-  // (CP_NUDGE) a pop out when someone has asked to connect or connected back since this phone last looked.
-  // Set CP_NUDGE to false to drop the connect pop out: the strip still shows the request.
-  var CP_NUDGE = true, CP_POP_AGAIN_DAYS = 2; // the first pop out comes back once, this many days before the event, to parents who have not posted
+  // A strip near the top of the page that is always there, a pop out at most once a day on each phone that has not
+  // posted (a phone that posted only gets the strip), and (CP_NUDGE) a pop out when someone has asked to connect or
+  // connected back since this phone last looked. Set CP_NUDGE to false to drop the connect pop out: the strip still
+  // shows the request.
+  var CP_NUDGE = true;
   var CP_CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5V13l2.2-5.2A1.5 1.5 0 0 1 7.1 7h9.8a1.5 1.5 0 0 1 1.4.8L20.5 13v3.5"/><path d="M3.5 13h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>';
   function cpEvent() {
     if (!S.rota || S.swapFrom) return null;
@@ -1597,6 +1716,7 @@
   function renderCpStrip() {
     var host = $("cpStrip"); if (!host) return; host.textContent = "";
     var x = cpEvent(); if (!x) return;
+    cpUse(x.carpool); // the last counts this phone saw, until the fresh ones arrive
     var d = CP.ev === x.carpool && CP.data && CP.data.open ? CP.data : null, me = d && d.me;
     var b = el("button", "cpstrip"); b.type = "button";
     var ic = el("span", "cps-ic"); ic.innerHTML = CP_CAR; b.appendChild(ic);
@@ -1627,12 +1747,15 @@
   }
   function cpPopIntro(x, d, again) {
     var later = function () { cpPopSave(x.carpool, { later: todayISO(), again: again }); closeSheet(); };
+    cpPopSave(x.carpool, { later: todayISO(), again: again }); // shown today, however it is closed
     var box = cpPopShell(x, function () { track("cp_pop_later"); later(); });
     box.appendChild(el("div", "k2", pretty(x.date) + " \u00b7 " + cpShort(x)));
     box.appendChild(el("div", "t2", again ? "Still need a ride to " + cpShort(x) + ", or have a spare seat?" : "Going to " + cpShort(x) + "? Share a ride."));
     box.appendChild(el("p", "p2", "Offer a spare seat, or find one with a parent near you. Your number stays hidden until you both tap Connect."));
-    if (d && d.open) box.appendChild(el("div", "cpop-count", (d.entries || []).length ? cpCount(d) : "No one has posted yet. Be the first."));
+    var empty = d && d.open && !(d.entries || []).length;
+    if (d && d.open) box.appendChild(el("div", "cpop-count", empty ? "No posts yet. Parents post once they see someone from their area, so ask the class group who's driving." : cpCount(d)));
     var acts = el("div", "cpop-acts");
+    if (empty) acts.appendChild(cpShareBtn(x, "btn wa", "Share to class group"));
     [["give", "I can give a ride"], ["need", "I need a ride"]].forEach(function (r) {
       var bt = el("button", "btn", r[1]); bt.type = "button";
       bt.onclick = function () { track("cp_pop_go"); cpPopSave(x.carpool, { later: todayISO(), again: again }); openCarpool(x, r[0]); };
@@ -1674,8 +1797,7 @@
   function cpPopMaybe() {
     var x = cpEvent(); if (!x) return;
     var mine = cpMine(x.carpool), st = cpPopState(x.carpool), today = todayISO();
-    var againFrom = addDays(parseISO(x.date), -CP_POP_AGAIN_DAYS).toISOString().slice(0, 10);
-    var intro = !mine && (!st.later || (!st.again && today >= againFrom && st.later < againFrom));
+    var intro = !mine && st.later !== today; // once a day, and never to a phone that has posted
     if (!intro && !(mine && CP_NUDGE)) return;
     var free = function () { return !$("sheetHost").firstChild && !S.swapFrom; };
     cpFetch(x.carpool).then(function (j) {
