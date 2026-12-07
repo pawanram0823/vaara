@@ -589,6 +589,7 @@
     <div class="msg" id="paidcheck" role="status"></div>
   </div>
   <button class="link" id="already" type="button">Already paid? Get your files</button>
+  <p class="lead" id="owner-note" hidden style="font-size:14px;margin-top:4px">This is your owner phone, so downloads here are free.</p>
   <p class="lead" style="font-size:14px">Your phone and desktop wallpapers are free.</p>
   <a class="wa" href="https://wa.me/919886811216" target="_blank" rel="noopener">Non-profit, school, or ordering 10 or more? <u>WhatsApp us for a price.</u></a>
   <div class="prog" id="pdf-prog" role="status"></div>
@@ -634,6 +635,15 @@
     return d;
   }
   function paidTier() { return lsGet(TOKEN_KEY) ? lsGet(PAID_KEY) : ""; }
+  // The owner's phone: his private stats link (calendar-stats?key=...) leaves the key here. The server checks it.
+  function ownerKey() { var k = lsGet("vaara_cal27_stats_key"); return k.length >= 16 ? k : ""; }
+  // A payment page that was opened, so coming back to this page goes straight to "type the email you paid with".
+  var PENDING_KEY = "vaara_cal27_pay_pending";
+  function pendingPay() {
+    var v = lsGet(PENDING_KEY).split("|"), kind = v[0], at = +v[1] || 0;
+    if ((kind !== "print" && kind !== "digital") || Date.now() - at > 3 * 3600000) return "";
+    return kind;
+  }
   function isPaid(kind) { var p = paidTier(); return kind === "print" ? p === "99" : (p === "49" || p === "99"); }
   function payCall(body) {
     body.device = deviceId();
@@ -2373,8 +2383,31 @@
     $("paidmsg").textContent = "Your payment page opened in a new tab. After you pay, come back here and type the email or phone number you paid with.";
     $("paidcheck").textContent = ""; $("paidbox").hidden = false;
     track("cal27_pay_" + kind);
-    var w = null; try { w = window.open(url, "_blank", "noopener"); } catch (e) {}
-    if (!w) window.location.href = url;
+    lsSet(PENDING_KEY, kind + "|" + Date.now());
+    // Not "noopener" here: with it, window.open always returns null, so this tab was sent to Razorpay
+    // too and the box for "the email you paid with" was lost. The new tab still cannot reach back.
+    var w = null; try { w = window.open(url, "_blank"); } catch (e) {}
+    if (w) { try { w.opener = null; } catch (e) {} }
+    else window.location.href = url; // pop-up blocked: go there; coming back reopens the box (see the start)
+  }
+  // Back from the payment page (same tab, or a reload): show the paid box ready for the email or phone.
+  function resumePay() {
+    var kind = pendingPay();
+    if (!kind || isPaid(kind)) return false;
+    show(4); setWant(kind === "print" ? "print" : "pdf");
+    payKind = kind;
+    $("paidmsg").textContent = "Welcome back. Paid? Type the email or phone number you used on the payment page.";
+    $("paidcheck").textContent = ""; $("paidbox").hidden = false;
+    return true;
+  }
+  // Owner phone: unlock without paying. Asks the server, which checks the private key.
+  function ownerUnlock() {
+    var k = ownerKey();
+    if (!k || isPaid("print")) return Promise.resolve(isPaid("print"));
+    return payCall({ action: "owner", key: k }).then(function (r) {
+      if (r && r.ok && r.token) { lsSet(TOKEN_KEY, r.token); lsSet(PAID_KEY, "99"); lsSet(PENDING_KEY, ""); refreshPay(); $("owner-note").hidden = false; return true; }
+      return false;
+    }, function () { return false; });
   }
   // Razorpay tells the server a few seconds after the payment, so a first "not found" is tried again twice.
   var claiming = false;
@@ -2384,7 +2417,7 @@
     claiming = true; $("paidbtn").disabled = true; out.textContent = "Checking your payment with Razorpay...";
     payCall({ action: "claim", who: who, tier: kind === "print" ? "99" : "49" }).then(function (r) {
       if (r && r.ok && r.token) {
-        lsSet(TOKEN_KEY, r.token); lsSet(PAID_KEY, r.tier);
+        lsSet(TOKEN_KEY, r.token); lsSet(PAID_KEY, r.tier); lsSet(PENDING_KEY, "");
         claiming = false; $("paidbtn").disabled = false; $("paidbox").hidden = true; refreshPay(); track("cal27_paid_" + r.tier);
         if (kind === "print" && r.tier !== "99") { $("dmsg").textContent = "That payment was for the PDF. Your PDF is downloading."; makePdf("digital"); }
         else makePdf(kind);
@@ -2412,7 +2445,7 @@
   function paidDownload(kind) {
     if (!isPaid(kind)) { openPay(kind); return; }
     $("dmsg").textContent = "";
-    payCall({ action: "verify", token: lsGet(TOKEN_KEY) }).then(function (r) {
+    payCall({ action: "verify", token: lsGet(TOKEN_KEY), key: ownerKey() }).then(function (r) {
       if (r && r.ok) { makePdf(kind); return; }
       if (r && r.error === "bad_token") { lsSet(TOKEN_KEY, ""); lsSet(PAID_KEY, ""); refreshPay(); openPay(kind); return; }
       $("dmsg").textContent = "Could not check your payment right now. Try again in a minute.";
@@ -2599,7 +2632,9 @@
     if (any) activeMo = first < 0 ? 11 : first;
     if (cur === 3) { if (any || /[?&]paid=/.test(location.search)) renderOverview(); else { try { history.replaceState({ s: 0, mo: 0 }, ""); } catch (e) {} show(0, false); } }
     else if (cur === 1) renderMonthView();
+    if (any) resumePay();
   });
+  ownerUnlock().then(function (on) { if (on && ownerKey()) $("owner-note").hidden = false; });
 
   window.__cal27 = { S: S, buildIcs: buildIcs, buildPdf: buildPdf, drawPage: drawPage, dim: dim, dow: dow };
 })();

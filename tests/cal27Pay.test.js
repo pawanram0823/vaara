@@ -107,3 +107,43 @@ test("the calendar page has no honour-system unlock left", () => {
   assert.match(html, /action: "verify"/);
   assert.match(html, /action: "claim"/);
 });
+
+// Owner downloads (7 Dec 2026): Pawan's phone unlocks with the private stats key, never buyers.
+const OWNER_KEY = "owner-key-0123456789abcdef";
+test("the owner key unlocks the print tier for that phone, and is checked again on each download", async () => {
+  process.env.CAL_STATS_KEY = OWNER_KEY;
+  try {
+    const r = await call({ action: "owner", key: OWNER_KEY, device: DEV });
+    assert.strictEqual(r.ok, true); assert.strictEqual(r.tier, "99");
+    assert.deepStrictEqual(await call({ action: "verify", token: r.token, key: OWNER_KEY, device: DEV }), { ok: true, tier: "99" });
+    // without the key, or with an old key after it is changed in Netlify, the token stops working
+    assert.strictEqual((await call({ action: "verify", token: r.token, device: DEV })).error, "bad_token");
+    process.env.CAL_STATS_KEY = "a-new-owner-key-9876543210";
+    assert.strictEqual((await call({ action: "verify", token: r.token, key: OWNER_KEY, device: DEV })).error, "bad_token");
+    // the token is tied to the phone it was made for
+    process.env.CAL_STATS_KEY = OWNER_KEY;
+    assert.strictEqual((await call({ action: "verify", token: r.token, key: OWNER_KEY, device: DEV2 })).error, "bad_token");
+  } finally { delete process.env.CAL_STATS_KEY; }
+});
+
+test("no free unlock for buyers: a wrong, empty or short key, or no key set up, gets nothing", async () => {
+  process.env.CAL_STATS_KEY = OWNER_KEY;
+  try {
+    for (const key of ["", "x", OWNER_KEY + "x", OWNER_KEY.slice(0, -1), undefined]) {
+      const r = await call({ action: "owner", key, device: DEV });
+      assert.strictEqual(r.error, "not_owner"); assert.ok(!r.token);
+    }
+    process.env.CAL_STATS_KEY = "short";
+    assert.strictEqual((await call({ action: "owner", key: "short", device: DEV })).error, "not_owner");
+    delete process.env.CAL_STATS_KEY;
+    assert.strictEqual((await call({ action: "owner", key: "", device: DEV })).error, "not_owner");
+  } finally { delete process.env.CAL_STATS_KEY; }
+});
+
+test("an owner token made with a forged signature is refused", async () => {
+  process.env.CAL_STATS_KEY = OWNER_KEY;
+  try {
+    const fake = Buffer.from("owner|99|" + DEV).toString("base64url") + "." + "0".repeat(64);
+    assert.strictEqual((await call({ action: "verify", token: fake, key: OWNER_KEY, device: DEV })).error, "bad_token");
+  } finally { delete process.env.CAL_STATS_KEY; }
+});

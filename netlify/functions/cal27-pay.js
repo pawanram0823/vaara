@@ -66,6 +66,23 @@ function readToken(tok, dev) {
 }
 const okDevice = (d) => /^[a-z0-9]{12,40}$/.test(String(d || ""));
 
+// The owner (Pawan) downloads his own calendars without paying. Proof is the private stats key
+// (env CAL_STATS_KEY), which his phone keeps after he opens his private stats link once. Buyers never
+// see that key, so this is not a free unlock for them. The key is checked again on every download,
+// so changing CAL_STATS_KEY in Netlify switches every owner phone off at once.
+function ownerKeyOk(k) {
+  const want = process.env.CAL_STATS_KEY || "";
+  if (want.length < 16) return false;
+  const a = crypto.createHash("sha256").update(String(k || "")).digest();
+  const b = crypto.createHash("sha256").update(want).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+function owner(key, dev) {
+  if (!okDevice(dev)) return { error: "bad_device" };
+  if (!ownerKeyOk(key)) return { error: "not_owner" };
+  return { ok: true, tier: "99", owner: true, token: makeToken("owner", "99", dev) };
+}
+
 // Called by razorpay-webhook.js after it has checked Razorpay's signature. Returns true when kept.
 async function record(p, s) {
   s = s || store();
@@ -104,10 +121,11 @@ async function claim(who, tier, dev, s) {
   return fallback || { error: "not_found" };
 }
 
-async function verify(tok, dev, s) {
+async function verify(tok, dev, s, key) {
   s = s || store();
   const t = readToken(tok, dev);
   if (!t) return { error: "bad_token" };
+  if (t.pid === "owner") return ownerKeyOk(key) ? { ok: true, tier: "99" } : { error: "bad_token" };
   const rec = await s.get("p-" + t.pid.replace(/[^A-Za-z0-9_]/g, ""), { type: "json" });
   if (!rec || !Array.isArray(rec.devices) || rec.devices.indexOf(dev) < 0) return { error: "bad_token" };
   return { ok: true, tier: t.tier };
@@ -127,7 +145,11 @@ exports.handler = async (event) => {
     }
     if (b.action === "verify") {
       if (await overLimit(event, "cal27verify", 60, 600000)) return TOO_MANY;
-      return reply(200, await verify(b.token, String(b.device || "")));
+      return reply(200, await verify(b.token, String(b.device || ""), undefined, b.key));
+    }
+    if (b.action === "owner") {
+      if (await overLimit(event, "cal27owner", 10, 600000)) return TOO_MANY;
+      return reply(200, owner(b.key, String(b.device || "")));
     }
     return reply(400, { error: "bad_action" });
   } catch (e) {
@@ -136,4 +158,4 @@ exports.handler = async (event) => {
   }
 };
 exports.record = record;
-exports._test = { claim, verify, record, whoKey, makeToken, readToken };
+exports._test = { claim, verify, record, whoKey, makeToken, readToken, owner, ownerKeyOk };

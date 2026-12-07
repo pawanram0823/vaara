@@ -86,3 +86,21 @@ test("the result screen keeps the extras folded under More, so the pay buttons s
   const visible = (outside.match(/<button\b/g) || []).length;
   assert.ok(visible <= 11, "at most 11 buttons outside More on the result screen, found " + visible);
 });
+
+// 7 Dec 2026: the pay button sent the calendar tab itself to Razorpay. window.open(..., "noopener")
+// returns null every time, so the "else go there in this tab" branch always ran too.
+test("the pay button keeps the calendar tab: no noopener feature on window.open, and a way back to the paid box", () => {
+  const open = /function openPay\(kind\) \{([\s\S]*?)\n  \}/.exec(script);
+  assert.ok(open, "openPay is on the page");
+  assert.doesNotMatch(open[1], /window\.open\([^)]*noopener/);
+  assert.match(open[1], /if \(w\) \{ try \{ w\.opener = null; \} catch \(e\) \{\} \}\s*else window\.location\.href = url;/);
+  assert.match(open[1], /lsSet\(PENDING_KEY, kind \+ "\|" \+ Date\.now\(\)\)/);
+  assert.match(script, /if \(any\) resumePay\(\);/);
+});
+
+test("owner downloads go through the server check with the private key, and say so on the page", () => {
+  assert.match(script, /payCall\(\{ action: "owner", key: k \}\)/);
+  assert.match(script, /payCall\(\{ action: "verify", token: lsGet\(TOKEN_KEY\), key: ownerKey\(\) \}\)/);
+  assert.match(script, /lsGet\("vaara_cal27_stats_key"\)/);
+  assert.match(section("s4"), /id="owner-note" hidden/);
+});
