@@ -205,6 +205,15 @@
   .evf-i { font-size:13px; }
   .evf-paid { display:inline-block; margin-left:6px; padding:0 6px; border-radius:6px; background:#854F0B; color:#fff; font-size:11px; font-weight:700; vertical-align:1px; }
   .evd .evd-flyer { display:inline-block; margin:8px 0 4px; text-decoration:none; }
+  .evd-inv { margin:10px 0 6px; padding:10px 12px; border:1px solid var(--line); border-left:4px solid #1d5c3b; border-radius:10px; background:#f4f9f5; }
+  .evd-inv-h { font-weight:700; color:#1d5c3b; font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; }
+  .evd-inv-say { margin-top:4px; }
+  .evd-inv-sub { margin-top:8px; font-weight:700; }
+  .evd-inv-ul { margin:4px 0 0; padding-left:18px; }
+  .evd-inv-ul li { margin:3px 0; }
+  .evd-inv-rest { margin-top:6px; color:var(--soft); font-size:13px; }
+  .evd-inv-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .evd-inv-acts a.btn { text-decoration:none; }
   .evd .cp-go { display:block; margin:4px 0; }
   .cp { margin-top:12px; border:2px solid #1d5c3b; border-radius:12px; padding:10px 12px; background:#f3f8f4; }
   .cp h4 { margin:0 0 4px; font-size:15px; color:#1d5c3b; }
@@ -641,7 +650,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", kriyo_signups: "kriyothsava_signups", kriyo_invite_share: "kriyothsava_invite_share", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
   // text: what it was about (a date, an event). The part of the page the tap came from is added, so the timeline
   // reads "sent the grocery list to WhatsApp (Your day)" and not just a count.
   function track(name, text) {
@@ -1324,6 +1333,17 @@
     // notifications on, otherwise a calendar entry the parent adds).
     cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area? Offer or ask a ride here:",
     cpRemind: { date: "2026-12-11", time: "7:00 PM", say: "on Fri 11 Dec at 7 PM" },
+    // The school's own ask (Team TMS & Kriyasthala, Dec 2026): come as a family and spread the word. The sheet is
+    // the school's Kriyothsava sheet; its December tab has the timings and the sign-up links for the three workshops
+    // that need one. Everything else is on the spot.
+    invite: {
+      from: "Team TMS & Kriyasthala",
+      say: "The school hopes every family comes, and asks us to spread the word in our parent groups.",
+      signups: [["Dapostar Workshop by Flowshala", "11:05 AM", "parents and ages 6+"], ["Poi Workshop by Flowshala", "12:55 PM", "parents and ages 6+"], ["Drum Circle", "2:25 PM", "parents and ages 5+, paid"]],
+      rest: "Everything else is on the spot. First floor activities are ticketed.",
+      sheet: "https://docs.google.com/spreadsheets/d/1YjO7nrfiKhXNQtzaIMPMDDCbhgPXaxsZ79LUojTAk6I/edit?usp=sharing",
+      share: "Kriyothsava is on Sat 12 Dec, 9:00 AM to 4:15 PM at The Sambhrama, Anjanapura. The school is asking all of us to come as families and spread the word. Workshop sign-ups and timings:"
+    },
     flow: [
       ["9:00 to 9:10 AM", "Welcome note and song by children"],
       ["9:15 to 9:45 AM", "Yoga Sadhana"],
@@ -1384,11 +1404,32 @@
     if (paid) n.appendChild(el("span", "evf-paid", "Paid"));
     return n;
   }
+  // The school's invite: its ask in one line, the workshops that need signing up for, the school's sheet with the
+  // timings and sign-up links, and a WhatsApp message to pass it on to a class group.
+  function eventInviteText(x) { return x.invite.share + " " + x.invite.sheet + "\nEvent flow and carpool: " + shareUrl(); }
+  function eventInviteBox(x) {
+    var v = x.invite, b = el("div", "evd-inv");
+    b.appendChild(el("div", "evd-inv-h", "From the school"));
+    b.appendChild(el("div", "evd-inv-say", v.say));
+    b.appendChild(el("div", "evd-inv-sub", "Sign up ahead for:"));
+    var ul = el("ul", "evd-inv-ul");
+    v.signups.forEach(function (w) { var li = el("li"); li.appendChild(el("b", "", w[0])); li.appendChild(document.createTextNode(" \u00b7 " + w[1] + " \u00b7 " + w[2])); ul.appendChild(li); });
+    b.appendChild(ul);
+    b.appendChild(el("div", "evd-inv-rest", v.rest));
+    var acts = el("div", "evd-inv-acts");
+    var sh = el("a", "btn small", "Sign-ups and timings"); sh.href = v.sheet; sh.target = "_blank"; sh.rel = "noopener";
+    sh.onclick = function () { track(x.key + "_signups"); };
+    var wa = el("a", "btn ghost small", "Share with class group"); wa.href = "https://wa.me/?text=" + encodeURIComponent(eventInviteText(x)); wa.target = "_blank"; wa.rel = "noopener";
+    wa.onclick = function () { track(x.key + "_invite_share"); };
+    acts.appendChild(sh); acts.appendChild(wa); b.appendChild(acts);
+    return b;
+  }
   // Time, venue and theme, then the event flow (closed until tapped) and the school's flyer.
   function eventDetailBox(x, inSheet) {
     var box = el("div", "evd");
     box.appendChild(el("div", "evd-l", x.time + " \u00b7 " + x.venue));
     box.appendChild(el("div", "evd-l", "Theme: " + x.theme));
+    if (x.invite && todayISO() <= x.date) box.appendChild(eventInviteBox(x));
     var d = el("details", "evf"), sm = el("summary", "", "See the event flow");
     sm.onclick = function () { if (!d.open) track(x.key + "_flow"); };
     d.appendChild(sm);

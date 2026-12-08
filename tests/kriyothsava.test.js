@@ -61,3 +61,20 @@ test("meal planner reminder picker offers whole hours only", () => {
   vm.runInNewContext(/function wholeHour[\s\S]*?\n}/.exec(cook)[0] + "; this.f = wholeHour;", ctx);
   assert.deepStrictEqual(["06:45", "07:00", "23:30", "", "x"].map(ctx.f), ["07:00", "07:00", "00:00", "07:00", "07:00"]);
 });
+
+test("Kriyothsava invite: the school's ask, the three workshops to sign up for, the school's sheet and a share to WhatsApp", () => {
+  const k = detailsFromPage().find(x => x.key === "kriyo");
+  const v = k.invite;
+  assert.ok(v && v.say && v.rest && v.share);
+  assert.deepStrictEqual(Array.from(v.signups, w => w[0]), ["Dapostar Workshop by Flowshala", "Poi Workshop by Flowshala", "Drum Circle"]);
+  assert.match(v.sheet, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1YjO7nrfiKhXNQtzaIMPMDDCbhgPXaxsZ79LUojTAk6I\//);
+  assert.ok(!/[–—]/.test(JSON.stringify(v)), "no en or em dashes");
+  assert.ok(!/\b\d{10}\b/.test(JSON.stringify(v)), "no phone numbers");
+  assert.match(page, /if \(x\.invite && todayISO\(\) <= x\.date\) box\.appendChild\(eventInviteBox\(x\)\)/);
+  const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
+  const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
+  [["kriyo_signups", "kriyothsava_signups"], ["kriyo_invite_share", "kriyothsava_invite_share"]].forEach(([p, s]) => {
+    assert.match(map, new RegExp(p + ': "' + s + '"'));
+    assert.ok(fn.includes('"' + s + '"') && fn.includes('["' + s + '"'), s + " is kept and has a stats line");
+  });
+});
