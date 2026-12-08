@@ -104,3 +104,14 @@ test("owner downloads go through the server check with the private key, and say 
   assert.match(script, /lsGet\("vaara_cal27_stats_key"\)/);
   assert.match(section("s4"), /id="owner-note" hidden/);
 });
+
+// 8 Dec 2026: Pawan could not move a photo from one month to another; only within a month.
+test("a picked photo can move to another month, and a full month swaps instead of losing a photo", () => {
+  const row = /<div id="sel-row" hidden>([\s\S]*?)<\/div>\s*<\/div>|<div id="sel-row" hidden>([\s\S]*?)id="rm-selected"/.exec(html);
+  assert.ok(row && /id="mv-selected"/.test(row[0]), "the move picker sits with the size buttons for the picked photo");
+  const mv = /\$\("mv-selected"\)\.addEventListener\("change", function \(\) \{([\s\S]*?)\n  \}\);/.exec(script);
+  assert.ok(mv, "the move picker does something");
+  assert.match(mv[1], /if \(tm\.photos\.length < 4\) \{ m\.photos\.splice\(selCell, 1\); tm\.photos\.push\(p\);/);
+  assert.match(mv[1], /tm\.photos\[tm\.photos\.length - 1\] = p; m\.photos\[selCell\] = q;/);
+  assert.match(mv[1], /savePhotos\(activeMo\); savePhotos\(to\);/);
+});

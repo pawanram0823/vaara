@@ -411,6 +411,9 @@
           <button type="button" data-fit="0.75">&frac34; of the frame</button>
           <button type="button" data-fit="0">Whole photo</button>
         </div>
+        <label class="f" for="mv-selected" style="margin-top:10px">Move this photo to another month
+          <select id="mv-selected" style="width:100%;height:44px;font-size:16px;margin-top:4px"></select>
+        </label>
         <button class="btn line sm" id="rm-selected" type="button" style="height:44px;font-size:16px;margin-top:8px;width:100%">Remove this photo</button>
       </div>
       <div class="pickmsg" id="pick-msg" role="status" hidden></div>
@@ -930,7 +933,19 @@
     return { inPhoto: true, cell: -1 };
   }
   var drag = null, touches = {}, pinch = null;
-  function setHint(t) { $("page-hint").textContent = t; var rb = $("sel-row"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); paintFitBtn(); }
+  function setHint(t) { $("page-hint").textContent = t; var rb = $("sel-row"); if (rb) rb.hidden = !(selCell >= 0 && S.months[activeMo].photos[selCell]); paintFitBtn(); paintMoveSel(); }
+  // Move the picked photo to another month (or the cover). A full month swaps: its last photo comes here.
+  function paintMoveSel() {
+    var sel = $("mv-selected"); if (!sel || sel.parentNode.parentNode.hidden) return;
+    var h = '<option value="">Pick a month</option>';
+    for (var k = 0; k <= COVER; k++) {
+      if (k === activeMo) continue;
+      var n = S.months[k].photos.length, nm = k === COVER ? "The cover" : MONTHS[k];
+      h += '<option value="' + k + '">' + nm + (n >= 4 ? " (full, swaps with one of its photos)" : n ? " (" + n + " of 4)" : " (empty)") + "</option>";
+    }
+    sel.innerHTML = h;
+  }
+  function fixLayout(m) { if (m.layout >= LAYOUTS[Math.max(1, Math.min(4, m.photos.length))].length) m.layout = 0; }
   function fitOf(p, cell) { var r = cellMm(cell), zmin = zMinFor(p, r.w, r.h), z = Math.max(zmin, p.z || 1); return z >= 0.999 ? "1" : Math.abs(z - zmin) < 0.02 ? "0" : Math.abs(z - Math.max(zmin, 0.75)) < 0.02 ? "0.75" : ""; }
   function paintFitBtn() {
     var p = selCell >= 0 ? S.months[activeMo].photos[selCell] : null;
@@ -1014,8 +1029,8 @@
       defaultHint(); queueDraw(); return;
     }
     if (dd.moved) { savePhotos(activeMo); return; }
-    if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Pick a photo size below, or Remove this photo. Tap the photo again to close."); else defaultHint(); queueDraw(); return; }
-    if (selCell < 0) { selCell = dd.cell; setHint("Pick a photo size below, or tap another photo to swap them. Tap it again to close."); }
+    if (m.photos.length < 2) { selCell = selCell === dd.cell ? -1 : dd.cell; if (selCell >= 0) setHint("Pick a photo size below, move it to another month, or remove it. Tap the photo again to close."); else defaultHint(); queueDraw(); return; }
+    if (selCell < 0) { selCell = dd.cell; setHint("Pick a photo size below or move it to another month. Tap another photo to swap them. Tap it again to close."); }
     else if (selCell === dd.cell) { selCell = -1; defaultHint(); }
     else {
       var t = m.photos[selCell]; m.photos[selCell] = m.photos[dd.cell]; m.photos[dd.cell] = t;
@@ -1075,6 +1090,16 @@
     var r = cellMm(selCell), zmin = zMinFor(p, r.w, r.h), v = +b.getAttribute("data-fit");
     p.z = v === 1 ? 1 : v === 0 ? zmin : Math.max(zmin, 0.75); p.fx = 0.5; p.fy = 0.5;
     savePhotos(activeMo); queueDraw(); paintFitBtn(); track("cal27_fit_" + v);
+  });
+  $("mv-selected").addEventListener("change", function () {
+    var v = this.value; this.value = ""; if (v === "") return;
+    var to = +v, m = S.months[activeMo], tm = S.months[to], p = m.photos[selCell];
+    if (!p || to === activeMo || !tm) return;
+    var nm = to === COVER ? "the cover" : MONTHS[to], msg;
+    if (tm.photos.length < 4) { m.photos.splice(selCell, 1); tm.photos.push(p); msg = "Moved to " + nm + "."; }
+    else { var q = tm.photos[tm.photos.length - 1]; tm.photos[tm.photos.length - 1] = p; m.photos[selCell] = q; msg = nm.charAt(0).toUpperCase() + nm.slice(1) + " was full, so its last photo came here in exchange."; }
+    fixLayout(m); fixLayout(tm); selCell = -1;
+    save(); savePhotos(activeMo); savePhotos(to); renderMonthView(); setHint(msg); track("cal27_move_month");
   });
   $("rm-selected").addEventListener("click", function () {
     var m = S.months[activeMo]; if (selCell < 0 || !m.photos[selCell]) return;
