@@ -78,3 +78,12 @@ test("Kriyothsava invite: the school's ask, the three workshops to sign up for, 
     assert.ok(fn.includes('"' + s + '"') && fn.includes('["' + s + '"'), s + " is kept and has a stats line");
   });
 });
+
+test("See the whole day sits at the top of an opened row and of the carpool panel, as a clear button", () => {
+  const row = /function renderNext\(\)[\s\S]*?\n  }\n/.exec(page)[0];
+  const iDate = row.indexOf('el("div", "nfy-w")'), iDay = row.indexOf('"See the whole day"'), iDet = row.indexOf("eventDetailBox(it.det)");
+  assert.ok(iDate > 0 && iDate < iDay && iDay < iDet, "button comes right after the date line, before the event details");
+  const cp = /function openCarpool\([\s\S]*?\n  }\n/.exec(page)[0];
+  assert.ok(cp.indexOf('"See the whole day"') < cp.indexOf("carpoolBox(x)"), "button comes before the carpool board");
+  assert.match(page, /\n  \.nfy-day \{[^}]*border:1\.5px solid/, "styled as a button everywhere, not only inside a row");
+});

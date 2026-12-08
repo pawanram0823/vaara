@@ -157,7 +157,8 @@
   .nfy-row .nfy-tag.a { background:#fdf3e3; color:#9a6a1a; } .nfy-row .nfy-tag.r { background:#fbeae7; color:#8f3a2f; } .nfy-row .nfy-tag.y { background:#fdeee6; color:#b8502f; }
   .nfy-row .nfy-chev { flex:none; color:#b5bdb8; font-size:20px; line-height:1; transition:transform .15s; }
   .nfy-row.open .nfy-chev { transform:rotate(90deg); }
-  .nfy-row .nfy-day { background:none; border:0; padding:6px 0 0; font:inherit; font-size:12.5px; font-weight:700; color:#2f7a57; text-decoration:underline; cursor:pointer; }
+  /* "See the whole day": a clear button near the top of a row or panel, not a small link under everything else */
+  .nfy-day { display:inline-block; margin:8px 0 6px; background:#fff; border:1.5px solid #2f7a57; border-radius:999px; padding:7px 14px; font:inherit; font-size:13.5px; font-weight:700; color:#2f7a57; cursor:pointer; }
   .nc.nc-on { padding:10px 12px; }
   .nc.nc-on .nc-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:13.5px; font-weight:700; color:#1d5c3b; }
   .nc.nc-on .nc-line .nc-title { font-size:13.5px; }
@@ -1524,10 +1525,10 @@
     if (CP.ev !== x.carpool) { CP.data = null; CP.form = null; CP.ev = x.carpool; }
     cpUse(x.carpool);
     if (role && !(CP.data && CP.data.me)) CP.form = { role: role };
-    box.appendChild(carpoolBox(x));
     var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
     sd.onclick = function () { onCell(x.date, S.byDate[x.date], S.evByDate[x.date] || [], S.byDate[x.date] ? proposalFor(x.date) : null, true); };
     box.appendChild(sd);
+    box.appendChild(carpoolBox(x));
     host.appendChild(box);
   }
   function cpLoad(x) {
@@ -2030,6 +2031,9 @@
       b.appendChild(el("div", "nfy-s", (soon ? (daysUntil(it.date) <= 0 ? "Today" : "Tomorrow") + " \u00b7 " : "") + (it.short || it.kind)));
       var more = el("div", "nfy-more");
       var w = el("div", "nfy-w"); var wb = el("b", "", whenText(it.date)); w.appendChild(wb); w.appendChild(document.createTextNode(" \u00b7 " + pretty(it.date))); more.appendChild(w);
+      var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
+      sd.onclick = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null, !!it.det); };
+      more.appendChild(sd);
       if (it.det) more.appendChild(eventDetailBox(it.det)); else more.appendChild(el("div", "nfy-do", it.todo));
       if (it.note) more.appendChild(el("div", "mqx-note", it.note));
       // WhatsApp to yourself or to someone at home, and the calendar, on every item
@@ -2039,9 +2043,6 @@
       if (acts.children[1]) acts.children[1].textContent = "Send to family";
       if (acts.children[2]) acts.children[2].textContent = "Calendar";
       more.appendChild(acts);
-      var sd = el("button", "nfy-day", "See the whole day"); sd.type = "button";
-      sd.onclick = function () { var dd = S.byDate[it.date]; onCell(it.date, dd, S.evByDate[it.date] || [], dd ? proposalFor(it.date) : null, !!it.det); };
-      more.appendChild(sd);
       more.addEventListener("click", function (ev) { ev.stopPropagation(); });
       b.appendChild(more);
       row.appendChild(b);
