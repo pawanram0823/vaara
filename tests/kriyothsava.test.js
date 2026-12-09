@@ -66,14 +66,21 @@ test("Kriyothsava invite: the school's ask, the three workshops to sign up for, 
   const k = detailsFromPage().find(x => x.key === "kriyo");
   const v = k.invite;
   assert.ok(v && v.say && v.rest && v.share);
-  assert.deepStrictEqual(Array.from(v.signups, w => w[0]), ["Dapostar Workshop by Flowshala", "Poi Workshop by Flowshala", "Drum Circle"]);
+  assert.deepStrictEqual(Array.from(v.signups, w => w[0]), ["Dapostar Workshop", "Poi Workshop"]);
+  assert.deepStrictEqual(Array.from(v.signups, w => w[4]), [
+    "https://docs.google.com/spreadsheets/d/1QsROfr6jzbf3Ey250A3avxeCoRiinn-1GkIPWSClbnY/edit?usp=sharing",
+    "https://docs.google.com/spreadsheets/d/1AZKmBBg-uTZ2s203D-sxtNPCCOGYAxWVDAyB3j0bFzY/edit?usp=sharing"], "the school sheet's own sign-up links");
+  assert.strictEqual(v.paid.name, "Drum Circle");
+  assert.strictEqual(v.paid.badge, "Paid workshop \u00b7 Rs 275");
+  assert.strictEqual(v.paid.link, "https://docs.google.com/forms/d/e/1FAIpQLSdaXisHoNy99wcTjO_S9Y70m0gPLZQ8nbiOS6lrO5ZQQuuN9w/viewform");
+  assert.match(v.paid.note, /Pay after registering\. Collect coupons at the Registration Desk\./);
   assert.match(v.sheet, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1YjO7nrfiKhXNQtzaIMPMDDCbhgPXaxsZ79LUojTAk6I\//);
   assert.ok(!/[–—]/.test(JSON.stringify(v)), "no en or em dashes");
   assert.ok(!/\b\d{10}\b/.test(JSON.stringify(v)), "no phone numbers");
   assert.match(page, /if \(x\.invite && todayISO\(\) <= x\.date\) box\.appendChild\(eventInviteBox\(x\)\)/);
   const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
   const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
-  [["kriyo_signups", "kriyothsava_signups"], ["kriyo_invite_share", "kriyothsava_invite_share"]].forEach(([p, s]) => {
+  [["kriyo_signups", "kriyothsava_signups"], ["kriyo_invite_share", "kriyothsava_invite_share"], ["kriyo_paid_signup", "kriyothsava_drum_signup"], ["kriyo_workshop_signup", "kriyothsava_workshop_signup"]].forEach(([p, s]) => {
     assert.match(map, new RegExp(p + ': "' + s + '"'));
     assert.ok(fn.includes('"' + s + '"') && fn.includes('["' + s + '"'), s + " is kept and has a stats line");
   });
