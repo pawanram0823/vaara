@@ -226,6 +226,7 @@
   .evd-inv-sub + .evd-wsw .evd-ws { border-top:0; }
   .evd-ws-ok { font-size:13px; font-weight:700; color:#1d5c3b; margin-top:3px; }
   .evd-wsf { padding:2px 0 10px; }
+  .evd-inv-note { margin-top:4px; padding:7px 10px; border-radius:8px; background:#fff; border:1px dashed #1d5c3b; color:#1d5c3b; font-size:13px; line-height:1.4; }
   .evd-inv-rest { margin-top:6px; color:var(--soft); font-size:13px; }
   .evd-inv-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .evd-inv-acts a.btn { text-decoration:none; }
@@ -255,6 +256,14 @@
   .cpstrip .cps-s { display:block; font-size:13px; line-height:1.35; margin-top:2px; }
   .cpstrip .cps-badge { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:99px; background:#854F0B; color:#fff; font-size:12px; font-weight:700; }
   .cpstrip .cps-go { flex:none; font-size:22px; color:#1d5c3b; }
+  .cpstrip.kc { display:block; cursor:default; }
+  .kc-top { display:flex; align-items:center; gap:12px; }
+  .kc-l { display:block; font-size:13.5px; line-height:1.35; margin-top:8px; padding-left:50px; }
+  .kc-l b { color:#1d5c3b; }
+  .kc-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; padding-left:50px; }
+  .cp-how { margin:6px 0 4px; padding-left:20px; font-size:13.5px; line-height:1.45; }
+  .cp-how li { margin:2px 0; }
+  .cp-fine { font-size:12px; }
   .cpop-scrim { position:fixed; inset:0; background:rgba(20,32,26,.45); }
   .sheet.cpop { padding:20px 18px 22px; }
   .cpop .k2 { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#1d5c3b; padding-right:38px; }
@@ -670,7 +679,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", kriyo_signups: "kriyothsava_signups", kriyo_invite_share: "kriyothsava_invite_share", kriyo_paid_signup: "kriyothsava_drum_signup", kriyo_workshop_signup: "kriyothsava_workshop_signup", kriyo_workshop_vaara: "kriyothsava_workshop_vaara", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", kriyo_signups: "kriyothsava_signups", kriyo_invite_share: "kriyothsava_invite_share", kriyo_paid_signup: "kriyothsava_drum_signup", kriyo_workshop_signup: "kriyothsava_workshop_signup", kriyo_workshop_vaara: "kriyothsava_workshop_vaara", kriyo_callout: "kriyothsava_callout_tap", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
   // text: what it was about (a date, an event). The part of the page the tap came from is added, so the timeline
   // reads "sent the grocery list to WhatsApp (Your day)" and not just a count.
   function track(name, text) {
@@ -727,7 +736,7 @@
   // It listens before the page's own handlers (some panels stop a click from travelling up), reads the words before the
   // page redraws, and sends once the page has had its say, so a tap with its own counter is never sent twice.
   var TAPPED = false, TAP_AREA = "";
-  var TAP_AREAS = [["#cpStrip", "Carpool strip"], ["#yourDay", "Your day"], ["#nfyCard", "Coming up for you"], ["#comingUp", "More dates"], ["#meCard", "Pick your child"], ["#meBadge", "Your child"], ["#notifyCard", "Reminders"], ["#standupCard", "Stand-ups and observations"], ["#planCard", "Meal helper"], ["#kidsEvents", "Events for kids"], ["#savePhone", "Save to phone"], ["#months", "Calendar"], ["#calAlertsBox", "Calendar alerts"], ["#topNotice", "Top notice"], ["#swapNotice", "Swap notice"], ["#a2hsCard", "Add to home screen"], ["#breakCard", "Break notice"], ["#famNote", "Family note"], ["#swapHelp", "Swap mode"], ["#fbBox", "Feedback"], ["#fbFloat", "Feedback button"], ["#alsoBox", "Footer"], ["#paidBox", "Footer"], ["#sched .top", "Page header"]];
+  var TAP_AREAS = [["#cpStrip", "Kriyothsava callout"], ["#yourDay", "Your day"], ["#nfyCard", "Coming up for you"], ["#comingUp", "More dates"], ["#meCard", "Pick your child"], ["#meBadge", "Your child"], ["#notifyCard", "Reminders"], ["#standupCard", "Stand-ups and observations"], ["#planCard", "Meal helper"], ["#kidsEvents", "Events for kids"], ["#savePhone", "Save to phone"], ["#months", "Calendar"], ["#calAlertsBox", "Calendar alerts"], ["#topNotice", "Top notice"], ["#swapNotice", "Swap notice"], ["#a2hsCard", "Add to home screen"], ["#breakCard", "Break notice"], ["#famNote", "Family note"], ["#swapHelp", "Swap mode"], ["#fbBox", "Feedback"], ["#fbFloat", "Feedback button"], ["#alsoBox", "Footer"], ["#paidBox", "Footer"], ["#sched .top", "Page header"]];
   function tapArea(node) {
     var a = node.closest && node.closest("[data-area]"); if (a) return a.getAttribute("data-area");
     for (var i = 0; i < TAP_AREAS.length; i++) if (node.closest && node.closest(TAP_AREAS[i][0])) return TAP_AREAS[i][1];
@@ -1486,6 +1495,7 @@
         track(x.key + "_workshop_vaara", w[0]);
         flash("Signed up for " + w[0]);
         done();
+        renderCpStrip();
       }, function () { ok.disabled = false; err.textContent = "Could not reach the server. Check your connection."; });
     };
     acts.appendChild(ok); acts.appendChild(no); box.appendChild(acts);
@@ -1506,10 +1516,11 @@
     pc.appendChild(el("div", "evd-paid-note", p.note));
     b.appendChild(pc);
     b.appendChild(el("div", "evd-inv-sub", "More workshops \u00b7 sign-up needed"));
+    b.appendChild(el("div", "evd-inv-note", "Sign up here and your name goes on the school's sign-up sheet within the hour. No need to fill the school's sheet as well."));
     v.signups.forEach(function (w) { b.appendChild(wsRow(x, w)); });
     b.appendChild(el("div", "evd-inv-rest", v.rest));
     var acts = el("div", "evd-inv-acts");
-    var sh = el("a", "btn small", "Sign-ups and timings"); sh.href = v.sheet; sh.target = "_blank"; sh.rel = "noopener";
+    var sh = el("a", "btn small", "Full timings (school's sheet)"); sh.href = v.sheet; sh.target = "_blank"; sh.rel = "noopener";
     sh.onclick = function () { track(x.key + "_signups"); };
     var wa = el("a", "btn ghost small", "Share with class group"); wa.href = "https://wa.me/?text=" + encodeURIComponent(eventInviteText(x)); wa.target = "_blank"; wa.rel = "noopener";
     wa.onclick = function () { track(x.key + "_invite_share"); };
@@ -1665,7 +1676,11 @@
   function cpFill(n, x) {
     n.textContent = "";
     n.appendChild(el("h4", "", "Carpool to " + x.title.replace(/\s*\d{4}$/, "")));
-    n.appendChild(el("div", "cp-sub", "Parents arrange and are responsible for their own rides. Everything here is deleted after the event."));
+    // How it works, in three steps, before anything else, so a parent knows what posting does.
+    var how = el("ol", "cp-how");
+    ["Post that you can give a ride or need one: your first name and area, never your address.", "Parents from your area show first.", "Message each other on WhatsApp to fix the pickup."].forEach(function (t) { how.appendChild(el("li", "", t)); });
+    n.appendChild(how);
+    n.appendChild(el("div", "cp-sub cp-fine", "Parents arrange and are responsible for their own rides. Everything here is deleted after the event."));
     var d = CP.data;
     if (CP.err && !d) { n.appendChild(el("div", "cp-err", CP.err)); return; }
     if (!d) { n.appendChild(el("div", "cp-sub", "Loading\u2026")); return; }
@@ -1800,7 +1815,7 @@
     var okL = el("label", "cp-chk"), ok = el("input"); ok.type = "checkbox"; ok.checked = !!(me && me.wa);
     okL.appendChild(ok); okL.appendChild(el("span", "", "Class parents can message me on WhatsApp"));
     box.appendChild(okL);
-    box.appendChild(el("div", "cp-sub", "Ticked: your post gets a Message on WhatsApp button. Your number is never shown on this page; a parent sees it only when they open the chat. Not ticked: it is shared only with a parent you both tap Connect with."));
+    box.appendChild(el("div", "cp-sub", "Ticked: parents can message you straight away. Not ticked: a parent taps Connect, and you see each other's number only once you have both connected. Your number is never shown on this page."));
     var err = el("div", "cp-err"); box.appendChild(err);
     var r = el("div", "row-acts");
     var go = el("button", "btn small", f.edit ? "Save" : "Post"); go.type = "button";
@@ -1847,28 +1862,51 @@
   function cpPopSave(ev, o) { try { localStorage.setItem("vaara_cppop_" + ev, JSON.stringify(o)); } catch (e) {} }
   function cpSeen(ev) { try { return JSON.parse(localStorage.getItem("vaara_cpseen_" + ev) || "[]"); } catch (e) { return []; } }
   function cpLinksBy(d, st) { var L = (d && d.links) || {}; return ((d && d.entries) || []).filter(function (e) { return L[e.id] && L[e.id].state === st; }); }
+  // The Kriyothsava callout near the top of the page (until the event): the day, the workshop sign-ups and the
+  // carpool, each one tap away. It keeps the id cpStrip and the carpool's connect badge.
+  var KC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 15.3l2-.3z"/></svg>';
+  function openKriyo(x) {
+    var host = $("sheetHost"); host.textContent = "";
+    var box = el("div", "sheet"); box.setAttribute("data-area", "Kriyothsava panel");
+    var cx = el("button", "x", "\u00d7"); cx.type = "button"; cx.setAttribute("aria-label", "Close"); cx.onclick = closeSheet; box.appendChild(cx);
+    box.appendChild(el("h3", "", x.title.replace(/\s*\d{4}$/, "") + ", " + pretty(x.date)));
+    box.appendChild(eventDetailBox(x, false));
+    host.appendChild(box);
+  }
   function renderCpStrip() {
     var host = $("cpStrip"); if (!host) return; host.textContent = "";
     var x = cpEvent(); if (!x) return;
     cpUse(x.carpool); // the last counts this phone saw, until the fresh ones arrive
     var d = CP.ev === x.carpool && CP.data && CP.data.open ? CP.data : null, me = d && d.me;
-    var b = el("button", "cpstrip"); b.type = "button";
-    var ic = el("span", "cps-ic"); ic.innerHTML = CP_CAR; b.appendChild(ic);
+    var b = el("div", "cpstrip kc");
+    var top = el("div", "kc-top");
+    var ic = el("span", "cps-ic"); ic.innerHTML = KC_ICON; top.appendChild(ic);
     var w = el("span", "cps-b");
-    w.appendChild(el("span", "cps-t", "Carpool to " + cpShort(x) + ", " + pretty(x.date).replace(/^(\w{3})\w*/, "$1")));
+    w.appendChild(el("span", "cps-t", cpShort(x) + ", " + pretty(x.date).replace(/^(\w{3})\w*/, "$1")));
+    w.appendChild(el("span", "cps-s", x.time + " \u00b7 " + x.venue));
+    top.appendChild(w); b.appendChild(top);
+    var line = function (k, t) { var l = el("span", "kc-l"); l.appendChild(el("b", "", k + ": ")); l.appendChild(document.createTextNode(t)); b.appendChild(l); return l; };
+    if (x.invite) {
+      var done = wsDone().map(function (o) { return o.w; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var names = [x.invite.paid.name].concat(x.invite.signups.map(function (s2) { return s2[0].replace(/\s*Workshop$/, ""); }));
+      line("Workshops", done.length ? "\u2713 Signed up for " + done.join(" and ") + "." : "sign up for " + names.slice(0, -1).join(", ") + " or " + names[names.length - 1] + ".");
+    }
     var sub;
-    if (me) sub = (me.role === "give" ? "You're offering " : "You need ") + me.seats + (me.seats === 1 ? " seat" : " seats") + ". Tap to see your matches.";
-    else if (cpMine(x.carpool)) sub = "Tap to see your post and your matches.";
-    else sub = "Give or get a ride with parents near you." + (d && (d.entries || []).length ? " " + cpCount(d) : "");
-    w.appendChild(el("span", "cps-s", sub));
+    if (me) sub = (me.role === "give" ? "you're offering " : "you need ") + me.seats + (me.seats === 1 ? " seat" : " seats") + ".";
+    else if (cpMine(x.carpool)) sub = "your post is up.";
+    else sub = d && (d.entries || []).length ? cpCount(d).replace(/^./, function (c) { return c.toLowerCase(); }) : "give or get a ride with parents near you.";
+    var cl = line("Carpool", sub);
     if (me) {
       var ask = cpLinksBy(d, "asking").length, mat = cpLinksBy(d, "matched").length;
-      if (ask) w.appendChild(el("span", "cps-badge", ask === 1 ? "1 parent wants to connect" : ask + " parents want to connect"));
-      else if (mat) w.appendChild(el("span", "cps-badge", mat === 1 ? "Matched: chat on WhatsApp" : mat + " matches: chat on WhatsApp"));
+      if (ask) cl.appendChild(el("span", "cps-badge", ask === 1 ? "1 parent wants to connect" : ask + " parents want to connect"));
+      else if (mat) cl.appendChild(el("span", "cps-badge", mat === 1 ? "Matched: chat on WhatsApp" : mat + " matches: chat on WhatsApp"));
     }
-    b.appendChild(w);
-    b.appendChild(el("span", "cps-go", "\u203A"));
-    b.onclick = function () { track("cp_strip"); openCarpool(x); };
+    var acts = el("div", "kc-acts");
+    var g1 = el("button", "btn small", "Sign up and see the day"); g1.type = "button";
+    g1.onclick = function () { track("kriyo_callout"); openKriyo(x); };
+    var g2 = el("button", "btn ghost small", "Carpool"); g2.type = "button";
+    g2.onclick = function () { track("cp_strip"); openCarpool(x); };
+    acts.appendChild(g1); acts.appendChild(g2); b.appendChild(acts);
     host.appendChild(b);
   }
   function cpPopShell(x, onLater) {

@@ -126,6 +126,24 @@ test("workshop sign-up on the class page: every field it sends is declared in th
 test("workshop sign-up is counted: the page name maps to a name the server keeps, with a stats line", () => {
   const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
   assert.ok(/kriyo_workshop_vaara: "kriyothsava_workshop_vaara"/.test(page));
-  assert.ok(/"kriyothsava_workshop_vaara", "carpool_open"/.test(fn));
+  assert.ok(/EVENT_NAMES = new Set\(\[[^\]]*"kriyothsava_workshop_vaara"/.test(fn), "the server keeps the sign-up ping");
   assert.ok(/\["kriyothsava_workshop_vaara", "signed up for a Kriyothsava workshop on the class page"\]/.test(fn));
+});
+
+test("Vaara sign-up says the name goes on the school's sheet, right at the sign-up buttons", () => {
+  const box = page.slice(page.indexOf("function eventInviteBox"), page.indexOf("function eventDetailBox"));
+  const note = box.indexOf("your name goes on the school's sign-up sheet"), rows = box.indexOf("v.signups.forEach");
+  assert.ok(note > 0 && note < rows, "the note sits above the Dapostar and Poi rows");
+});
+
+test("main-page callout covers all of Kriyothsava: the day and sign-ups, plus the carpool", () => {
+  const fn = page.slice(page.indexOf("function renderCpStrip"), page.indexOf("function cpPopShell"));
+  assert.ok(/line\("Workshops"/.test(fn) && /line\("Carpool"/.test(fn), "a line each for workshops and carpool");
+  assert.ok(/"Sign up and see the day"/.test(fn) && /openKriyo\(x\)/.test(fn), "a button opens the whole day with the sign-ups");
+  assert.ok(/openCarpool\(x\)/.test(fn), "a button opens the carpool");
+  const ok = page.slice(page.indexOf("function openKriyo"), page.indexOf("function renderCpStrip"));
+  assert.ok(/eventDetailBox\(x, false\)/.test(ok), "the panel shows the day's details, sign-ups included");
+  const fns = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
+  assert.ok(/kriyo_callout: "kriyothsava_callout_tap"/.test(page));
+  assert.ok(/EVENT_NAMES = new Set\(\[[^\]]*"kriyothsava_callout_tap"/.test(fns) && /\["kriyothsava_callout_tap", /.test(fns), "the callout tap is counted");
 });
