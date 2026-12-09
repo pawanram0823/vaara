@@ -100,7 +100,7 @@ exports.handler = async function () {
     try {
       await webpush.sendNotification(
         sub.subscription,
-        JSON.stringify({ ...msg, url: "https://getvaara.com/?open=cook" })
+        JSON.stringify({ ...msg, url: "/?open=cook" /* a path: opens on the address the phone signed up on */ })
       );
       await plans.setJSON(b.key, { ...record, lastSentDate: istParts(now).date });
       results.sent++;

@@ -85,21 +85,39 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// Where a tap goes. Our own addresses (getvaara.com, its www, the old vaaram.netlify.app) are opened on this
+// phone's own Vaara address, because a phone that signed up on one of them could not open a link to the other
+// from a notification. Any other address is left as it is.
+function tapTarget(url) {
+  try {
+    const u = new URL(url || "/", self.location.origin);
+    if (/^(www\.)?getvaara\.com$|^vaaram\.netlify\.app$/.test(u.hostname)) return self.location.origin + u.pathname + u.search + u.hash;
+    return u.href;
+  } catch (e) { return self.location.origin + "/"; }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url.includes(self.registration.scope) && "focus" in client) {
-          // App already open: focus it and tell the page what was tapped, so
-          // it can jump to the right screen (e.g. Send to Cook).
-          return client.focus().then((c) => {
-            (c || client).postMessage({ type: "notification-click", url: targetUrl });
-          });
-        }
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
-    })
-  );
+  const targetUrl = tapTarget(event.notification.data && event.notification.data.url);
+  const targetPath = new URL(targetUrl).pathname;
+  event.waitUntil((async () => {
+    const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // The page the tap is for is already open: bring it up and tell it what was tapped, so it can jump to the
+    // right screen (e.g. Send to Cook). Another Vaara page being open is not enough: that used to show the
+    // wrong page (or nothing) instead of the one the reminder was about.
+    const same = clientList.find((c) => { try { return new URL(c.url).origin === self.location.origin && new URL(c.url).pathname === targetPath; } catch (e) { return false; } });
+    if (same && "focus" in same) {
+      const c = (await same.focus()) || same;
+      c.postMessage({ type: "notification-click", url: targetUrl });
+      if (c.url !== targetUrl && targetPath !== "/" && "navigate" in c) { try { await c.navigate(targetUrl); } catch (e) { /* stays on the page it was on */ } }
+      return;
+    }
+    if (self.clients.openWindow) {
+      const w = await self.clients.openWindow(targetUrl).catch(() => null);
+      if (w) return;
+    }
+    // Could not open a new window: take over any open Vaara page instead, so the tap is never a dead end.
+    const any = clientList.find((c) => "navigate" in c);
+    if (any) { try { const n = await any.navigate(targetUrl); await (n || any).focus(); } catch (e) { /* nothing more to try */ } }
+  })());
 });

@@ -86,7 +86,7 @@ exports.handler = async (event) => {
     try {
       await webpush.sendNotification(
         sub.subscription,
-        JSON.stringify({ title: "Vaara test reminder (" + stamp + ")", body, url: "https://getvaara.com/parentplanner" })
+        JSON.stringify({ title: "Vaara test reminder (" + stamp + ")", body, url: "/parentplanner" })
       );
       results.sent++;
     } catch (e) {

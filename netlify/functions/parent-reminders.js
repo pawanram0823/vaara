@@ -260,7 +260,9 @@ async function run(now) {
       title,
       body: fresh.join("\n"),
       // from=reminder is counted as how the page was opened; go=yourday opens the family's own day, with the grocery list.
-      url: "https://getvaara.com/parentplanner?from=reminder" + (freshKeys.some(k => k.indexOf("|meal") > 0) ? "&go=yourday" : ""),
+      // A path, not a full address: the tap opens on the address the phone signed up on (getvaara.com or the old
+      // vaaram.netlify.app), so it never has to jump to another site.
+      url: "/parentplanner?from=reminder" + (freshKeys.some(k => k.indexOf("|meal") > 0) ? "&go=yourday" : ""),
     });
 
     try {

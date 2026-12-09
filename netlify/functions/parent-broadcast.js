@@ -76,7 +76,7 @@ exports.handler = async (event) => {
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { statusCode: 500, body: "VAPID keys not configured" };
     webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:pawanram0823@gmail.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     try {
-      await webpush.sendNotification(hit[0].subscription, JSON.stringify({ title: "TEST: " + TITLE, body: hit[0].body, url: "https://getvaara.com/" + (classId === CLASS_ID ? "brahmakamala" : "parentplanner") }));
+      await webpush.sendNotification(hit[0].subscription, JSON.stringify({ title: "TEST: " + TITLE, body: hit[0].body, url: "/" + (classId === CLASS_ID ? "brahmakamala" : "parentplanner") }));
     } catch (e) { return { statusCode: 502, body: "Test failed: " + ((e && e.statusCode) || "error") }; }
     return { statusCode: 200, body: "Test sent to 1 phone (" + hit[0].kids.join(", ") + "). Nothing recorded, nobody else got anything.\n" };
   }
