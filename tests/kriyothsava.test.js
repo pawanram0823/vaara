@@ -150,7 +150,7 @@ test("one sign-up list: Drum Circle is a row like the others, its Sign up opens 
 test("main-page callout covers all of Kriyothsava: the day and sign-ups, plus the carpool", () => {
   const fn = page.slice(page.indexOf("function renderCpStrip"), page.indexOf("function cpPopShell"));
   assert.ok(/line\("Workshops"/.test(fn) && /line\("Carpool"/.test(fn), "a line each for workshops and carpool");
-  assert.ok(/"Sign up and see the day"/.test(fn) && /openKriyo\(x\)/.test(fn), "a button opens the whole day with the sign-ups");
+  assert.ok(/"Workshop sign-ups and timings"/.test(fn) && /openKriyo\(x\)/.test(fn), "a button opens the whole day with the sign-ups");
   assert.ok(/openCarpool\(x\)/.test(fn), "a button opens the carpool");
   const ok = page.slice(page.indexOf("function openKriyo"), page.indexOf("function renderCpStrip"));
   assert.ok(/eventDetailBox\(x, false\)/.test(ok), "the panel shows the day's details, sign-ups included");
