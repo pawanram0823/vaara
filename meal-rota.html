@@ -226,7 +226,10 @@
   .evd-inv-sub + .evd-wsw .evd-ws { border-top:0; }
   .evd-ws-ok { font-size:13px; font-weight:700; color:#1d5c3b; margin-top:3px; }
   .evd-wsf { padding:2px 0 10px; }
-  .evd-inv-note { margin-top:4px; padding:7px 10px; border-radius:8px; background:#fff; border:1px dashed #1d5c3b; color:#1d5c3b; font-size:13px; line-height:1.4; }
+  .evd-inv-note { margin:6px 0 4px; padding:10px 12px; border-radius:10px; background:#1d5c3b; color:#fff; line-height:1.35; }
+  .evd-inv-note b { display:block; font-size:15.5px; }
+  .evd-inv-note span { display:block; font-size:12.5px; opacity:.9; margin-top:2px; }
+  .kc-ws { margin:10px 0 0 50px; }
   .evd-inv-rest { margin-top:6px; color:var(--soft); font-size:13px; }
   .evd-inv-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .evd-inv-acts a.btn { text-decoration:none; }
@@ -1475,7 +1478,7 @@
     field("Their names", nm);
     var rm = el("input"); rm.type = "text"; rm.maxLength = 80; rm.placeholder = "Optional";
     field("Anything the school should know", rm);
-    box.appendChild(el("div", "cp-sub", "This is added to the school's sign-up sheet for " + w[0] + " within the hour. No phone number needed."));
+    var fs = el("div", "cp-sub"); fs.appendChild(el("b", "", "Your name goes on the school's sign-up sheet for " + w[0] + " within the hour.")); fs.appendChild(document.createTextNode(" No phone number needed.")); box.appendChild(fs);
     var err = el("div", "cp-err"); box.appendChild(err);
     var acts = el("div", "row-acts");
     var ok = el("button", "btn small", "Sign up"); ok.type = "button";
@@ -1516,7 +1519,10 @@
     pc.appendChild(el("div", "evd-paid-note", p.note));
     b.appendChild(pc);
     b.appendChild(el("div", "evd-inv-sub", "More workshops \u00b7 sign-up needed"));
-    b.appendChild(el("div", "evd-inv-note", "Sign up here and your name goes on the school's sign-up sheet within the hour. No need to fill the school's sheet as well."));
+    var nt = el("div", "evd-inv-note");
+    nt.appendChild(el("b", "", "Sign up here and your name goes on the school's sheet."));
+    nt.appendChild(el("span", "", "Within the hour. No need to fill the school's sheet as well."));
+    b.appendChild(nt);
     v.signups.forEach(function (w) { b.appendChild(wsRow(x, w)); });
     b.appendChild(el("div", "evd-inv-rest", v.rest));
     var acts = el("div", "evd-inv-acts");
@@ -1888,8 +1894,14 @@
     var line = function (k, t) { var l = el("span", "kc-l"); l.appendChild(el("b", "", k + ": ")); l.appendChild(document.createTextNode(t)); b.appendChild(l); return l; };
     if (x.invite) {
       var done = wsDone().map(function (o) { return o.w; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
-      var names = [x.invite.paid.name].concat(x.invite.signups.map(function (s2) { return s2[0].replace(/\s*Workshop$/, ""); }));
-      line("Workshops", done.length ? "\u2713 Signed up for " + done.join(" and ") + "." : "sign up for " + names.slice(0, -1).join(", ") + " or " + names[names.length - 1] + ".");
+      if (done.length) line("Workshops", "\u2713 Signed up for " + done.join(" and ") + ". Your name goes on the school's sheet.");
+      else {
+        var ws = x.invite.signups.map(function (s2) { return s2[0].replace(/\s*Workshop$/, ""); });
+        var kn = el("div", "evd-inv-note kc-ws");
+        kn.appendChild(el("b", "", "Sign up for " + ws.join(" or ") + " here and your name goes on the school's sheet."));
+        kn.appendChild(el("span", "", x.invite.paid.name + " signs up on the school's own form."));
+        b.appendChild(kn);
+      }
     }
     var sub;
     if (me) sub = (me.role === "give" ? "you're offering " : "you need ") + me.seats + (me.seats === 1 ? " seat" : " seats") + ".";

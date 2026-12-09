@@ -132,7 +132,7 @@ test("workshop sign-up is counted: the page name maps to a name the server keeps
 
 test("Vaara sign-up says the name goes on the school's sheet, right at the sign-up buttons", () => {
   const box = page.slice(page.indexOf("function eventInviteBox"), page.indexOf("function eventDetailBox"));
-  const note = box.indexOf("your name goes on the school's sign-up sheet"), rows = box.indexOf("v.signups.forEach");
+  const note = box.indexOf("Sign up here and your name goes on the school's sheet."), rows = box.indexOf("v.signups.forEach");
   assert.ok(note > 0 && note < rows, "the note sits above the Dapostar and Poi rows");
 });
 
@@ -146,4 +146,10 @@ test("main-page callout covers all of Kriyothsava: the day and sign-ups, plus th
   const fns = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
   assert.ok(/kriyo_callout: "kriyothsava_callout_tap"/.test(page));
   assert.ok(/EVENT_NAMES = new Set\(\[[^\]]*"kriyothsava_callout_tap"/.test(fns) && /\["kriyothsava_callout_tap", /.test(fns), "the callout tap is counted");
+});
+
+test("the school's-sheet line is bold in the Kriyothsava box at the top of the page too", () => {
+  const fn = page.slice(page.indexOf("function renderCpStrip"), page.indexOf("function cpPopShell"));
+  assert.ok(/el\("b", "", "Sign up for " \+ ws\.join\(" or "\) \+ " here and your name goes on the school's sheet\."\)/.test(fn));
+  assert.ok(/\.evd-inv-note b \{[^}]*font-size:15\.5px/.test(page), "the line is set large and bold");
 });
