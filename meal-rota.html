@@ -221,7 +221,11 @@
   .evd-inv-sub + .evd-ws { border-top:0; }
   .evd-ws-b { flex:1; min-width:0; }
   .evd-ws-s { font-size:13px; color:var(--soft); margin-top:1px; }
-  a.evd-ws-go { flex:none; font-weight:700; font-size:14px; color:#1d5c3b; }
+  button.evd-ws-go { flex:none; font:inherit; font-weight:700; font-size:14px; color:#fff; background:#1d5c3b; border:0; border-radius:999px; padding:7px 14px; cursor:pointer; }
+  .evd-wsw + .evd-wsw .evd-ws { border-top:1px solid #e3ece6; }
+  .evd-inv-sub + .evd-wsw .evd-ws { border-top:0; }
+  .evd-ws-ok { font-size:13px; font-weight:700; color:#1d5c3b; margin-top:3px; }
+  .evd-wsf { padding:2px 0 10px; }
   .evd-inv-rest { margin-top:6px; color:var(--soft); font-size:13px; }
   .evd-inv-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .evd-inv-acts a.btn { text-decoration:none; }
@@ -469,6 +473,11 @@
 </style>
 </head>
 <body>
+<!-- Netlify reads this hidden form at deploy time so it accepts the class page's Kriyothsava workshop sign-ups. -->
+<form name="kriyo-workshop" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="kriyo-workshop" />
+  <input name="bot-field" /><input name="workshop" /><input name="child" /><input name="class" /><input name="people" /><input name="remarks" /><input name="page" />
+</form>
 <a class="fbfloat" id="fbFloat" target="_blank" rel="noopener" aria-label="Send feedback to Pawan on WhatsApp">Feedback</a>
 <div class="bar"></div>
 <div class="wrap">
@@ -661,7 +670,7 @@
       return "desktop";
     } catch (e) { return ""; }
   })();
-  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", kriyo_signups: "kriyothsava_signups", kriyo_invite_share: "kriyothsava_invite_share", kriyo_paid_signup: "kriyothsava_drum_signup", kriyo_workshop_signup: "kriyothsava_workshop_signup", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
+  var PING_NAME = { menu_saved: "menu_saved", other_class: "other_class", tell_school: "tell_school", rota_me: "picked_child", rota_plan_open: "plan_open", rota_groceries_wa: "grocery_whatsapp", order_bigbasket: "order_bigbasket", order_instamart: "order_instamart", standup_sheet: "standup_sheet", standup_wa: "standup_wa", event_reminder: "event_reminder", calendar_add: "calendar_add", rota_propose: "swap_asked", rota_accept: "swap_accepted", meal_suggest: "menus_shown", meal_choose: "menu_chosen", meal_send_cook: "sent_to_cook", wonder_download: "worksheet", tell_pawan: "tell_pawan", notice_open: "notice_open", event_open: "event_open", day_open: "day_open", rota_swap_start: "swap_start", rota_swap_pick: "swap_pick", privacy_open: "privacy_open", family_link: "family_link", ask_help_post: "ask_help_post", sorted_post: "sorted_post", grocery_wa_day: "grocery_whatsapp_details", grocery_copy: "grocery_copy", nfy_open: "coming_up_open", kriyo_card: "kriyothsava_card", kriyo_flow: "kriyothsava_flow", kriyo_flyer: "kriyothsava_flyer", kriyo_signups: "kriyothsava_signups", kriyo_invite_share: "kriyothsava_invite_share", kriyo_paid_signup: "kriyothsava_drum_signup", kriyo_workshop_signup: "kriyothsava_workshop_signup", kriyo_workshop_vaara: "kriyothsava_workshop_vaara", cp_open: "carpool_open", cp_post: "carpool_post", cp_connect: "carpool_connect", cp_match: "carpool_match", cp_chat: "carpool_whatsapp", cp_remove: "carpool_remove", cp_pop: "carpool_popup_shown", cp_pop_go: "carpool_popup_tap", cp_pop_later: "carpool_popup_later", cp_strip: "carpool_strip_tap", cp_nudge: "carpool_nudge_shown", cp_nudge_go: "carpool_nudge_tap", cp_offer: "carpool_offer_submitted", cp_request: "carpool_request_submitted", cp_contact: "carpool_contact_tapped", cp_share: "carpool_share_tapped" };
   // text: what it was about (a date, an event). The part of the page the tap came from is added, so the timeline
   // reads "sent the grocery list to WhatsApp (Your day)" and not just a count.
   function track(name, text) {
@@ -1423,6 +1432,65 @@
   // The school's invite: its ask in one line, the workshops that need signing up for, the school's sheet with the
   // timings and sign-up links, and a WhatsApp message to pass it on to a class group.
   function eventInviteText(x) { return x.invite.share + " " + x.invite.sheet + "\nEvent flow and carpool: " + shareUrl(); }
+  // Workshop sign-up right here on the class page: a short form instead of the school's sheet. Each sign-up is saved
+  // as a Netlify form submission (form "kriyo-workshop", declared in the hidden form at the top of the body) and
+  // copied into the school's sheet for that workshop before the event. No phone number is asked for.
+  var WS_KEY = "vaara_ws_kriyo";
+  function wsDone() { try { return JSON.parse(localStorage.getItem(WS_KEY) || "[]") || []; } catch (e) { return []; } }
+  function wsRow(x, w) {
+    var wrap = el("div", "evd-wsw"), r = el("div", "evd-ws"), t = el("div", "evd-ws-b");
+    t.appendChild(el("b", "", w[0])); t.appendChild(el("div", "evd-ws-s", w[1] + " \u00b7 " + w[2] + " \u00b7 " + w[3]));
+    var mine = wsDone().filter(function (d) { return d.w === w[0]; });
+    mine.forEach(function (d) { t.appendChild(el("div", "evd-ws-ok", "\u2713 Signed up: " + d.child + ", " + d.n + (d.n === 1 ? " person" : " people"))); });
+    var go = el("button", "evd-ws-go", mine.length ? "Add another" : "Sign up"); go.type = "button";
+    r.appendChild(t); r.appendChild(go); wrap.appendChild(r);
+    go.onclick = function () {
+      var open = wrap.querySelector(".evd-wsf");
+      if (open) { open.remove(); return; }
+      track(x.key + "_workshop_signup", w[0]);
+      wrap.appendChild(wsForm(x, w, function () { var n = wsRow(x, w); wrap.parentNode.replaceChild(n, wrap); }));
+    };
+    return wrap;
+  }
+  function wsForm(x, w, done) {
+    var box = el("div", "cp-form evd-wsf");
+    function field(lbl, input) { var l = el("label", "cp-l"); l.appendChild(el("span", "", lbl)); l.appendChild(input); box.appendChild(l); return input; }
+    var ch = el("input"); ch.type = "text"; ch.maxLength = 60; ch.placeholder = "First and last name"; ch.value = (S.me && wsDone().length === 0) ? S.me : "";
+    field("Child's full name", ch);
+    var cl = el("input"); cl.type = "text"; cl.maxLength = 40; cl.value = className() + ", Children's House";
+    field("Class", cl);
+    var se = el("select"); for (var i = 1; i <= 6; i++) { var o = el("option", "", String(i)); o.value = String(i); se.appendChild(o); }
+    se.value = "2";
+    field("How many are joining, you included", se);
+    var nm = el("input"); nm.type = "text"; nm.maxLength = 80; nm.placeholder = "For example: Riya and her dad";
+    field("Their names", nm);
+    var rm = el("input"); rm.type = "text"; rm.maxLength = 80; rm.placeholder = "Optional";
+    field("Anything the school should know", rm);
+    box.appendChild(el("div", "cp-sub", "This goes on the school's sign-up sheet for " + w[0] + " before Saturday. No phone number needed."));
+    var err = el("div", "cp-err"); box.appendChild(err);
+    var acts = el("div", "row-acts");
+    var ok = el("button", "btn small", "Sign up"); ok.type = "button";
+    var no = el("button", "btn ghost small", "Cancel"); no.type = "button";
+    no.onclick = function () { box.remove(); };
+    ok.onclick = function () {
+      var child = ch.value.replace(/\s+/g, " ").trim(), names = nm.value.replace(/\s+/g, " ").trim(), n = parseInt(se.value, 10);
+      if (child.split(" ").length < 2) { err.textContent = "Add your child's full name, first and last."; return; }
+      if (!names) { err.textContent = "Add the names of who's joining."; return; }
+      ok.disabled = true; err.textContent = "";
+      var data = { "form-name": "kriyo-workshop", "bot-field": "", workshop: w[0], child: child, "class": cl.value.trim(), people: n + ": " + names, remarks: rm.value.trim(), page: className() };
+      fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() }).then(function (res) {
+        ok.disabled = false;
+        if (!res.ok) { err.textContent = "That didn't go through. Try again in a minute."; return; }
+        var list = wsDone(); list.push({ w: w[0], child: child, n: n, at: Date.now() });
+        try { localStorage.setItem(WS_KEY, JSON.stringify(list)); } catch (e) {}
+        track(x.key + "_workshop_vaara", w[0]);
+        flash("Signed up for " + w[0]);
+        done();
+      }, function () { ok.disabled = false; err.textContent = "Could not reach the server. Check your connection."; });
+    };
+    acts.appendChild(ok); acts.appendChild(no); box.appendChild(acts);
+    return box;
+  }
   function eventInviteBox(x) {
     var v = x.invite, b = el("div", "evd-inv");
     b.appendChild(el("div", "evd-inv-h", "From the school"));
@@ -1438,11 +1506,7 @@
     pc.appendChild(el("div", "evd-paid-note", p.note));
     b.appendChild(pc);
     b.appendChild(el("div", "evd-inv-sub", "More workshops \u00b7 sign-up needed"));
-    v.signups.forEach(function (w) {
-      var r = el("div", "evd-ws"), t = el("div", "evd-ws-b");
-      t.appendChild(el("b", "", w[0])); t.appendChild(el("div", "evd-ws-s", w[1] + " \u00b7 " + w[2] + " \u00b7 " + w[3]));
-      r.appendChild(t); r.appendChild(link("evd-ws-go", "Sign up", w[4], x.key + "_workshop_signup")); b.appendChild(r);
-    });
+    v.signups.forEach(function (w) { b.appendChild(wsRow(x, w)); });
     b.appendChild(el("div", "evd-inv-rest", v.rest));
     var acts = el("div", "evd-inv-acts");
     var sh = el("a", "btn small", "Sign-ups and timings"); sh.href = v.sheet; sh.target = "_blank"; sh.rel = "noopener";

@@ -104,3 +104,28 @@ test("after the kids events PDF is opened, reminders are offered under it, once 
   assert.match(block, /Not now/);
   assert.ok(!/[–—]/.test(block), "no dashes");
 });
+
+test("workshop sign-up on the class page: every field it sends is declared in the hidden Netlify form, and no phone is asked", () => {
+  const form = page.match(/<form name="kriyo-workshop" data-netlify="true"[^>]*hidden>([\s\S]*?)<\/form>/);
+  assert.ok(form, "hidden Netlify form kriyo-workshop is in the page");
+  const declared = new Set(Array.from(form[1].matchAll(/name="([^"]+)"/g), m => m[1]));
+  const start = page.indexOf("function wsForm(x, w, done)"), end = page.indexOf("function eventInviteBox(x)");
+  assert.ok(start > 0 && end > start);
+  const src = page.slice(start, end);
+  const sent = src.match(/var data = \{([^}]*)\}/)[1];
+  const keys = Array.from(sent.matchAll(/(?:"([^"]+)"|(\w+)):/g), m => m[1] || m[2]);
+  assert.ok(keys.length >= 7, keys.join(","));
+  keys.forEach(k => assert.ok(declared.has(k), k + " is declared in the hidden form"));
+  assert.ok(/"form-name": "kriyo-workshop"/.test(src));
+  assert.ok(!/type = "tel"/.test(src) && !/field\("[^"]*(phone|mobile|whatsapp)/i.test(src), "no phone number field");
+  // The rows use the form, not the school's sheet link, and the old link-out is gone from the rows.
+  assert.ok(/v\.signups\.forEach\(function \(w\) \{ b\.appendChild\(wsRow\(x, w\)\); \}\);/.test(page));
+  assert.ok(!/link\("evd-ws-go"/.test(page));
+});
+
+test("workshop sign-up is counted: the page name maps to a name the server keeps, with a stats line", () => {
+  const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
+  assert.ok(/kriyo_workshop_vaara: "kriyothsava_workshop_vaara"/.test(page));
+  assert.ok(/"kriyothsava_workshop_vaara", "carpool_open"/.test(fn));
+  assert.ok(/\["kriyothsava_workshop_vaara", "signed up for a Kriyothsava workshop on the class page"\]/.test(fn));
+});
