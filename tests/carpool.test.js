@@ -204,7 +204,7 @@ test("the evening-before reminder: once, only to posts that saved this phone's n
   assert.match(src, /require\("\.\/carpool\.js"\)\.rideReminder\(\)/, "the hourly run sends it");
 });
 
-test("the carpool page: share-to-class empty state, opt-in WhatsApp through the server, area list, leave time, way back row, pop out once a day, counts kept", () => {
+test("the carpool page: share-to-class empty state, opt-in WhatsApp through the server, area list, leave time, way back row, counts kept", () => {
   const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
   assert.ok(!/Post first|Be the first/.test(page), "the old empty state is gone");
   assert.match(page, /cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area\? Offer or ask a ride here:"/);
@@ -214,8 +214,41 @@ test("the carpool page: share-to-class empty state, opt-in WhatsApp through the 
   assert.match(page, /Class parents can message me on WhatsApp/);
   assert.match(page, /var CP_LEAVES = /);
   assert.match(page, /"Coming back \\u00b7 " \+ tm\.end \+ " pickup"/);
-  assert.match(page, /var intro = !mine && st\.later !== today;/);
   assert.match(page, /vaara_cpcache_/);
   assert.ok(!/vaara_cpcache_[\s\S]{0,300}links: d\.links/.test(page), "the cached board never keeps the links (or numbers)");
   ["cp_offer", "cp_request", "cp_contact", "cp_share"].forEach(k => assert.match(page, new RegExp(k + ': "carpool_')));
+});
+
+// Pawan's review (Dec 9): the pop out was closed on every visit. It now comes only when a ride is listed: once on a
+// phone, then only for a ride that phone has not seen. Runs the page's own cpPopMaybe with the board stubbed.
+test("carpool pop out: only when a ride is listed, once a phone, again only for a new ride", () => {
+  const vm = require("vm");
+  const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
+  const src = page.slice(page.indexOf("function cpGiveIds"), page.indexOf("// The most urgent notice goes"));
+  function run(state, board, mine) {
+    const shown = [], saved = [];
+    const ctx = { S: {}, CP: {}, CP_NUDGE: true, $: () => ({ firstChild: null }), localStorage: { removeItem() {} },
+      cpEvent: () => ({ carpool: "kriyo" }), cpMine: () => !!mine, cpPopState: () => state, cpKey: k => k, renderCpStrip() {},
+      cpSeen: () => [], cpLinksBy: () => [], cpPopNews() {},
+      cpFetch: () => ({ then(ok) { ok(board); } }),
+      cpPopIntro: (x, d, again, gives) => shown.push({ again, gives }), cpPopSave: (ev, o) => saved.push(o) };
+    vm.runInNewContext(src + "; cpPopMaybe();", ctx);
+    return { shown, saved };
+  }
+  const give = (id) => ({ id, role: "give" }), need = (id) => ({ id, role: "need" });
+  assert.strictEqual(run({}, { open: true, entries: [], me: null }).shown.length, 0, "empty board: strip only");
+  assert.strictEqual(run({}, { open: true, entries: [need("n1")], me: null }).shown.length, 0, "only asks, no ride: strip only");
+  let r = run({}, { open: true, entries: [give("g1")], me: null });
+  assert.strictEqual(r.shown.length, 1, "a ride is listed: shows once");
+  assert.strictEqual(r.shown[0].again, false);
+  assert.deepStrictEqual(Array.from(r.shown[0].gives), ["g1"]);
+  assert.strictEqual(run({ later: "2026-12-08", gives: ["g1"] }, { open: true, entries: [give("g1")], me: null }).shown.length, 0, "same rides next day: nothing");
+  r = run({ later: "2026-12-08", gives: ["g1"] }, { open: true, entries: [give("g1"), give("g2")], me: null });
+  assert.strictEqual(r.shown.length, 1, "a new ride: shows again");
+  assert.strictEqual(r.shown[0].again, true);
+  r = run({ later: "2026-12-08", again: false }, { open: true, entries: [give("g1")], me: null });
+  assert.strictEqual(r.shown.length, 0, "a phone that saw the old daily pop out is not shown it again for the same rides");
+  assert.deepStrictEqual(Array.from(r.saved[0].gives), ["g1"]);
+  assert.strictEqual(run({}, { open: true, entries: [give("g1")], me: { id: "g1" } }, true).shown.length, 0, "never to a phone that posted");
+  assert.ok(!/st\.later !== today/.test(page), "the once-a-day rule is gone");
 });

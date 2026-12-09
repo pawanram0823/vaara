@@ -1740,8 +1740,9 @@
     return g + (g === 1 ? " parent offering seats, " : " parents offering seats, ") + n + (n === 1 ? " needs a ride." : " need a ride.");
   }
   // ---------- carpool on the main page (until the event) ----------
-  // A strip near the top of the page that is always there, a pop out at most once a day on each phone that has not
-  // posted (a phone that posted only gets the strip), and (CP_NUDGE) a pop out when someone has asked to connect or
+  // A strip near the top of the page that is always there. The pop out comes only when a ride is listed: once on each
+  // phone that has not posted, then again only when a new ride is offered (a phone that posted only gets the strip),
+  // and (CP_NUDGE) a pop out when someone has asked to connect or
   // connected back since this phone last looked. Set CP_NUDGE to false to drop the connect pop out: the strip still
   // shows the request.
   var CP_NUDGE = true;
@@ -1787,12 +1788,13 @@
     host.appendChild(box);
     return box;
   }
-  function cpPopIntro(x, d, again) {
-    var later = function () { cpPopSave(x.carpool, { later: todayISO(), again: again }); closeSheet(); };
-    cpPopSave(x.carpool, { later: todayISO(), again: again }); // shown today, however it is closed
+  function cpPopIntro(x, d, again, gives) {
+    var st = { later: todayISO(), again: again, gives: gives || [] };
+    var later = function () { cpPopSave(x.carpool, st); closeSheet(); };
+    cpPopSave(x.carpool, st); // shown, however it is closed
     var box = cpPopShell(x, function () { track("cp_pop_later"); later(); });
     box.appendChild(el("div", "k2", pretty(x.date) + " \u00b7 " + cpShort(x)));
-    box.appendChild(el("div", "t2", again ? "Still need a ride to " + cpShort(x) + ", or have a spare seat?" : "Going to " + cpShort(x) + "? Share a ride."));
+    box.appendChild(el("div", "t2", again ? "Another parent is offering seats to " + cpShort(x) : "Going to " + cpShort(x) + "? Share a ride."));
     box.appendChild(el("p", "p2", "Offer a spare seat, or find one with a parent near you. Your number stays hidden until you both tap Connect."));
     var empty = d && d.open && !(d.entries || []).length;
     if (d && d.open) box.appendChild(el("div", "cpop-count", empty ? "No posts yet. Parents post once they see someone from their area, so ask the class group who's driving." : cpCount(d)));
@@ -1800,7 +1802,7 @@
     if (empty) acts.appendChild(cpShareBtn(x, "btn wa", "Share to class group"));
     [["give", "I can give a ride"], ["need", "I need a ride"]].forEach(function (r) {
       var bt = el("button", "btn", r[1]); bt.type = "button";
-      bt.onclick = function () { track("cp_pop_go"); cpPopSave(x.carpool, { later: todayISO(), again: again }); openCarpool(x, r[0]); };
+      bt.onclick = function () { track("cp_pop_go"); cpPopSave(x.carpool, st); openCarpool(x, r[0]); };
       acts.appendChild(bt);
     });
     var no = el("button", "btn ghost", "Not now"); no.type = "button";
@@ -1835,11 +1837,14 @@
     acts.appendChild(go); acts.appendChild(no); box.appendChild(acts);
     track("cp_nudge");
   }
+  // The rides offered by other parents, by id, for the pop out's "is there a new one" check.
+  function cpGiveIds(d) { return ((d && d.entries) || []).filter(function (e) { return e.role === "give" && !(d.me && d.me.id === e.id); }).map(function (e) { return String(e.id); }); }
   // Once per page open, after the page has drawn. Never over a panel the parent already opened.
+  // The intro shows only when a ride is listed: the first time on this phone, then only for a ride it has not seen yet.
   function cpPopMaybe() {
     var x = cpEvent(); if (!x) return;
-    var mine = cpMine(x.carpool), st = cpPopState(x.carpool), today = todayISO();
-    var intro = !mine && st.later !== today; // once a day, and never to a phone that has posted
+    var mine = cpMine(x.carpool), st = cpPopState(x.carpool);
+    var intro = !mine; // never to a phone that has posted
     if (!intro && !(mine && CP_NUDGE)) return;
     var free = function () { return !$("sheetHost").firstChild && !S.swapFrom; };
     cpFetch(x.carpool).then(function (j) {
@@ -1851,8 +1856,14 @@
         var seen = cpSeen(x.carpool), news = [];
         ["asking", "matched"].forEach(function (s) { cpLinksBy(j, s).forEach(function (e) { if (seen.indexOf(e.id + ":" + s) < 0) news.push({ e: e, st: s }); }); });
         if (news.length) cpPopNews(x, news);
-      } else if (intro) cpPopIntro(x, j, !!st.later);
-    }, function () { if (intro && free()) cpPopIntro(x, null, !!st.later); });
+      } else if (intro) {
+        var gives = cpGiveIds(j);
+        if (!gives.length) return; // nothing listed: the strip is enough
+        if (!st.later) return cpPopIntro(x, j, false, gives);
+        if (!st.gives) return cpPopSave(x.carpool, { later: st.later, again: true, gives: gives }); // saw the old daily pop out: count today's rides as seen
+        if (gives.some(function (g) { return st.gives.indexOf(g) < 0; })) cpPopIntro(x, j, true, gives);
+      }
+    }, function () {}); // no pop out without the board
   }
   // The most urgent notice goes at the very top of the page until it expires, so it is on the first screen.
   function topNoticeShown() {
@@ -3256,6 +3267,24 @@
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(function () {});
   }
+
+  // Right after a parent opens the kids events PDF (the thing parents tap most), offer reminders under it,
+  // once a day, only while reminders are off on this phone.
+  var pdfLink = document.querySelector('#kidsEvents a[href$=".pdf"]');
+  if (pdfLink) pdfLink.addEventListener("click", function () {
+    var today = new Date().toISOString().slice(0, 10);
+    try { if (getState() === "on" || localStorage.getItem("vaara_pdfask") === today) return; localStorage.setItem("vaara_pdfask", today); } catch (e) { return; }
+    if (document.getElementById("pdfAsk")) return;
+    var box = document.createElement("div"); box.className = "nc"; box.id = "pdfAsk";
+    box.innerHTML = '<div class="nc-head"><span class="nc-icon">&#128276;</span><span class="nc-title">Want a heads-up for school dates too?</span></div>' +
+      '<p class="nc-sub">One message the evening before your meal day, half days, holidays and class events. Only when something is coming.</p>';
+    var go = document.createElement("button"); go.className = "btn go block"; go.type = "button"; go.textContent = "Turn on reminders";
+    go.onclick = function () { box.remove(); card.scrollIntoView({ behavior: "smooth", block: "center" }); doSubscribe(); };
+    var no = document.createElement("button"); no.className = "btn ghost block"; no.type = "button"; no.textContent = "Not now"; no.style.marginTop = "8px";
+    no.onclick = function () { box.remove(); };
+    box.appendChild(go); box.appendChild(no);
+    document.getElementById("kidsEvents").insertAdjacentElement("afterend", box);
+  });
 
   // Render from stored state so the button doesn't flicker on revisit
   var savedState = getState();

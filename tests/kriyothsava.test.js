@@ -87,3 +87,13 @@ test("See the whole day sits at the top of an opened row and of the carpool pane
   assert.ok(cp.indexOf('"See the whole day"') < cp.indexOf("carpoolBox(x)"), "button comes before the carpool board");
   assert.match(page, /\n  \.nfy-day \{[^}]*border:1\.5px solid/, "styled as a button everywhere, not only inside a row");
 });
+
+test("after the kids events PDF is opened, reminders are offered under it, once a day and only while they are off", () => {
+  const i = page.indexOf('document.querySelector(\'#kidsEvents a[href$=".pdf"]\')');
+  assert.ok(i > 0, "the PDF link gets the offer");
+  const block = page.slice(i, page.indexOf("// Render from stored state", i));
+  assert.match(block, /getState\(\) === "on" \|\| localStorage\.getItem\("vaara_pdfask"\) === today\) return/);
+  assert.match(block, /doSubscribe\(\)/, "the button turns reminders on, the same way as the card");
+  assert.match(block, /Not now/);
+  assert.ok(!/[–—]/.test(block), "no dashes");
+});
