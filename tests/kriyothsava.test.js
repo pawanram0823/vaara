@@ -120,7 +120,8 @@ test("workshop sign-up on the class page: every field it sends is declared in th
   assert.ok(!/type = "tel"/.test(src) && !/field\("[^"]*(phone|mobile|whatsapp)/i.test(src), "no phone number field");
   // The rows use the form, not the school's sheet link, and the old link-out is gone from the rows.
   assert.ok(/v\.signups\.forEach\(function \(w\) \{ b\.appendChild\(wsRow\(x, w\)\); \}\);/.test(page));
-  assert.ok(!/link\("evd-ws-go"/.test(page));
+  // Only the Drum Circle row links out (to the school's Google Form); Dapostar and Poi never link to the sheets.
+  assert.deepStrictEqual(Array.from(page.matchAll(/link\("evd-ws-go", "[^"]*", (\w+(?:\.\w+)*)/g), m => m[1]), ["p.link"]);
 });
 
 test("workshop sign-up is counted: the page name maps to a name the server keeps, with a stats line", () => {
@@ -132,8 +133,18 @@ test("workshop sign-up is counted: the page name maps to a name the server keeps
 
 test("Vaara sign-up says the name goes on the school's sheet, right at the sign-up buttons", () => {
   const box = page.slice(page.indexOf("function eventInviteBox"), page.indexOf("function eventDetailBox"));
-  const note = box.indexOf("Sign up here and your name goes on the school's sheet."), rows = box.indexOf("v.signups.forEach");
+  const note = box.indexOf("\" here and your name goes on the school's sheet.\""), rows = box.indexOf("v.signups.forEach");
   assert.ok(note > 0 && note < rows, "the note sits above the Dapostar and Poi rows");
+  assert.ok(/"Sign up for " \+ ws\.join\(" or "\) \+ " here/.test(box) && /ws = v\.signups\.map/.test(box), "the note names only the workshops that go through Vaara");
+});
+
+test("one sign-up list: Drum Circle is a row like the others, its Sign up opens the school's form", () => {
+  const box = page.slice(page.indexOf("function eventInviteBox"), page.indexOf("function eventDetailBox"));
+  assert.ok(!/evd-paid/.test(box), "no separate paid card");
+  const rows = box.indexOf("v.signups.forEach"), drum = box.indexOf('link("evd-ws-go", "Sign up", p.link');
+  assert.ok(drum > rows, "Drum Circle comes after Dapostar and Poi, in time order");
+  assert.ok(/el\("div", "evd-ws-fee", p\.fee \+ "\. " \+ p\.note\)/.test(box), "its row shows the fee and the school's payment note");
+  assert.ok(/a\.evd-ws-go/.test(page), "the link looks like the other Sign up buttons");
 });
 
 test("main-page callout covers all of Kriyothsava: the day and sign-ups, plus the carpool", () => {

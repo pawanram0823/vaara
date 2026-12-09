@@ -210,20 +210,15 @@
   .evd-inv-h { font-weight:700; color:#1d5c3b; font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; }
   .evd-inv-say { margin-top:4px; }
   .evd-inv-sub { margin-top:8px; font-weight:700; }
-  /* The paid workshop: its own card with an orange accent, then the other sign-ups as plain rows */
-  .evd-paid { margin:10px 0 4px; padding:12px 14px; background:#fff; border:1px solid #f3d3bf; border-left:5px solid #e8742a; border-radius:12px; }
-  .evd-paid-badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#b8502f; background:#fdeee6; border-radius:999px; padding:3px 9px; }
-  .evd-paid-t { font-size:19px; font-weight:800; margin:6px 0 2px; }
-  .evd-paid-l { font-size:14px; color:var(--ink); }
-  a.btn.evd-paid-go { display:block; margin-top:10px; text-align:center; text-decoration:none; font-size:17px; font-weight:800; padding:13px 16px; background:#e8742a; color:#fff; }
-  .evd-paid-note { margin-top:8px; font-size:12.5px; color:var(--soft); }
+  /* All the workshops that need a sign-up, as one list of rows with the same Sign up button */
   .evd-ws { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid #e3ece6; }
   .evd-inv-sub + .evd-ws { border-top:0; }
   .evd-ws-b { flex:1; min-width:0; }
   .evd-ws-s { font-size:13px; color:var(--soft); margin-top:1px; }
-  button.evd-ws-go { flex:none; font:inherit; font-weight:700; font-size:14px; color:#fff; background:#1d5c3b; border:0; border-radius:999px; padding:7px 14px; cursor:pointer; }
+  button.evd-ws-go, a.evd-ws-go { flex:none; text-decoration:none; font:inherit; font-weight:700; font-size:14px; color:#fff; background:#1d5c3b; border:0; border-radius:999px; padding:7px 14px; cursor:pointer; }
   .evd-wsw + .evd-wsw .evd-ws { border-top:1px solid #e3ece6; }
   .evd-inv-sub + .evd-wsw .evd-ws { border-top:0; }
+  .evd-ws-fee { font-size:13px; font-weight:700; color:#854F0B; margin-top:2px; }
   .evd-ws-ok { font-size:13px; font-weight:700; color:#1d5c3b; margin-top:3px; }
   .evd-wsf { padding:2px 0 10px; }
   .evd-inv-note { margin:6px 0 4px; padding:10px 12px; border-radius:10px; background:#1d5c3b; color:#fff; line-height:1.35; }
@@ -1509,21 +1504,22 @@
     b.appendChild(el("div", "evd-inv-h", "From the school"));
     b.appendChild(el("div", "evd-inv-say", v.say));
     var link = function (cls, text, href, key) { var a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.onclick = function () { track(key); }; return a; };
-    // The paid workshop first, as its own big card, then the free ones that still need a sign-up.
-    var p = v.paid, pc = el("div", "evd-paid");
-    pc.appendChild(el("span", "evd-paid-badge", p.badge));
-    pc.appendChild(el("div", "evd-paid-t", p.name));
-    pc.appendChild(el("div", "evd-paid-l", p.time + " \u00b7 " + p.by));
-    pc.appendChild(el("div", "evd-paid-l", p.who + " \u00b7 " + p.fee));
-    pc.appendChild(link("btn evd-paid-go", "Sign up", p.link, x.key + "_paid_signup"));
-    pc.appendChild(el("div", "evd-paid-note", p.note));
-    b.appendChild(pc);
-    b.appendChild(el("div", "evd-inv-sub", "More workshops \u00b7 sign-up needed"));
+    // One list of every workshop that needs a sign-up, in time order, each with the same Sign up button.
+    // Dapostar and Poi sign up here (copied to the school's sheets); the paid Drum Circle's button opens the
+    // school's own Google Form, since that form needs the parent's own Google sign-in.
+    b.appendChild(el("div", "evd-inv-sub", "Workshops \u00b7 sign-up needed"));
+    var ws = v.signups.map(function (w) { return w[0].replace(/\s*Workshop$/, ""); });
     var nt = el("div", "evd-inv-note");
-    nt.appendChild(el("b", "", "Sign up here and your name goes on the school's sheet."));
+    nt.appendChild(el("b", "", "Sign up for " + ws.join(" or ") + " here and your name goes on the school's sheet."));
     nt.appendChild(el("span", "", "Within the hour. No need to fill the school's sheet as well."));
     b.appendChild(nt);
     v.signups.forEach(function (w) { b.appendChild(wsRow(x, w)); });
+    var p = v.paid, pw = el("div", "evd-wsw"), pr = el("div", "evd-ws"), pt = el("div", "evd-ws-b");
+    pt.appendChild(el("b", "", p.name));
+    pt.appendChild(el("div", "evd-ws-s", p.time + " \u00b7 " + p.by.replace(/^by /, "") + " \u00b7 " + p.who.replace("ages ", "")));
+    pt.appendChild(el("div", "evd-ws-fee", p.fee + ". " + p.note));
+    pr.appendChild(pt); pr.appendChild(link("evd-ws-go", "Sign up", p.link, x.key + "_paid_signup"));
+    pw.appendChild(pr); b.appendChild(pw);
     b.appendChild(el("div", "evd-inv-rest", v.rest));
     var acts = el("div", "evd-inv-acts");
     var sh = el("a", "btn small", "Full timings (school's sheet)"); sh.href = v.sheet; sh.target = "_blank"; sh.rel = "noopener";
@@ -1899,7 +1895,7 @@
         var ws = x.invite.signups.map(function (s2) { return s2[0].replace(/\s*Workshop$/, ""); });
         var kn = el("div", "evd-inv-note kc-ws");
         kn.appendChild(el("b", "", "Sign up for " + ws.join(" or ") + " here and your name goes on the school's sheet."));
-        kn.appendChild(el("span", "", x.invite.paid.name + " signs up on the school's own form."));
+        kn.appendChild(el("span", "", x.invite.paid.name + " (paid, " + x.invite.paid.fee.replace(/ per person$/, "") + ") is in the same list."));
         b.appendChild(kn);
       }
     }
