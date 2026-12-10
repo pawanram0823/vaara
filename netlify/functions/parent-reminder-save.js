@@ -9,7 +9,11 @@
 // (so the manual broadcast in send-push.js keeps reaching this device too).
 // This endpoint only stores the reminder settings.
 //
-//   POST { subscription, children: [names], time: "HH:MM", leadDays: N, rotaId }
+//   POST { subscription, children: [names], time: "HH:MM", leadDays: N, rotaId, v: 2 }
+//        v: 2 is today's page: it sends time and leadDays only when the parent chose them, and the record keeps
+//        timeSet / leadSet so the engine can tell a real choice from "never set" (which gets 8:30 PM, the day before).
+//        A page saved on a phone before that sends both always; its record has no marks and the engine treats the
+//        values the old page filled in by itself (7:00 PM, 2 days before) as never set.
 //   POST { subscription, off: true }   -> stop reminders for this device
 const { getStore } = require("@netlify/blobs");
 const crypto = require("crypto");
@@ -49,10 +53,14 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ ok: true, off: true }) };
   }
 
+  // Each person's own setting, stored with this phone's record. Nothing chosen = null, and the engine uses the
+  // default (8:30 PM, the day before).
+  const fresh = body.v === 2;
   let time = clean(body.time, 5);
-  if (!/^\d{2}:\d{2}$/.test(time)) time = "19:00";
-  let leadDays = parseInt(body.leadDays, 10);
-  if (!(leadDays >= 0 && leadDays <= 7)) leadDays = 2;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) time = null;
+  let leadDays = body.leadDays == null || body.leadDays === "" ? NaN : parseInt(body.leadDays, 10);
+  if (!(leadDays >= 0 && leadDays <= 7)) leadDays = null;
+  const marks = fresh ? { timeSet: time !== null, leadSet: leadDays !== null } : {};
   const children = Array.isArray(body.children)
     ? body.children.map((c) => clean(c, 60)).filter(Boolean).slice(0, 10)
     : [];
@@ -82,6 +90,7 @@ exports.handler = async (event) => {
     children,
     time,
     leadDays,
+    ...marks,
     scope,
     rotaId,
     classes,

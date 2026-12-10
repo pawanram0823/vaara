@@ -56,8 +56,8 @@ test("one push covers a meal day in each class, class-wide lines go once, and no
     classB: { school: "B", proposals: [], events: [{ date: target, type: "halfday", title: "Half day" }], days: [day("Aarav")] },
   };
   stores["vaara-parent-reminders"] = {};
-  await post({ rotaId: "classA", children: ["Meera"], time: hhmm, leadDays: 2 });
-  await post({ rotaId: "classB", children: ["Aarav"], time: hhmm, leadDays: 2 });
+  await post({ rotaId: "classA", children: ["Meera"], time: hhmm, leadDays: 2, v: 2 });
+  await post({ rotaId: "classB", children: ["Aarav"], time: hhmm, leadDays: 2, v: 2 });
   stores["vaara-push-subscriptions"] = {}; const key = Object.keys(recs())[0];
   stores["vaara-push-subscriptions"][key] = { subscription: sub };
   pushes.length = 0;
@@ -76,9 +76,10 @@ test("one push covers a meal day in each class, class-wide lines go once, and no
 test("an older record with one class and no classes list still gets its reminders", async () => {
   const { date, minutes } = nowIst();
   const hhmm = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
-  const target = cron.addDaysISO(date, 2);
+  // 3 days: an unmarked 2 is what the old page filled in by itself, which now counts as never set (see below).
+  const target = cron.addDaysISO(date, 3);
   stores["vaara-meal-rotas"] = { classA: { school: "A", proposals: [], events: [], days: [{ date: target, child: "Meera", original: "Meera", weekday: "Wed", meals: 30, groceries: "" }] } };
-  stores["vaara-parent-reminders"] = { "anon-old": { key: "anon-old", children: ["Meera"], time: hhmm, leadDays: 2, rotaId: "classA", sent: {} } };
+  stores["vaara-parent-reminders"] = { "anon-old": { key: "anon-old", children: ["Meera"], time: hhmm, leadDays: 3, rotaId: "classA", sent: {} } };
   stores["vaara-push-subscriptions"] = { "anon-old": { subscription: sub } };
   pushes.length = 0;
   const r = JSON.parse((await cron.handler()).body);
@@ -138,7 +139,7 @@ test("the job reads stand-ups from the school's sheets and puts this family's sl
   stores["vaara-meal-rota-sync"] = {};
   stores["vaara-parent-reminders"] = {};
   stores["vaara-push-subscriptions"] = {};
-  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: hhmmOf(now), leadDays: 1 });
+  await post({ rotaId: "kvhgc967", children: ["Anagha"], time: hhmmOf(now), leadDays: 1, v: 2 });
   const key = Object.keys(recs())[0];
   stores["vaara-push-subscriptions"][key] = { subscription: sub };
   const reads = [];
@@ -182,7 +183,7 @@ test("hourly runs: every time a parent can pick (6:00 AM to 11:30 PM, half hours
   for (let h = 0; h < 24; h++) runs.push(new Date(Date.UTC(2026, 11, 8, 18, 30 + h * 60, 40))); // 00:00:40 IST on 9 Dec, then hourly
   for (let m = 6 * 60; m <= 23 * 60 + 30; m += 30) {
     const hhmm = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-    const hits = runs.filter((r) => cron.inWindow({ time: hhmm }, r));
+    const hits = runs.filter((r) => cron.inWindow({ time: hhmm, timeSet: true }, r));
     assert.strictEqual(hits.length, 1, hhmm + " is caught by exactly one hourly run");
     const late = (cron.istParts(hits[0]).minutes - m + 1440) % 1440;
     assert.ok(late === 0 || late === 30, hhmm + " lands " + late + " minutes after the chosen time");
@@ -190,8 +191,10 @@ test("hourly runs: every time a parent can pick (6:00 AM to 11:30 PM, half hours
 });
 
 test("an 11:30 PM parent reminder goes out at the midnight run, once", async () => {
+  // 10 Dec 2026: an 11:30 PM, day-before setting belongs to the evening it was set for. The midnight run that sends
+  // it (00:00 on 10 Dec) sends the 9 Dec 11:30 PM reminder, about 10 Dec, not one about 11 Dec a day early.
   const send = at("2026-12-09T18:30:40Z"); // 00:00 IST on 10 Dec
-  const target = cron.addDaysISO(cron.istParts(send).date, 1);
+  const target = cron.istParts(send).date;
   stores["vaara-meal-rotas"] = { kvhgc967: ROTA(target) };
   stores["vaara-meal-rota-sync"] = {};
   stores["vaara-parent-reminders"] = {};

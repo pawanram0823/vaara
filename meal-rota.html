@@ -1712,7 +1712,7 @@
       mineL.appendChild(el("div", "cp-sub", me.wa ? "Class parents can message you on WhatsApp from your post." : "Your number is shared only with a parent you both tap Connect with."));
       n.appendChild(mineL);
       if (x.cpRemind) {
-        if (me.remind) n.appendChild(el("div", "cp-sub", "This phone gets a reminder about your ride " + x.cpRemind.say + "."));
+        if (me.remind) n.appendChild(el("div", "cp-sub", "This phone gets a reminder about your ride " + (window.VaaraReminderSay ? window.VaaraReminderSay(x.date) : "the day before at 8:30 PM") + "."));
         else n.appendChild(calBtn(x.title.replace(/\s*\d{4}$/, "") + " carpool: check your ride", x.cpRemind.date, x.cpRemind.time, "Remind me " + x.cpRemind.say, { notes: "Your post: " + cpLine(me) + ". Carpool: " + shareUrl() + "?carpool=1" }));
       }
       var ma = el("div", "row-acts");
@@ -3159,7 +3159,25 @@
       return [raw];
     } catch (e) { return []; }
   }
-  function savedTime() { try { return localStorage.getItem("vaara-notify-time") || "19:00"; } catch (e) { return "19:00"; } }
+  // Each person's own setting: what they chose on this card, or the default, 8:30 PM the day before. The server
+  // stores the same choice per phone and every reminder push reads it there. Before this, the page itself filled in
+  // 7:00 PM (and, before 30 Nov, 2 days before) when nothing was chosen; a 7:00 PM with no "-set" mark, or a "1"
+  // saved together with it by the old one-tap sign-up, is that filler and counts as never set.
+  var DEFAULT_TIME = "20:30", DEFAULT_LEAD = 1;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function chosenTime() {
+    var t = lsGet("vaara-notify-time");
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t || "")) return null;
+    if (lsGet("vaara-notify-time-set") === "1") return t;
+    return t === "19:00" ? null : t;
+  }
+  function chosenLead() {
+    var v = parseInt(lsGet("vaara-notify-lead"), 10);
+    if (!(v >= 0 && v <= 7)) return null;
+    if (lsGet("vaara-notify-lead-set") === "1") return v;
+    return (v === 1 && lsGet("vaara-notify-time") === "19:00") ? null : v;
+  }
+  function savedTime() { return chosenTime() || DEFAULT_TIME; }
   function savedScope() { try { return localStorage.getItem("vaara-notify-scope") === "essentials" ? "essentials" : "all"; } catch (e) { return "all"; } }
   // "New: reminders now include ..." shows for a week, only on phones that had reminders on before this change.
   function showNewNote() {
@@ -3169,8 +3187,13 @@
       return seen !== "new" && Date.now() - (+seen || 0) < 7 * 86400000;
     } catch (e) { return false; }
   }
-  function savedLead() { try { var v = parseInt(localStorage.getItem("vaara-notify-lead"), 10); return (v >= 0 && v <= 7) ? v : 2; } catch (e) { return 2; } }
-  function fmtTime(hhmm) { var p = String(hhmm || "19:00").split(":"); var h = parseInt(p[0], 10) || 0; var m = p[1] || "00"; var ap = h < 12 ? "AM" : "PM"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + m + " " + ap; }
+  function savedLead() { var v = chosenLead(); return v === null ? DEFAULT_LEAD : v; }
+  // "on Fri 11 Dec at 8:30 PM": when this phone's reminder for an event on dateISO goes, by its own setting.
+  window.VaaraReminderSay = function (dateISO) {
+    var d = new Date(dateISO + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - savedLead());
+    return "on " + d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "") + " at " + fmtTime(savedTime());
+  };
+  function fmtTime(hhmm) { var p = String(hhmm || DEFAULT_TIME).split(":"); var h = parseInt(p[0], 10) || 0; var m = p[1] || "00"; var ap = h < 12 ? "AM" : "PM"; var h12 = h % 12; if (h12 === 0) h12 = 12; return h12 + ":" + m + " " + ap; }
   function leadLabel(n) { return n === 1 ? "the day before" : (n + " days before"); }
   // A plain 12-hour dropdown (6:00 AM to 11:30 PM, half-hour steps) so the time
   // reads the same on every phone instead of the device's 24-hour time box.
@@ -3192,18 +3215,14 @@
       try { var reg = await navigator.serviceWorker.ready; currentSub = await reg.pushManager.getSubscription(); } catch (e) {}
     }
     if (!currentSub) return false;
+    // time and leadDays go only when the parent chose them (null = never set, the server uses the default).
+    var prefs = { children: myChildren(), time: chosenTime(), leadDays: chosenLead(), scope: savedScope(), rotaId: rotaId(), v: 2 };
     var resp = await fetch("/.netlify/functions/parent-reminder-save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subscription: currentSub.toJSON ? currentSub.toJSON() : currentSub,
-        children: myChildren(),
-        time: savedTime(),
-        leadDays: savedLead(),
-        scope: savedScope(),
-        rotaId: rotaId(),
-      }),
+      body: JSON.stringify(Object.assign({ subscription: currentSub.toJSON ? currentSub.toJSON() : currentSub }, prefs)),
     });
+    if (resp.ok) { try { localStorage.setItem("vaara-notify-synced", JSON.stringify(prefs)); } catch (e) {} }
     // Record the sign-up in the organiser's own stats view (deduped per
     // device, owner devices excluded) so adoption is visible next to opens.
     if (resp.ok) { try { if (window.VaaraPing) window.VaaraPing("reminders_on"); } catch (e) {} }
@@ -3250,7 +3269,7 @@
         if (lg) lg.textContent = "You'll get one message at " + fmtTime(savedTime()) + ", " + leadLabel(savedLead()) + ", when something is coming up for " + forWho + ". Nothing on quiet days.";
       };
       paint();
-      ["notifyTime", "notifyLead"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { savePrefs().then(paint); }); });
+      ["notifyTime", "notifyLead"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { savePrefs(id).then(paint); }); });
       Array.prototype.forEach.call(el.querySelectorAll('input[name="notifyScope"]'), function (r) { r.addEventListener("change", function () { savePrefs().then(paint); }); });
       document.getElementById("notifyOff").addEventListener("click", doUnsubscribe);
       return;
@@ -3323,12 +3342,9 @@
       if (!resp.ok) throw new Error("Server error " + resp.status);
       currentSub = subscription;
       setState("on");
-      // A new sign-up starts at 7 pm, the day before. A phone that set a time before keeps it.
-      try {
-        if (!localStorage.getItem("vaara-notify-time")) localStorage.setItem("vaara-notify-time", "19:00");
-        if (!localStorage.getItem("vaara-notify-lead")) localStorage.setItem("vaara-notify-lead", "1");
-        localStorage.setItem("vaara-notify-new-seen", "new");
-      } catch (e) {}
+      // A new sign-up has no time or day of its own: the default (8:30 PM, the day before) until the parent picks one.
+      // A phone that set a time before keeps it.
+      try { localStorage.setItem("vaara-notify-new-seen", "new"); } catch (e) {}
       try { if (window.VaaraPing) window.VaaraPing("notify_enabled"); } catch (e) {}
       // Start reminders out of the box with sensible defaults; the parent can
       // change the time and lead on the card and Save.
@@ -3374,15 +3390,20 @@
     render("idle");
   }
 
-  async function savePrefs() {
+  async function savePrefs(changed) {
     var timeEl = document.getElementById("notifyTime");
     var leadEl = document.getElementById("notifyLead");
     var scopeEl = document.querySelector('input[name="notifyScope"]:checked');
     var time = (timeEl && timeEl.value) || savedTime();
     var lead = parseInt((leadEl && leadEl.value) || String(savedLead()), 10);
-    if (!(lead >= 0 && lead <= 7)) lead = 2;
+    if (!(lead >= 0 && lead <= 7)) lead = DEFAULT_LEAD;
     var scope = scopeEl && scopeEl.value === "essentials" ? "essentials" : "all";
-    try { localStorage.setItem("vaara-notify-time", time); localStorage.setItem("vaara-notify-lead", String(lead)); localStorage.setItem("vaara-notify-scope", scope); } catch (e) {}
+    try {
+      // Only the dropdown the parent touched becomes their own choice; the other keeps following the default.
+      if (changed === "notifyTime") { localStorage.setItem("vaara-notify-time", time); localStorage.setItem("vaara-notify-time-set", "1"); }
+      if (changed === "notifyLead") { localStorage.setItem("vaara-notify-lead", String(lead)); localStorage.setItem("vaara-notify-lead-set", "1"); }
+      localStorage.setItem("vaara-notify-scope", scope);
+    } catch (e) {}
     var ok = false;
     try { ok = await postPrefs(); } catch (e) { ok = false; }
     var note = document.getElementById("notifySaved");
@@ -3432,6 +3453,12 @@
     }).then(function (sub) {
       currentSub = sub || null;
       render(sub ? "on" : "idle");
+      // Keep the server's copy of this phone's setting the same as what this card shows. Posts only when they
+      // differ (once on a phone saved by an older page), so it costs nothing on ordinary opens.
+      if (sub) {
+        var want = JSON.stringify({ children: myChildren(), time: chosenTime(), leadDays: chosenLead(), scope: savedScope(), rotaId: rotaId(), v: 2 });
+        if (lsGet("vaara-notify-synced") !== want) postPrefs().catch(function () {});
+      }
     }).catch(function () {
       render("idle");
     });

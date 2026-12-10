@@ -18,8 +18,30 @@ const { addReminderCounts } = require("./_reminder-stats.js");
 const SU = require("../../js/standups.js");
 
 const WINDOW_MIN = 60; // a reminder is due from its time until this many minutes later: one hourly run catches it
-const DEFAULT_TIME = "19:00";
-const DEFAULT_LEAD = 2;
+// Anyone who never chose a time or a day uses this: 8:30 PM, the day before.
+const DEFAULT_TIME = "20:30";
+const DEFAULT_LEAD = 1;
+// What the page and the server used to fill in when the parent had not chosen. A record saved before the
+// timeSet/leadSet marks existed that still holds one of these never had a real choice, so it gets the default.
+const OLD_FILLED_TIME = "19:00";
+const OLD_FILLED_LEAD = 2;
+
+// This person's own setting, the one thing every send reads: days before, time of day, and whether it is their
+// choice ("own") or the default.
+function settingOf(record) {
+  record = record || {};
+  const t = String(record.time || "");
+  const validT = /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const timeOwn = validT && (record.timeSet === true || (record.timeSet === undefined && t !== OLD_FILLED_TIME));
+  const l = record.leadDays;
+  const validL = Number.isInteger(l) && l >= 0 && l <= 7;
+  const leadOwn = validL && (record.leadSet === true || (record.leadSet === undefined && l !== OLD_FILLED_LEAD));
+  return {
+    leadDays: leadOwn ? l : DEFAULT_LEAD,
+    time: timeOwn ? t : DEFAULT_TIME,
+    source: timeOwn && leadOwn ? "own" : !timeOwn && !leadOwn ? "default" : timeOwn ? "own time, default days" : "own days, default time",
+  };
+}
 
 // IST has no DST, so a fixed offset is exact.
 function istParts(now) {
@@ -50,9 +72,28 @@ function lower(s) { return String(s || "").trim().toLowerCase(); }
 // reminder still goes out at the midnight run instead of being skipped.
 function inWindow(record, now) {
   const { minutes } = istParts(now);
-  const start = timeToMinutes(record.time);
+  const start = timeToMinutes(settingOf(record).time);
   return (minutes - start + 1440) % 1440 < WINDOW_MIN;
 }
+
+// When this person's reminder for a date is meant to go, all from one setting: the day the chosen time falls on
+// (yesterday, when the midnight run sends an 11:30 PM one), the date it is about (that day + days before), the
+// computed send time, and the "tomorrow" / "in N days" words. The words and the send can never disagree.
+function planFor(record, now) {
+  const setting = settingOf(record);
+  const { date: today, minutes } = istParts(now);
+  const start = timeToMinutes(setting.time);
+  const crossedMidnight = (minutes - start + 1440) % 1440 < WINDOW_MIN && minutes < start;
+  const sendDate = crossedMidnight ? addDaysISO(today, -1) : today;
+  return {
+    setting,
+    lead: setting.leadDays,
+    target: addDaysISO(sendDate, setting.leadDays),
+    sendAt: sendDate + " " + setting.time + " IST",
+    phrase: leadPhrase(setting.leadDays),
+  };
+}
+function istStamp(now) { return new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ") + " IST"; }
 
 // Build the due reminder lines for this parent. Calendar items look at the
 // target date (today + leadDays); a pending swap awaiting them is included
@@ -64,22 +105,25 @@ function buildReminders(record, rota, now, suffix, extras) {
   suffix = suffix || "";
   extras = extras || {};
   const everything = record.scope !== "essentials";
-  const { date: today } = istParts(now);
-  const lead = Number.isFinite(record.leadDays) ? record.leadDays : DEFAULT_LEAD;
-  const target = addDaysISO(today, lead);
+  const plan = planFor(record, now);
+  const target = plan.target;
+  const when = plan.phrase; // the "tomorrow" / "in N days" words, from the same setting as the send
   const kids = (record.children || []).map(lower).filter(Boolean);
   const lines = [];
   const keys = [];
+  const items = []; // what each line is about, for the send log: { event, date }
+  const about = (event, date) => items.push({ event, date });
 
   // The parent's own child's communal meal day, with what to bring.
   if (kids.length) {
     for (const d of rota.days || []) {
       if (d.date !== target) continue;
       if (kids.indexOf(lower(d.child)) === -1) continue;
-      let line = d.child + "'s communal meal day " + leadPhrase(lead) + " (" + prettyDate(target) + ")";
+      let line = d.child + "'s communal meal day " + when + " (" + prettyDate(target) + ")";
       if (d.groceries) line += ". Bring: " + d.groceries;
       lines.push(line);
       keys.push(target + "|meal" + suffix);
+      about(d.child + "'s communal meal day", target);
     }
   }
 
@@ -89,20 +133,25 @@ function buildReminders(record, rota, now, suffix, extras) {
   for (const e of rota.events || []) {
     if (e.date !== target || NOT_NEWS.test(e.title || "")) continue;
     if (e.type === "halfday") {
-      lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      lines.push("Half day " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|halfday" + suffix);
+      about(e.title || "Half day", target);
     } else if (e.half) {
-      lines.push("Half day " + leadPhrase(lead) + " (" + prettyDate(target) + "): " + (e.title || "school event") + ". Pick up at 11:30." + maybe(e));
+      lines.push("Half day " + when + " (" + prettyDate(target) + "): " + (e.title || "school event") + ". Pick up at 11:30." + maybe(e));
       keys.push(target + "|halfday" + suffix);
+      about(e.title || "Half day", target);
     } else if (e.type === "holiday") {
-      lines.push((e.title || "Holiday") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      lines.push((e.title || "Holiday") + " " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|holiday" + suffix);
+      about(e.title || "Holiday", target);
     } else if (everything && e.type === "meeting") {
-      lines.push((e.title || "Parent meeting") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      lines.push((e.title || "Parent meeting") + " " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|meeting|" + lower(e.title) + suffix);
+      about(e.title || "Parent meeting", target);
     } else if (everything && (e.type === "event" || e.type === "outing")) {
-      lines.push((e.title || "Class event") + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + maybe(e));
+      lines.push((e.title || "Class event") + " " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|event|" + lower(e.title) + suffix);
+      about(e.title || "Class event", target);
     }
   }
 
@@ -114,8 +163,9 @@ function buildReminders(record, rota, now, suffix, extras) {
       for (const sl of ev.slots || []) {
         if (!sl.name || firsts.indexOf(lower(sl.name)) === -1) continue;
         const what = ev.kind === "observation" ? "parent observation" : "stand-up";
-        lines.push(sl.name + "'s " + what + " " + leadPhrase(lead) + " (" + prettyDate(target) + ")" + (sl.start ? ", " + sl.start : "") + ".");
+        lines.push(sl.name + "'s " + what + " " + when + " (" + prettyDate(target) + ")" + (sl.start ? ", " + sl.start : "") + ".");
         keys.push(target + "|" + ev.kind + "|" + lower(sl.name) + suffix);
+        about(sl.name + "'s " + what, target);
       }
     }
   }
@@ -127,10 +177,11 @@ function buildReminders(record, rota, now, suffix, extras) {
       if (kids.indexOf(lower(p.bChild)) === -1) continue;
       lines.push((p.aChild || "A family") + "'s family asked to swap meal days. Tap to accept or decline.");
       keys.push("swap|" + p.pid);
+      about("Swap request from " + (p.aChild || "a family"), p.aDate || p.date || "");
     }
   }
 
-  return { lines, keys, target };
+  return { lines, keys, target, items, plan };
 }
 
 // Drop sent-markers that no longer matter: calendar items for dates now past,
@@ -228,6 +279,8 @@ async function run(now) {
     const sent = record.sent || {};
     const fresh = [];
     const freshKeys = [];
+    const freshItems = [];
+    let plan = null;
     const seenLines = new Set();
     const allProposals = [];
     let anyRota = false;
@@ -239,13 +292,16 @@ async function run(now) {
       const suffix = Object.keys(classes).length > 1 ? "|" + rid : "";
       if (swapsOnly && !(rota.proposals || []).length) continue;
       const extras = !swapsOnly && rid === STANDUP_CLASS && record.scope !== "essentials" ? { standups: await getStandups() } : {};
-      const { lines, keys } = buildReminders(Object.assign({}, record, { children: classes[rid] }), rota, now, suffix, extras);
+      const built = buildReminders(Object.assign({}, record, { children: classes[rid] }), rota, now, suffix, extras);
+      const { lines, keys } = built;
+      plan = built.plan;
       for (let i = 0; i < lines.length; i++) {
         if (swapsOnly && keys[i].indexOf("swap|") !== 0) continue;
         // Only the items we haven't already sent; a class-wide line shared by two classes goes once.
         if (sent[keys[i]]) { seenLines.add(lines[i]); continue; }
         if (!seenLines.has(lines[i])) { seenLines.add(lines[i]); fresh.push(lines[i]); }
         freshKeys.push(keys[i]); // marked even when the line was already said for the other class
+        freshItems.push(Object.assign({ swap: keys[i].indexOf("swap|") === 0 }, built.items[i]));
       }
     }
     if (!anyRota) continue;
@@ -267,6 +323,7 @@ async function run(now) {
 
     try {
       await webpush.sendNotification(sub.subscription, payload);
+      logSends(freshItems, plan, now, b.key);
       const ts = Date.now();
       for (const k of freshKeys) sent[k] = ts;
       record.sent = pruneSent(sent, { proposals: allProposals }, today);
@@ -290,6 +347,27 @@ async function run(now) {
   console.log("Parent reminder results:", JSON.stringify(results));
   return { statusCode: 200, body: JSON.stringify(results) };
 }
+// One log line per item sent: event name, event date, the setting used, computed send time, actual send time,
+// subscription id (the anon key the phone's subscription and setting are stored under). Read them in Netlify's
+// function log for parent-reminders.
+function logSends(items, plan, now, key) {
+  const actual = istStamp(new Date());
+  const seen = new Set();
+  for (const it of items) {
+    const id = it.event + "|" + it.date;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    console.log("Reminder sent: " + JSON.stringify({
+      event: it.event,
+      eventDate: it.date,
+      setting: it.swap ? "swap request, sent within the hour" : plan.setting.leadDays + " day(s) before at " + plan.setting.time + " (" + plan.setting.source + ")",
+      computedSendTime: it.swap ? "within the hour" : plan.sendAt,
+      actualSendTime: actual,
+      runFor: istStamp(now),
+      subscription: key,
+    }));
+  }
+}
 exports.handler = async function () { return run(new Date()); };
 exports._runAt = run; // test seam: run the job as if it were this moment
 
@@ -297,6 +375,11 @@ exports._runAt = run; // test seam: run the job as if it were this moment
 exports.istParts = istParts;
 exports.addDaysISO = addDaysISO;
 exports.inWindow = inWindow;
+exports.settingOf = settingOf;
+exports.planFor = planFor;
+exports.leadPhrase = leadPhrase;
+exports.DEFAULT_TIME = DEFAULT_TIME;
+exports.DEFAULT_LEAD = DEFAULT_LEAD;
 exports.buildReminders = buildReminders;
 exports.pruneSent = pruneSent;
 exports.WINDOW_MIN = WINDOW_MIN;

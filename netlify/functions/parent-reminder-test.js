@@ -55,7 +55,7 @@ exports.handler = async (event) => {
     let sample = false;
     if (rota) {
       for (let d = 0; d <= 21 && !lines.length; d++) {
-        const probe = Object.assign({}, record, { leadDays: d });
+        const probe = Object.assign({}, record, { leadDays: d, leadSet: true });
         const out = engine.buildReminders(probe, rota, now);
         const filtered = [];
         for (let i = 0; i < out.lines.length; i++) if (keep(out.keys[i])) filtered.push(out.lines[i]);
@@ -68,7 +68,7 @@ exports.handler = async (event) => {
       const kid = (record.children && record.children[0]) || "Your child";
       const tmr = engine.addDaysISO(engine.istParts(now).date, 1);
       const sampleRota = { days: [{ date: tmr, child: kid, groceries: "2kg rice, 1kg toor dal, 500g curd" }], events: [], proposals: [] };
-      const out = engine.buildReminders(Object.assign({}, record, { leadDays: 1 }), sampleRota, now);
+      const out = engine.buildReminders(Object.assign({}, record, { leadDays: 1, leadSet: true }), sampleRota, now);
       lines = out.lines;
       sample = true;
     }

@@ -189,19 +189,41 @@ test("the evening-before reminder: once, only to posts that saved this phone's n
   // a change without notifications keeps the saved one
   J(await post({ action: "post", id: g.id, tok: g.tok, role: "give", name: "Ravi", area: "JP Nagar", seats: 3, trip: "both", phone: "" }));
   const sent = [], send = async (sub, p) => { sent.push([sub.endpoint, JSON.parse(p)]); };
-  at("2026-12-11T18:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 0, failed: 0 }, "not before 7 PM Friday");
-  at("2026-12-11T19:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 1, failed: 0 });
+  // 10 Dec 2026: no reminder setting on this phone, so the default: 8:30 PM, the day before (was a fixed 7 PM).
+  fakeStores["vaara-parent-reminders"] = {};
+  at("2026-12-11T19:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 0, failed: 0 }, "not before 8:30 PM Friday");
+  at("2026-12-11T20:40:00+05:30"); assert.deepStrictEqual(await cp.rideReminder(undefined, send), { sent: 1, failed: 0 });
   assert.strictEqual(sent[0][0], SUB.endpoint);
   assert.match(sent[0][1].title, /^Kriyothsava tomorrow, Sat 12 Dec, 9:00 AM/);
   assert.match(sent[0][1].body, /^You offered 3 seats \(there and back\)\./);
   assert.strictEqual(sent[0][1].url, "/parentplanner?carpool=1");
-  at("2026-12-11T20:40:00+05:30"); await cp.rideReminder(undefined, send);
+  at("2026-12-11T21:40:00+05:30"); await cp.rideReminder(undefined, send);
   assert.strictEqual(sent.length, 1, "never a second buzz");
   reset(); await post({ action: "post", role: "give", name: "Late", area: "JP Nagar", seats: 1, trip: "both", phone: "9845012399", push: SUB });
-  at("2026-12-11T22:40:00+05:30"); await cp.rideReminder(undefined, send);
+  at("2026-12-11T23:40:00+05:30"); await cp.rideReminder(undefined, send);
   assert.strictEqual(sent.length, 1, "not late at night");
   const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/meal-rota-sync.js"), "utf8");
   assert.match(src, /require\("\.\/carpool\.js"\)\.rideReminder\(\)/, "the hourly run sends it");
+});
+
+test("the carpool reminder follows each phone's own reminder setting, words included, and logs the send", async () => {
+  reset(); at("2026-12-07T18:00:00+05:30");
+  const SUB2 = { endpoint: "https://fcm.googleapis.com/fcm/send/two-days", keys: { p256dh: "BPkey2", auth: "authkey2" } };
+  await post({ action: "post", role: "need", name: "Asha", area: "Jayanagar", seats: 1, trip: "there", phone: "9900033333", push: SUB2 });
+  const key = "anon-" + require("crypto").createHash("sha256").update(SUB2.endpoint).digest("hex").slice(0, 24);
+  fakeStores["vaara-parent-reminders"] = { [key]: { key, time: "19:00", leadDays: 2, timeSet: true, leadSet: true } };
+  const sent = [], send = async (sub, p) => { sent.push(JSON.parse(p)); };
+  const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
+  try {
+    at("2026-12-10T18:40:00+05:30"); await cp.rideReminder(undefined, send);
+    assert.strictEqual(sent.length, 0, "not before their 7 PM");
+    at("2026-12-10T19:40:00+05:30"); await cp.rideReminder(undefined, send);
+  } finally { console.log = log; }
+  assert.strictEqual(sent.length, 1);
+  assert.match(sent[0].title, /^Kriyothsava in 2 days, Sat 12 Dec, 9:00 AM/);
+  const L = JSON.parse(lines.find(l => l.indexOf("Reminder sent: ") === 0).slice(15));
+  assert.deepStrictEqual(L, { event: "Kriyothsava carpool", eventDate: "2026-12-12", setting: "2 day(s) before at 19:00 (own)", computedSendTime: "2026-12-10 19:00 IST", actualSendTime: "2026-12-10 19:40 IST", subscription: key });
+  fakeStores["vaara-parent-reminders"] = {};
 });
 
 test("the carpool page: share-to-class empty state, opt-in WhatsApp through the server, area list, leave time, way back row, counts kept", () => {

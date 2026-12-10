@@ -13,11 +13,13 @@
 const crypto = require("crypto");
 const { getStore } = require("@netlify/blobs");
 const { overLimit, TOO_MANY } = require("./_rate-limit.js");
+const reminders = require("./parent-reminders.js"); // settingOf / leadPhrase: the one place a person's setting is read
 
 // closeAt: from this moment the event's carpool is closed and its record deleted.
-// remindAt: the evening before, each parent who posted from a phone with notifications on gets one push about their
-// ride (sent by the first hourly meal-rota-sync run in the REMIND_FOR window after it).
-const EVENTS = { "kriyo-2026": { closeAt: Date.parse("2026-12-13T00:00:00+05:30"), remindAt: Date.parse("2026-12-11T19:00:00+05:30"), title: "Kriyothsava", when: "tomorrow, Sat 12 Dec, 9:00 AM at The Sambhrama, Anjanapura", page: "/parentplanner?carpool=1" } };
+// date: the event day. Each parent who posted from a phone with notifications on gets one push about their ride at
+// their own reminder setting (days before and time, from the class page's reminder card; 8:30 PM the day before when
+// they never set one), sent by the first hourly meal-rota-sync run in the REMIND_FOR window after that time.
+const EVENTS = { "kriyo-2026": { closeAt: Date.parse("2026-12-13T00:00:00+05:30"), date: "2026-12-12", title: "Kriyothsava", when: "Sat 12 Dec, 9:00 AM at The Sambhrama, Anjanapura", page: "/parentplanner?carpool=1" } };
 const REMIND_FOR = 3 * 60 * 60 * 1000;
 const MAX_ENTRIES = 200, MAX_LINKS = 1000;
 const ROLES = ["give", "need"], TRIPS = ["both", "there", "back"];
@@ -104,13 +106,32 @@ async function purge(t) {
 
 // The evening before: one push to each post that saved this phone's notifications. Called by the hourly
 // meal-rota-sync run. send is a test seam; by default it uses web-push with the site's VAPID keys.
+// The same anon key parent-reminder-save.js and push-subscribe.js use for this phone's subscription.
+const keyOfPush = p => "anon-" + crypto.createHash("sha256").update(p.endpoint).digest("hex").slice(0, 24);
+const ist = ms => new Date(ms + 5.5 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ") + " IST";
+async function settingFor(push) {
+  let record = null;
+  try {
+    const prefs = getStore({ name: "vaara-parent-reminders", siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN });
+    record = await prefs.get(keyOfPush(push), { type: "json" });
+  } catch (e) { /* no record: the default */ }
+  return reminders.settingOf(record);
+}
 async function rideReminder(t, send) {
   const at = t || now(), out = { sent: 0, failed: 0 };
   for (const ev of Object.keys(EVENTS)) {
     const E = EVENTS[ev];
-    if (!E.remindAt || at < E.remindAt || at >= E.remindAt + REMIND_FOR || at >= E.closeAt) continue;
+    if (!E.date || at >= E.closeAt) continue;
     const s = store(), rec = await load(s, ev);
-    const due = rec.entries.filter(e => e.push && !e.reminded);
+    const waiting = rec.entries.filter(e => e.push && !e.reminded);
+    if (!waiting.length) continue;
+    // Who is due now, each by their own setting: the event date minus their days before, at their time.
+    const due = [];
+    for (const e of waiting) {
+      const st = await settingFor(e.push);
+      const sendAt = Date.parse(E.date + "T" + st.time + ":00+05:30") - st.leadDays * 86400000;
+      if (at >= sendAt && at < sendAt + REMIND_FOR) due.push({ e, st, sendAt });
+    }
     if (!due.length) continue;
     if (!send) {
       if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) { console.log("carpool reminder: VAPID keys missing"); return out; }
@@ -119,9 +140,14 @@ async function rideReminder(t, send) {
       send = (sub, payload) => webpush.sendNotification(sub, payload);
     }
     const done = [];
-    for (const e of due) {
+    for (const { e, st, sendAt } of due) {
       const body = (e.role === "give" ? "You offered " + e.seats + (e.seats === 1 ? " seat" : " seats") : "You asked for a ride") + " (" + TRIP_WORDS[e.trip] + "). Check who's riding with you and message them tonight.";
-      try { await send(e.push, JSON.stringify({ title: E.title + " " + E.when, body, url: E.page })); out.sent++; } catch (err) { out.failed++; console.log("carpool reminder failed: " + (err && err.statusCode)); }
+      // "tomorrow" / "in N days" comes from the same setting that timed the send.
+      try {
+        await send(e.push, JSON.stringify({ title: E.title + " " + reminders.leadPhrase(st.leadDays) + ", " + E.when, body, url: E.page }));
+        out.sent++;
+        console.log("Reminder sent: " + JSON.stringify({ event: E.title + " carpool", eventDate: E.date, setting: st.leadDays + " day(s) before at " + st.time + " (" + st.source + ")", computedSendTime: ist(sendAt), actualSendTime: ist(Date.now()), subscription: keyOfPush(e.push) }));
+      } catch (err) { out.failed++; console.log("carpool reminder failed: " + (err && err.statusCode)); }
       done.push(e.id); // marked either way: one try per post, never a second buzz
     }
     await change(s, ev, r => { r.entries.forEach(e => { if (done.includes(e.id)) e.reminded = at; }); return null; }, r => r.entries.every(e => !done.includes(e.id) || e.reminded));
