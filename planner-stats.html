@@ -29,6 +29,10 @@
   .err { color:var(--red); font-size:14px; margin:6px 0 0; }
   .ok { color:var(--green); font-size:14px; margin:6px 0 0; }
   .empty { color:var(--soft); font-size:14px; padding:6px 0; }
+  .fbk { padding:12px 0; border-top:1px solid var(--line); }
+  .fbk:first-of-type { border-top:0; }
+  .fbk .h { font-size:13px; color:var(--soft); }
+  .fbk .msg { font-size:15px; white-space:pre-wrap; margin-top:4px; }
   .note { font-size:12.5px; color:var(--soft); margin-top:26px; }
   button { font:inherit; font-weight:700; background:var(--ink); color:#fff; border:0; border-radius:10px; padding:11px 16px; min-height:44px; cursor:pointer; }
 </style>
@@ -38,6 +42,8 @@
   <h1>Class page stats</h1>
   <p class="asof" id="asof">Loading</p>
   <div id="today"></div>
+  <h2>Feedback, last 7 days</h2>
+  <div id="feedback"></div>
   <h2>Last 7 days</h2>
   <div id="days"></div>
   <h2>What was tapped, last 24 hours</h2>
@@ -84,6 +90,18 @@
       row.appendChild(el("div", "n", String(d.people)));
       row.appendChild(el("div", "m", mixText(d.deviceMix) || (d.people ? "" : "Nobody")));
       dh.appendChild(row);
+    });
+
+    // Feedback typed into the class page's form, newest first, with the class, child and device tag it came with.
+    var fh = document.getElementById("feedback"); fh.textContent = "";
+    var fb = j.feedback || [];
+    if (!fb.length) fh.appendChild(el("div", "empty", "No feedback in the last 7 days."));
+    fb.forEach(function (f) {
+      var row = el("div", "fbk");
+      var when = new Date(f.at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+      row.appendChild(el("div", "h", [when, f.cls, f.child || "no child picked", f.tag].filter(Boolean).join(" \u00b7 ") + (f.test ? " \u00b7 test from your own phone" : "")));
+      row.appendChild(el("div", "msg", f.message));
+      fh.appendChild(row);
     });
 
     var th = document.getElementById("taps"); th.textContent = "";
