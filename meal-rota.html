@@ -1367,62 +1367,31 @@
   }
   // One-off school events with more to say than a title: time, venue, theme, the day's flow and the school's flyer.
   // A " *" at the end of an activity means it is paid; the page shows that as a "Paid" mark, never as a bare star.
-  // The event shows on both class pages of the school even if a class's own sheet has not listed it yet.
-  var EVENT_DETAILS = [{
-    key: "kriyo", date: "2026-12-12", match: /kriyothsava/i, title: "Kriyothsava 2026", theme: "Born to Move",
-    time: "9:00 AM to 4:15 PM", venue: "The Sambhrama, Anjanapura", flyer: "/notices/kriyothsava-12dec-flyer.jpg",
-    classes: ["kvhgc967", "4y97jjqg"], carpool: "kriyo-2026",
-    // The carpool's class group message, and its evening-before reminder (a push from the server when the phone has
-    // notifications on, otherwise a calendar entry the parent adds).
-    cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area? Offer or ask a ride here:",
-    cpRemind: { date: "2026-12-11", time: "7:00 PM", say: "on Fri 11 Dec at 7 PM" },
-    // The school's own ask (Team TMS & Kriyasthala, Dec 2026): come as a family and spread the word. The sheet is
-    // the school's Kriyothsava sheet; its December tab has the timings and the sign-up links for the three workshops
-    // that need one. Everything else is on the spot.
-    invite: {
-      from: "Team TMS & Kriyasthala",
-      say: "The school hopes every family comes, and asks us to spread the word in our parent groups.",
-      paid: { badge: "Paid workshop \u00b7 Rs 275", name: "Drum Circle", time: "2:25 to 3:25 PM", by: "by RAD (Rent A Djembe)", who: "Parents & ages 5+", fee: "Rs 275 per person",
-        link: "https://docs.google.com/forms/d/e/1FAIpQLSdaXisHoNy99wcTjO_S9Y70m0gPLZQ8nbiOS6lrO5ZQQuuN9w/viewform",
-        note: "Pay after registering. Collect coupons at the Registration Desk." },
-      // name, time, by, who, sign-up link (from the school's Kriyothsava sheet, December tab)
-      signups: [["Dapostar Workshop", "11:05 to 11:50 AM", "Flowshala", "Parents & 6+", "https://docs.google.com/spreadsheets/d/1QsROfr6jzbf3Ey250A3avxeCoRiinn-1GkIPWSClbnY/edit?usp=sharing"],
-        ["Poi Workshop", "12:55 to 1:40 PM", "Flowshala", "Parents & 6+", "https://docs.google.com/spreadsheets/d/1AZKmBBg-uTZ2s203D-sxtNPCCOGYAxWVDAyB3j0bFzY/edit?usp=sharing"]],
-      rest: "Everything else is on the spot. First floor activities are ticketed.",
-      sheet: "https://docs.google.com/spreadsheets/d/1YjO7nrfiKhXNQtzaIMPMDDCbhgPXaxsZ79LUojTAk6I/edit?usp=sharing",
-      share: "Kriyothsava is on Sat 12 Dec, 9:00 AM to 4:15 PM at The Sambhrama, Anjanapura. The school is asking all of us to come as families and spread the word. Workshop sign-ups and timings:"
-    },
-    flow: [
-      ["9:00 to 9:10 AM", "Welcome note and song by children"],
-      ["9:15 to 9:45 AM", "Yoga Sadhana"],
-      ["9:45 to 10:00 AM", "Song by children"],
-      ["10:00 to 11:45 AM", "All Areas Exploration (round 1)", [
-        ["Ages 0-3", ["Little Chefs in Motion", "The Movement Trail"]],
-        ["Ages 3-6", ["Cotton Bud Flower Painting with Kshitija", "Musical Thread Movements by Hindola", "DIY Art & Craft station by Artswini *"]],
-        ["Ages 6-18", ["Origami by Roligami *", "Fabric Jewellery Making *", "Patterns & Weave with Coconut Leaves *", "Blocks Printing & Embroidery by Iruway *", "Guitar Basics by Adolescents"]],
-        ["AV Room", ["Dramatics Play by Adolescents & Shibani (10:00 to 10:30)", "Traditional Game Station by Children's House"]],
-        ["Performances", ["Bhangra Dance Exploration (10:05 to 10:55)", "Dapostar Workshop by Flowshala (11:05 to 11:50)"]]
-      ]],
-      ["12:00 to 12:40 PM", "Movement Art Sadhana"],
-      ["12:45 to 2:15 PM", "All Areas Exploration (round 2)", [
-        ["Ages 0-3", ["Little Chefs in Motion", "The Movement Trail"]],
-        ["Ages 3-6", ["Raga & Rasa (singing ragas with different rasas) by Mugdha", "DIY Art & Craft station by Artswini *"]],
-        ["Ages 6-18", ["Origami by Roligami *", "Fabric Jewellery Making *", "Patterns & Weave with Coconut Leaves *", "Blocks Printing & Embroidery by Iruway *"]],
-        ["AV Room", ["Traditional Game Station by Children's House"]],
-        ["Performances", ["Poi Workshop by Flowshala (12:55 to 1:40)"]]
-      ]],
-      ["2:25 to 3:25 PM", "Drum Circle *"],
-      ["3:30 to 4:15 PM", "Kalaripayattu Sadhana"]
-    ]
-  }];
+  // An entry with classes shows on those class pages even if a class's own sheet has not listed it yet; one with a
+  // carpool key gets the carpool (top callout, pop out, ?carpool link) until its date.
+  // Empty since Kriyothsava (Sat 12 Dec 2026) ended: its details, sign-ups, flyer and carpool came off the page on
+  // 12 Dec. The hidden kriyo-workshop form at the top of the body stays so Netlify keeps the sign-ups it holds.
+  var EVENT_DETAILS = [];
   var PAID = /\s\*$/;
   function eventDetailFor(date, e) {
     for (var i = 0; i < EVENT_DETAILS.length; i++) { var x = EVENT_DETAILS[i]; if (x.date === date && e && x.match.test(e.title || "")) return x; }
     return null;
   }
   function anyEventDetail(date, evs) { for (var i = 0; i < (evs || []).length; i++) { var x = eventDetailFor(date, evs[i]); if (x) return x; } return null; }
+  // School dates that are over and should not show at all, whatever the class's sheet or the annual calendar says.
+  // Kriyothsava (Sat 12 Dec 2026) is over. The school's sheet also words 19 Dec as "Kriyothsava / Family Photo";
+  // that day is just the photo, so the Kriyothsava part is dropped from any title.
+  var ENDED_EVENTS = [{ date: "2026-12-12", match: /kriyothsava/i }];
+  function withoutEndedEvents(list) {
+    return list.filter(function (e) {
+      return !(e && ENDED_EVENTS.some(function (x) { return e.date === x.date && x.match.test(e.title || ""); }));
+    }).map(function (e) {
+      return e && /^\s*kriyothsava\s*\/\s*/i.test(e.title || "") ? Object.assign({}, e, { title: e.title.replace(/^\s*kriyothsava\s*\/\s*/i, "") }) : e;
+    });
+  }
   function withEventDetails(r) {
     if (!r || !Array.isArray(r.events)) return r;
+    r.events = withoutEndedEvents(r.events);
     EVENT_DETAILS.forEach(function (x) {
       var have = false;
       r.events.forEach(function (e, i) { if (e && e.date === x.date && x.match.test(e.title || "")) { have = true; r.events[i] = Object.assign({}, e, { title: x.title, type: "event", half: false }); } });

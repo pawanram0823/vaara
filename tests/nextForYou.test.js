@@ -73,7 +73,7 @@ async function makeClass() {
       ],
       events: [
         { date: "2026-12-11", title: "Community Service Day", type: "event", half: true },
-        { date: "2026-12-12", title: "Kriyothsava 2026", type: "event" },
+        { date: "2026-12-12", title: "Sports Day 2026", type: "event" },
         { date: "2026-12-19", title: "Family Photo", type: "event" },
         { date: "2026-12-24", title: "Christmas Holidays", type: "holiday" },
         { date: "2026-12-25", title: "Christmas Holidays", type: "holiday" },
@@ -92,7 +92,7 @@ test("Coming up for you: short rows, pickup changes first, then whole-class even
   let r = await rows(page);
   assert.strictEqual(r.length, 3, r.join("\n"));
   assert.match(r[0], /11 FRI.*Community Service Day.*Pick up at 11:30.*Half day/i);
-  assert.match(r[1], /Kriyothsava 2026.*Whole class.*Event/i);
+  assert.match(r[1], /Sports Day 2026.*Whole class.*Event/i);
   assert.match(r[2], /Family Photo/i);
   assert.ok(!r.join(" ").includes("Christmas"), "no school over Christmas is 25 days away, not yet");
   assert.ok(!r.join(" ").includes("PTM"));
@@ -122,11 +122,11 @@ test("Coming up for you: short rows, pickup changes first, then whole-class even
   await page.screenshot({ path: path.join(require("os").tmpdir(), "nfy.png"), fullPage: false });
 
   // See the whole day opens that day's details
-  const kri = page.locator("#nfyCard .nfy-row", { hasText: "Kriyothsava" });
+  const kri = page.locator("#nfyCard .nfy-row", { hasText: "Sports Day" });
   await kri.locator(".nfy-t").click();
   await kri.locator(".nfy-day").click();
   await page.waitForSelector(".sheet");
-  assert.match(await page.locator(".sheet").innerText(), /Kriyothsava/);
+  assert.match(await page.locator(".sheet").innerText(), /Sports Day/);
   await page.context().close();
 });
 

@@ -229,7 +229,7 @@ test("the carpool reminder follows each phone's own reminder setting, words incl
 test("the carpool page: share-to-class empty state, opt-in WhatsApp through the server, area list, leave time, way back row, counts kept", () => {
   const page = fs.readFileSync(path.join(__dirname, "..", "meal-rota.html"), "utf8");
   assert.ok(!/Post first|Be the first/.test(page), "the old empty state is gone");
-  assert.match(page, /cpAsk: "Anjanapura Kriyothsava Sat 12 Dec, who is driving from your area\? Offer or ask a ride here:"/);
+  // The Kriyothsava ask (cpAsk) left the page with the event on 12 Dec; the share function stays for a future event.
   assert.match(page, /function cpShareText\(x\) \{ return x\.cpAsk \+ " " \+ shareUrl\(\) \+ "\?carpool=1"; \}/);
   assert.match(page, /"\/\.netlify\/functions\/carpool\?ev=" \+ encodeURIComponent\(x\.carpool\) \+ "&wa="/, "the WhatsApp button goes through the server");
   assert.match(page, /if \(e\.wa\) row\.appendChild\(cpWaBtn\(x, e\)\)/, "only for a parent who ticked it");

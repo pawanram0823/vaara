@@ -1,5 +1,7 @@
-// Kriyothsava (Sat 12 Dec 2026) on the parent planner: the event's time, venue, theme, flow and flyer.
-// Checked from the page source so it runs without a browser; the browser tests cover the tapping.
+// Kriyothsava (Sat 12 Dec 2026) on the parent planner. The event is over: its details, sign-ups, flyer and carpool came
+// off the page on 12 Dec (see kriyothsavaGone.test.js for the browser check). What stays is the generic machinery for a
+// future event, the hidden Netlify form that holds the sign-ups, and the tap names the stats page still reads.
+// Checked from the page source so it runs without a browser.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -17,28 +19,11 @@ function detailsFromPage() {
   return ctx.D;
 }
 
-test("Kriyothsava has its time, venue, theme and the school's flyer, hosted on the site", () => {
-  const k = detailsFromPage().find(x => x.key === "kriyo");
-  assert.ok(k);
-  assert.strictEqual(k.date, "2026-12-12");
-  assert.strictEqual(k.time, "9:00 AM to 4:15 PM");
-  assert.strictEqual(k.venue, "The Sambhrama, Anjanapura");
-  assert.strictEqual(k.theme, "Born to Move");
-  assert.ok(k.match.test("Kriyothsava 2026 - Born to Move") && k.match.test("Kriyothsava 2026"));
-  assert.ok(fs.existsSync(path.join(ROOT, k.flyer.replace(/^\//, ""))), "flyer file exists: " + k.flyer);
-  assert.deepStrictEqual(Array.from(k.classes), ["kvhgc967", "4y97jjqg"]);
-});
-
-test("Kriyothsava flow: every slot in order, paid activities marked, no dashes", () => {
-  const k = detailsFromPage().find(x => x.key === "kriyo");
-  assert.deepStrictEqual(Array.from(k.flow, f => f[0]), ["9:00 to 9:10 AM", "9:15 to 9:45 AM", "9:45 to 10:00 AM", "10:00 to 11:45 AM", "12:00 to 12:40 PM", "12:45 to 2:15 PM", "2:25 to 3:25 PM", "3:30 to 4:15 PM"]);
-  const all = [];
-  k.flow.forEach(f => { all.push(f[1]); (f[2] || []).forEach(g => g[1].forEach(t => all.push(t))); });
-  const paid = all.filter(t => / \*$/.test(t)).map(t => t.replace(/ \*$/, ""));
-  assert.strictEqual(paid.length, 11, paid.join("; "));
-  assert.ok(paid.includes("Drum Circle"));
-  ["Little Chefs in Motion", "Guitar Basics by Adolescents", "Kalaripayattu Sadhana", "Yoga Sadhana"].forEach(t => assert.ok(!paid.includes(t), t + " is free"));
-  assert.ok(!/[–—]/.test(JSON.stringify(k.flow)), "no en or em dashes");
+test("Kriyothsava is off the page: no event details, no carpool event, and the ended date is listed", () => {
+  const d = detailsFromPage();
+  assert.strictEqual(d.length, 0, "no event details left");
+  assert.ok(!/key: "kriyo"|carpool: "kriyo-2026"|cpAsk:|Dapostar Workshop|Drum Circle \*/.test(page), "no Kriyothsava data left in the page");
+  assert.match(page, /var ENDED_EVENTS = \[\{ date: "2026-12-12", match: \/kriyothsava\/i \}\];/);
 });
 
 test("Kriyothsava taps are counted: page names map to names the server keeps", () => {
@@ -60,30 +45,6 @@ test("meal planner reminder picker offers whole hours only", () => {
   const ctx = { REM_DEFAULT_TIME: "07:00" };
   vm.runInNewContext(/function wholeHour[\s\S]*?\n}/.exec(cook)[0] + "; this.f = wholeHour;", ctx);
   assert.deepStrictEqual(["06:45", "07:00", "23:30", "", "x"].map(ctx.f), ["07:00", "07:00", "00:00", "07:00", "07:00"]);
-});
-
-test("Kriyothsava invite: the school's ask, the three workshops to sign up for, the school's sheet and a share to WhatsApp", () => {
-  const k = detailsFromPage().find(x => x.key === "kriyo");
-  const v = k.invite;
-  assert.ok(v && v.say && v.rest && v.share);
-  assert.deepStrictEqual(Array.from(v.signups, w => w[0]), ["Dapostar Workshop", "Poi Workshop"]);
-  assert.deepStrictEqual(Array.from(v.signups, w => w[4]), [
-    "https://docs.google.com/spreadsheets/d/1QsROfr6jzbf3Ey250A3avxeCoRiinn-1GkIPWSClbnY/edit?usp=sharing",
-    "https://docs.google.com/spreadsheets/d/1AZKmBBg-uTZ2s203D-sxtNPCCOGYAxWVDAyB3j0bFzY/edit?usp=sharing"], "the school sheet's own sign-up links");
-  assert.strictEqual(v.paid.name, "Drum Circle");
-  assert.strictEqual(v.paid.badge, "Paid workshop \u00b7 Rs 275");
-  assert.strictEqual(v.paid.link, "https://docs.google.com/forms/d/e/1FAIpQLSdaXisHoNy99wcTjO_S9Y70m0gPLZQ8nbiOS6lrO5ZQQuuN9w/viewform");
-  assert.match(v.paid.note, /Pay after registering\. Collect coupons at the Registration Desk\./);
-  assert.match(v.sheet, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1YjO7nrfiKhXNQtzaIMPMDDCbhgPXaxsZ79LUojTAk6I\//);
-  assert.ok(!/[–—]/.test(JSON.stringify(v)), "no en or em dashes");
-  assert.ok(!/\b\d{10}\b/.test(JSON.stringify(v)), "no phone numbers");
-  assert.match(page, /if \(x\.invite && todayISO\(\) <= x\.date\) box\.appendChild\(eventInviteBox\(x\)\)/);
-  const map = /var PING_NAME = (\{[^}]*\})/.exec(page)[1];
-  const fn = fs.readFileSync(path.join(ROOT, "netlify/functions/meal-rota.js"), "utf8");
-  [["kriyo_signups", "kriyothsava_signups"], ["kriyo_invite_share", "kriyothsava_invite_share"], ["kriyo_paid_signup", "kriyothsava_drum_signup"], ["kriyo_workshop_signup", "kriyothsava_workshop_signup"]].forEach(([p, s]) => {
-    assert.match(map, new RegExp(p + ': "' + s + '"'));
-    assert.ok(fn.includes('"' + s + '"') && fn.includes('["' + s + '"'), s + " is kept and has a stats line");
-  });
 });
 
 test("See the whole day sits at the top of an opened row and of the carpool panel, as a clear button", () => {

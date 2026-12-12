@@ -101,7 +101,15 @@ function istStamp(now) { return new Date(now.getTime() + 5.5 * 3600 * 1000).toIS
 // What the "all school dates" choice adds on top of the essentials. Ordinary days the school lists are never news.
 const NOT_NEWS = /^\s*(regular|normal)\s+(working|school)\s+day\s*$/i;
 function firstName(n) { return String(n || "").trim().split(/\s+/)[0]; }
+// The school's sheet words 19 Dec as "Kriyothsava / Family Photo". Kriyothsava (12 Dec) is over and that day is just the
+// photo, so no reminder names Kriyothsava: the "Kriyothsava /" part is dropped from any title before lines are built.
+const ENDED_PREFIX = /^\s*kriyothsava\s*\/\s*/i;
+function withoutEndedPrefix(rota) {
+  if (!rota || !Array.isArray(rota.events) || !rota.events.some(e => e && ENDED_PREFIX.test(e.title || ""))) return rota;
+  return Object.assign({}, rota, { events: rota.events.map(e => e && ENDED_PREFIX.test(e.title || "") ? Object.assign({}, e, { title: e.title.replace(ENDED_PREFIX, "") }) : e) });
+}
 function buildReminders(record, rota, now, suffix, extras) {
+  rota = withoutEndedPrefix(rota);
   suffix = suffix || "";
   extras = extras || {};
   const everything = record.scope !== "essentials";
