@@ -170,6 +170,13 @@
   to = "/.netlify/functions/meal-rota?stats=1&hours=24&format=text"
   status = 200
 
+# What parents tap, counts only, no key (read by Pawan's phone widget). No names, numbers, typed words or device codes.
+[[redirects]]
+  from = "/parentplanner-taps"
+  to = "/.netlify/functions/planner-taps"
+  status = 200
+  force = true
+
 # Shared communal meal rota: /rota/<id> serves the schedule page (id read from the path). Old links keep working.
 [[redirects]]
   from = "/rota/:id"
@@ -264,6 +271,12 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Strict-Transport-Security = "max-age=31536000"
+
+[[headers]]
+  for = "/parentplanner-taps"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
 
 [[headers]]
   for = "/parentplanner-stats"

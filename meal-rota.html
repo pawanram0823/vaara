@@ -758,6 +758,8 @@
     return t.replace(/\d{5,}/g, "");
   }
   function tapLabel(node) {
+    // A text box's contents are what a parent typed (a name, a phone number): never read them, only say it was a box.
+    if (node.tagName === "TEXTAREA" || (node.tagName === "INPUT" && !/^(button|submit|reset|checkbox|radio|file|hidden|image)$/i.test(node.type || "text"))) return "Typed in a box";
     var t = String(node.getAttribute("data-t") || node.getAttribute("aria-label") || node.textContent || node.value || "").replace(/\s+/g, " ").trim();
     t = noNames(t).slice(0, 44);
     if (node.tagName === "SUMMARY") t = (node.parentElement && node.parentElement.open ? "closed " : "opened ") + t;
