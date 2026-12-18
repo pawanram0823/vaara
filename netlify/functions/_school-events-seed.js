@@ -2,10 +2,11 @@
 // December 2026 follows the school's monthly parent sheet as of 25 Nov 2026: 11 Dec is a half day, 18 Dec is a regular day.
 // 18 Dec 2026: the school confirmed by phone that 22 Dec is the last working day (a full day) and the Christmas holidays
 // start 23 Dec, so 23 Dec is a holiday here, not the sheet's half day (see _school-date-fixes.js).
+// 18 Dec 2026: Pawan asked to take the Sat 19 Dec Family Photo off; it is no longer listed here (version 9).
 // Stand-ups and parent observations are left out on purpose: the class page reads those live from the school's own sheets.
 // Merged into the default class schedule by meal-rota.js; the school's live events sheet wins on any date and type it also lists.
 module.exports = {
- "version": 8,
+ "version": 9,
  "events": [
   {
    "date": "2026-11-13",
@@ -31,13 +32,6 @@ module.exports = {
   {
    "date": "2026-12-12",
    "title": "Kriyothsava 2026",
-   "type": "event",
-   "half": false,
-   "seed": true
-  },
-  {
-   "date": "2026-12-19",
-   "title": "Family Photo",
    "type": "event",
    "half": false,
    "seed": true

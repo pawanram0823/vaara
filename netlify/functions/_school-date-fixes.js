@@ -22,8 +22,13 @@ function hasBreak(events) {
   return events.some(e => e && (((e.date === LAST_DAY || e.date === FIRST_HOLIDAY) && (e.type === "halfday" || e.half || e.type === "holiday")) ||
     (e.type === "holiday" && /christmas/i.test(e.title || "") && e.date >= FIRST_HOLIDAY && e.date <= "2027-01-01")));
 }
+// 18 Dec 2026: Pawan asked to take the Sat 19 Dec Family Photo off the class pages and the reminders.
+// Both sheets word it "Family Photo" or "Kriyothsava / Family Photo", so any 19 Dec entry that names it is dropped.
+function isDroppedEvent(e) { return !!(e && e.date === "2026-12-19" && /family\s*photo/i.test(e.title || "")); }
 function fixSchoolDates(events) {
-  if (!Array.isArray(events) || !hasBreak(events)) return events;
+  if (!Array.isArray(events)) return events;
+  if (events.some(isDroppedEvent)) events = events.filter(e => !isDroppedEvent(e));
+  if (!hasBreak(events)) return events;
   const out = [];
   for (const e of events) {
     if (!e) continue;
@@ -45,4 +50,4 @@ function fixSchoolDates(events) {
   return out;
 }
 
-module.exports = { fixSchoolDates, LAST_DAY, FIRST_HOLIDAY };
+module.exports = { fixSchoolDates, isDroppedEvent, LAST_DAY, FIRST_HOLIDAY };

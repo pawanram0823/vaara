@@ -114,13 +114,13 @@ test("all school dates: meal day, the half day listed as an event, PTM, class ev
   assert.ok(!/[–—]/.test(all), "no dashes");
 });
 
-test("Kriyothsava is over: the school's 'Kriyothsava / Family Photo' on 19 Dec is reminded as Family Photo", () => {
+test("Kriyothsava is over and the 19 Dec Family Photo was taken off: neither is reminded", () => {
   const now = at("2026-12-18T15:00:00Z"); // 8:30 pm India time on 18 Dec
   const target = cron.addDaysISO(cron.istParts(now).date, 1);
   const rota = { school: "Paarijatha", proposals: [], days: [], events: [{ date: target, type: "event", title: "Kriyothsava / Family Photo" }] };
   const { lines } = cron.buildReminders({ children: ["Anagha"], leadDays: 1, time: "20:30" }, rota, now, "", {});
   const all = lines.join("\n");
-  assert.match(all, /^Family Photo tomorrow \(Sat 19 Dec\)/m, all);
+  assert.ok(!/Family Photo/i.test(all), all);
   assert.ok(!/Kriyothsava/i.test(all), all);
   assert.strictEqual(rota.events[0].title, "Kriyothsava / Family Photo", "the stored class data is not changed");
 });

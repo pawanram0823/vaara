@@ -74,7 +74,7 @@ async function makeClass() {
       events: [
         { date: "2026-12-11", title: "Community Service Day", type: "event", half: true },
         { date: "2026-12-12", title: "Sports Day 2026", type: "event" },
-        { date: "2026-12-19", title: "Family Photo", type: "event" },
+        { date: "2026-12-19", title: "Story Day", type: "event" },
         { date: "2026-12-24", title: "Christmas Holidays", type: "holiday" },
         { date: "2026-12-25", title: "Christmas Holidays", type: "holiday" },
         { date: "2027-01-09", title: "PTM", type: "meeting" },
@@ -93,7 +93,7 @@ test("Coming up for you: short rows, pickup changes first, then whole-class even
   assert.strictEqual(r.length, 3, r.join("\n"));
   assert.match(r[0], /11 FRI.*Community Service Day.*Pick up at 11:30.*Half day/i);
   assert.match(r[1], /Sports Day 2026.*Whole class.*Event/i);
-  assert.match(r[2], /Family Photo/i);
+  assert.match(r[2], /Story Day/i);
   assert.ok(!r.join(" ").includes("Christmas"), "no school over Christmas is 25 days away, not yet");
   assert.ok(!r.join(" ").includes("PTM"));
   assert.match(await page.locator("#nfyCard h2").innerText(), /Coming up for you/);

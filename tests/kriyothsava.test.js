@@ -23,7 +23,7 @@ test("Kriyothsava is off the page: no event details, no carpool event, and the e
   const d = detailsFromPage();
   assert.strictEqual(d.length, 0, "no event details left");
   assert.ok(!/key: "kriyo"|carpool: "kriyo-2026"|cpAsk:|Dapostar Workshop|Drum Circle \*/.test(page), "no Kriyothsava data left in the page");
-  assert.match(page, /var ENDED_EVENTS = \[\{ date: "2026-12-12", match: \/kriyothsava\/i \}\];/);
+  assert.match(page, /var ENDED_EVENTS = \[\{ date: "2026-12-12", match: \/kriyothsava\/i \}, \{ date: "2026-12-19", match: \/family\\s\*photo\/i \}\];/);
 });
 
 test("Kriyothsava taps are counted: page names map to names the server keeps", () => {

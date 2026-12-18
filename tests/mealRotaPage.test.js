@@ -232,7 +232,7 @@ test("a date the school may move is starred and says so; a holiday week is one C
     body: JSON.stringify({ action: "create", school: "Brahmakamala",
       days: [{ date: "2026-11-06", child: "Anagha", weekday: "Fri", meals: 29 }],
       events: [
-        { date: "2026-12-19", title: "Kriyothsava / Family Photo", type: "outing", tentative: true },
+        { date: "2026-12-19", title: "Kriyothsava / Story Day", type: "outing", tentative: true },
         { date: "2026-12-24", title: "Christmas Holidays", type: "holiday" },
         { date: "2026-12-25", title: "Christmas Holidays", type: "holiday" },
         { date: "2026-12-28", title: "Christmas Holidays", type: "holiday" },
@@ -243,18 +243,18 @@ test("a date the school may move is starred and says so; a holiday week is one C
   await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
   await page.waitForSelector("#comingUp .mqx-row");
   const soon = await page.locator("#comingUp").innerText();
-  assert.match(soon, /Family Photo\*/, "the star shows on the title");
-  assert.ok(!/Kriyothsava/i.test(soon), "Kriyothsava is over: the school's \"Kriyothsava / Family Photo\" shows as Family Photo");
+  assert.match(soon, /Story Day\*/, "the star shows on the title");
+  assert.ok(!/Kriyothsava/i.test(soon), "Kriyothsava is over: a \"Kriyothsava / ...\" title drops the Kriyothsava part");
   assert.match(soon, /Date may change\. The school will confirm\./);
   // 18 Dec 2026, the school by phone: 22 Dec is the last working day (full day) and the holidays start Wed 23 Dec.
   assert.match(soon, /Wed[\s\S]*Until Fri 1 Jan/i, "the break is one row, from Wed 23 Dec to Fri 1 Jan, even when the sheet lists only some of its days");
   assert.match(soon, /Last school day before the holidays/, "22 Dec is marked as the last school day");
   assert.strictEqual(await page.locator("#comingUp .mqx-row").count(), 3);
-  await page.locator(".row.has", { hasText: "Family Photo" }).first().click();
+  await page.locator(".row.has", { hasText: "Story Day" }).first().click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet .maychange").innerText(), /Date may change\. The school will confirm\./);
   const msg = decodeURIComponent((await page.locator(".sheet a", { hasText: /^Remind me$/ }).getAttribute("href")).split("?text=")[1]);
-  assert.match(msg, /^Reminder: Family Photo on Sat 19 Dec\. Date may change\./);
+  assert.match(msg, /^Reminder: Story Day on Sat 19 Dec\. Date may change\./);
   assert.ok(!/[\u2013\u2014]/.test(msg + soon), "no dashes");
   assert.deepStrictEqual(page.__errors, []);
   await page.context().close();

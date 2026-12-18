@@ -1383,7 +1383,7 @@
   // School dates that are over and should not show at all, whatever the class's sheet or the annual calendar says.
   // Kriyothsava (Sat 12 Dec 2026) is over. The school's sheet also words 19 Dec as "Kriyothsava / Family Photo";
   // that day is just the photo, so the Kriyothsava part is dropped from any title.
-  var ENDED_EVENTS = [{ date: "2026-12-12", match: /kriyothsava/i }];
+  var ENDED_EVENTS = [{ date: "2026-12-12", match: /kriyothsava/i }, { date: "2026-12-19", match: /family\s*photo/i }]; // 19 Dec photo taken off on 18 Dec
   function withoutEndedEvents(list) {
     return list.filter(function (e) {
       return !(e && ENDED_EVENTS.some(function (x) { return e.date === x.date && x.match.test(e.title || ""); }));

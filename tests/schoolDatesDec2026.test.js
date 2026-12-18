@@ -24,7 +24,8 @@ test("no half day on 22 or 23 Dec; 22 Dec is the last school day, the holidays r
   assert.deepStrictEqual(out.filter(e => e.date === "2026-12-24").map(e => e.type + " " + e.title), ["holiday Christmas Holidays"]);
   const last = out.filter(e => e.date === "2026-12-22");
   assert.strictEqual(last.length, 1); assert.strictEqual(last[0].half, false); assert.match(last[0].note, /Full day/);
-  assert.ok(out.some(e => e.date === "2026-12-19" && e.title === "Family Photo"), "other dates are untouched");
+  assert.ok(!out.some(e => e.date === "2026-12-19"), "the 19 Dec Family Photo is taken off (Pawan, 18 Dec)");
+  assert.ok(out.some(e => e.date === "2027-01-04" && e.title === "School Reopens"), "other dates are untouched");
   assert.deepStrictEqual(fixSchoolDates(fixSchoolDates(STORED)), out, "running it twice changes nothing");
   assert.deepStrictEqual(fixSchoolDates([{ date: "2026-11-30", title: "x", type: "event" }]), [{ date: "2026-11-30", title: "x", type: "event" }], "a list without the Christmas break is left alone");
 });
@@ -52,4 +53,16 @@ test("Paarijatha's sheet stops the break at 24 Dec: every school day from 23 Dec
   assert.deepStrictEqual(off, ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]);
   assert.ok(!out.some(e => e.date === "2026-12-26" || e.date === "2026-12-27"), "weekend left as it is");
   assert.ok(out.some(e => e.date === "2027-01-04" && /reopens/i.test(e.title)));
+});
+
+test("the Sat 19 Dec Family Photo is gone from the page data and the reminders, in both sheet wordings", () => {
+  for (const title of ["Family Photo", "Kriyothsava / Family Photo"]) {
+    const list = [{ date: "2026-12-19", title, type: "event" }, { date: "2027-01-04", title: "School Reopens", type: "event" }];
+    assert.deepStrictEqual(fixSchoolDates(list).map(e => e.date), ["2027-01-04"], title);
+  }
+  assert.deepStrictEqual(fixSchoolDates([{ date: "2027-02-19", title: "Family Photo", type: "event" }]).length, 1, "a photo on another date is kept");
+  const rec = { children: ["Anagha"], leadDays: 1, time: "20:30", scope: "all" };
+  const r = { days: [], proposals: [], events: [{ date: "2026-12-19", title: "Kriyothsava / Family Photo", type: "event" }] };
+  const lines = cron.buildReminders(rec, r, new Date("2026-12-18T20:30:00+05:30")).lines.join(" | ");
+  assert.ok(!/photo/i.test(lines), lines);
 });

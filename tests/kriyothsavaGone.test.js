@@ -115,13 +115,13 @@ for (const [label, url] of [["Brahmakamala", "/brahmakamala"], ["Paarijatha", "/
   }
 }
 
-test("19 Dec reads Family Photo (the school's 'Kriyothsava / Family Photo'), and the rest of Coming up still works", async (t) => {
+test("19 Dec shows nothing (Kriyothsava over, Family Photo taken off 18 Dec), and the rest of Coming up still works", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   seedClasses();
   const page = await openAt("2026-12-12T09:00:00+05:30", "/paarijatha");
   const cu = await page.locator("#nfyCard, #comingUp").allInnerTexts();
-  assert.match(cu.join("\n"), /Family Photo/);
-  assert.ok(!/kriyothsava/i.test(cu.join("\n")), "19 Dec says Family Photo, not Kriyothsava / Family Photo");
+  assert.ok(!/family photo/i.test(cu.join("\n")), "the 19 Dec Family Photo is taken off");
+  assert.ok(!/kriyothsava/i.test(cu.join("\n")), "no Kriyothsava");
   await page.locator("#meChips .chip2", { hasText: "Anagha" }).click();
   await page.waitForSelector("#yourDay .yours");
   assert.match(await page.locator("#yourDay").innerText(), /Mon 14 Dec/);
