@@ -166,3 +166,22 @@ test("Next for you: a quiet stretch says so instead of an empty box", async (t) 
   assert.match(await page.locator("#nfyCard").innerText(), /Nothing needs you in the next three weeks\./);
   await page.context().close();
 });
+
+test("School update stays on the first screen for a returning parent, also when a reminder opens Your day", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const id = await makeClass();
+  const page = await openAt("2026-12-18T10:00:00+05:30");
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.locator("#meChips .chip2", { hasText: "Anagha" }).click();
+  const topOf = () => page.evaluate(() => { const b = document.querySelector("#topNotice .topnotice"); return b ? b.getBoundingClientRect().top : null; });
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#topNotice .topnotice");
+  let y = await topOf();
+  assert.ok(y !== null && y >= 0 && y < 200, "update box near the top: " + y);
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}&from=reminder&go=yourday`);
+  await page.waitForSelector("#topNotice .topnotice");
+  await page.waitForTimeout(1500);
+  y = await topOf();
+  assert.ok(y !== null && y >= -2 && y < 200, "update box still on screen after a reminder tap: " + y);
+  await page.context().close();
+});

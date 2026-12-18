@@ -3125,7 +3125,7 @@
       }
       show("sched"); render(); if (isBrahmakamala()) loadStandups(); else document.title = className() + " class page";
       if (!qs.has("organiser") && !qs.has("setup")) ping("open", openContext(qs));
-      if (qs.get("go") === "yourday") setTimeout(function () { var y = $("yourDay"); if (y && y.firstChild) { y.scrollIntoView({ behavior: "smooth", block: "start" }); y.classList.add("flashday"); setTimeout(function () { y.classList.remove("flashday"); }, 2400); } }, 400);
+      if (qs.get("go") === "yourday") setTimeout(function () { var y = $("yourDay"); if (y && y.firstChild) { var tn = $("topNotice"); (tn && tn.firstChild ? tn : y).scrollIntoView({ behavior: "smooth", block: "start" }); /* 18 Dec 2026: a school update stays on screen even when a reminder opens Your day (Pawan) */ y.classList.add("flashday"); setTimeout(function () { y.classList.remove("flashday"); }, 2400); } }, 400);
       // Not over the grocery list a reminder just opened, and not over the carpool link.
       if (!qs.has("carpool") && !qs.has("organiser") && !qs.has("setup") && qs.get("go") !== "yourday") setTimeout(cpPopMaybe, 900);
       if (qs.has("carpool")) { var cpx = EVENT_DETAILS.filter(function (x) { return x.carpool && todayISO() <= x.date && (S.evByDate[x.date] || []).some(function (e) { return x.match.test(e.title || ""); }); })[0]; if (cpx) openCarpool(cpx); }
