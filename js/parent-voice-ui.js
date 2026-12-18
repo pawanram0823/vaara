@@ -34,7 +34,7 @@
   var MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var rec = null;
 
-  function stopAll() { try { if (rec) { rec.onend = rec.onresult = rec.onerror = null; rec.abort(); } } catch (e) {} rec = null; try { if (TTS) TTS.cancel(); } catch (e) {} }
+  function stopAll() { seq++; try { if (rec) { rec.onend = rec.onresult = rec.onerror = null; rec.abort(); } } catch (e) {} rec = null; try { if (TTS) TTS.cancel(); } catch (e) {} }
   function close() { stopAll(); host.textContent = ""; }
   function speak(t) {
     try { if (!TTS) return; TTS.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = "en-IN"; u.rate = 1; TTS.speak(u); } catch (e) {}
@@ -64,9 +64,24 @@
     box.appendChild(row);
     speak(r.text);
   }
+  // The page's own rules answer first. Only when they cannot place the question, its words (nothing else) go to
+  // Claude to pick which known question it is; the page's engine still writes the answer from the school's dates.
+  var seq = 0;
+  function viaAi(q, ctx, mine) {
+    var I = window.VaaraVoiceIntents; if (!I || !window.fetch) return Promise.resolve(null);
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
+    return fetch("/.netlify/functions/voice-intent", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl ? ctl.signal : undefined, body: JSON.stringify({ q: q, today: ctx.today }) })
+      .then(function (r) { clearTimeout(timer); return r.json(); })
+      .then(function (j) { var plain = j && j.id && j.id !== "none" ? I.build(j.id, j.date) : null; return plain ? V.answer(plain, ctx) : null; })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
   function ask(q) {
-    var r; try { r = V.answer(q, P.ctx()); } catch (e) { r = { kind: "unknown", text: V.NOT_THERE, actions: [] }; }
-    showAnswer(q, r);
+    var ctx = P.ctx(), r; try { r = V.answer(q, ctx); } catch (e) { r = { kind: "unknown", text: V.NOT_THERE, actions: [] }; }
+    if (r.kind !== "unknown") return showAnswer(q, r);
+    var box = shell("One moment"), me = seq;
+    box.appendChild(el("div", "vq", "You asked: " + q));
+    box.appendChild(el("div", "va", "Let me check that..."));
+    viaAi(q, ctx).then(function (r2) { if (me !== seq) return; showAnswer(q, r2 || r); });
   }
   function typedRow(box) {
     var f = el("form", "vtype"), inp = el("input"); inp.type = "text"; inp.placeholder = "Or type: when is the next holiday?"; inp.setAttribute("aria-label", "Type your question"); inp.autocomplete = "off";
