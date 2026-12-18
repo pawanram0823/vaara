@@ -16,6 +16,7 @@ const { getStore } = require("@netlify/blobs");
 const webpush = require("web-push");
 const { addReminderCounts } = require("./_reminder-stats.js");
 const SU = require("../../js/standups.js");
+const { fixSchoolDates } = require("./_school-date-fixes.js"); // dates the school changed after its sheets were written
 
 const WINDOW_MIN = 60; // a reminder is due from its time until this many minutes later: one hourly run catches it
 // Anyone who never chose a time or a day uses this: 8:30 PM, the day before.
@@ -110,6 +111,7 @@ function withoutEndedPrefix(rota) {
 }
 function buildReminders(record, rota, now, suffix, extras) {
   rota = withoutEndedPrefix(rota);
+  if (rota && Array.isArray(rota.events)) rota = Object.assign({}, rota, { events: fixSchoolDates(rota.events) });
   suffix = suffix || "";
   extras = extras || {};
   const everything = record.scope !== "essentials";
@@ -140,7 +142,12 @@ function buildReminders(record, rota, now, suffix, extras) {
   const maybe = (e) => (e.tentative ? " Date may change." : "");
   for (const e of rota.events || []) {
     if (e.date !== target || NOT_NEWS.test(e.title || "")) continue;
-    if (e.type === "halfday") {
+    if (e.lastDay) {
+      // The last school day before a break: everyone gets it, because it says whether pickup changes.
+      lines.push(e.title + " " + when + " (" + prettyDate(target) + "). " + (e.note || ""));
+      keys.push(target + "|lastday" + suffix);
+      about(e.title, target);
+    } else if (e.type === "halfday") {
       lines.push("Half day " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|halfday" + suffix);
       about(e.title || "Half day", target);
@@ -149,7 +156,12 @@ function buildReminders(record, rota, now, suffix, extras) {
       keys.push(target + "|halfday" + suffix);
       about(e.title || "Half day", target);
     } else if (e.type === "holiday") {
-      lines.push((e.title || "Holiday") + " " + when + " (" + prettyDate(target) + ")" + maybe(e));
+      // The first day of a break ("Christmas Holidays") says the break starts, and when school reopens.
+      const evs = rota.events || [];
+      const starts = /holidays\b/i.test(e.title || "") && !evs.some(o => o && o.type === "holiday" && o.title === e.title && o.date < e.date && o.date >= addDaysISO(e.date, -3));
+      const reopen = starts ? evs.find(o => o && /reopen/i.test(o.title || "") && o.date > e.date && o.date <= addDaysISO(e.date, 21)) : null;
+      if (starts) lines.push(e.title + " start " + when + " (" + prettyDate(target) + "). No school" + (reopen ? " until school reopens on " + prettyDate(reopen.date) : "") + "." + maybe(e));
+      else lines.push((e.title || "Holiday") + " " + when + " (" + prettyDate(target) + ")" + maybe(e));
       keys.push(target + "|holiday" + suffix);
       about(e.title || "Holiday", target);
     } else if (everything && e.type === "meeting") {

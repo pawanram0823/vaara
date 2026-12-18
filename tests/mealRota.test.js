@@ -360,13 +360,18 @@ test("default class schedule: the school's annual calendar is merged in once; th
   const ev = require("../netlify/functions/_school-events-seed.js");
   fakeStores["vaara-meal-rotas"]["kvhgc967"] = {
     school: "Brahmakamala", proposals: [], createdAt: 1, seeded: 1, days: [],
-    events: [{ date: "2026-12-23", title: "PD Day (sheet wording)", type: "halfday", half: true }],
+    events: [{ date: "2027-01-08", title: "PD Day (sheet wording)", type: "halfday", half: true },
+      { date: "2026-12-23", title: "Professional Development Day", type: "halfday", half: true }],
   };
   const b = json(await get("kvhgc967"));
   assert.ok(b.events.length > 40, "calendar events added");
-  assert.strictEqual(b.events.filter(e => e.date === "2026-12-23" && e.type === "halfday").length, 1, "no duplicate where the sheet already has it");
-  assert.strictEqual(b.events.find(e => e.date === "2026-12-23").title, "PD Day (sheet wording)", "the sheet's wording stays");
-  // the school's monthly sheet (25 Nov 2026): 18 Dec is a regular working day, 11 Dec and 23 Dec are half days
+  assert.strictEqual(b.events.filter(e => e.date === "2027-01-08" && e.type === "halfday").length, 1, "no duplicate where the sheet already has it");
+  assert.strictEqual(b.events.find(e => e.date === "2027-01-08").title, "PD Day (sheet wording)", "the sheet's wording stays");
+  // 18 Dec 2026, the school by phone: 22 Dec is the last working day and a full day, the holidays start 23 Dec.
+  // That wins over the sheet's 23 Dec half day.
+  assert.deepStrictEqual(b.events.filter(e => e.date === "2026-12-23").map(e => e.type + " " + e.title), ["holiday Christmas Holidays"]);
+  assert.deepStrictEqual(b.events.filter(e => e.date === "2026-12-22").map(e => e.type + " " + e.title + " " + e.half), ["event Last school day before the holidays false"]);
+  // the school's monthly sheet (25 Nov 2026): 18 Dec is a regular working day, 11 Dec is a half day
   assert.ok(!b.events.some(e => e.date === "2026-12-18"), "18 Dec is a normal school day with lunch: no half day on it");
   const cs = b.events.find(e => e.date === "2026-12-11" && /Community Service/.test(e.title));
   assert.strictEqual(cs.half, true, "Community Service Day is a half day for children");

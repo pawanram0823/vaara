@@ -246,8 +246,10 @@ test("a date the school may move is starred and says so; a holiday week is one C
   assert.match(soon, /Family Photo\*/, "the star shows on the title");
   assert.ok(!/Kriyothsava/i.test(soon), "Kriyothsava is over: the school's \"Kriyothsava / Family Photo\" shows as Family Photo");
   assert.match(soon, /Date may change\. The school will confirm\./);
-  assert.match(soon, /Thu[\s\S]*Until Mon 28 Dec/i, "the holiday week is one row, shown as a range");
-  assert.strictEqual(await page.locator("#comingUp .mqx-row").count(), 2);
+  // 18 Dec 2026, the school by phone: 22 Dec is the last working day (full day) and the holidays start Wed 23 Dec.
+  assert.match(soon, /Wed[\s\S]*Until Mon 28 Dec/i, "the holiday week is one row, shown as a range, from Wed 23 Dec");
+  assert.match(soon, /Last school day before the holidays/, "22 Dec is marked as the last school day");
+  assert.strictEqual(await page.locator("#comingUp .mqx-row").count(), 3);
   await page.locator(".row.has", { hasText: "Family Photo" }).first().click();
   await page.waitForSelector(".sheet");
   assert.match(await page.locator(".sheet .maychange").innerText(), /Date may change\. The school will confirm\./);

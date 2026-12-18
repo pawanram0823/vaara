@@ -32,6 +32,7 @@ const { overLimit, TOO_MANY } = require("./_rate-limit.js");
 const SEED = require("./_meal-seed.js");
 const { readReminderCounts } = require("./_reminder-stats.js");
 const EVENT_SEED = require("./_school-events-seed.js"); // the school's annual calendar PDF, parents-only items
+const { fixSchoolDates } = require("./_school-date-fixes.js"); // dates the school changed after its sheets were written
 const SEED_ID = "kvhgc967";
 // Class pages whose name is spelled the way the school spells it, whatever was typed at setup.
 const CLASS_NAMES = { "4y97jjqg": "Paarijatha" };        // the default class schedule the parent page opens
@@ -96,6 +97,7 @@ function childrenOf(rota) {
 function pub(rota, owner) {
   const out = Object.assign({}, rota);
   delete out.families;
+  if (Array.isArray(rota.events)) out.events = fixSchoolDates(rota.events);
   if (owner) out.linkedFamilies = Object.keys(rota.families || {}).sort();
   return out;
 }

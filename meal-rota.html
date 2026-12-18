@@ -2048,9 +2048,31 @@
     det.appendChild(S.swapVideo); // built once, so a redraw does not reload the video
     host.appendChild(det);
   }
+  // A school update in plain words, pinned to the very top of the page until it no longer matters.
+  // 18 Dec 2026: the school confirmed on the phone that 22 Dec is the last working day (full day) and the holidays start 23 Dec.
+  var UPDATES = [{
+    until: "2026-12-24T00:00:00+05:30", kicker: "School update",
+    title: "Tue 22 Dec is the last school day, and it is a full day.",
+    text: "Christmas holidays start Wed 23 Dec. School reopens Mon 4 Jan."
+  }];
+  function updateShown() {
+    var now = Date.now();
+    for (var i = 0; i < UPDATES.length; i++) if (now < Date.parse(UPDATES[i].until)) return UPDATES[i];
+    return null;
+  }
   function renderTopNotice() {
     var host = $("topNotice"); if (!host) return; host.textContent = "";
-    var n = topNoticeShown(); if (!n || S.swapFrom) return;
+    if (S.swapFrom) return;
+    var n = topNoticeShown();
+    if (!n) {
+      var u = updateShown(); if (!u) return;
+      var ub = el("div", "topnotice");
+      ub.appendChild(el("div", "k2", u.kicker));
+      ub.appendChild(el("div", "t2", u.title));
+      ub.appendChild(el("p", "p2", u.text));
+      host.appendChild(ub);
+      return;
+    }
     var days = Math.round((parseISO(n.date) - parseISO(todayISO())) / 86400000);
     var box = el("div", "topnotice");
     box.appendChild(el("div", "k2", (days === 0 ? "Today, " : days === 1 ? "Tomorrow, " : "") + pretty(n.date)));
@@ -2112,6 +2134,13 @@
           todo: hol ? (r.end !== r.start ? "No school until " + pretty(r.end) + ". Plan who looks after the children." : "No school. Plan who looks after the children.") : "Pick up at 11:30 am.",
           short: hol ? (r.end !== r.start ? "Until " + pretty(r.end) : "No school") : "Pick up at 11:30", tag: hol ? "No school" : "Half day",
           note: note, cal: { title: (hol ? holidayName(e) + ": no school" : "Half day, pick up 11:30"), iso: r.start, label: hol ? "" : "11:30 AM" } });
+        return;
+      }
+      if (e.lastDay) {
+        // The last school day before a break sits with the pickup changes, so it reads in date order next to the holidays.
+        if (!near(r.start, NFY_PICKUP_DAYS)) return;
+        out.push({ g: 1, date: r.start, ico: "clock", tone: "g", kind: "Full day", title: t, todo: e.note || "Full day, usual pickup.",
+          short: "Full day, usual pickup", tag: "Full day", note: note, cal: { title: t + ": full day", iso: r.start, label: "" } });
         return;
       }
       if (!near(r.start, NFY_EVENT_DAYS)) return;

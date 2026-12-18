@@ -130,6 +130,22 @@ test("Coming up for you: short rows, pickup changes first, then whole-class even
   await page.context().close();
 });
 
+test("Coming up for you, 18 Dec: Tue 22 Dec shows as the last school day, a full day, then holidays from Wed 23 Dec", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  // 18 Dec 2026, the school by phone: 22 Dec is the last working day, a full day; holidays start 23 Dec
+  const id = await makeClass();
+  const page = await openAt("2026-12-18T10:00:00+05:30");
+  await page.goto(`${BASE()}/meal-rota.html?id=${id}`);
+  await page.waitForSelector("#nfyCard");
+  const r = await rows(page);
+  const i22 = r.findIndex(x => /22 TUE/.test(x)), i23 = r.findIndex(x => /23 WED/.test(x));
+  assert.ok(i22 >= 0 && i23 > i22, r.join("\n"));
+  assert.match(r[i22], /Last school day before the holidays.*Full day, usual pickup.*Full day/i);
+  assert.match(r[i23], /Christmas Holidays.*No school/i);
+  assert.ok(!/half day|11:30/i.test(r[i22] + r[i23]), "no half day on 22 or 23 Dec");
+  assert.match(await page.locator("body").innerText(), /Tue 22 Dec is the last school day, and it is a full day\./);
+});
+
 test("Coming up for you: anything today or tomorrow goes to the top and says so", async (t) => {
   if (!browser) return t.skip("no Chromium available");
   const id = await makeClass();
