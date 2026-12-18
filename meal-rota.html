@@ -1347,12 +1347,7 @@
   // The next few school events with their reminder buttons already showing, so a parent never has to find the tap.
   // A run of the same event on nearby days (a holiday week) is one row.
   // One-off notices pinned to a date, with a time after which they vanish by themselves (no deploy needed to take them down).
-  var NOTICES = [{
-    date: "2026-11-13", until: "2026-11-13T19:00:00+05:30",
-    title: "Half day + PM visit to Bangalore. Plan ahead.",
-    img: "/notices/pm-visit-13nov-map.jpg", full: "/notices/pm-visit-13nov.jpg",
-    alt: "Map of roads closed for the PM visit near Bannerghatta Road, with routes to Kanakapura Road and pickup timing"
-  }];
+  var NOTICES = []; // the 13 Nov PM visit map was removed on 18 Dec 2026 (Pawan)
   function noticeFor(date) {
     var now = Date.now();
     for (var i = 0; i < NOTICES.length; i++) if (NOTICES[i].date === date && now < Date.parse(NOTICES[i].until)) return NOTICES[i];
