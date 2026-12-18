@@ -120,6 +120,6 @@ test("voice: ask by typing, get the answer, open the day, other families are ref
   await p.locator(".vsheet button", { hasText: "Ask another" }).click();
   await p.fill(".vsheet .vtype input", "What is the school fee?");
   await p.click(".vsheet .vtype button");
-  assert.match(await p.locator(".vsheet .va").innerText(), /I don't have that/);
+  await p.waitForSelector(".vsheet .va:has-text(\"I don't have that\")", { timeout: 10000 }); // the rules cannot place it, so the page asks the sorter first, then gives the honest answer
   assert.deepStrictEqual(p.__errors, [], "no page errors");
 });
