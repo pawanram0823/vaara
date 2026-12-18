@@ -95,6 +95,11 @@ async function holidaysHandler(q) {
   }
   if (String(q.confirm) !== String(todo.length)) return { statusCode: 400, body: "Not sent. The confirm number must be exactly " + todo.length + " (the phones in the dry run)." };
   if (!vapid()) return { statusCode: 500, body: "VAPID keys not configured" };
+  const out = await sendHolidaysTo(todo, subs, done, url);
+  return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(out) };
+}
+
+async function sendHolidaysTo(todo, subs, done, url) {
   const out = { sent: 0, failed: 0 };
   for (const t of todo) {
     try {
@@ -106,8 +111,33 @@ async function holidaysHandler(q) {
       out.failed++;
     }
   }
-  return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(out) };
+  return out;
 }
+
+// Pawan, 18 Dec 2026 10:44 AM IST: "Send it on Sunday 7 pm to all those who have opted in for msgs".
+// The scheduled run (holiday-broadcast-sunday) calls this: every phone with class reminders on, both classes,
+// once per phone (already-sent phones are skipped, so a second run sends nothing new).
+async function runHolidaysSend() {
+  if (process.env.PARENT_BROADCAST_KILL_SWITCH === "1") return { off: true };
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { error: "VAPID keys not configured" };
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:pawanram0823@gmail.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const opts = { siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN };
+  const prefs = getStore({ name: "vaara-parent-reminders", ...opts });
+  const subs = getStore({ name: "vaara-push-subscriptions", ...opts });
+  const done = getStore({ name: "vaara-parent-broadcasts", ...opts });
+  const { blobs } = await prefs.list();
+  const todo = [];
+  for (const b of blobs) {
+    const record = await prefs.get(b.key, { type: "json" });
+    if (!HOLIDAYS.classes.some(c => followed(record, c).length)) continue;
+    const sub = await subs.get(b.key, { type: "json" });
+    if (!sub || !sub.subscription) continue;
+    if (await done.get(HOLIDAYS.id + "|" + b.key, { type: "json" })) continue;
+    todo.push({ key: b.key, subscription: sub.subscription });
+  }
+  return sendHolidaysTo(todo, subs, done, "https://getvaara.com/parentplanner");
+}
+exports.runHolidaysSend = runHolidaysSend;
 
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};

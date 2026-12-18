@@ -25,6 +25,7 @@ Module.prototype.require = function (id) {
 };
 const bc = require("../netlify/functions/parent-broadcast.js");
 const selfTest = require("../netlify/functions/holiday-notice-test.js");
+const sunday = require("../netlify/functions/holiday-broadcast-sunday.js");
 Module.prototype.require = originalRequire;
 
 process.env.ADMIN_KEY = "k"; process.env.VAPID_PUBLIC_KEY = "p"; process.env.VAPID_PRIVATE_KEY = "s";
@@ -83,4 +84,25 @@ test("keyless test refuses phones without reminders, unknown phones and GET", as
   assert.strictEqual((await selfTest.handler({ httpMethod: "POST", headers: {}, body: JSON.stringify({ endpoint: "https://push.example/stranger" }) })).statusCode, 404);
   assert.strictEqual((await selfTest.handler({ httpMethod: "GET", headers: {} })).statusCode, 405);
   assert.strictEqual(pushed.length, 0);
+});
+
+test("Sunday 7 PM run: nothing outside that evening, then every opted-in phone once, never twice", async () => {
+  setup();
+  const realNow = Date.now;
+  try {
+    Date.now = () => Date.parse("2026-12-20T18:30:00+05:30");
+    await sunday.handler({});
+    assert.strictEqual(pushed.length, 0, "too early");
+    Date.now = () => Date.parse("2026-12-21T19:00:00+05:30");
+    await sunday.handler({});
+    assert.strictEqual(pushed.length, 0, "a day late");
+    Date.now = () => Date.parse("2026-12-20T19:00:20+05:30");
+    const r = await sunday.handler({});
+    assert.deepStrictEqual(JSON.parse(r.body), { sent: 3, failed: 0 });
+    assert.ok(pushed.every(p => p.payload.title === "School update: last day and holidays"));
+    pushed.length = 0;
+    Date.now = () => Date.parse("2026-12-20T20:00:20+05:30");
+    assert.deepStrictEqual(JSON.parse((await sunday.handler({})).body), { sent: 0, failed: 0 }, "the 8 PM retry sends nothing new");
+    assert.strictEqual(pushed.length, 0);
+  } finally { Date.now = realNow; }
 });

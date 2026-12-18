@@ -26,6 +26,12 @@
 [functions."parent-reminders"]
   schedule = "30 * * * *"
 
+# One-off, Pawan 18 Dec 2026: the holiday-dates message to every parent with class reminders on, at 7 PM IST
+# on Sun 20 Dec (13:30 UTC), retry 8 PM for any phone missed. Sends nothing outside that evening.
+# Stop instantly, no deploy, by setting PARENT_BROADCAST_KILL_SWITCH=1 in Netlify env.
+[functions."holiday-broadcast-sunday"]
+  schedule = "30 13,14 20 12 *"
+
 # School sheet watcher: reads the school's meals sheet every hour and makes the Brahmakamala class page
 # follow it (who has each day). Held if too many days would move at once. Log at /parentplanner-sync.
 # Stop instantly, no deploy, by setting MEAL_ROTA_SYNC_KILL_SWITCH=1 in Netlify env.
