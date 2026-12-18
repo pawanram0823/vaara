@@ -104,8 +104,8 @@ test("the calendar page has no honour-system unlock left", () => {
   assert.doesNotMatch(html, /I have paid, give me my files/);
   assert.doesNotMatch(html, /localStorage\.setItem\(PAID_KEY/);
   assert.doesNotMatch(html, /\[\?&\]paid=\(49\|99\)/);
-  assert.match(html, /action: "verify"/);
-  assert.match(html, /action: "claim"/);
+  // 18 Dec 2026: the page no longer calls the payment function at all (the calendar tool is free).
+  assert.doesNotMatch(html, /action: "verify"|action: "claim"|action: "owner"/);
 });
 
 // Owner downloads (7 Dec 2026): Pawan's phone unlocks with the private stats key, never buyers.

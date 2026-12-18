@@ -48,12 +48,11 @@ test("picked photos are capped at 48 and extras fill months with room, up to 4 a
   assert.match(script, /var unused = rest\.length \+ over;/);
 });
 
-test("the result screen carries the pay buttons, so nobody needs another screen to pay", () => {
+test("the result screen carries the download buttons, with no prices", () => {
   const s3 = section("s3");
   assert.match(s3, /id="q-print"/);
   assert.match(s3, /id="q-pdf"/);
-  assert.match(s3, /&#8377;99/);
-  assert.match(s3, /&#8377;49/);
+  assert.doesNotMatch(s3, /&#8377;/);
   assert.match(script, /\$\("q-print"\)[\s\S]{0,200}\$\("dl"\)\.click\(\)/);
   assert.match(script, /\$\("q-pdf"\)[\s\S]{0,200}\$\("dlD"\)\.click\(\)/);
 });
@@ -75,7 +74,7 @@ test("the page copy has no em or en dashes", () => {
   assert.doesNotMatch(text, /[–—]/);
 });
 
-test("the result screen keeps the extras folded under More, so the pay buttons stand out", () => {
+test("the result screen keeps the extras folded under More, so the download buttons stand out", () => {
   const s3 = section("s3");
   const fold = /<details class="q-more q-extras">\s*<summary>More<\/summary>([\s\S]*?)<\/details>/.exec(s3);
   assert.ok(fold, "a More fold is on the result screen");
@@ -87,22 +86,17 @@ test("the result screen keeps the extras folded under More, so the pay buttons s
   assert.ok(visible <= 11, "at most 11 buttons outside More on the result screen, found " + visible);
 });
 
-// 7 Dec 2026: the pay button sent the calendar tab itself to Razorpay. window.open(..., "noopener")
-// returns null every time, so the "else go there in this tab" branch always ran too.
-test("the pay button keeps the calendar tab: no noopener feature on window.open, and a way back to the paid box", () => {
-  const open = /function openPay\(kind\) \{([\s\S]*?)\n  \}/.exec(script);
-  assert.ok(open, "openPay is on the page");
-  assert.doesNotMatch(open[1], /window\.open\([^)]*noopener/);
-  assert.match(open[1], /if \(w\) \{ try \{ w\.opener = null; \} catch \(e\) \{\} \}\s*else window\.location\.href = url;/);
-  assert.match(open[1], /lsSet\(PENDING_KEY, kind \+ "\|" \+ Date\.now\(\)\)/);
-  assert.match(script, /if \(any\) resumePay\(\);/);
+// 18 Dec 2026: Pawan removed every payment gateway from the calendar tool; nobody was using it and the owner unlock was too fiddly.
+test("the calendar tool has no payment gateway: no Razorpay, no prices, no paid box, no owner unlock", () => {
+  assert.doesNotMatch(html, /rzp\.io|razorpay|cal27-pay|paidbox|id="already"|owner-note|&#8377;/i);
+  assert.doesNotMatch(script, /payCall|openPay|claimFiles|ownerUnlock|isPaid|TOKEN_KEY|PAY_URL|resumePay/);
 });
 
-test("owner downloads go through the server check with the private key, and say so on the page", () => {
-  assert.match(script, /payCall\(\{ action: "owner", key: k \}\)/);
-  assert.match(script, /payCall\(\{ action: "verify", token: lsGet\(TOKEN_KEY\), key: ownerKey\(\) \}\)/);
-  assert.match(script, /lsGet\("vaara_cal27_stats_key"\)/);
-  assert.match(section("s4"), /id="owner-note" hidden/);
+test("the download buttons download straight away, free", () => {
+  assert.match(script, /function freeDownload\(kind\) \{ \$\("dmsg"\)\.textContent = ""; makePdf\(kind\); \}/);
+  assert.match(script, /\$\("dl"\)\.addEventListener\("click", function \(\) \{ freeDownload\("print"\); \}\)/);
+  assert.match(script, /\$\("dlD"\)\.addEventListener\("click", function \(\) \{ freeDownload\("digital"\); \}\)/);
+  assert.doesNotMatch(html, /Pay and download/);
 });
 
 // 8 Dec 2026: Pawan could not move a photo from one month to another; only within a month.
