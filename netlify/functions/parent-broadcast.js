@@ -42,10 +42,78 @@ function messageFor(children, rota) {
   return (children.length === 1 && /: /.test(parts[0]) ? children[0] + "'s December date is " + parts[0].split(": ")[1] + ". " : parts.join(". ") + ". ") + "Tap to check.";
 }
 
+// 18 Dec 2026, &msg=holidays: the school confirmed by phone that Tue 22 Dec is the last school day (full day)
+// and the holidays start Wed 23 Dec. Same words for every phone, both classes, one message per phone.
+const HOLIDAYS = {
+  id: "holidays-2026-12-18",
+  title: "School update: last day and holidays",
+  body: "Tue 22 Dec is the last school day, a full day with usual pickup. Christmas holidays start Wed 23 Dec. School reopens Mon 4 Jan.",
+  classes: ["kvhgc967", "4y97jjqg"],
+};
+exports.HOLIDAYS = HOLIDAYS;
+
+async function holidaysHandler(q) {
+  const opts = { siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN };
+  const prefs = getStore({ name: "vaara-parent-reminders", ...opts });
+  const subs = getStore({ name: "vaara-push-subscriptions", ...opts });
+  const done = getStore({ name: "vaara-parent-broadcasts", ...opts });
+  const url = "https://getvaara.com/parentplanner";
+  const { blobs } = await prefs.list();
+  const targets = [];
+  let notInClass = 0, noSub = 0;
+  for (const b of blobs) {
+    const record = await prefs.get(b.key, { type: "json" });
+    const kids = [];
+    HOLIDAYS.classes.forEach(c => followed(record, c).forEach(k => { if (kids.indexOf(k) < 0) kids.push(k); }));
+    if (!kids.length) { notInClass++; continue; }
+    const sub = await subs.get(b.key, { type: "json" });
+    if (!sub || !sub.subscription) { noSub++; continue; }
+    const sent = await done.get(HOLIDAYS.id + "|" + b.key, { type: "json" });
+    targets.push({ key: b.key, kids, subscription: sub.subscription, already: !!sent });
+  }
+  const todo = targets.filter(t => !t.already);
+  const vapid = () => {
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return false;
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:pawanram0823@gmail.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    return true;
+  };
+  if (q.test === "1") {
+    const only = String(q.only || "");
+    const hit = only.length >= 6 ? targets.filter(t => t.key.endsWith(only)) : [];
+    if (hit.length !== 1) return { statusCode: 400, body: "Test not sent. 'only' must be the 6 character id from the dry run and match exactly one phone (matched " + hit.length + ")." };
+    if (!vapid()) return { statusCode: 500, body: "VAPID keys not configured" };
+    try { await webpush.sendNotification(hit[0].subscription, JSON.stringify({ title: "TEST: " + HOLIDAYS.title, body: HOLIDAYS.body, url })); }
+    catch (e) { return { statusCode: 502, body: "Test failed: " + ((e && e.statusCode) || "error") }; }
+    return { statusCode: 200, body: "Test sent to 1 phone. Nothing recorded, nobody else got anything.\n" };
+  }
+  if (q.send !== "1") {
+    const lines = ["DRY RUN. Nothing has been sent.", "Classes: Brahmakamala and Paarijatha", "Title: " + HOLIDAYS.title, "Text: " + HOLIDAYS.body, "Opens: " + url, "",
+      "Would send to " + todo.length + " phone" + (todo.length === 1 ? "" : "s") + " (" + targets.filter(t => t.already).length + " already got it, " + notInClass + " follow no class, " + noSub + " have no working subscription):", ""];
+    todo.forEach((t, i) => lines.push((i + 1) + ". [" + t.kids.join(", ") + "]   id " + t.key.slice(-6)));
+    lines.push("", "To send to all: add &send=1&confirm=" + todo.length + " to this address.");
+    return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, body: lines.join("\n") + "\n" };
+  }
+  if (String(q.confirm) !== String(todo.length)) return { statusCode: 400, body: "Not sent. The confirm number must be exactly " + todo.length + " (the phones in the dry run)." };
+  if (!vapid()) return { statusCode: 500, body: "VAPID keys not configured" };
+  const out = { sent: 0, failed: 0 };
+  for (const t of todo) {
+    try {
+      await webpush.sendNotification(t.subscription, JSON.stringify({ title: HOLIDAYS.title, body: HOLIDAYS.body, url }));
+      await done.setJSON(HOLIDAYS.id + "|" + t.key, { at: Date.now() });
+      out.sent++;
+    } catch (e) {
+      if (e && (e.statusCode === 410 || e.statusCode === 404)) await subs.delete(t.key);
+      out.failed++;
+    }
+  }
+  return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(out) };
+}
+
 exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
   if (!q.key || q.key !== process.env.ADMIN_KEY) return { statusCode: 401, body: "Unauthorized" };
   if (process.env.PARENT_BROADCAST_KILL_SWITCH === "1") return { statusCode: 200, body: "Switched off." };
+  if (q.msg === "holidays") return holidaysHandler(q);
   const classId = /^[a-z0-9]{6,12}$/.test(q.class || "") ? q.class : CLASS_ID;
   const opts = { siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_TOKEN };
   const prefs = getStore({ name: "vaara-parent-reminders", ...opts });

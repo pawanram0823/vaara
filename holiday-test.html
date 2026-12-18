@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Test the holiday notification</title>
+<style>
+  body{font-family:Inter,system-ui,sans-serif;background:#FBF9F4;color:#1C1917;margin:0;padding:28px 16px 60px}
+  .wrap{max-width:480px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 8px}
+  p{font-size:15px;line-height:1.55;color:#57534E;margin:0 0 14px}
+  .msg{border:2px solid #854F0B;background:#FAEEDA;border-radius:14px;padding:14px;margin:16px 0}
+  .msg b{display:block;color:#412402;margin-bottom:4px}
+  .msg span{color:#633806;font-weight:600}
+  button{width:100%;padding:16px;border:0;border-radius:12px;background:#1F6B47;color:#fff;font-size:17px;font-weight:700;font-family:inherit}
+  button[disabled]{opacity:.5}
+  #out{margin-top:16px;padding:13px 14px;border-radius:10px;font-size:15px;line-height:1.5;display:none}
+  #out.ok{display:block;background:#E3F1E8;color:#14532D}
+  #out.bad{display:block;background:#FCEBEA;color:#B3261E}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Test the holiday notification</h1>
+  <p>This sends the message below to this phone only, marked TEST. No other parent gets anything.</p>
+  <div class="msg"><b id="t">TEST: School update: last day and holidays</b><span id="b">Tue 22 Dec is the last school day, a full day with usual pickup. Christmas holidays start Wed 23 Dec. School reopens Mon 4 Jan.</span></div>
+  <button id="go" type="button">Send it to this phone</button>
+  <div id="out"></div>
+</div>
+<script>
+(function () {
+  var out = document.getElementById("out"), go = document.getElementById("go");
+  function show(ok, text) { out.className = ok ? "ok" : "bad"; out.textContent = text; }
+  var OFF = "Notifications are not on for this phone in this browser. Open getvaara.com/parentplanner in the same browser, turn on reminders, then open this page again.";
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+  go.onclick = function () {
+    go.disabled = true; show(true, "Sending...");
+    if (!("serviceWorker" in navigator) || typeof Notification === "undefined" || Notification.permission !== "granted") { go.disabled = false; return show(false, OFF); }
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) throw new Error("off");
+      return fetch("/.netlify/functions/holiday-notice-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: s.endpoint }) });
+    }).then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+      go.disabled = false;
+      if (x.r.ok) return show(true, "Sent. It should show on this phone in a few seconds.");
+      var e = x.j && x.j.error;
+      if (e === "no_reminders" || e === "no_sub") return show(false, OFF);
+      if (e === "push_failed") return show(false, "The phone's notification sign-up has expired. Open getvaara.com/parentplanner, turn reminders off and on again, then try here once more.");
+      show(false, (x.j && x.j.error) || "Not sent. Please try again in a minute.");
+    }).catch(function (err) { go.disabled = false; show(false, err && err.message === "off" ? OFF : "Not sent. Please check your connection and try again."); });
+  };
+})();
+</script>
+</body>
+</html>

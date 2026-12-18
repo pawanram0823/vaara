@@ -171,6 +171,13 @@
   status = 200
 
 # What parents tap, counts only, no key (read by Pawan's phone widget). No names, numbers, typed words or device codes.
+# 18 Dec 2026: test the holiday-dates notification on your own phone only (one button, no key).
+[[redirects]]
+  from = "/parentplanner-test"
+  to = "/holiday-test.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/parentplanner-taps"
   to = "/.netlify/functions/planner-taps"
