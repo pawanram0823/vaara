@@ -214,6 +214,15 @@
     }
 
     // Last day, reopening, break
+    if (/\b(last|final) (day|working day|school day)\b.*\b(year|academic|session|term|classes)\b|\b(academic|school) year (end|ends|over|finish)|\b(year|session) end\b|\bwhen does the (academic )?year end\b|\blast day\b.*\b(anagha|my child|my childs|this year)\b/.test(q) || /\blast day (of|for) (the )?(academic|school) year\b/.test(q)) {
+      var evs = sortedEvents(ctx), lw = evs.filter(function (e) { return e.date >= today && (e.lastDay || /last working day/i.test(e.title)); }).pop();
+      var vac = holidayRuns(ctx).filter(function (r) { return r.end >= today; }).pop();
+      var ld2 = lw ? lw.date : vac ? lastSchoolDayBefore(ctx, vac.start) : null;
+      var vac2 = ld2 ? holidayRuns(ctx).filter(function (r) { return r.start > ld2 && /vacation/i.test(r.e.title); })[0] : null;
+      if (!ld2) return A("I do not see the last day of the year on the school dates.");
+      var lev = eventsOn(ctx, ld2).filter(function (e) { return isHalf(e) || /last working day/i.test(e.title); })[0];
+      return A("The last school day of this year is " + pretty(ld2) + (lev && isHalf(lev) ? ", a half day with pick up at 11:30" : "") + (lev && lev.tentative ? ". The date may change" : "") + "." + (vac2 ? " The vacation starts " + pretty(vac2.start) + "." : ""));
+    }
     if (/\blast (school|working) day\b|\blast day (of|before|for) (school|term|year|the year)\b|\bwhen (does|do|is) (school|term) (end|close|break)\b|\bbreak (start|begin)\b/.test(q)) {
       var hr = holidayRuns(ctx).filter(function (r) { return r.end >= today; })[0];
       if (!hr) return A("I do not see a break coming up on the school dates.");

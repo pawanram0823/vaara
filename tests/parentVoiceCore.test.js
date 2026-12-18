@@ -31,3 +31,7 @@ test("other families are refused", () => { for (const q of ["Who swapped with me
 test("things the page does not hold get the honest answer", () => { for (const q of ["What is the school fee?", "What is the teacher's phone number?", "What is the lunch menu in the canteen?"]) assert.equal(a(q).kind, "unknown", q); assert.equal(a("What is the school fee?").text, V.NOT_THERE); });
 test("no child picked", () => assert.match(a("When is my meal day?", Object.assign({}, ctx, { mine: [] })).text, /Tap your child's name first/));
 test("never uses an em dash", () => { for (const q of ["next holiday", "my meal day", "half day", "ptm", "privacy", "swap my day", "banana"]) assert.doesNotMatch(a(q).text, /\u2014/); });
+test("last day of the academic year", () => {
+  for (const q of ["When is the last day for Anagha this academic year?", "last day of school this year", "when does the academic year end"]) assert.match(a(q).text, /Wed 7 Apr.*half day.*vacation starts Mon 12 Apr/, q);
+  assert.match(a("When is the last school day before Christmas?").text, /Tue 22 Dec/);
+});
