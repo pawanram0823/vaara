@@ -636,6 +636,7 @@
 <script src="/calendar-core.js"></script>
 <script src="/js/communal-helper.js"></script>
 <script src="/js/standups.js"></script>
+<script src="/js/parent-voice-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -3195,9 +3196,30 @@
     window.addEventListener("appinstalled", dismiss);
     draw();
   })();
+  // ---------- voice: the page hands the answer engine its own data, and the engine hands back actions ----------
+  window.VaaraPlanner = {
+    ctx: function () {
+      return { today: todayISO(), className: className(), mine: (S.mine || []).slice(), days: (S.rota && S.rota.days) || [], events: (S.rota && S.rota.events) || [], standups: S.standups || [], proposals: (S.rota && S.rota.proposals) || [] };
+    },
+    act: function (id, arg) {
+      function click(i) { var n = $(i); if (n) n.click(); }
+      function look(i) { var n = $(i); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (id === "privacy") openPrivacy();
+      else if (id === "addChild") click("meAdd");
+      else if (id === "changeChild") click("meChange");
+      else if (id === "feedback") click("fbForm");
+      else if (id === "shareLink") click("shareBtn");
+      else if (id === "reminders") look("notifyCard");
+      else if (id === "planCard") look("planCard");
+      else if (id === "standups") look("standupCard");
+      else if (id === "swap") { if (arg) openSwapPicker(arg); }
+      else if (id === "openDay" && arg) { onCell(arg, (S.byDate || {})[arg] || null, (S.evByDate || {})[arg] || [], proposalFor(arg), true); }
+    }
+  };
   boot();
 })();
 </script>
+<script src="/js/parent-voice-ui.js" defer></script>
 <script>
 // Push notification opt-in for the parent planner page.
 // Privacy-first: no phone number, no email, no account. The browser sends
