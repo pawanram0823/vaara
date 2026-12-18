@@ -52,8 +52,23 @@
 
   // ---- reading the question ----
   function norm(q) {
-    return " " + String(q || "").toLowerCase().replace(/[\u2018\u2019']/g, "").replace(/\btmrw\b|\btomorow\b|\btomorrow's\b/g, "tomorrow").replace(/\bstandup\b/g, "stand-up")
-      .replace(/[^a-z0-9\- ]+/g, " ").replace(/\s+/g, " ") + " ";
+    var t = String(q || "").toLowerCase().replace(/[\u2018\u2019']/g, "").replace(/\btmrw\b|\btomorow\b|\btomorrow's\b/g, "tomorrow").replace(/\bstand ?ups?\b/g, "stand-up").replace(/\bhalf-?day\b/g, "half day")
+      .replace(/[^a-z0-9\- ]+/g, " ").replace(/\s+/g, " ");
+    return " " + syn(" " + t + " ").trim() + " ";
+  }
+  // Different words parents use for the same thing, folded to the words the rules below look for.
+  function syn(q) {
+    return q
+      .replace(/\b(early (pick ?up|dismissal|finish|release|leave)|picked up early|pick up early|finish(es)? early|pick (her|him|them|anagha|kids|children) up early|go(es)? home at 11 ?30|11 ?30|short day|school ends early|ends early|leave early)\b/g, "half day")
+      .replace(/\b(days? off|day off|school (is |be |will be |gets |get )?closed|closed on|(are|is) (we|they|the kids|school|anagha) off|school off|off next|closure|school shut|leave days?|next leave)\b/g, " holiday ")
+      .replace(/\b(go back|goes back|come back|back at school|back to class|class(es)? (start|begin|resume|open)s? again|first day back|school is back|when is school back|(starting|beginning|resuming|opening) again|open again)\b/g, " reopen ")
+      .replace(/(summer )?\bvacations?\b/g, function (m, sm) { return sm ? m : " holiday "; })
+      .replace(/\b(functions?|programmes?|programs?|activity|activities|celebrations?|concerts?|shows?)\b/g, " event ")
+      .replace(/\b(food|tiffin for the class|dishes|cooking day|cook for the (class|kids|children))\b/g, " meal ")
+      .replace(/\b(meet|meeting|see|speak to|talk to) (with )?(the |my childs |my |her |his |\w+s )?(class )?teachers?\b/g, " ptm ")
+      .replace(/\bparents? ?(teachers?|meet(ing)?s?|conference)\b/g, " ptm ")
+      .replace(/\b(not working|problem|issue|bug|broken|doesnt work|does not work|error)\b/g, " feedback ")
+      .replace(/\s+/g, " ");
   }
   function parseDate(q, today) {
     if (/\bday after tomorrow\b/.test(q)) return add(today, 2);
@@ -129,28 +144,28 @@
     if (!q.trim()) return U("I did not catch that. Please try again.");
 
     // Other families' details: never.
-    if (/\b(who|which famil|whose)\b.*\b(swapp|attend|going|coming|bringing|brought|asked|requested)/.test(q) || /\b(last week|last time|yesterday)s? (meal|lunch)|what did .* (bring|make|cook|send)|other (families|parents)/.test(q))
+    if (/\b(who|which (other )?(famil\w*|kids?|child|parents?|mothers?|fathers?)|whose)\b.*\b(swapp\w*|attend\w*|going|coming|bringing|brought|asked|requested|turn|meal|lunch|cooking|cooks|brings|has the|have the)/.test(q) || /\b(last week|last time|yesterday)s? (meal|lunch)|what did .* (bring|make|cook|send)|other (families|parents)/.test(q))
       return { kind: "private", text: "I can only answer about your own family. I do not share other families' details.", actions: [] };
 
     // Privacy, free, how to use, language, family admin
-    if (/\b(safe|private|privacy|secure|who can see|see my name|my data|my childs (info|information|details))\b/.test(q)) return A("Only first names and meal days are kept. No surnames, photos, phone numbers or emails. Search engines are told not to list this page.", [{ id: "privacy", label: "Read how it stays private" }]);
-    if (/\b(is this free|does it cost|how much does (this|it) cost|any charge|free to use)\b/.test(q) && !/meal|cook|grocer/.test(q)) return A("Yes, it is free for parents. There is no sign-up and no ads.");
-    if (/\b(how (do i|to) use|what can (you|this)|what is this|help me use)\b/.test(q)) return A("Tap your child's name once. Then you see your meal day, the next school dates, and you can swap a day or turn on reminders. You can also ask me about dates.");
+    if (/\b(safe|private|privacy|secure|who can see|see my name|my data|my childs (info|information|details)|who (can |all )?(see|sees|view|views|access|accesses)\b|(store|keep|save|collect|share|sell) (my|our|the|your)? ?(phone|number|data|info|name|email|photos?|details)|what (data|information|details|info) (do|does) (you|this|it|the page) (keep|store|collect|save|have|take))\b/.test(q)) return A("Only first names and meal days are kept. No surnames, photos, phone numbers or emails. Search engines are told not to list this page.", [{ id: "privacy", label: "Read how it stays private" }]);
+    if ((/\bfree( of charge)?\b|\bany cost\b|\bsubscription\b|\bcosts?\b/.test(q) && !/\b(slots?|stand-up|observation|time|day|days|week|cook)\b/.test(q)) || /\b(is this free|does it cost|how much does (this|it) cost|any charge|free to use|(have|need|must) to pay|any payment|pay anything|pay for this|charge)\b/.test(q) && !/meal|cook|grocer/.test(q)) return A("Yes, it is free for parents. There is no sign-up and no ads.");
+    if (/\b(how (do i|to) use|how does (this|it) work|what can (you|this)|what is this|help me use|how do i start|get started)\b/.test(q)) return A("Tap your child's name once. Then you see your meal day, the next school dates, and you can swap a day or turn on reminders. You can also ask me about dates.");
     if (/\b(which|what) language|\bhindi\b|\bkannada\b|\btamil\b|\bmalayalam\b/.test(q)) return A("For now I understand English. More languages are planned.");
-    if (/\b(add|another|second|other) (child|kid|daughter|son)\b|\badd my (child|kid)\b/.test(q)) return A("Tap \"+ another child\" next to your child's name, then tap the second name.", [{ id: "addChild", label: "Add another child" }]);
+    if (/\b(add|another|second|other|2nd|two|2) (child|children|kids?|daughters?|sons?)\b|\badd my (child|kid|son|daughter)\b|\bmy (son|daughter) too\b|\b(son|daughter) also\b|\bhave two\b/.test(q)) return A("Tap \"+ another child\" next to your child's name, then tap the second name.", [{ id: "addChild", label: "Add another child" }]);
     if (/\b(change|wrong|switch)\b.*\b(class|child)\b|\bmy childs? class\b/.test(q)) return A("Tap \"change\" next to your child's name to pick again. To look at the other class, use the link to the other class on this page.", [{ id: "changeChild", label: "Change my child" }]);
-    if (/\b(tell|message|write to|report|contact|something is wrong|not working|feedback|complain)\b.*\b(pawan|you|team|developer)\b|\bsomething (is )?wrong\b|\bfeedback\b/.test(q)) return A("You can write to Pawan from the bottom of this page. He replies within a day.", [{ id: "feedback", label: "Write to Pawan" }]);
-    if (/\b(share|send)\b.*\b(link|page|calendar|schedule)\b.*\b(husband|wife|spouse|partner|family|someone|friend|mother|father)\b|\bshare (this|the) (page|calendar|schedule|link)\b|\bcopy (the )?link\b/.test(q)) return A("Tap \"Copy link\" and send it on WhatsApp. They will see the same page.", [{ id: "shareLink", label: "Copy the link" }]);
+    if (/\b(tell|message|write to|report to|contact|email|call|complain to)\s+(you|pawan|the team|the developers?)\b|\bsomething (is )?wrong\b|\bfeedback\b/.test(q)) return A("You can write to Pawan from the bottom of this page. He replies within a day.", [{ id: "feedback", label: "Write to Pawan" }]);
+    if (/\b(share|send|forward|show)\b.*\b(husband|wife|spouse|partner|family|someone|friend|mother|father|mom|dad|grandma|grandmother|nanny|cook|maid|driver)\b|\bshare (this|the) (page|calendar|schedule|link)\b|\bcopy (the )?link\b/.test(q)) return A("Tap \"Copy link\" and send it on WhatsApp. They will see the same page.", [{ id: "shareLink", label: "Copy the link" }]);
 
     // Reminders
-    if (/\bremind|reminders?\b|\bnotif|\balerts?\b/.test(q) && !/\b(half[- ]?days?|holidays?|meal day|ptm|stand-up|observation|next (event|outing))\b/.test(q)) {
-      if (/\b(stop|off|turn off|cancel|disable|unsubscribe|no more)\b/.test(q)) return A("Open the reminders card, then Settings, then \"Turn off reminders\".", [{ id: "reminders", label: "Open reminders" }]);
+    if ((/\bremind|reminders?\b|\bnotif|\balerts?\b/.test(q) || /\b(message|msg|ping|whatsapp|sms|text) (me )?.*\b(before|ahead|day before|evening before)\b|\bget a (message|msg|ping)\b/.test(q)) && !(/\b(half day|holidays?|meal|lunch|cook\w*|ptm|stand-up|observation|events?|outing)\b/.test(q) && /\b(when|which|what|next|how many|how long)\b/.test(q))) {
+      if (/\b(stop|off|turn off|cancel|disable|unsubscribe|no more|no longer|anymore|dont want|do not want|not want)\b/.test(q)) return A("Open the reminders card, then Settings, then \"Turn off reminders\".", [{ id: "reminders", label: "Open reminders" }]);
       if (/\b(why did i get|why am i getting)\b/.test(q)) return A("You asked for reminders. Each message names the school date or meal day it is about, and it comes the evening before.", [{ id: "reminders", label: "Open reminders" }]);
       return A("Turn on reminders and you get one message the evening before your meal day, half days, holidays, your stand-up or observation, PTMs and class events. You can change the time and how many days before.", [{ id: "reminders", label: "Open reminders" }]);
     }
 
     // Swap
-    if (/\bswap|exchange|trade (my|the) day|cant make|cannot make|someone take my\b/.test(q)) {
+    if (/\bswap|exchange|trade (my|the|our) day|cant make|cannot make|cant (send|bring|make|do|manage|cook)|give (my|our) (meal )?(day|turn)|someone else|another (parent|family|mom|mother)|someone take my|(change|move|shift|reschedule) (my|our|the) (meal )?(day|turn)|different day|another day|take my turn\b/.test(q)) {
       var mine = myDays(ctx), props = (ctx.proposals || []);
       var pend = mine.length && props.filter(function (x) { return x.aDate === mine[0].date || x.bDate === mine[0].date; })[0];
       if (/\b(has anyone|did anyone|any reply|any answer|answered|accepted|status|waiting)\b/.test(q)) {
@@ -165,9 +180,9 @@
     }
 
     // My meal day and what to bring
-    if (/\b(canteen|tiffin|lunch ?box|snacks?|fee|fees|bus|transport|uniform|homework|syllabus|teachers? (phone|number|email))\b/.test(q)) return U();
-    var asksMeal = /\b(communal|meal|lunch|my turn|my day|my childs? day|brings? the meal|cook)\b/.test(q);
-    var asksGroc = /\b(grocer\w*|shopping list|what (do|should) i (buy|bring|send|cook|make)|what to (bring|cook|buy|make|send)|ingredients?|list)\b/.test(q);
+    if (/\b((lunch|meal|food) (at|in) school|what is for lunch|lunch menu|canteen|tiffin|lunch ?box|snacks?|fee|fees|bus|transport|uniform|homework|syllabus|teachers? (phone|number|email))\b/.test(q)) return U();
+    var asksMeal = /\b(feed|duty|cook\w*|communal|meal|lunch|my turn|my day|my childs? day|brings? the meal|cook)\b/.test(q);
+    var asksGroc = /\b(grocer\w*|shopping list|what (all |else )?(do|should|must|can|shall) i (need to |have to |want to )?(buy|bring|send|cook|make|prepare)|what i (need|have) to (buy|bring|send|cook|make)|what (items|things|stuff|ingredients|food|groceries) (do|should|must) i|what (items|things|groceries) .*\b(asked|want|wants|need|needs|required|requires)\b|(need|have|want) to (get|buy|bring|cook|prepare|make) for|what to prepare|to prepare\b|what (does|do|did) .* (want|ask|expect) me to (bring|send|cook|make|buy)|what to (bring|cook|buy|make|send)|ingredients?|list)\b/.test(q);
     if (asksMeal || asksGroc) {
       if (!(ctx.mine || []).length) return A("Tap your child's name first. Then I can tell you your meal day and what to bring.");
       var md = myDays(ctx);
@@ -180,7 +195,7 @@
       if (asksGroc || /\b(bring|buy|quantit|how much|menu|vegetarian|without|onion|garlic|nuts?|allerg|twenty|\d+ (children|kids))\b/.test(q)) {
         var items = String(d.groceries || "").split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
         var head = "Your next meal day is " + pretty(d.date) + (d.meals ? " for " + d.meals + " children" : "") + ". ";
-        if (/\b(whatsapp|send|share)\b/.test(q)) return A(head + "Open your day and tap Send grocery list on WhatsApp. You can send it to the cook or to someone at home.", [{ id: "openDay", label: "Open my day", arg: d.date }]);
+        if (/\bwhatsapp\b|\b(send|share) (the |a |my )?(grocery |shopping )?list\b/.test(q)) return A(head + "Open your day and tap Send grocery list on WhatsApp. You can send it to the cook or to someone at home.", [{ id: "openDay", label: "Open my day", arg: d.date }]);
         if (/\b(without|no |allerg|nuts?|onion|garlic|jain|menu|recipe|quantit|how much|twenty|\d+ (children|kids))/.test(q)) return A(head + "The \"What to cook\" card on this page makes a menu that follows the school's rules, with quantities for the class. It can leave things out.", [{ id: "planCard", label: "Open What to cook" }]);
         return items.length ? A(head + "The school's list for you: " + items.join(", ") + ".", [{ id: "openDay", label: "Open my day", arg: d.date }]) : A(head + "The school has not listed groceries for it yet.", [{ id: "openDay", label: "Open my day", arg: d.date }]);
       }
@@ -213,23 +228,30 @@
       return nh ? A("The next half day is " + pretty(nh.date) + ", " + when(today, nh.date) + ": " + label(nh) + ". Pick up is at 11:30.", /\bremind/.test(q) ? [{ id: "reminders", label: "Turn on reminders" }] : []) : A("I do not see a half day coming up.");
     }
 
-    // Last day, reopening, break
-    if (/\b(last|final) (day|working day|school day)\b.*\b(year|academic|session|term|classes)\b|\b(academic|school) year (end|ends|over|finish)|\b(year|session) end\b|\bwhen does the (academic )?year end\b|\blast day\b.*\b(anagha|my child|my childs|this year)\b/.test(q) || /\blast day (of|for) (the )?(academic|school) year\b/.test(q)) {
+    // Last day: of the year, before a break, or (when it is not said which) both
+    var lastWord = /\b(last|final|end) (day|working day|school day|class|classes|date)\b/.test(q) || /\bwhen (does|do|will|is) (the |this |our |anagha |my child |she |he |school |classes |term |year |session )*(school|term|year|session|academic year|classes|anagha|my child|she|he|kids|children)?\s*(end|ends|finish|finishes|close|closes|over|break up|shut)\b/.test(q) || /\b(year|session|term) (end|ends|finish|finishes|close|closes|over)\b|\bto an end\b/.test(q) || /\b(end|finish|close) of (the |this )?(academic |school )?(year|session|term)\b/.test(q);
+    if (lastWord && !/summer|ptm|meal|stand-up|observation/.test(q)) {
+      var saysYear = /\b(year|academic|session)\b/.test(q) && !/\b(before|ahead of|christmas|holidays?|break|vacation|diwali)\b/.test(q);
+      var saysBreak = /\b(before|ahead of|christmas|holidays?|break|term|xmas)\b/.test(q);
       var evs = sortedEvents(ctx), lw = evs.filter(function (e) { return e.date >= today && (e.lastDay || /last working day/i.test(e.title)); }).pop();
-      var vac = holidayRuns(ctx).filter(function (r) { return r.end >= today; }).pop();
-      var ld2 = lw ? lw.date : vac ? lastSchoolDayBefore(ctx, vac.start) : null;
-      var vac2 = ld2 ? holidayRuns(ctx).filter(function (r) { return r.start > ld2 && /vacation/i.test(r.e.title); })[0] : null;
-      if (!ld2) return A("I do not see the last day of the year on the school dates.");
-      var lev = eventsOn(ctx, ld2).filter(function (e) { return isHalf(e) || /last working day/i.test(e.title); })[0];
-      return A("The last school day of this year is " + pretty(ld2) + (lev && isHalf(lev) ? ", a half day with pick up at 11:30" : "") + (lev && lev.tentative ? ". The date may change" : "") + "." + (vac2 ? " The vacation starts " + pretty(vac2.start) + "." : ""));
+      var vacs = holidayRuns(ctx).filter(function (r) { return r.end >= today; });
+      var yearEnd = lw ? lw.date : vacs.length ? lastSchoolDayBefore(ctx, vacs[vacs.length - 1].start) : null;
+      var yev = yearEnd ? eventsOn(ctx, yearEnd).filter(function (e) { return isHalf(e) || /last working day/i.test(e.title); })[0] : null;
+      var vac2 = yearEnd ? holidayRuns(ctx).filter(function (r) { return r.start > yearEnd && /vacation/i.test(r.e.title); })[0] : null;
+      var yearText = yearEnd ? "The last school day of this academic year is " + pretty(yearEnd) + (yev && isHalf(yev) ? ", a half day with pick up at 11:30" : "") + (yev && yev.tentative ? ". The date may change" : "") + "." + (vac2 ? " The vacation starts " + pretty(vac2.start) + "." : "") : "";
+      var hr = vacs[0], breakText = "";
+      if (hr && !(vacs.length === 1 && hr.start > (yearEnd || ""))) { var ld = lastSchoolDayBefore(ctx, hr.start), ldev = eventsOn(ctx, ld).filter(isHalf)[0]; breakText = "The last school day before " + clean(hr.e.title) + " is " + pretty(ld) + (ldev ? ", a half day" : "") + ". The break runs " + range(hr) + ". School is back on " + pretty(firstSchoolDayAfter(ctx, hr.end)) + "."; }
+      if (saysYear && yearText) return A(yearText);
+      if (saysBreak && breakText) return A(breakText);
+      if (breakText && yearText) return A(breakText + " " + yearText);
+      if (yearText || breakText) return A(yearText || breakText);
+      return A("I do not see the last day on the school dates.");
     }
-    if (/\blast (school|working) day\b|\blast day (of|before|for) (school|term|year|the year)\b|\bwhen (does|do|is) (school|term) (end|close|break)\b|\bbreak (start|begin)\b/.test(q)) {
-      var hr = holidayRuns(ctx).filter(function (r) { return r.end >= today; })[0];
-      if (!hr) return A("I do not see a break coming up on the school dates.");
-      var ld = lastSchoolDayBefore(ctx, hr.start), ldev = eventsOn(ctx, ld).filter(isHalf)[0];
-      return A("The last school day before " + clean(hr.e.title) + " is " + pretty(ld) + (ldev ? ", a half day" : "") + ". The break runs " + range(hr) + ". School is back on " + pretty(firstSchoolDayAfter(ctx, hr.end)) + ".");
+    if (!/summer/.test(q) && /\bwhen (do|does|will|are|is) (the |our |anagha s )?(holidays?|break|christmas)\b.*\b(begin|start|close|come)\b|\bbreak (start|begin)\b|\b(school|class(es)?) (breaks?|closes?|shuts?) (up )?for\b/.test(q)) {
+      var hb = holidayRuns(ctx).filter(function (r) { return r.end >= today; })[0];
+      if (hb) { var lb = lastSchoolDayBefore(ctx, hb.start); return A(clean(hb.e.title) + " start on " + pretty(hb.start) + ". The last school day before is " + pretty(lb) + ". School is back on " + pretty(firstSchoolDayAfter(ctx, hb.end)) + "."); }
     }
-    if (/\b(reopen|re-open|start again|restart|resume|back to school|school (starts|begins)|when (is|do) (school|classes) (start|begin|resume))/.test(q) && !/summer/.test(q)) {
+    if (/\b(reopen|re-open|start again|restart|resume|back to school|school (starts|begins)|when (is|do) (school|classes) (start|begin|resume)|(school|classes|it) (will )?(start|begin|open)s?\b.*\bafter\b|(school|classes) opens? in\b|first (school )?day (of|in) (the )?(january|jan|new year|term)|\b(start|begin|reopen)s? after)/.test(q) && !/summer/.test(q)) {
       var hr2 = holidayRuns(ctx).filter(function (r) { return r.end >= today; })[0];
       if (!hr2) return A("I do not see a break coming up on the school dates.");
       return A("School reopens on " + pretty(firstSchoolDayAfter(ctx, hr2.end)) + ", after " + clean(hr2.e.title) + " (" + range(hr2) + ").");
@@ -267,11 +289,11 @@
     }
 
     // School on a day
-    if (/\bschool\b|\bclasses?\b/.test(q) && parseDate(q, today)) return A(schoolStatus(ctx, parseDate(q, today)));
-    if (/\bis (today|tomorrow)\b|\bis there (any|a)\b/.test(q) && parseDate(q, today)) return A(schoolStatus(ctx, parseDate(q, today)));
+    if (/\bschool\b|\bclass(es)?\b/.test(q) && parseDate(q, today)) return A(schoolStatus(ctx, parseDate(q, today)));
+    if (/\bis (today|tomorrow)\b|\bis there (any|a)\b|\b(open|closed|working|off)\b/.test(q) && parseDate(q, today) && !/\b(happening|going on|anything|something|what)\b/.test(q)) return A(schoolStatus(ctx, parseDate(q, today)));
 
     // This week, tomorrow, next important date
-    if (/\b(this week|next important|what do i need to do|anything (on|coming)|what is on|whats on)\b/.test(q)) {
+    if (/\b(this week|next important|what do i need to do|anything (on|coming)|what is on|whats on)\b/.test(q) || (/\b(happening|going on|anything|something|any event)\b/.test(q) && /\b(tomorrow|today|this week|tonight)\b/.test(q))) {
       var one = /\b(tomorrow|today|tonight)\b/.test(q) ? parseDate(q, today) : null, start = one || today;
       var out = [], end = one ? one : /\bthis week\b/.test(q) ? add(today, 7 - ((dow(today) + 6) % 7) - 1) : add(today, 14);
       var mdd = myDays(ctx)[0];
@@ -308,5 +330,5 @@
     return U();
   }
 
-  return { answer: answer, NOT_THERE: NOT_THERE, _parseDate: parseDate };
+  return { answer: answer, NOT_THERE: NOT_THERE, _parseDate: parseDate, _norm: norm };
 });

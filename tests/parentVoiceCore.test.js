@@ -35,3 +35,18 @@ test("last day of the academic year", () => {
   for (const q of ["When is the last day for Anagha this academic year?", "last day of school this year", "when does the academic year end"]) assert.match(a(q).text, /Wed 7 Apr.*half day.*vacation starts Mon 12 Apr/, q);
   assert.match(a("When is the last school day before Christmas?").text, /Tue 22 Dec/);
 });
+
+// Thousands of ways a parent might ask. Each phrasing also gets polite and spoken wrappers around it.
+const PRE = ["", "hey ", "please tell me ", "can you tell me ", "i want to know ", "tell me ", "quick question "], SUF = ["", " please", " na", " ?"];
+for (const f of ["voiceVariations", "voiceHeldOut", "voiceBlind"]) {
+  const groups = require("./fixtures/" + f + ".js");
+  test("many ways of asking: " + f, () => {
+    let total = 0; const bad = [];
+    for (const g of groups) for (const q of g.qs) for (const p of PRE) for (const s of SUF) {
+      const r = a(p + q + s); total++;
+      if (!(g.ok.test(r.text) && (!g.kind || r.kind === g.kind))) bad.push(g.id + ": " + p + q + s + " -> " + r.text.slice(0, 60));
+    }
+    assert.ok(total > 300, "enough variations");
+    assert.deepStrictEqual(bad.slice(0, 10), [], bad.length + " of " + total + " variations answered wrongly");
+  });
+}

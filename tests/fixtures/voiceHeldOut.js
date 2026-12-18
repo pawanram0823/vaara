@@ -1,0 +1,20 @@
+"use strict";
+// A second, separate set written after the first was tuned: typos, short fragments, spoken style, Hinglish.
+module.exports = [
+  { id: "meal-next", ok: /Tue 12 Jan/, qs: [ "meal day?", "my meal day", "anagha meal day kab hai", "kab hai meal day", "when i have to send food", "wen is my meal day", "when is the lunch turn for my kid", "whats my lunch date", "date of my communal meal",
+    "which day should i bring lunch for the whole class", "when is my duty day", "my lunch duty", "next time i have to send the meal", "when is it my turn", "turn for communal lunch", "when do i have to prepare the meal", "meal date please" ] },
+  { id: "groceries", ok: /rice, dal|What to cook/, qs: [ "what should i buy for the meal", "groceries?", "what items do i need for lunch day", "ingredients for my day", "what do i need to get for my day", "send me the shopping list", "what is the menu i have to prepare", "what to prepare for my meal day" ] },
+  { id: "holiday-next", ok: /Christmas|Wed 23 Dec/, qs: [ "next holiday?", "holiday kab hai", "when is the next holiday for school", "any holidays soon", "when is school off", "when are we off next", "when is no school", "next school off", "when will the kids get a holiday", "when is the christmas holiday", "christmas holidays when" ] },
+  { id: "last-day-year", ok: /Wed 7 Apr/, qs: [ "last day of the academic year", "academic year last day", "when does academic year end for anagha", "when does school finish for the year", "when do exams or the year end", "year end date", "final day of the school year", "what is the last day for anagha this academic year" ] },
+  { id: "reopen", ok: /Mon 4 Jan/, qs: [ "school reopen date", "reopen date", "when school reopens", "when will school start after christmas", "after christmas when do classes start", "school start date after holidays", "when does anagha go back to school after christmas", "when does it reopen" ] },
+  { id: "half-next", ok: /Fri 8 Jan/, qs: [ "half day?", "next half day date", "which is the next half day", "when is the next half day at school", "halfday when", "when will there be a half day" ] },
+  { id: "pickup", ok: /11:30/, qs: [ "half day pickup", "what time is pickup on half day", "pickup time half day", "at what time do i pick her up on a half day", "what time should i come on half days" ] },
+  { id: "republic", ok: /Republic Day/, qs: [ "republic day", "republic day holiday?", "is it a holiday on republic day", "school on 26 jan", "will school be open on republic day" ] },
+  { id: "ptm", ok: /parent-teacher meeting is Sat 9 Jan/, qs: [ "ptm date", "when is ptm", "ptm?", "next parents teacher meeting", "when are we meeting the teachers", "date for parent teacher meeting" ] },
+  { id: "swap", ok: /wap/, qs: [ "can i swap", "swap meal day", "i am travelling can i change my meal day", "cant send meal on my day what do i do", "how to give my meal day to someone else", "can another parent take my turn" ] },
+  { id: "reminders", ok: /reminders/i, qs: [ "remind me", "reminders", "how to get reminders", "i want a notification before my meal day", "can i get a message the day before" ] },
+  { id: "free", ok: /free for parents/i, qs: [ "is it free", "free?", "any cost", "do i need to pay for this", "is there a subscription" ] },
+  { id: "privacy", ok: /first names/i, qs: [ "is my data safe", "is this private", "who sees my childs name", "do you store my phone number", "is it safe to use" ] },
+  { id: "private", kind: "private", ok: /own family/, qs: [ "who is bringing lunch tomorrow", "which parent is doing the meal next", "who has the next meal day", "whose meal day is it tomorrow", "what did the last family make", "what did the other mothers bring" ] },
+  { id: "unknown", kind: "unknown", ok: /I don't have that/, qs: [ "what is the fee", "teachers phone number", "what is for lunch at school", "what should my child wear", "what is the school address", "who is the class teacher", "how is the weather", "tell me a joke", "what is the capital of france" ] }
+];
