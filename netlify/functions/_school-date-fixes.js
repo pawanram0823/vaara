@@ -13,6 +13,9 @@ const LAST_DAY_EVENT = {
   note: "Full day, usual pickup. Christmas holidays start Wed 23 Dec.",
 };
 const FIRST_HOLIDAY_EVENT = { date: FIRST_HOLIDAY, title: HOLIDAY_TITLE, type: "holiday", half: false };
+// The rest of the break, school days only (school reopens Mon 4 Jan). Paarijatha's sheet stops the break at 24 Dec,
+// so any of these days with no holiday entry gets one.
+const BREAK_DAYS = ["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"];
 
 // Only a class whose list holds the school's Christmas break (or the old 22/23 Dec entries) is changed.
 function hasBreak(events) {
@@ -35,6 +38,9 @@ function fixSchoolDates(events) {
     out.push(e);
   }
   out.push(Object.assign({}, LAST_DAY_EVENT), Object.assign({}, FIRST_HOLIDAY_EVENT));
+  for (const d of BREAK_DAYS) {
+    if (!out.some(e => e.date === d && e.type === "holiday")) out.push({ date: d, title: HOLIDAY_TITLE, type: "holiday", half: false });
+  }
   out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return out;
 }

@@ -40,3 +40,16 @@ test("reminders: the evening before 22 Dec says full day; the evening before 23 
   assert.match(on23, /^Christmas Holidays tomorrow \(Thu,? 24 Dec\)$/, "24 Dec no longer says Begins");
   assert.ok(!/[\u2013\u2014]/.test(on21 + on22 + on23), "no dashes");
 });
+
+test("Paarijatha's sheet stops the break at 24 Dec: every school day from 23 Dec to 1 Jan still shows no school", () => {
+  const paari = [
+    { date: "2026-12-23", title: "Professional Development Day", type: "halfday", half: true },
+    { date: "2026-12-24", title: "Christmas Holiday Begins", type: "holiday", half: false },
+    { date: "2027-01-04", title: "School Reopens", type: "event", half: false },
+  ];
+  const out = fixSchoolDates(paari);
+  const off = out.filter(e => e.type === "holiday").map(e => e.date);
+  assert.deepStrictEqual(off, ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]);
+  assert.ok(!out.some(e => e.date === "2026-12-26" || e.date === "2026-12-27"), "weekend left as it is");
+  assert.ok(out.some(e => e.date === "2027-01-04" && /reopens/i.test(e.title)));
+});
