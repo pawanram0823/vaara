@@ -123,3 +123,45 @@ test("voice: ask by typing, get the answer, open the day, other families are ref
   await p.waitForSelector(".vsheet .va:has-text(\"I don't have that\")", { timeout: 10000 }); // the rules cannot place it, so the page asks the sorter first, then gives the honest answer
   assert.deepStrictEqual(p.__errors, [], "no page errors");
 });
+
+test("voice call-out: first screen under the top notice, quick questions, a mic button once it scrolls away", async (t) => {
+  if (!browser) return t.skip("no Chromium available");
+  const p = await openPage();
+  await p.goto(BASE() + "/meal-rota.html?setup=1");
+  await p.waitForSelector("#setup");
+  await p.fill("#mychild", "Anagha");
+  await p.setInputFiles("#file", { name: "rota.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]) });
+  await p.click("#create");
+  await p.waitForSelector("#months", { timeout: 15000 });
+
+  // Placed right after the school update box (which stays first) and before the child picker.
+  const order = await p.evaluate(() => {
+    const v = document.getElementById("voiceAsk"), top = document.getElementById("topNotice"), me = document.getElementById("meCard");
+    return { afterTop: top.nextElementSibling === v, beforeMe: !!(v.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING), top: v.getBoundingClientRect().top };
+  });
+  assert.ok(order.afterTop, "the call-out sits right under the top notice");
+  assert.ok(order.beforeMe, "the call-out comes before the child picker");
+  assert.ok(order.top < 844 - 150, "the whole call-out is on the first phone screen (top at " + order.top + ")");
+  assert.match(await p.locator("#voiceAsk").innerText(), /Ask by voice/);
+  assert.strictEqual(await p.locator("#voiceAsk").getAttribute("data-area"), "Ask by voice", "taps are counted under their own name");
+
+  // A quick question asks straight away, no typing or speaking.
+  await p.locator("#voiceAsk .vchip", { hasText: "My meal day" }).click();
+  await p.waitForSelector(".vsheet .va");
+  assert.match(await p.locator(".vsheet .vq").innerText(), /When is my meal day\?/);
+  await p.locator(".vsheet .x").click();
+
+  // The round mic button stays hidden while the card is on screen, shows once it scrolls away, and hides behind an open panel.
+  assert.strictEqual(await p.locator("#voiceFab").isVisible(), false, "no floating mic while the card is in view");
+  await p.click("#meChips button:has-text('Anagha')");
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await p.waitForSelector("#voiceFab.show", { timeout: 3000 });
+  assert.ok(await p.locator("#voiceFab").isVisible(), "floating mic shows after scrolling");
+  await p.click("#voiceFab");
+  await p.waitForSelector(".vsheet");
+  assert.strictEqual(await p.locator("#voiceFab").isVisible(), false, "floating mic hides while the panel is open");
+  await p.locator(".vsheet .x").click();
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForFunction(() => !document.getElementById("voiceFab").classList.contains("show"));
+  assert.deepStrictEqual(p.__errors, [], "no page errors");
+});

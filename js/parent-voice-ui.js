@@ -13,10 +13,20 @@
 
   var css = document.createElement("style");
   css.textContent = [
-    "#voiceAsk{margin:0 0 12px}",
-    "#voiceAsk .vbtn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:1px solid #cfe8da;background:#eaf7f0;color:#1f2a24;border-radius:14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}",
-    "#voiceAsk .vmic{flex:none;width:34px;height:34px;border-radius:50%;background:#2f9e6f;color:#fff;display:flex;align-items:center;justify-content:center}",
-    "#voiceAsk .vsub{display:block;font-weight:400;font-size:12.5px;color:#66726b;margin-top:1px}",
+    // The call-out: a solid green card right under the school update, so every parent sees it on the first screen.
+    "#voiceAsk{margin:12px 0;background:#1f7a55;color:#fff;border-radius:16px;padding:14px 14px 12px;box-shadow:0 6px 18px rgba(31,122,85,.22)}",
+    "#voiceAsk .vbtn{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;text-align:left}",
+    "#voiceAsk .vmic{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;color:#1f7a55;display:flex;align-items:center;justify-content:center;animation:vring 1.6s ease-out 3}",
+    "@keyframes vring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}",
+    "#voiceAsk .vnew{display:inline-block;background:#ffd66b;color:#5a3b00;font-size:11px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:999px;margin:0 0 3px}",
+    "#voiceAsk .vt{display:block;font-weight:800;font-size:18px;line-height:1.2}",
+    "#voiceAsk .vsub{display:block;font-weight:400;font-size:13.5px;color:#e3f3ea;margin-top:2px}",
+    "#voiceAsk .vchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}",
+    "#voiceAsk .vchip{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}",
+    "#voiceFab{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:50;width:52px;height:52px;border-radius:50%;border:0;background:#1f7a55;color:#fff;display:none;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}",
+    "#voiceFab.show{display:flex}",
+    "body.choosing #voiceFab,body:has(#sheetHost .sheet) #voiceFab{display:none}",
+    "@media (prefers-reduced-motion:reduce){#voiceAsk .vmic{animation:none}}",
     ".sheet.vsheet{padding-bottom:26px}",
     ".vsheet .vq{font-size:13px;color:#66726b;margin:2px 0 8px}",
     ".vsheet .va{font-size:18px;line-height:1.4;font-weight:600;margin:6px 0 14px}",
@@ -110,11 +120,34 @@
     listen();
   }
 
-  var card = el("div"); card.id = "voiceAsk";
-  var b = el("button", "vbtn"); b.type = "button";
+  // "New" shows for the first three weeks, then the card stays without it.
+  var NEW_UNTIL = Date.parse("2027-01-11T00:00:00+05:30");
+  var card = el("div"); card.id = "voiceAsk"; card.setAttribute("data-area", "Ask by voice");
+  var b = el("button", "vbtn"); b.type = "button"; b.setAttribute("data-t", "Ask by voice");
   var ic = el("span", "vmic"); ic.innerHTML = MIC; b.appendChild(ic);
-  var tx = el("span", "", "Ask about dates"); tx.appendChild(el("span", "vsub", "Say it or type it. Meal day, holidays, half days.")); b.appendChild(tx);
-  b.onclick = openAsk; card.appendChild(b);
-  var anchor = document.getElementById("yourDay");
-  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor);
+  var tx = el("span");
+  if (Date.now() < NEW_UNTIL) tx.appendChild(el("span", "vnew", "NEW"));
+  tx.appendChild(el("span", "vt", "Ask by voice"));
+  tx.appendChild(el("span", "vsub", SR ? "Tap the mic and ask about any school date." : "Type a question about any school date."));
+  b.appendChild(tx); b.onclick = openAsk; card.appendChild(b);
+  // One tap asks a common question straight away, for parents who would rather not speak.
+  var chips = el("div", "vchips");
+  [["My meal day", "When is my meal day?"], ["Next holiday", "When is the next holiday?"], ["Next half day", "When is the next half day?"]].forEach(function (c) {
+    var ch = el("button", "vchip", c[0]); ch.type = "button"; ch.onclick = function () { ask(c[1]); }; chips.appendChild(ch);
+  });
+  card.appendChild(chips);
+  // Right under the school update (it stays first), and above the child picker, so it is on the first screen.
+  var top = document.getElementById("topNotice"), anchor = document.getElementById("yourDay");
+  if (top && top.parentNode) top.parentNode.insertBefore(card, top.nextSibling);
+  else if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor);
+
+  // Once the card scrolls away, a round mic button stays above the Feedback button.
+  var fab = el("button"); fab.id = "voiceFab"; fab.type = "button"; fab.innerHTML = MIC.replace('width="20" height="20"', 'width="24" height="24"');
+  fab.setAttribute("aria-label", "Ask by voice"); fab.setAttribute("data-area", "Ask by voice button"); fab.onclick = openAsk;
+  document.body.appendChild(fab);
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (en) {
+      var e = en[en.length - 1]; fab.classList.toggle("show", !e.isIntersecting && e.boundingClientRect.top < 0);
+    }).observe(card);
+  }
 })();
